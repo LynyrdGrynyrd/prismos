@@ -10,6 +10,7 @@ import { SparkScorecard } from '@/modules/strategy/ui/SparkScorecard';
 import { VbsScorecard } from '@/modules/strategy/ui/VbsScorecard';
 import { PrismScoringForm } from './PrismScoringForm';
 import { PsDisplay } from './PsDisplay';
+import { RaterBar } from './RaterBar';
 import { usePrismScoringSession } from './use-prism-scoring-session';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
@@ -95,8 +96,8 @@ export interface PrismScoringViewProps {
 }
 
 /**
- * Composed PRISM scoring view: the Individual tab has the scoring form on the left or top and the
- * results on the right or bottom; the Group tab has the GroupScoringPanel.
+ * Composed PRISM scoring view: the Individual tab has the raters and the open rater's own card on the
+ * left or top, and that rater's results on the right or bottom; the Group tab has the GroupScoringPanel.
  * Wires up the PrismOS Zustand store (prism-evaluation-slice) for data flow.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
@@ -117,8 +118,8 @@ export function PrismScoringView({ projectId }: PrismScoringViewProps) {
 }
 
 function PrismScoring({ projectId }: PrismScoringViewProps) {
-  const { activeEvalId, calculations, canUndo, earlierWordingUpdatedAt, ensureEvaluation, handleScoreChange, portfolioScores, project, scores, undo } =
-    usePrismScoringSession(projectId);
+  const session = usePrismScoringSession(projectId);
+  const { activeEvalId, canUndo, earlierWordingUpdatedAt, ensureEvaluation, handleScoreChange, openCard, portfolioScores, project, scores, undo } = session;
   const [promptModalOpen, setPromptModalOpen] = useState(false);
   const [addAiOpen, setAddAiOpen] = useState(false);
   // Scores, AI raters and group sessions are PRISM work: run:prism in DB mode (D-02).
@@ -127,6 +128,7 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
   const [mode, setMode] = useState<'individual' | 'group'>('individual');
 
   if (!project) return <ProjectNotFound />;
+  const { calculations } = openCard;
 
   return (
     <div className="space-y-6">
@@ -197,16 +199,32 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
 
         <TabsContent value="individual" className="mt-4">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-            {/* Read-only to a role without run:prism (D-02). */}
-            <fieldset disabled={!canScore} className="min-w-0">
-              <PrismScoringForm
-                calculations={calculations}
-                scores={scores}
-                onScoreChange={handleScoreChange}
-                portfolioScores={portfolioScores}
-                {...(earlierWordingUpdatedAt && { earlierWordingUpdatedAt })}
+            <div className="flex min-w-0 flex-col gap-4">
+              <RaterBar
+                cards={session.cards}
+                openCard={openCard}
+                mayAdd={session.mayManage}
+                mayRename={session.mayRename}
+                mayRemove={session.mayManage && session.hasStoredRater}
+                onOpen={session.openRaterCard}
+                onAdd={session.addRater}
+                onRename={session.renameOpenRater}
+                onRemove={session.removeOpenRater}
               />
-            </fieldset>
+              {/* Read-only to a role without run:prism, and on another member's card (D-02). */}
+              <fieldset disabled={!session.mayScore} className="min-w-0">
+                <PrismScoringForm
+                  raterName={openCard.name}
+                  calculations={calculations}
+                  teamTotal={session.teamTotal}
+                  hidden={session.hidden}
+                  scores={scores}
+                  onScoreChange={handleScoreChange}
+                  portfolioScores={portfolioScores}
+                  {...(earlierWordingUpdatedAt && { earlierWordingUpdatedAt })}
+                />
+              </fieldset>
+            </div>
             <div className="space-y-4">
               <PsDisplay calculations={calculations} />
               <ImpactChart calculations={calculations} />
@@ -218,7 +236,15 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
         <TabsContent value="group" className="mt-4">
           {activeEvalId ? (
             <fieldset disabled={!canScore} className="min-w-0">
-              <GroupScoringPanel projectId={projectId} evaluationId={activeEvalId} />
+              <GroupScoringPanel
+                projectId={projectId}
+                evaluationId={activeEvalId}
+                onAddRater={session.addRater}
+                onOpenCard={(raterId) => {
+                  session.openRaterCard(raterId);
+                  setMode('individual');
+                }}
+              />
             </fieldset>
           ) : (
             <p className="text-sm text-muted-foreground">{canScore ? 'Loading evaluation...' : 'No scores yet.'}</p>

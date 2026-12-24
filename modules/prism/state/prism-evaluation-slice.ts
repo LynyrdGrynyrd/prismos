@@ -35,7 +35,8 @@ export interface PrismEvaluationSlice {
   createEvaluation: (projectId: string, evaluation: PrismEvaluationModel) => void;
 
   /**
-   * Add a rater together with their full score set in one evaluation write.
+   * Add a rater together with their full score set in one evaluation write, last or at `index`,
+   * where undoing a removal puts them back.
    * Recalculates once and persists the project once for the combined action.
    */
   addPrismRaterWithScores: (
@@ -43,7 +44,11 @@ export interface PrismEvaluationSlice {
     evaluationId: string,
     rater: PrismRater,
     raterScores: PrismRaterScores,
+    index?: number,
   ) => void;
+
+  /** Change a rater's name. Not a score: no recalculation, and the evaluation keeps its date. */
+  renamePrismRater: (projectId: string, evaluationId: string, raterId: string, name: string) => void;
 
   /**
    * Remove a rater and their score record from a PrismOS evaluation session.
@@ -93,7 +98,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
       });
     }),
 
-  addPrismRaterWithScores: (projectId, evaluationId, rater, raterScores) =>
+  addPrismRaterWithScores: (projectId, evaluationId, rater, raterScores, index) =>
     updateEvaluation(set, projectId, evaluationId, (evaluation) => {
       if (raterScores.raterId !== rater.id) {
         console.error(
@@ -105,9 +110,16 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         console.warn(`[prism-evaluation-slice] addPrismRaterWithScores: rater ${rater.id} already exists`);
         return false;
       }
-      evaluation.raters.push(rater);
+      evaluation.raters.splice(index ?? evaluation.raters.length, 0, rater);
       upsertRaterScores(evaluation, raterScores);
       return true;
+    }),
+
+  renamePrismRater: (projectId, evaluationId, raterId, name) =>
+    updateProject(set, projectId, (project) => {
+      const evaluation = project.prismEvaluations.find((candidate) => candidate.id === evaluationId);
+      const rater = evaluation?.raters.find((candidate) => candidate.id === raterId);
+      if (rater) rater.name = name.trim();
     }),
 
   removePrismRater: (projectId, evaluationId, raterId) =>

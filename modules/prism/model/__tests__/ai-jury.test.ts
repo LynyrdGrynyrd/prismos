@@ -66,6 +66,23 @@ describe('calculateAiJury (P-03)', () => {
     expect(result.criterionGaps.every((row) => row.flagged && row.gap > 1.5)).toBe(true);
   });
 
+  it('flags a gap of exactly 10 points, and not one just under', () => {
+    const runs = { raters: [ai('a', 'Claude'), ai('b', 'Gemini')], raterScores: [uniform('a', 5), uniform('b', 5)] };
+    const none = calculateAllPrism(runs, DEFAULT_PS_MODEL);
+    const { consensus } = calculateAiJury({ ...runs, calculations: none }, DEFAULT_PS_MODEL);
+    // The team's total is set from the consensus, so the gap is 10 to the last digit.
+    const against = (gap: number) => calculateAiJury({ ...runs, calculations: { ...none, totalScore: consensus! + gap } }, DEFAULT_PS_MODEL);
+    expect(against(10)).toMatchObject({ gap: 10, gapFlagged: true });
+    expect(against(-10)).toMatchObject({ gap: -10, gapFlagged: true });
+    expect(against(9.9).gapFlagged).toBe(false);
+  });
+
+  it('counts one model once however its name is typed: "claude" is a later run of "Claude"', () => {
+    const result = jury([ai('c1', 'Claude'), ai('c2', 'claude'), ai('g', 'Gemini')], [uniform('c1', 9), uniform('c2', 7), uniform('g', 7)]);
+    expect(result.votes.map((v) => v.raterId)).toEqual(['c2', 'g']);
+    expect(result.superseded).toEqual(['c1']);
+  });
+
   it('gives no consensus when two models are 10 points apart', () => {
     const result = jury([ai('a', 'Claude'), ai('b', 'Gemini')], [uniform('a', 6.25), uniform('b', 7.25)]);
     expect(result.votes).toHaveLength(2);

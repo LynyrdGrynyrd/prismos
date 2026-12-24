@@ -185,6 +185,8 @@ export interface CanvasCompletionStatus {
   total: number;
   /** Required fields that are filled (non-blank, non-whitespace). */
   filled: number;
+  /** How many of the brief's own sections the gate asks for; Gate 1 reads only the project's name and description. */
+  sections: number;
   scope: CanvasCompletionScope;
 }
 
@@ -193,6 +195,7 @@ const EMPTY_STATUS: CanvasCompletionStatus = {
   missing: [],
   total: 0,
   filled: 0,
+  sections: 0,
   scope: 'undefined-canvas',
 };
 
@@ -201,6 +204,7 @@ const UNSUPPORTED_STATUS: CanvasCompletionStatus = {
   missing: [],
   total: 0,
   filled: 0,
+  sections: 0,
   scope: 'unsupported',
 };
 
@@ -210,6 +214,11 @@ const UNSUPPORTED_STATUS: CanvasCompletionStatus = {
  */
 export function hasBriefRequirements(status: CanvasCompletionStatus): boolean {
   return status.scope !== 'unsupported' && status.scope !== 'undefined-canvas';
+}
+
+/** Whether to call the brief complete for the gate: it asks for some of its sections, and each one is filled. */
+export function isBriefComplete(status: CanvasCompletionStatus): boolean {
+  return hasBriefRequirements(status) && status.sections > 0 && status.complete;
 }
 
 function scopeFor(trackType: TrackType, variant: ProcessVariant): CanvasCompletionScope | null {
@@ -279,6 +288,7 @@ export function getCanvasCompletionStatus(
     missing,
     total: required.length,
     filled,
+    sections: required.filter((field) => field.source === 'canvas').length,
     scope,
   };
 }

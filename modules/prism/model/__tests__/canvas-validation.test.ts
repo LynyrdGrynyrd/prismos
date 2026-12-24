@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CANVAS_GATE_REQUIREMENTS,
   getCanvasCompletionStatus,
+  isBriefComplete,
 } from '../canvas-validation';
 import type { ProcessVariant, TrackType } from '@/modules/projects/model';
 import {
@@ -219,6 +220,22 @@ describe('getCanvasCompletionStatus — Gate 1 (idea screen)', () => {
     const result = getCanvasCompletionStatus(project, 1);
     expect(result.complete).toBe(false);
     expect(result.missing.map((f) => f.key)).toContain('description');
+  });
+});
+
+describe('isBriefComplete', () => {
+  it('needs a gate that asks for a section of the brief: one filled section at Gate 1 is no complete brief', () => {
+    const project = { ...makeProject({ gate: 1 }), canvas: { ...EMPTY_CANVAS, productDescription: 'A compound' } };
+    expect(getCanvasCompletionStatus(project, 1).complete).toBe(true);
+    expect(isBriefComplete(getCanvasCompletionStatus(project, 1))).toBe(false);
+    expect(isBriefComplete(getCanvasCompletionStatus(project, 2))).toBe(false);
+  });
+
+  it('is so once every section the gate asks for is filled, and never for a project no gate asks', () => {
+    const project = makeProject({ gate: 4, canvasCompleteness: 'complete' });
+    expect(isBriefComplete(getCanvasCompletionStatus(project, 4))).toBe(true);
+    expect(isBriefComplete(getCanvasCompletionStatus({ ...project, trackType: 'ai-adoption', processVariant: 'rapid' }, 4))).toBe(false);
+    expect(isBriefComplete(getCanvasCompletionStatus(makeProject({ canvasCompleteness: 'undefined' }), 4))).toBe(false);
   });
 });
 

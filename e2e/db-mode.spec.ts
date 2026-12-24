@@ -291,10 +291,51 @@ test.describe('DB mode', () => {
     await expect(page.getByRole('button', { name: 'Edit project' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Add customer' })).toHaveCount(0);
 
+    // On PRISM their own card opens; the director's is there to read, and stays hidden until theirs is complete.
+    await page.getByRole('link', { name: 'PRISM', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'E2E Evaluator’s PRISM card' })).toBeVisible();
+    await expect(page.getByRole('tabpanel', { name: 'Individual' }).getByRole('button', { name: /^(Add Rater|Rename |Remove )/ })).toHaveCount(0);
+    await page.getByRole('group', { name: 'PRISM raters' }).getByRole('button', { name: /^E2E Owner/ }).click();
+    const directors = page.getByRole('region', { name: 'E2E Owner’s PRISM card' });
+    await expect(directors.getByText('Scores hidden until your own card is complete')).toBeVisible();
+    await expect(directors.getByRole('button', { name: 'Score 3 of 10' }).first()).toBeDisabled();
+    await expect(directors.locator('button[aria-pressed="true"]')).toHaveCount(0);
+
     await page.goto('/strategy');
     await expect(page.getByRole('heading', { name: 'Objectives' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add Objective' })).toHaveCount(0);
     await context.close();
+  });
+
+  test('two people edit one brief: the second is shown both texts, and neither is lost until they choose', async ({ browser }) => {
+    if (!ownerSession) throw new Error('runs after the invite test, which keeps the session');
+    const [first, second] = await Promise.all([browser.newContext({ storageState: ownerSession }), browser.newContext({ storageState: ownerSession })]);
+    const [mine, theirs] = await Promise.all([second.newPage(), first.newPage()]);
+    const projects: { id: string; name: string }[] = await (await mine.request.get('/api/dal/projects')).json();
+    const id = projects.find((project) => project.name === 'E2E Low-Haze Film')?.id;
+    const storedBrief = async () => {
+      const project: { canvas?: { productDescription?: string; targetMarket?: string } } = await (await mine.request.get(`/api/dal/projects/${id}`)).json();
+      return [project.canvas?.productDescription, project.canvas?.targetMarket];
+    };
+    for (const page of [mine, theirs]) {
+      await page.goto(`/pipeline/${id}`);
+      await page.getByRole('button', { name: 'Toggle project brief' }).click();
+    }
+    await theirs.getByLabel('Product Description').fill('Their film');
+    await theirs.getByLabel('Target Market').fill('Their market');
+    await expect.poll(storedBrief).toEqual(['Their film', 'Their market']);
+
+    await mine.getByLabel('Product Description').fill('My film');
+    await expect(mine.getByRole('alert').filter({ hasText: 'Someone else changed this brief' })).toBeVisible();
+    await expect(mine.getByRole('group', { name: 'Their version: Product Description' })).toContainText('Their film');
+    await expect(mine.getByRole('textbox', { name: 'Product Description' })).toHaveValue('My film');
+    // Longer than the autosave rests, so a second try would have landed.
+    await mine.waitForTimeout(3_500);
+    expect(await storedBrief()).toEqual(['Their film', 'Their market']);
+
+    await mine.getByRole('button', { name: 'Keep mine: Product Description' }).click();
+    await expect.poll(storedBrief).toEqual(['My film', 'Their market']);
+    await Promise.all([first.close(), second.close()]);
   });
 
   test("a director's portfolio revenue and gridlock threshold reach every member's browser (D-20)", async ({ browser }) => {

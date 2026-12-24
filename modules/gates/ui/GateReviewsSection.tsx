@@ -13,7 +13,7 @@ import {
 } from '@/shared/ui/dialog';
 import { useStore } from '@/composition/store';
 import { reviewGate } from '@/modules/gates/model/decision-outcome';
-import { getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/model';
+import { getCanvasCompletionStatus, hasBriefRequirements, isBriefComplete } from '@/modules/prism/model';
 import { GateReviewHistory } from './GateReviewHistory';
 import { GateReviewForm } from './GateReviewForm';
 import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
@@ -59,7 +59,7 @@ export function GateReviewsSection({
   const canvasStatus = project ? getCanvasCompletionStatus(project, gate ?? gateNumber) : null;
   const briefApplies = canvasStatus !== null && hasBriefRequirements(canvasStatus);
   const showCanvasIncompleteBadge = briefApplies && !canvasStatus.complete;
-  const showCanvasCompleteBadge = briefApplies && canvasStatus.complete;
+  const showCanvasCompleteBadge = canvasStatus !== null && isBriefComplete(canvasStatus);
 
   return (
     <div className="space-y-3">
@@ -86,7 +86,7 @@ export function GateReviewsSection({
               className="border-success/40 bg-success/10 text-success"
             >
               <CheckCircle2 aria-hidden className="mr-1 h-3 w-3" />
-              Brief complete
+              Brief complete for Gate {gate ?? gateNumber}
             </Badge>
           )}
         </div>

@@ -134,7 +134,7 @@ test.describe('Keyboard', () => {
 
   test('scores with one tab stop per sub-factor and the arrow keys (P-10)', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6/prism');
-    const total = page.getByText('Total PRISM Score').locator('..');
+    const total = page.getByText('Total PRISM Score').locator('../..');
     await expect(total).toContainText('/ 100');
     const before = (await total.textContent()) ?? '';
 

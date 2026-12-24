@@ -188,10 +188,10 @@ export const PrismCalculationsSchema = z.object({
   ps: z.number().min(0).max(100).nullable(),
   /** Which Ps model was used for this calculation. */
   psModel: PsModelTypeSchema,
-  /** Group scoring stats (only present when mode === 'group' and 2+ raters scored). */
+  /** Group scoring stats: present once two human raters have scored one criterion. */
   groupStats: z
     .object({
-      /** Per-criterion standard deviation across raters. Key = criterionId. */
+      /** Per-criterion standard deviation across raters. Key = criterionId; absent where fewer than two scored it. */
       standardDeviations: z.record(z.string(), z.number()),
       /**
        * Criterion IDs where σ > 1.5 (PrismOS convention — debate zone threshold).

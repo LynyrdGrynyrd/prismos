@@ -1,9 +1,10 @@
 'use client';
 
 /**
- * GroupScoringPanel: the raters, how far the team's raters agree, and the AI jury (P-03).
+ * GroupScoringPanel: the raters, the team's score or who it waits for, how far the raters agree,
+ * and the AI jury (P-03).
  *
- * The team's score comes from human raters only (`calculateAllPrism`). AI runs vote in the
+ * The team's score is the mean of the complete cards of human raters (`calculateAllPrism`). AI runs vote in the
  * AI jury, one vote per model; its consensus is compared with the team, never averaged in.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
@@ -13,7 +14,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
-import { Bot, Plus, User, X } from 'lucide-react';
+import { Bot, Clock, Plus, User, UserPlus, X } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import {
@@ -40,13 +41,15 @@ import { calculateCriterionScore, raterResult } from '@/modules/prism/model/pris
 import { useStore } from '@/composition/store';
 import { allows } from '@/platform/auth/permissions';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
-import { PS_DISCLAIMER, formatPs } from '@/modules/prism/model';
+import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs, raterLabel } from '@/modules/prism/model';
 import { DEBATE_ZONE_THRESHOLD } from '@/modules/prism/model/ps-model';
-import type { PrismRater } from '@/modules/projects/model';
+import { isPrismComplete, type PrismRater } from '@/modules/projects/model';
 import { AddAiRaterModal } from './AddAiRaterModal';
 import { AiJuryCard } from './AiJuryCard';
 import { DebateZonePanel } from './DebateZonePanel';
+import { RaterNameForm } from './RaterNameForm';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+import { NO_VALUE } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -55,13 +58,17 @@ import { SectionHeader } from '@/shared/components/SectionHeader';
 export interface GroupScoringPanelProps {
   projectId: string;
   evaluationId: string;
+  /** Adds a person by name; returns why it can't, or null once they are on the list. */
+  onAddRater: (name: string) => string | null;
+  /** Opens a person's card for scoring. */
+  onOpenCard: (raterId: string) => void;
 }
 
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
-export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanelProps) {
+export function GroupScoringPanel({ projectId, evaluationId, onAddRater, onOpenCard }: GroupScoringPanelProps) {
   const { canEdit, prismProjects, portfolioSettings, removePrismRater } = useStore(
     useShallow((s) => ({
       canEdit: allows(s.viewerRole, 'edit:projects'),
@@ -72,6 +79,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
   );
 
   const [addAiOpen, setAddAiOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const addAiButton = useRef<HTMLButtonElement>(null);
 
   const evaluation = useMemo(() => {
@@ -83,18 +91,18 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
 
   const raters = useMemo(() => evaluation?.raters ?? [], [evaluation]);
   const raterScores = useMemo(() => evaluation?.raterScores ?? [], [evaluation]);
-  const teamRaterCount = raters.filter((r) => r.type === 'human').length;
   const jury = useMemo(() => (evaluation ? calculateAiJury(evaluation, psModel) : null), [evaluation, psModel]);
 
   // Per-rater criterion scores for accordion display
   const perRaterCriterionScores = useMemo(() => {
     return raters.map((rater) => {
+      // No total or Ps until this rater has scored every sub-factor, and no criterion score until all of its own are.
+      const result = raterResult(rater, raterScores, psModel);
       const scores: Record<string, number> = {};
-      for (const criterion of PRISM_CRITERIA) {
+      for (const criterion of result.scored) {
         scores[criterion.id] = calculateCriterionScore([rater], raterScores, criterion.id);
       }
-      // No total or Ps until this rater has scored every sub-factor.
-      return { rater, scores, result: raterResult(rater, raterScores, psModel) };
+      return { rater, name: raterLabel(rater, raters), scores, result };
     });
   }, [raters, raterScores, psModel]);
 
@@ -103,7 +111,11 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
       <p className="text-sm text-muted-foreground p-4">Evaluation not found.</p>
     );
   }
-  const { groupStats } = evaluation.calculations;
+  const { calculations } = evaluation;
+  const { groupStats } = calculations;
+  const team = perRaterCriterionScores.filter(({ rater }) => rater.type === 'human');
+  const waitingFor = team.filter(({ result }) => result.total === null);
+  const complete = team.length - waitingFor.length;
 
   return (
     <div className="space-y-6">
@@ -113,8 +125,10 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
           <RaterBadge
             key={rater.id}
             rater={rater}
+            name={raterLabel(rater, raters)}
             onRemove={
-              // Only AI raters come off, and only for a role the API lets take one off.
+              // An AI run comes off here, for a role the API lets take one off; a person is removed from
+              // their own card, where Undo puts them back.
               canEdit && rater.type === 'ai-generated'
                 ? () => removePrismRater(projectId, evaluationId, rater.id)
                 : undefined
@@ -134,23 +148,87 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
         </Button>
       </div>
 
-      {/* Consensus Quality */}
-      <Card>
+      <Card role="region" aria-labelledby="team-score-heading">
         <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <SectionHeader title="Consensus Quality" className="mb-0 flex-1" />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SectionHeader id="team-score-heading" title="Team Score" className="mb-0 flex-1" />
             <Badge variant="secondary" className="text-xs">
-              n={teamRaterCount} team rater{teamRaterCount !== 1 ? 's' : ''}
+              {complete} of {team.length} finished
             </Badge>
           </div>
         </CardHeader>
-        <CardContent>
-          {groupStats === undefined ? (
-            <p className="text-sm text-muted-foreground">Needs 2 team raters</p>
+        <CardContent className="flex flex-col gap-4">
+          {complete >= 2 && isPrismComplete(calculations) && (
+            <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
+              <div>
+                <p className="tabular-nums">
+                  <span className="text-3xl font-bold text-primary">{calculations.totalScore.toFixed(1)}</span>
+                  <span className="ml-1 text-sm text-muted-foreground">/ 100</span>
+                </p>
+                <p className="text-sm">Mean of {complete} raters</p>
+              </div>
+              <div>
+                <p className="text-3xl font-bold tabular-nums">{formatPs(calculations.ps)}</p>
+                <p className="text-sm">{PS_PRISM_LABEL}</p>
+              </div>
+              <p className="text-xs italic text-muted-foreground">{PS_DISCLAIMER}</p>
+            </div>
+          )}
+          {waitingFor.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <p id="waiting-for" className="text-sm font-medium">Waiting for</p>
+              <ul aria-labelledby="waiting-for" className="flex flex-col divide-y">
+                {waitingFor.map(({ rater, name, result }) => (
+                  <li key={rater.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1 text-sm">
+                    <Clock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span className="font-medium">{name}</span>
+                    <span className="text-muted-foreground">{result.scored.length} of 7 scored</span>
+                    <Button variant="outline" size="sm" className="ml-auto" aria-label={`Open ${name}’s card`} onClick={() => onOpenCard(rater.id)}>
+                      Open Card
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {team.length < 2 && (
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <UserPlus className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              Needs a second rater
+            </p>
+          )}
+          {/* In DB mode a member scores as themselves; adding someone without an account edits the project. */}
+          {canEdit && (adding ? (
+            <RaterNameForm
+              label="New rater’s name"
+              submitLabel="Add"
+              autoFocus
+              onSubmit={(name) => {
+                const refused = onAddRater(name);
+                if (refused === null) setAdding(false);
+                return refused;
+              }}
+              onCancel={() => setAdding(false)}
+            />
           ) : (
+            <Button variant="outline" size="sm" className="self-start" onClick={() => setAdding(true)}>
+              <Plus aria-hidden="true" />
+              Add Rater
+            </Button>
+          ))}
+        </CardContent>
+      </Card>
+
+      {/* The spread, once two people have scored one criterion */}
+      {groupStats && (
+        <Card>
+          <CardHeader className="pb-2">
+            <SectionHeader title="Consensus Quality" className="mb-0" />
+          </CardHeader>
+          <CardContent>
             <div className="space-y-1.5">
-              {PRISM_CRITERIA.filter((criterion) => criterion.id in groupStats.standardDeviations).map((criterion) => {
-                const sigma = groupStats.standardDeviations[criterion.id] ?? 0;
+              {PRISM_CRITERIA.map((criterion) => {
+                const sigma = groupStats.standardDeviations[criterion.id];
                 const isDebate = groupStats.debateZones.includes(criterion.id);
                 return (
                   <div key={criterion.id} className="flex items-center gap-3 text-xs">
@@ -162,7 +240,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                         isDebate ? 'font-semibold text-destructive' : 'text-muted-foreground',
                       )}
                     >
-                      σ={sigma.toFixed(2)}
+                      {sigma === undefined ? NO_VALUE : `σ=${sigma.toFixed(2)}`}
                     </span>
                     {isDebate && (
                       <Badge
@@ -179,9 +257,9 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                 Debate zone (σ &gt; {DEBATE_ZONE_THRESHOLD}) is a PrismOS UX convention, not a Cooper-derived threshold.
               </p>
             </div>
-          )}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Per-Rater Accordion */}
       {raters.length > 0 && (
@@ -191,7 +269,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
           </CardHeader>
           <CardContent className="pt-0">
             <Accordion type="multiple" className="space-y-1">
-              {perRaterCriterionScores.map(({ rater, scores, result }) => (
+              {perRaterCriterionScores.map(({ rater, name, scores, result }) => (
                 <AccordionItem
                   key={rater.id}
                   value={rater.id}
@@ -204,7 +282,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                       ) : (
                         <Bot className="h-3.5 w-3.5 shrink-0 text-accent-ink" aria-hidden="true" />
                       )}
-                      <span className="font-medium">{rater.name}</span>
+                      <span className="font-medium">{name}</span>
                       <span className="ml-1 text-xs text-muted-foreground">
                         {result.total !== null ? (
                           <>Total {result.total.toFixed(1)} &rarr; Ps {formatPs(result.ps)}</>
@@ -219,7 +297,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                       {PRISM_CRITERIA.map((criterion) => (
                         <span key={criterion.id} className="tabular-nums">
                           <span className="font-semibold">{criterion.id}</span>{' '}
-                          <span className="text-muted-foreground">{(scores[criterion.id] ?? 0).toFixed(1)}</span>
+                          <span className="text-muted-foreground">{scores[criterion.id]?.toFixed(1) ?? NO_VALUE}</span>
                         </span>
                       ))}
                     </div>
@@ -255,12 +333,14 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
 
 interface RaterBadgeProps {
   rater: PrismRater;
+  /** The name to show: a person nobody has named goes by place. */
+  name: string;
   onRemove?: (() => void) | undefined;
   /** Where focus goes once the rater, and its remove button, are gone. */
   onFocusLost: () => void;
 }
 
-function RaterBadge({ rater, onRemove, onFocusLost }: RaterBadgeProps) {
+function RaterBadge({ rater, name, onRemove, onFocusLost }: RaterBadgeProps) {
   const isHuman = rater.type === 'human';
   const removeButton = useRef<HTMLButtonElement>(null);
   return (
@@ -277,7 +357,7 @@ function RaterBadge({ rater, onRemove, onFocusLost }: RaterBadgeProps) {
       ) : (
         <Bot className="h-3 w-3" aria-hidden="true" />
       )}
-      <span>{rater.name}</span>
+      <span>{name}</span>
       {/* A run's scores move the AI consensus: removing it asks first, from a 24px target (B-16). */}
       {onRemove && (
         <AlertDialog>
@@ -286,7 +366,7 @@ function RaterBadge({ rater, onRemove, onFocusLost }: RaterBadgeProps) {
               ref={removeButton}
               type="button"
               className="-my-1 -mr-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full opacity-60 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label={`Remove ${rater.name}`}
+              aria-label={`Remove ${name}`}
             >
               <X className="h-3 w-3" aria-hidden="true" />
             </button>
@@ -299,7 +379,7 @@ function RaterBadge({ rater, onRemove, onFocusLost }: RaterBadgeProps) {
             }}
           >
             <AlertDialogHeader>
-              <AlertDialogTitle>Remove {rater.name} and its scores?</AlertDialogTitle>
+              <AlertDialogTitle>Remove {name} and its scores?</AlertDialogTitle>
               <AlertDialogDescription>Its vote leaves the AI jury.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

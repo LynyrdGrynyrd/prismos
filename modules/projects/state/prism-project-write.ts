@@ -30,6 +30,39 @@ export function onRefusedSave(putBack: (project: PrismProject) => void): void {
   putBackInStore = putBack;
 }
 
+/** A refused save, as a card that saves its own text as it is typed hears of it. */
+export interface RefusedProjectSave {
+  /** The project as last stored, which the refused edits were made on. */
+  before: PrismProject;
+  /** On a 409, the version someone else saved. */
+  theirs?: PrismProject;
+  /** The HTTP status, when the DAL got an answer. */
+  status?: number;
+}
+
+/** Given a refused save, the project field whose text the card keeps and saves again itself, or null. */
+type TextKeeper = (refused: RefusedProjectSave) => keyof PrismProject | null;
+
+const textKeepers = new Map<string, Set<TextKeeper>>();
+
+/** Tells a card when a save of its project is refused (modules/prism/ui/use-autosave.ts). Returns how to stop. */
+export function onProjectSaveRefused(projectId: string, keeper: TextKeeper): () => void {
+  const keepers = textKeepers.get(projectId) ?? new Set();
+  textKeepers.set(projectId, keepers.add(keeper));
+  return () => keepers.delete(keeper);
+}
+
+/** Whether cards kept everything the refused save changed, so nothing was undone and no toast says so. */
+function keptByCards(attempted: PrismProject, refused: RefusedProjectSave): boolean {
+  const kept = new Set([...(textKeepers.get(attempted.id) ?? [])].map((keeper) => keeper(refused)));
+  // Results derived on load can differ from the stored ones without an edit.
+  const text = (value: unknown) => JSON.stringify(value, (key, inner: unknown) => (key === 'calculations' ? undefined : inner));
+  const changed = (Object.keys(attempted) as (keyof PrismProject)[]).filter(
+    (field) => field !== 'updatedAt' && text(attempted[field]) !== text(refused.before[field]),
+  );
+  return changed.length > 0 && changed.every((field) => kept.has(field));
+}
+
 /**
  * A project save the DAL refused: drop the edits queued on top of it, put the stored copy back
  * (on a 409, the copy someone else saved) and say why. The DB-mode DAL throws a DalHttpError with
@@ -40,11 +73,13 @@ function refusedSave(project: PrismProject, error: unknown): void {
   const status = error instanceof DalHttpError ? error.status : undefined;
   const theirs = error instanceof DalHttpError && error.status === 409 ? error.current : undefined;
   pendingProjectUpdates.delete(project.id);
-  const restored = theirs ?? storedProjects.get(project.id);
+  const before = storedProjects.get(project.id);
+  const restored = theirs ?? before;
   if (restored) {
     storedProjects.set(project.id, restored);
     putBackInStore?.(restored);
   }
+  if (before && keptByCards(project, { before, ...(theirs && { theirs }), ...(status !== undefined && { status }) })) return;
 
   const name = `“${restored?.name ?? project.name}”`;
   const undone = restored ? ', so the change was undone.' : '.';
