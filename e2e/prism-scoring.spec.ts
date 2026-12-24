@@ -178,7 +178,7 @@ test.describe('PRISM scoring', () => {
     await page.getByRole('tab', { name: 'Group' }).click();
     await expect(team.getByText('65.0', { exact: true })).toBeVisible();
     await expect(team.getByText('Mean of 2 raters')).toBeVisible();
-    await expect(page.getByText('σ=2.12')).toHaveCount(7);
+    await expect(page.getByRole('region', { name: 'Scores by rater' }).getByRole('row', { name: /^Product Advantage/ }).getByRole('cell')).toHaveText(['8.0', '5.0', '1.50']);
     expect(await cardOf('Ana')).toEqual(Array<number>(20).fill(8));
     expect(await cardOf('Ben')).toEqual(Array<number>(20).fill(5));
 

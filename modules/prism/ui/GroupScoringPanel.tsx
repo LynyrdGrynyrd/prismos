@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * GroupScoringPanel: the raters, the team's score or who it waits for, how far the raters agree,
- * and the AI jury.
+ * GroupScoringPanel: the raters, the team's score or who it waits for, who scored what and
+ * how far they agree, and the AI jury.
  *
  * The team's score is the mean of the complete cards of human raters (`calculateAllPrism`). AI runs vote in the
  * AI jury, one vote per model; its consensus is compared with the team, never averaged in.
@@ -28,28 +28,20 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/shared/ui/alert-dialog';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/shared/ui/accordion';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { cn } from '@/shared/lib/utils';
 import { calculateAiJury } from '@/modules/prism/model/ai-jury';
 import { calculateCriterionScore, raterResult } from '@/modules/prism/model/prism-calculator';
 import { useStore } from '@/composition/store';
 import { allows } from '@/platform/auth/permissions';
-import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs, raterLabel } from '@/modules/prism/model';
-import { DEBATE_ZONE_THRESHOLD } from '@/modules/prism/model/ps-model';
 import { isPrismComplete, type PrismRater } from '@/modules/projects/model';
 import { AddAiRaterModal } from './AddAiRaterModal';
 import { AiJuryCard } from './AiJuryCard';
 import { DebateZonePanel } from './DebateZonePanel';
 import { RaterNameForm } from './RaterNameForm';
+import { RaterScoresTable, type RaterColumn } from './RaterScoresTable';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-import { NO_VALUE } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -93,8 +85,7 @@ export function GroupScoringPanel({ projectId, evaluationId, onAddRater, onOpenC
   const raterScores = useMemo(() => evaluation?.raterScores ?? [], [evaluation]);
   const jury = useMemo(() => (evaluation ? calculateAiJury(evaluation, psModel) : null), [evaluation, psModel]);
 
-  // Per-rater criterion scores for accordion display
-  const perRaterCriterionScores = useMemo(() => {
+  const perRaterCriterionScores = useMemo((): RaterColumn[] => {
     return raters.map((rater) => {
       // No total or Ps until this rater has scored every sub-factor, and no criterion score until all of its own are.
       const result = raterResult(rater, raterScores, psModel);
@@ -112,7 +103,6 @@ export function GroupScoringPanel({ projectId, evaluationId, onAddRater, onOpenC
     );
   }
   const { calculations } = evaluation;
-  const { groupStats } = calculations;
   const team = perRaterCriterionScores.filter(({ rater }) => rater.type === 'human');
   const waitingFor = team.filter(({ result }) => result.total === null);
   const complete = team.length - waitingFor.length;
@@ -219,98 +209,12 @@ export function GroupScoringPanel({ projectId, evaluationId, onAddRater, onOpenC
         </CardContent>
       </Card>
 
-      {/* The spread, once two people have scored one criterion */}
-      {groupStats && (
-        <Card>
-          <CardHeader className="pb-2">
-            <SectionHeader title="Consensus Quality" className="mb-0" />
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-1.5">
-              {PRISM_CRITERIA.map((criterion) => {
-                const sigma = groupStats.standardDeviations[criterion.id];
-                const isDebate = groupStats.debateZones.includes(criterion.id);
-                return (
-                  <div key={criterion.id} className="flex items-center gap-3 text-xs">
-                    <span className="w-8 font-mono font-semibold shrink-0">{criterion.id}</span>
-                    <span className="flex-1 text-muted-foreground truncate">{criterion.name}</span>
-                    <span
-                      className={cn(
-                        'w-16 text-right tabular-nums',
-                        isDebate ? 'font-semibold text-destructive' : 'text-muted-foreground',
-                      )}
-                    >
-                      {sigma === undefined ? NO_VALUE : `σ=${sigma.toFixed(2)}`}
-                    </span>
-                    {isDebate && (
-                      <Badge
-                        variant="outline"
-                        className="h-5 border-destructive/40 bg-destructive/10 px-1 text-xs text-destructive"
-                      >
-                        Debate
-                      </Badge>
-                    )}
-                  </div>
-                );
-              })}
-              <p className="pt-1 text-xs text-muted-foreground italic">
-                Debate zone (σ &gt; {DEBATE_ZONE_THRESHOLD}) is a PrismOS UX convention, not a Cooper-derived threshold.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      {raters.length > 0 && <RaterScoresTable columns={perRaterCriterionScores} groupStats={calculations.groupStats} />}
 
-      {/* Per-Rater Accordion */}
-      {raters.length > 0 && (
-        <Card>
-          <CardHeader className="pb-2">
-            <SectionHeader title="Per-Rater Scores" className="mb-0" />
-          </CardHeader>
-          <CardContent className="pt-0">
-            <Accordion type="multiple" className="space-y-1">
-              {perRaterCriterionScores.map(({ rater, name, scores, result }) => (
-                <AccordionItem
-                  key={rater.id}
-                  value={rater.id}
-                  className="rounded-md border border-border/60 px-3"
-                >
-                  <AccordionTrigger className="py-2 text-sm hover:no-underline">
-                    <div className="flex items-center gap-2 text-left">
-                      {rater.type === 'human' ? (
-                        <User className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                      ) : (
-                        <Bot className="h-3.5 w-3.5 shrink-0 text-accent-ink" aria-hidden="true" />
-                      )}
-                      <span className="font-medium">{name}</span>
-                      <span className="ml-1 text-xs text-muted-foreground">
-                        {result.total !== null ? (
-                          <>Total {result.total.toFixed(1)} &rarr; Ps {formatPs(result.ps)}</>
-                        ) : (
-                          `${result.scored.length} of ${PRISM_CRITERIA.length} scored`
-                        )}
-                      </span>
-                    </div>
-                  </AccordionTrigger>
-                  <AccordionContent className="pb-2">
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                      {PRISM_CRITERIA.map((criterion) => (
-                        <span key={criterion.id} className="tabular-nums">
-                          <span className="font-semibold">{criterion.id}</span>{' '}
-                          <span className="text-muted-foreground">{scores[criterion.id]?.toFixed(1) ?? NO_VALUE}</span>
-                        </span>
-                      ))}
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-            <p className="pt-2 text-xs italic text-muted-foreground">{PS_DISCLAIMER}</p>
-          </CardContent>
-        </Card>
+      {/* Nothing to compare the team with until an AI run is in. */}
+      {raters.some((rater) => rater.type === 'ai-generated') && (
+        <AiJuryCard projectId={projectId} evaluationId={evaluationId} evaluation={evaluation} jury={jury} psModel={psModel} />
       )}
-
-      <AiJuryCard projectId={projectId} evaluationId={evaluationId} evaluation={evaluation} jury={jury} psModel={psModel} />
 
       {/* A framed chart, titled by its finding, as the AI jury above it. */}
       {jury.criterionGaps.length > 0 && <DebateZonePanel gaps={jury.criterionGaps} />}

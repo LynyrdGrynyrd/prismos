@@ -48,7 +48,6 @@ export interface AiJuryCardProps {
 function juryTitle(jury: AiJury, teamTotal: number | null, scoredCriteria: number): string {
   if (jury.votes.length === 0) {
     const runs = jury.noModel.length + jury.incomplete.length;
-    if (runs === 0) return 'No AI Runs Yet';
     return `${runs} AI Run${runs === 1 ? '' : 's'}, None in the Jury Yet`;
   }
   if (jury.votes.length === 1) return '1 Model So Far: A Jury Needs 2';
