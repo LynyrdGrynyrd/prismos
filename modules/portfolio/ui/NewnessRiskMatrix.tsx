@@ -160,7 +160,8 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
                     className="flex min-h-24 min-w-0 flex-col gap-1.5 border p-1 [print-color-adjust:exact] sm:p-2"
                     style={{ backgroundColor: `color-mix(in oklab, var(--color-foreground) ${RISK_ZONE_SHADE[cell.riskZone]}%, transparent)` }}
                   >
-                    <p className="text-xs text-muted-foreground">{cell.label}</p>
+                    {/* The text color itself: muted falls under 4.5:1 on the darkest cell. */}
+                    <p className="text-xs">{cell.label}</p>
                     {points.length > 0 && (
                       <ul
                         aria-label={`${cell.label}: ${NEWNESS_LABELS[tech].toLowerCase()} technology, ${NEWNESS_LABELS[market].toLowerCase()} market`}

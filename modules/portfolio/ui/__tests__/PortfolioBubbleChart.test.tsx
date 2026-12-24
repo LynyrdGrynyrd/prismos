@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { describe, expect, it, vi } from 'vitest';
@@ -301,6 +301,16 @@ describe('PortfolioBubbleChart', () => {
     await user.unhover(beta!.link);
     expect(alpha!.link.querySelector('circle')?.getAttribute('stroke')).toBe('var(--color-foreground)');
     expect(screen.getByText('PRISM score: 75.0')).toBeInTheDocument();
+  });
+
+  it('is drawn for paper from beforeprint on, before the browser counts the pages', () => {
+    render(<PortfolioBubbleChart projects={projects as never} />);
+    const chart = screen.getByRole('group', { name: /Pearls?$/ });
+    const onScreen = chart.getAttribute('viewBox');
+    act(() => void window.dispatchEvent(new Event('beforeprint')));
+    expect(chart).toHaveAttribute('viewBox', '0 0 664 300');
+    act(() => void window.dispatchEvent(new Event('afterprint')));
+    expect(chart).toHaveAttribute('viewBox', onScreen);
   });
 
   it('has no axe violations', async () => {
