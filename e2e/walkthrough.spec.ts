@@ -39,7 +39,7 @@ test.describe('Two-minute walkthrough', () => {
 
     // 0:15 Dashboard
     await page.getByRole('link', { name: named('Open the dashboard') }).click();
-    await expect(page.getByRole('heading', { level: 1, name: named('Portfolio Dashboard') })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: named('Dashboard') })).toBeVisible();
     await expect(page.getByText(named('$23.4M'), { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: named('Portfolio Map') })).toBeVisible();
 
@@ -81,8 +81,7 @@ test.describe('Two-minute walkthrough', () => {
     await expect(page.locator('body')).toHaveAttribute('data-printed', 'true');
 
     // 1:40 Portfolio review pack
-    await sidebar.getByRole('link', { name: named('Portfolio') }).click();
-    await page.getByRole('link', { name: named('Review pack') }).click();
+    await sidebar.getByRole('link', { name: named('Portfolio Review') }).click();
     await expect(page.getByRole('heading', { level: 1, name: named('Portfolio Review') })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: named('Ranked by Productivity Index') })).toBeVisible();
 

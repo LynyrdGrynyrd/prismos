@@ -1,5 +1,3 @@
-'use client';
-
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, BookOpen } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
@@ -8,6 +6,7 @@ import { Card, CardContent } from '@/shared/ui/card';
 import { Separator } from '@/shared/ui/separator';
 import type { MethodologyFramework } from '@/modules/methodology/model/methodology-frameworks';
 import { MathDisplay } from '@/shared/components/MathDisplay';
+import { TermText } from '@/shared/components/Term';
 import { CalculatorSection } from './calculators/CalculatorSection';
 import { CATEGORY_BADGE_CLASS } from './category-badge';
 import { NO_VALUE } from '@/shared/lib/format-utils';
@@ -31,7 +30,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground print:hidden"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
-        Back to Methodology Hub
+        Back to Methodology
       </Link>
 
       <div className="space-y-2">
@@ -43,7 +42,9 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
             </Badge>
           }
         />
-        <p className="text-muted-foreground">{framework.description}</p>
+        <p className="text-muted-foreground">
+          <TermText except={framework.shortName}>{framework.description}</TermText>
+        </p>
       </div>
 
       <Separator />

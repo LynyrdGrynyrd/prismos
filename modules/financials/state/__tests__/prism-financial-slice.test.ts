@@ -221,7 +221,7 @@ describe('prism-financial-slice — gate-specific ECV dispatch', () => {
   });
 
   it('Gate 1 has no ECV (too early)', () => {
-    setupProject({ gateNumber: 1, financials: { ...SHARED_FINANCIALS, discountRate: 0.1 } });
+    setupProject({ stage: 'discovery', gateNumber: 1, financials: { ...SHARED_FINANCIALS, discountRate: 0.1 } });
     useStore.getState().updateFinancials('fin-proj-1', { discountRate: 0 });
 
     expect(getProject().financials.ecv).toBeNull();

@@ -46,7 +46,8 @@ describe('DemoDataBanner, the first-visit strip (U-18)', () => {
     render(<DemoDataBanner />);
     const strip = screen.getByRole('status');
     expect(screen.getAllByRole('status')).toHaveLength(1);
-    expect(within(strip).getByText(NOTICE)).toBeInTheDocument();
+    // Numbers from a company the visitor has never heard of: the strip says whose they are.
+    expect(within(strip).getByText('A made-up company. Your changes stay in this browser.')).toBeInTheDocument();
     for (const name of ['Take a Tour', 'Start Fresh', 'Import', 'Dismiss']) {
       expect(within(strip).getByRole('button', { name })).toBeInTheDocument();
     }

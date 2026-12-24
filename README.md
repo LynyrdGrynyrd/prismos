@@ -19,6 +19,7 @@ PrismOS implements Dr. Robert G. Cooper's published methods: PRISM scoring (RTM 
 - **Gate meetings.** Criteria, conditions with an owner and a date, the decision, and a one-page printout.
 - **Portfolio.** Strategic buckets, a map of value against chance of success, risks, and what fits a budget.
 - **Method pages.** 15 pages on the frameworks, with their sources.
+- **No network needed.** Once opened, the app keeps working offline in that browser.
 
 ## Run it yourself
 

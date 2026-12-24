@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment, lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { Compass, Download, Plus, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -10,12 +10,16 @@ import { getStorageFailures, subscribeStorageFailures } from '@/composition/data
 import { ReplaceAllDialog } from '@/composition/data/ui/ReplaceAllDialog';
 import { importRequest, startFreshRequest, type ImportProblems, type ReplaceAllRequest } from '@/composition/data/ui/replace-all-requests';
 import { ExploreDemoData } from '@/composition/data/ui/ExploreDemoData';
-import { useGuidedTour } from '@/modules/onboarding/ui/GuidedTour';
-import { AddPrismProjectModal } from '@/modules/projects/ui/AddPrismProjectModal';
+import { startTour } from '@/modules/onboarding/ui/GuidedTour';
 import { focusPageHeading } from '@/shared/lib/focus';
 import { shownDemoSet } from '@/composition/demo/demo-set-index';
 import { Button } from '@/shared/ui/button';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
+
+// Its form library loads with the first click, not with every dashboard.
+const AddPrismProjectModal = lazy(() =>
+  import('@/modules/projects/ui/AddPrismProjectModal').then((mod) => ({ default: mod.AddPrismProjectModal })),
+);
 
 /** The strip's actions: one row of small buttons. */
 const ACTION = 'h-7 gap-1 px-2 text-xs [&_svg]:size-3';
@@ -34,10 +38,9 @@ export function DemoDataBanner() {
   // Replacing the data is a director's; adding a project takes edit:projects (D-02).
   const canReplace = useStore((s) => allows(s.viewerRole, 'manage:settings'));
   const canAdd = useStore((s) => allows(s.viewerRole, 'edit:projects'));
-  const { startTour } = useGuidedTour();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [request, setRequest] = useState<ReplaceAllRequest | ImportProblems | null>(null);
-  const [addOpen, setAddOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState<boolean>();
 
   // An empty portfolio keeps its way to sample data and a first project, dismissed or not (A-06).
   if (projectCount > 0 && (welcomeDismissed || !demo)) {
@@ -90,15 +93,24 @@ export function DemoDataBanner() {
     </Fragment>
   );
 
+  let notice = 'Your data stays in this browser. Export JSON to keep a copy.';
+  if (isAuthEnabled()) notice = 'Your team shares this data on the server. Export JSON to keep a copy.';
+  else if (demo) notice = 'A made-up company. Your changes stay in this browser.';
+
+  const addProject = (
+    <Button variant="outline" size="sm" className={ACTION} onClick={() => setAddOpen(true)}>
+      <Plus aria-hidden="true" />
+      Add Project
+    </Button>
+  );
+
   return (
     <div role="status" className="flex items-start gap-2 rounded-lg border bg-muted/50 px-3 py-2 text-sm print:hidden">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
         <p>
           <span className="font-medium">{demo ? `Sample data: ${demo.label}.` : 'No projects yet.'}</span>{' '}
           <span className="text-xs text-muted-foreground">
-            {isAuthEnabled()
-              ? 'Your team shares this data on the server. Export JSON to keep a copy.'
-              : 'Your data stays in this browser. Export JSON to keep a copy.'}
+            {notice}
           </span>
         </p>
         <div className="flex flex-wrap items-center gap-2">
@@ -125,18 +137,14 @@ export function DemoDataBanner() {
             <>
               {canReplace && <ExploreDemoData />}
               {canReplace && importActions}
-              {canAdd && (
-                <AddPrismProjectModal
-                  open={addOpen}
-                  onOpenChange={setAddOpen}
-                  trigger={
-                    <Button variant="outline" size="sm" className={ACTION}>
-                      <Plus aria-hidden="true" />
-                      Add Project
-                    </Button>
-                  }
-                />
-              )}
+              {canAdd &&
+                (addOpen === undefined ? (
+                  addProject
+                ) : (
+                  <Suspense fallback={addProject}>
+                    <AddPrismProjectModal open={addOpen} onOpenChange={setAddOpen} trigger={addProject} />
+                  </Suspense>
+                ))}
             </>
           )}
         </div>

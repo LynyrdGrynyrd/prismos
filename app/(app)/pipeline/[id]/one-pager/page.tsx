@@ -3,7 +3,7 @@ import { HydrationGate } from '@/composition/providers/HydrationGate';
 import { GateOnePager } from '@/modules/gates/ui/GateOnePager';
 
 export const metadata: Metadata = {
-  title: 'Gate One-Pager | PrismOS',
+  title: 'One-pager | PrismOS',
 };
 
 export default async function GateOnePagerPage({

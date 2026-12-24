@@ -19,6 +19,8 @@ describe('GlobalError', () => {
     // With it, the click takes over (location.reload keeps the query string), so the form never submits.
     expect(fireEvent.click(reload)).toBe(false);
     expect(consoleError).toHaveBeenCalledWith(error);
+    // The version and commit to report, on the one screen with no app around it.
+    expect(screen.getByRole('button', { name: 'Copy details' })).toBeInTheDocument();
     expect(await axe(document.body)).toHaveNoViolations();
     consoleError.mockRestore();
   });

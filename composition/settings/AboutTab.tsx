@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { Separator } from '@/shared/ui/separator';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
-import { APP_VERSION } from './settings-constants';
+import { APP_BUILD } from '@/shared/lib/app-version';
 
 export function AboutTab() {
   return (
@@ -18,7 +18,7 @@ export function AboutTab() {
         <div className="grid gap-3 text-sm">
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">Version</span>
-            <Badge variant="secondary">{APP_VERSION}</Badge>
+            <Badge variant="secondary">{APP_BUILD}</Badge>
           </div>
           <Separator />
           <div className="flex items-center justify-between">

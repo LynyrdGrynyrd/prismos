@@ -1,141 +1,143 @@
 'use client';
 
-import { useCallback } from 'react';
-import { driver } from 'driver.js';
-import 'driver.js/dist/driver.css';
-import { CALCULATOR_IDS, METHODOLOGY_FRAMEWORKS } from '@/modules/methodology/model';
-import { PRISM_CRITERIA, PS_PRISM_LABEL } from '@/modules/prism/model';
+import { useEffect, useRef } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { toast } from 'sonner';
+import { useStore } from '@/composition/store';
+import { isActiveProject, isProductProject, type PrismProject } from '@/modules/projects/model';
 import { focusPageHeading } from '@/shared/lib/focus';
+import { FLAGSHIP_ID } from './flagship';
 
-const SUB_FACTOR_COUNT = PRISM_CRITERIA.reduce((sum, c) => sum + c.subFactors.length, 0);
-const CALCULATOR_COUNT = METHODOLOGY_FRAMEWORKS.filter((f) => CALCULATOR_IDS.has(f.id)).length;
+export interface TourStep {
+  /** The project page the step is on, after `/pipeline/[id]`. */
+  page: '' | '/prism' | '/one-pager';
+  /** The `data-tour` name of what the step points at. */
+  target: string;
+  title: string;
+  text: string;
+}
+
+export const TOUR_STEPS: readonly TourStep[] = [
+  {
+    page: '',
+    target: 'ecv',
+    title: 'What the project is worth',
+    text: 'ECV is the expected commercial value: the average result, counting the chance that the project fails and the money still to be spent.',
+  },
+  {
+    page: '/prism',
+    target: 'prism-score',
+    title: 'Its PRISM score',
+    text: 'The team answers 20 questions, each from 1 to 10. Together they give a score out of 100 and an estimated chance of success.',
+  },
+  {
+    page: '',
+    target: 'gate-reviews',
+    title: 'The gate decision',
+    text: 'At the meeting, record go, conditional go, hold, recycle or kill, with the reason. The project moves to its next stage.',
+  },
+  {
+    page: '/one-pager',
+    target: 'print',
+    title: 'The page for the room',
+    text: 'Print this page for the gatekeepers before the meeting.',
+  },
+];
+
+const START = '/dashboard?tour';
+const TARGET_WAIT_MS = 5000;
+
+/** Starts the tour from a button on the dashboard. Next follows the History API, so no router is needed. */
+export function startTour(): void {
+  window.history.pushState(null, '', START);
+}
+
+/** The sample flagship; without it, the first product project still under way. */
+function tourProjectId(projects: readonly PrismProject[]): string | undefined {
+  const project = projects.find((p) => p.id === FLAGSHIP_ID) ?? projects.find((p) => isProductProject(p) && isActiveProject(p));
+  return project?.id;
+}
+
+/** The target once it is on the page and has a size, or null when it doesn't come. */
+async function findTarget(name: string, signal: AbortSignal): Promise<HTMLElement | null> {
+  for (let waited = 0; waited < TARGET_WAIT_MS && !signal.aborted; waited += 100) {
+    const element = document.querySelector<HTMLElement>(`[data-tour="${name}"]`);
+    if (element && element.getClientRects().length > 0) return element;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return null;
+}
 
 /**
- * Launches the PrismOS guided tour using driver.js.
- *
- * 6 steps:
- *   1. Dashboard KPI cards (element-targeted)
- *   2. Portfolio Map (element-targeted)
- *   3-6. Pipeline, PRISM scoring, gate one-pager and review pack, methodology
- *        (modal — other pages)
- *
- * Once closed, focus returns to the element that started the tour, or to the
- * page heading when that element is gone.
+ * The guided tour, on the real pages of one project. The address holds the step (`?tour=2`), so
+ * Back, a reload and a link all work. It lives in the app shell, which stays while the pages change;
+ * driver.js loads with the first step.
  */
-export function useGuidedTour() {
-  const startTour = useCallback(({ currentTarget: starter }: { currentTarget: HTMLElement }) => {
-    // The map step says what the reader can do with what is on screen (A-36): a touch screen
-    // has no hover, and a map with no bubbles has none to point at.
-    const touch = window.matchMedia('(hover: none)').matches;
-    const map = document.getElementById('tour-bubble-chart');
-    const mapIsEmpty = map !== null && map.querySelector('a') === null;
-    let mapText = `Each bubble is a project: ${PS_PRISM_LABEL} across, ECV up, and resources remaining as its area. ${
-      touch ? 'Tap one to open the project.' : 'Hover for details, or click to open the project.'
-    }`;
-    if (mapIsEmpty) {
-      mapText = `A project with a PRISM score and an ECV appears here as a bubble: ${PS_PRISM_LABEL} across, ECV up, and resources remaining as its area.`;
+export function GuidedTour() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const step = useSearchParams().get('tour');
+  const isHydrated = useStore((s) => s.isHydrated);
+  // Which way to go on when a step has to be skipped.
+  const goingBack = useRef(false);
+
+  useEffect(() => {
+    if (step === null || !isHydrated) return;
+    const leave = () => router.replace(pathname, { scroll: false });
+    const projectId = /^\/pipeline\/([^/]+)/.exec(pathname)?.[1] ?? tourProjectId(useStore.getState().prismProjects);
+    if (!projectId) {
+      toast('The tour walks through a project. Load the sample data or add a project first.');
+      leave();
+      return;
+    }
+    const href = (index: number) => `/pipeline/${projectId}${TOUR_STEPS[index]?.page ?? ''}?tour=${index + 1}`;
+    const index = Number(step) - 1;
+    const current = TOUR_STEPS[index];
+    if (!current || pathname !== `/pipeline/${projectId}${current.page}`) {
+      router.replace(href(0));
+      return;
     }
 
-    const driverObj = driver({
-      animate: true,
-      overlayColor: '#0f172a',
-      overlayOpacity: 0.6,
-      stagePadding: 8,
-      stageRadius: 8,
-      allowClose: true,
-      showProgress: true,
-      progressText: '{{current}} of {{total}}',
-      showButtons: ['next', 'previous', 'close'],
-      nextBtnText: 'Next',
-      prevBtnText: 'Back',
-      doneBtnText: 'Finish',
-      popoverClass: 'prismos-tour-popover',
-      // driver.js titles its popover with a <header>, a second banner landmark on the page: it is
-      // the dialog's heading (A-36).
-      onPopoverRender: (popover) => {
-        popover.title.setAttribute('role', 'heading');
-        popover.title.setAttribute('aria-level', '2');
-      },
-      onCloseClick: () => close(),
-      onDestroyStarted: () => close(),
-      steps: [
-        {
-          element: '#tour-kpi-cards',
-          popover: {
-            title: 'Portfolio KPIs',
-            description:
-              `Active projects, total pipeline value, average ${PS_PRISM_LABEL}, high-risk projects (Ps under 40%) and pending ideas. They update as you score projects and record gate decisions.`,
-            side: 'bottom',
-            align: 'center',
-          },
+    const last = TOUR_STEPS.length - 1;
+    const search = new AbortController();
+    let popover: { destroy: () => void } | undefined;
+    const close = () => {
+      popover?.destroy();
+      focusPageHeading();
+      leave();
+    };
+    void findTarget(current.target, search.signal).then(async (element) => {
+      if (search.signal.aborted) return;
+      if (!element) {
+        goingBack.current &&= index > 0;
+        const next = index + (goingBack.current ? -1 : 1);
+        if (next > last) leave();
+        else router.replace(href(next));
+        return;
+      }
+      const { showTourStep } = await import('./tour-popover');
+      if (search.signal.aborted) return;
+      popover = showTourStep({
+        element,
+        steps: TOUR_STEPS,
+        index,
+        onNext: () => {
+          goingBack.current = false;
+          if (index === last) close();
+          else router.push(href(index + 1));
         },
-        {
-          element: '#tour-bubble-chart',
-          popover: {
-            title: 'Portfolio Map',
-            description: mapText,
-            side: 'top',
-            align: 'center',
-          },
+        onBack: () => {
+          goingBack.current = true;
+          router.push(href(index - 1));
         },
-        {
-          popover: {
-            title: 'Pipeline',
-            description:
-              'Every project in one table. Sort any column by click or keyboard, filter by stage, type or status, or switch to Portfolio on a Page.',
-            side: 'over',
-            align: 'center',
-          },
-        },
-        {
-          popover: {
-            title: 'PRISM Scoring',
-            description:
-              `Cooper's PRISM rates ${PRISM_CRITERIA.length} criteria (${SUB_FACTOR_COUNT} sub-factors) on 1-10 buttons. The score and its Ps appear once all ${PRISM_CRITERIA.length} are scored; Ps is an approximation from published validation data.`,
-            side: 'over',
-            align: 'center',
-          },
-        },
-        {
-          popover: {
-            title: 'Gate One-Pager and Review Pack',
-            description:
-              'Each project prints a one-page gate brief; the Portfolio page prints a review pack ranked by productivity index (ECV ÷ resources remaining).',
-            side: 'over',
-            align: 'center',
-          },
-        },
-        {
-          popover: {
-            title: 'Methodology',
-            description: `${METHODOLOGY_FRAMEWORKS.length} frameworks with formulas and sources; ${CALCULATOR_COUNT} have a calculator.`,
-            side: 'over',
-            align: 'center',
-          },
-        },
-      ],
-    });
-
-    // driver.js refocuses what had focus at the last step change, often a popover
-    // button it has just removed, so the starter is focused after it. If the
-    // starter has left the page by then, the page heading takes focus once React
-    // has rendered.
-    function close() {
-      driverObj.destroy();
-      starter.focus();
-      setTimeout(() => {
-        // Gone, or never focusable (the page heading that a tour opened by link starts from).
-        if (!starter.isConnected || document.activeElement !== starter) focusPageHeading();
+        onClose: close,
       });
-    }
+    });
+    return () => {
+      search.abort();
+      popover?.destroy();
+    };
+  }, [step, pathname, isHydrated, router]);
 
-    // On a phone the cards fill most of the screen, and driver.js centers them, leaving the first
-    // step's popover no room: start them at the top, so it fits below them (A-36).
-    if (window.matchMedia('(max-width: 639px)').matches) {
-      document.getElementById('tour-kpi-cards')?.scrollIntoView({ block: 'start' });
-    }
-    driverObj.drive();
-  }, []);
-
-  return { startTour };
+  return null;
 }

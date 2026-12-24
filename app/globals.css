@@ -167,7 +167,9 @@
 
 @layer base {
   h1, h2, h3 {
+    /* The serif's default figures are old-style: the 4 in "Gate 4" hung below its line. */
     font-family: var(--font-display), Georgia, serif;
+    font-variant-numeric: lining-nums;
   }
   :root {
     /* Warm Executive — Light mode (spec §6.1) */
@@ -287,6 +289,64 @@
   body {
     @apply bg-background text-foreground;
     min-height: 100vh;
+  }
+}
+
+/* High contrast (forced colors): the system repaints every background and drops every shadow, which
+   took the bars, the filled selections and the focus rings with it. They come back in system colors. */
+@media (forced-colors: active) {
+  :root,
+  .dark {
+    --viz-incremental: color-mix(in srgb, CanvasText 45%, Canvas);
+    --viz-adjacent: color-mix(in srgb, CanvasText 60%, Canvas);
+    --viz-transformational: color-mix(in srgb, CanvasText 80%, Canvas);
+    --viz-radical: CanvasText;
+    --viz-grid: color-mix(in srgb, CanvasText 25%, Canvas);
+    --viz-axis: color-mix(in srgb, CanvasText 60%, Canvas);
+    --viz-context: color-mix(in srgb, CanvasText 55%, Canvas);
+    --viz-emphasis: CanvasText;
+    --viz-warning: color-mix(in srgb, CanvasText 75%, Canvas);
+    --viz-critical: CanvasText;
+    /* SVG text and cut-outs read these; the system repaints HTML text by itself. */
+    --color-foreground: CanvasText;
+    --color-muted-foreground: CanvasText;
+    --color-card: Canvas;
+  }
+
+  /* A mark drawn as a background: its color is a --viz token above. Marks are empty elements; the
+     adjustment is inherited, so a wrapper with it would opt its whole content out. */
+  :empty[style*='background'] {
+    forced-color-adjust: none;
+  }
+  /* A bar whose fill is a class instead. */
+  :empty[style*='width'][class*='bg-'] {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+
+  /* A status icon keeps its own color on the system's background; take the text's. */
+  svg {
+    color: inherit;
+  }
+
+  /* What is selected: a score, a filter, a tab, the current page, a menu item under the pointer. */
+  :is([aria-pressed='true'], a[aria-current], [aria-current='step'], [role='tab'][aria-selected='true'], [aria-checked='true'], [data-highlighted]) {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+  :is([aria-pressed='true'], a[aria-current], [aria-current='step'], [role='tab'][aria-selected='true'], [aria-checked='true'], [data-highlighted]) * {
+    color: inherit;
+  }
+
+  /* Tailwind's outline-hidden shows here on every control that has it; keep it to the focused one. */
+  .outline-hidden:not(:focus-visible) {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 3px solid CanvasText;
+    outline-offset: 2px;
   }
 }
 
