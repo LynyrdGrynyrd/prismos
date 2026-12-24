@@ -1,17 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { CirclePause, CirclePlay } from 'lucide-react';
+import { CircleDashed, CirclePause, CirclePlay } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-import { formatCurrencyShort, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, formatResources, labelize } from '@/shared/lib/format-utils';
+import { cn } from '@/shared/lib/utils';
 import { closingGate, type PrismProject } from '@/modules/projects/model';
 import { scenarioDecisions } from '@/modules/scenarios/model/scenario-engine';
 import type { ScenarioDecision } from '@/modules/scenarios/model/scenario';
 
 /** Where the project stands now, against what the scenario asks of it. */
 function standing({ project, decision, changes }: ScenarioDecision): string {
-  if (!changes) return decision === 'fund' ? 'Runs already' : 'On hold already';
+  if (decision === 'fund' && !changes) return 'Runs already';
+  if (decision === 'hold' && !changes) return 'On hold already';
   return `${labelize(project.status)} now`;
 }
 
@@ -24,7 +26,7 @@ function DecisionRow({ row }: { row: ScenarioDecision }) {
       <div className="min-w-0">
         <p className="text-sm font-medium">{project.name}</p>
         <p className="text-xs text-muted-foreground">
-          {standing(row)} · ECV {project.financials.ecv === null ? NO_VALUE : formatCurrencyShort(project.financials.ecv)} ·{' '}
+          {standing(row)} · {row.notValued ?? `ECV ${formatCurrencyShort(project.financials.ecv ?? 0)}`} ·{' '}
           {formatResources(project.financials.resourcesRemaining, project.financials.resourcesRemainingUnit)} still ahead
         </p>
       </div>
@@ -44,16 +46,18 @@ function DecisionRow({ row }: { row: ScenarioDecision }) {
 export function ScenarioDecisions({ projects, includedIds }: { projects: PrismProject[]; includedIds: string[] }) {
   const rows = scenarioDecisions(projects, includedIds);
   if (rows.length === 0) return null;
+  const notValued = rows.filter((row) => row.decision === 'not-valued');
   const columns = [
     { title: 'Fund', Icon: CirclePlay, rows: rows.filter((row) => row.decision === 'fund') },
     { title: 'Hold', Icon: CirclePause, rows: rows.filter((row) => row.decision === 'hold') },
+    ...(notValued.length > 0 ? [{ title: 'Not valued yet', Icon: CircleDashed, rows: notValued }] : []),
   ];
   return (
     <Card className="border-border/60 shadow-sm">
       <CardHeader className="pb-2">
         <SectionHeader title="Decisions" className="mb-0" />
       </CardHeader>
-      <CardContent className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+      <CardContent className={cn('grid gap-x-8 gap-y-4 md:grid-cols-2', columns.length === 3 && 'xl:grid-cols-3')}>
         {columns.map(({ title, Icon, rows: decisions }) => (
           <div key={title}>
             <h3 className="flex items-center gap-1.5 text-base font-semibold">

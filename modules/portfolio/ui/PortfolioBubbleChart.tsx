@@ -1,7 +1,6 @@
 'use client';
 
 import { Fragment, memo, useCallback, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { Download } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
@@ -17,6 +16,7 @@ import { ProjectStatusBadge } from '@/modules/projects/ui/ProjectStatusBadge';
 import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
 import type { StatusTone } from '@/shared/components/StatusBadge';
 import { hitsCircle, LABEL_CHAR_PX, placeBubbleLabels } from './place-bubble-labels';
+import { PAPER_WIDTH, usePrinting } from './use-printing';
 
 /**
  * Portfolio risk-reward bubble chart, drawn in SVG with the page.
@@ -122,7 +122,10 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
   projects,
 }: PortfolioBubbleChartProps) {
   const chartRef = useRef<HTMLDivElement | null>(null);
-  const [{ width, height }, setSize] = useState({ width: FALLBACK_WIDTH, height: HEIGHT });
+  const [boxWidth, setBoxWidth] = useState(FALLBACK_WIDTH);
+  const printing = usePrinting();
+  const width = printing ? PAPER_WIDTH : boxWidth;
+  const height = printing ? PRINT_HEIGHT : HEIGHT;
   // The bubbles under the pointer and with keyboard focus, kept apart so a pointer leaving one
   // bubble never hides the focus on another. Focus wins the details.
   const [hovered, setHovered] = useState<string | null>(null);
@@ -133,20 +136,13 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
   const measure = useCallback((el: HTMLDivElement | null) => {
     chartRef.current = el;
     if (!el) return;
-    const print = matchMedia('print');
     const fit = () => {
-      if (el.clientWidth > 0) setSize({ width: el.clientWidth, height: print.matches ? PRINT_HEIGHT : HEIGHT });
+      if (el.clientWidth > 0) setBoxWidth(el.clientWidth);
     };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(el);
-    // Print lays the page out at paper width with no resize event; redraw before it prints, and after.
-    const refit = () => flushSync(fit);
-    print.addEventListener('change', refit);
-    return () => {
-      observer.disconnect();
-      print.removeEventListener('change', refit);
-    };
+    return () => observer.disconnect();
   }, []);
 
   const handleExportPng = (nameKey: readonly string[]) => {
@@ -340,8 +336,8 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
       notes={notes}
     >
       <div ref={measure} className="relative">
-        {/* The viewBox is the drawn size, so export scales the chart whole. Chrome counts printed pages
-            before the print redraw runs, so the print height is CSS too. */}
+        {/* The viewBox is the drawn size, so export scales the chart whole. The height is CSS in print, or
+            paper wider than PAPER_WIDTH would stretch it. */}
         <svg role="group" aria-label={title} viewBox={`0 0 ${width} ${height}`} height={height} className="block w-full print:h-[300px]">
           {/* Ps axis: 0-100% below the plot, with its title. */}
           <line x1={plot.left} x2={plot.right} y1={plot.bottom} y2={plot.bottom} stroke="var(--viz-axis)" />

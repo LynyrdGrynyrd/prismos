@@ -161,6 +161,19 @@ describe('rankByProductivityIndex', () => {
     expect(rankByProductivityIndex(projects).map((r) => [r.projectId, r.rank])).toEqual([['dollars', 1], ['days', null]]);
   });
 
+  it('does not rank a project higher for outspending its estimate, and says why it has no rank', () => {
+    // Everything left of Development would count as free: ECV up, cost down, PI 9.
+    const better = makeProject('better', { ecv: 9_000, resourcesRemaining: 1_000 });
+    const projects = [
+      { ...better, financials: { ...better.financials, actualCostByStage: { development: better.financials.devCost + 1 } } },
+      makeProject('steady', { ecv: 500, resourcesRemaining: 1_000 }),
+    ];
+    expect(rankByProductivityIndex(projects).map((r) => [r.projectId, r.rank, r.noRank?.reason])).toEqual([
+      ['steady', 1, undefined],
+      ['better', null, 'Development is over its estimate'],
+    ]);
+  });
+
   it('uses cached productivityIndex field when present', () => {
     // p1 has productivityIndex=10 cached but ECV/resources would give 0.1
     const projects = [

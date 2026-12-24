@@ -59,6 +59,11 @@ test.describe('Scenarios page', () => {
     await expect(page.getByText(/^\d+% of the \$20\.0M budget$/)).toBeVisible();
     const hold = page.getByRole('list', { name: 'Hold' });
     await expect(hold).toContainText(PIGMENT);
+    // No budget says anything about a project nobody can value yet.
+    const early = 'Laser-Marking Additive for Dark Polymers';
+    await expect(hold).not.toContainText(early);
+    await expect(page.getByRole('list', { name: 'Not valued yet' }).getByRole('listitem').filter({ hasText: early })).toContainText('Too early at Gate 1');
+    await expect(page.getByRole('link', { name: `Gate 1 review: ${early}` })).toBeVisible();
 
     await result.getByRole('button', { name: 'Undo' }).click();
     await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(all);
@@ -79,9 +84,9 @@ test.describe('Scenarios page', () => {
     await page.getByRole('combobox', { name: 'Load saved scenario' }).click();
     await page.getByRole('option', { name: 'Within 20M' }).click();
     await expect(pigment).not.toBeChecked();
-    await hold.getByRole('link', { name: `Gate 2 review: ${PIGMENT}` }).click();
+    await hold.getByRole('link', { name: `Gate 3 review: ${PIGMENT}` }).click();
     await expect(page.getByRole('heading', { level: 1, name: PIGMENT })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Record the Gate 2 decision' })).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Record the Gate 3 decision' })).toBeInViewport();
     expect(errors).toEqual([]);
   });
 

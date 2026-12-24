@@ -59,7 +59,7 @@ describe('BudgetOptimizerCard', () => {
       project('Too Big', { ecv: 6, resourcesRemaining: 5 }),
       project('Pigment', { ecv: -3, resourcesRemaining: 1 }),
       project('Lab Work', { ecv: 90, resourcesRemaining: 1, resourcesRemainingUnit: 'person-days' }),
-      project('Early Idea', { ecv: null, resourcesRemaining: 1 }),
+      project('Early Idea', { ecv: null, cashFlows: [], resourcesRemaining: 1 }),
     ]);
     expect(screen.getByRole('combobox', { name: 'Method' })).toHaveTextContent('Rank by PI (Cooper)');
     await user.type(budgetBox(), '10{Enter}');
@@ -71,7 +71,7 @@ describe('BudgetOptimizerCard', () => {
       ['Did not fit the budget:', 'Too Big'],
       ['Worth $0 or less:', 'Pigment'],
       ['Counted in person-days, not dollars:', 'Lab Work'],
-      ['No ECV:', 'Early Idea'],
+      ['Needs a cash flow:', 'Early Idea'],
     ]);
   });
 
@@ -140,7 +140,7 @@ describe('BudgetOptimizerCard', () => {
     await user.type(budgetBox(), '100');
     await user.click(runButton());
     const result = screen.getByRole('status');
-    expect(result).toHaveTextContent('Nothing to fund: no project counted in dollars is worth more than $0.');
+    expect(result).toHaveTextContent('Nothing to fund at any budget.');
     expect(result).toHaveTextContent('Worth $0 or less:Pigment, Flat');
     expect(onSelect).not.toHaveBeenCalled();
   });

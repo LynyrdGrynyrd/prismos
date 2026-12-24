@@ -15,6 +15,14 @@ export const EVEN_PROBABILITIES: NewProjectProbabilities = {
   probabilityCommercialSuccess: 0.5,
 };
 
+/** Whether the four chances are the ones a new project starts with and nobody has entered any. */
+export function chancesUntouched(financials: ProjectFinancials): boolean {
+  return (
+    financials.probabilitiesSetAt === undefined &&
+    Object.entries(EVEN_PROBABILITIES).every(([key, even]) => financials[key as keyof NewProjectProbabilities] === even)
+  );
+}
+
 /** A new project's financials: no costs, cash flows or resources yet, at the portfolio's discount rate. */
 export function newFinancials(discountRate: number, probabilities: NewProjectProbabilities): ProjectFinancials {
   return {

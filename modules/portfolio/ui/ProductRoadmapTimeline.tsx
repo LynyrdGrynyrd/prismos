@@ -6,6 +6,7 @@ import { isProductProject, PROJECT_LANE_LABELS, PROJECT_LANES, projectLane, proj
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { formatDate } from '@/shared/lib/format-utils';
+import { PAPER_WIDTH, usePrinting } from './use-printing';
 
 const DATE = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
@@ -50,7 +51,8 @@ function quarterLabel(date: Date): string {
 export function ProductRoadmapTimeline({ projects }: Props) {
   // Read once per mount: the title and today line need a stable "now".
   const [now] = useState(() => Date.now());
-  const narrow = useIsMobile();
+  const printing = usePrinting();
+  const narrow = useIsMobile() && !printing;
   const labelCol = narrow ? LABEL_COL_WIDTH_NARROW : LABEL_COL_WIDTH;
   const nameLimit = narrow ? 12 : 24;
   const scroller = useRef<HTMLDivElement>(null);
@@ -107,8 +109,10 @@ export function ProductRoadmapTimeline({ projects }: Props) {
     quarters.push(nextQuarter(quarters[quarters.length - 1]!));
 
     const totalRangeMs = quarters[quarters.length - 1]!.getTime() - quarters[0]!.getTime();
-    const room = boxWidth === 0 ? QUARTER_WIDTH_MAX : (boxWidth - labelCol - PADDING_X * 2) / quarters.length;
-    const quarterWidth = Math.min(QUARTER_WIDTH_MAX, Math.max(QUARTER_WIDTH_MIN, Math.floor(room)));
+    const roomIn = (width: number) => (width - labelCol - PADDING_X * 2) / quarters.length;
+    const room = boxWidth === 0 ? QUARTER_WIDTH_MAX : Math.max(QUARTER_WIDTH_MIN, Math.floor(roomIn(boxWidth)));
+    // Paper does not scroll: every quarter fits it, however narrow.
+    const quarterWidth = Math.min(QUARTER_WIDTH_MAX, printing ? roomIn(PAPER_WIDTH) : room);
     const chartWidth = quarters.length * quarterWidth;
     const firstQuarterMs = quarters[0]!.getTime();
     // The last entry closes the range: time spans the gaps between quarter lines,
@@ -150,7 +154,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
       svgHeight: yCursor + 8,
       timeWidth: chartWidth + PADDING_X * 2,
     };
-  }, [positioned, boxWidth, labelCol]);
+  }, [positioned, boxWidth, labelCol, printing]);
 
   // Open on now: today's line a third of the way in, when the timeline is wider than its box.
   const todayInRange =
@@ -166,6 +170,9 @@ export function ProductRoadmapTimeline({ projects }: Props) {
   if (!layout) return <ChartFrame title="No Projects With a Launch Date">{null}</ChartFrame>;
 
   const { quarters, quarterWidth, xForMs, rows, svgHeight, timeWidth } = layout;
+  // Quarters too narrow on paper for each to be named: every second one is, or every third.
+  const nameEvery = Math.ceil(QUARTER_WIDTH_MIN / quarterWidth);
+  const isNamed = (idx: number) => idx % nameEvery === 0 && (quarters.length - idx) * quarterWidth + PADDING_X >= QUARTER_WIDTH_MIN;
 
   // A projected launch whose date has passed leads the title; otherwise the next one does.
   const projected = positioned.filter((p) => !p.isLaunched);
@@ -203,7 +210,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
         onTouchStart={() => (userScrolled.current = true)}
         onPointerDown={() => (userScrolled.current = true)}
         onKeyDown={() => (userScrolled.current = true)}
-        className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring print:overflow-visible"
         tabIndex={0}
         role="region"
         aria-label="Product roadmap"
@@ -260,9 +267,11 @@ export function ProductRoadmapTimeline({ projects }: Props) {
                     strokeWidth={1}
                     strokeDasharray="2 3"
                   />
-                  <text x={x + 4} y={HEADER_HEIGHT - 8} fill="currentColor" className="fill-muted-foreground">
-                    {quarterLabel(q)}
-                  </text>
+                  {isNamed(idx) && (
+                    <text x={x + 4} y={HEADER_HEIGHT - 8} fill="currentColor" className="fill-muted-foreground">
+                      {quarterLabel(q)}
+                    </text>
+                  )}
                 </g>
               );
             })}

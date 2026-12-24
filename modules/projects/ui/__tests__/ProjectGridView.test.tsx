@@ -369,6 +369,32 @@ describe('ProjectGridView', () => {
     }
   });
 
+  it('sorts a PI per person-day last both ways, with its unit, and never above one per dollar', async () => {
+    const user = userEvent.setup();
+    const alpha = mockProjects[0]!;
+    const withPi = (name: string, financials: Partial<PrismProject['financials']>): PrismProject => ({ ...alpha, id: name, name, financials: { ...alpha.financials, ...financials } });
+    const { productivityIndex: _pi, ...noPi } = alpha.financials;
+    const projects = [
+      withPi('Days', { resourcesRemainingUnit: 'person-days', productivityIndex: 2225 }),
+      // More is to come in Development, and it counts as free.
+      withPi('Overspent', { productivityIndex: 40, actualCostByStage: { development: 601 } }),
+      withPi('High', { productivityIndex: 15.51 }),
+      { ...alpha, id: 'Paid', name: 'Paid', financials: { ...noPi, resourcesRemaining: 0 } },
+      withPi('Low', { productivityIndex: 0.62 }),
+      { ...alpha, id: 'Paid too', name: 'Paid too', financials: { ...noPi, resourcesRemaining: 0 } },
+    ];
+    render(<Grid projects={projects} />);
+    await user.click(screen.getByRole('button', { name: 'PI' }));
+    expect(names()).toEqual(['Low', 'High', 'Paid', 'Paid too', 'Days', 'Overspent']);
+    await user.click(screen.getByRole('button', { name: 'PI' }));
+    expect(names()).toEqual(['Paid', 'Paid too', 'High', 'Low', 'Days', 'Overspent']);
+    const pi = (name: string) => within(rowOf(name)).getAllByRole('cell').at(-1)!;
+    expect(pi('Days')).toHaveTextContent('2225.00per person-day');
+    expect(pi('Overspent')).toHaveTextContent('40.00over estimate');
+    expect(pi('High')).toHaveTextContent(/^15\.51$/);
+    expect(pi('Paid')).toHaveTextContent('Fully paid');
+  });
+
   it('flags a row whose MRL lags its TRL by 2 or more, with an icon', async () => {
     const alpha = mockProjects[0]!;
     const projects = [

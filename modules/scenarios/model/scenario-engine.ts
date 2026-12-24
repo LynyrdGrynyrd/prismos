@@ -1,4 +1,4 @@
-import { isActiveProject, isProductProject } from '@/modules/projects/model';
+import { isActiveProject, noRank } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
 import type { ScenarioDecision, ScenarioResult, ScenarioDelta } from './scenario';
 
@@ -32,13 +32,6 @@ export function calculateScenarioResult(
   const comparableResources = comparable.reduce((sum, p) => sum + p.financials.resourcesRemaining, 0);
   const portfolioPi = comparableResources === 0 ? null : comparableEcv / comparableResources;
 
-  // Innovation type is a product mix: an AI-adoption project has none.
-  const innovationBalance: Record<string, number> = {};
-  for (const p of included.filter(isProductProject)) {
-    innovationBalance[p.innovationType] =
-      (innovationBalance[p.innovationType] ?? 0) + 1;
-  }
-
   // Over the projects whose stored pay-off has both.
   const fpom = included.flatMap((p) => {
     const { rov, positiveAreaFraction } = p.financials.fuzzyPayoff ?? {};
@@ -53,7 +46,6 @@ export function calculateScenarioResult(
     totalEcv,
     totalResources,
     portfolioPi,
-    innovationBalance,
     projectCount: included.length,
     projectsWithoutEcv: included.length - withEcv.length,
     projectsInPersonDays: included.length - inDollars.length,
@@ -69,44 +61,35 @@ export function countsDollars({ financials }: Pick<PrismProject, 'financials'>):
 }
 
 /**
- * A project the optimizers may fund: active, worth more than $0 from here (so not at Gate 1), with its
- * remaining cost in dollars. A project that loses value on average is never funded, however much of
- * the budget is left; one with nothing left to spend costs the budget nothing.
+ * A project the optimizers may fund: active, with a PI that can rank (`noRank`) and worth more than $0
+ * from here. A project that loses value on average is never funded, however much of the budget is left;
+ * one with nothing left to spend costs the budget nothing.
  */
 export type FundableProject = PrismProject & { financials: PrismProject['financials'] & { ecv: number } };
 
 export function isFundable(p: PrismProject): p is FundableProject {
-  return (
-    isActiveProject(p) &&
-    countsDollars(p) &&
-    p.financials.ecv !== null &&
-    Number.isFinite(p.financials.ecv) &&
-    p.financials.ecv > 0
-  );
+  return isActiveProject(p) && noRank(p) === null && p.financials.ecv !== null && Number.isFinite(p.financials.ecv) && p.financials.ecv > 0;
 }
 
-/** Why the optimizers leave a project out. */
-export type LeftOutReason = 'person-days' | 'no-ecv' | 'no-gain' | 'budget';
-
-/** The reason a project was not funded: what rules it out at any budget first, then the budget. */
-export function leftOutReason({ financials }: Pick<PrismProject, 'financials'>): LeftOutReason {
-  if (!countsDollars({ financials })) return 'person-days';
-  if (financials.ecv === null) return 'no-ecv';
-  return financials.ecv > 0 ? 'budget' : 'no-gain';
+/** Why a project was not funded: what rules it out at any budget first, then the budget. */
+export function leftOutReason(project: PrismProject): string {
+  return noRank(project)?.reason ?? ((project.financials.ecv ?? 0) > 0 ? 'Did not fit the budget' : 'Worth $0 or less');
 }
 
 /**
- * The decisions a selection asks for, project by project: fund the ones in it, hold the rest. The
- * ones that change where a project stands come first.
+ * The decisions a selection asks for, project by project: fund the ones in it and hold the rest,
+ * except the ones nobody can value yet, which leaving out says nothing about. The ones that change
+ * where a project stands come first. A launched product has nothing left to fund, so it is not listed.
  */
 export function scenarioDecisions(projects: readonly PrismProject[], includedIds: readonly string[]): ScenarioDecision[] {
   const included = new Set(includedIds);
   return projects
-    .filter(isActiveProject)
+    .filter((p) => isActiveProject(p) && p.stage !== 'post-launch')
     .map((project): ScenarioDecision => {
-      const decision = included.has(project.id) ? 'fund' : 'hold';
+      const notValued = noRank(project)?.reason ?? null;
       const onHold = project.status === 'on-hold';
-      return { project, decision, changes: decision === 'fund' ? onHold : !onHold };
+      if (included.has(project.id)) return { project, decision: 'fund', changes: onHold, notValued };
+      return notValued === null ? { project, decision: 'hold', changes: !onHold, notValued } : { project, decision: 'not-valued', changes: false, notValued };
     })
     .toSorted((a, b) => Number(b.changes) - Number(a.changes));
 }

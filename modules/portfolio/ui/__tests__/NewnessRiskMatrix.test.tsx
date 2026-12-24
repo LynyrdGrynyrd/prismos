@@ -49,6 +49,14 @@ describe('NewnessRiskMatrix', () => {
     expect(bubbles().find(({ name }) => name === 'alone')?.href).toBe('/pipeline/alone');
   });
 
+  // Muted text measured 4.27:1 in light and 4.08:1 in dark on the darkest cell.
+  it('writes the zone names in the text color, which the tint of the cells leaves readable', () => {
+    render(<NewnessRiskMatrix projects={[withNewness('a', 'base', 'base'), withNewness('b', 'new', 'new')]} />);
+    for (const zone of ['Low Risk', 'Medium Risk', 'High Risk', 'Very High Risk']) {
+      for (const label of screen.getAllByText(zone)) expect(label, zone).not.toHaveClass('text-muted-foreground');
+    }
+  });
+
   it('names the matrix after its chart title', () => {
     render(<NewnessRiskMatrix projects={[withNewness('a', 'base', 'base'), withNewness('b', 'new', 'new')]} />);
     expect(screen.getByRole('group', { name: '1 of 2 Projects Is High Risk by Newness' })).toBeInTheDocument();

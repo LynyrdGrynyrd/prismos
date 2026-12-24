@@ -6,7 +6,7 @@ import { SectionHeader } from '@/shared/components/SectionHeader';
 import { STATUS_TONE } from '@/shared/components/status-tone';
 import { NO_VALUE, formatCurrency, formatCurrencyShort } from '@/shared/lib/format-utils';
 import { chanceOfGain, ecvOutcomes, formatChance } from '@/modules/financials/model';
-import { EVEN_PROBABILITIES, ecvGate, noEcvReason, type PrismProject } from '@/modules/projects/model';
+import { chancesUntouched, ecvGate, noEcvReason, type PrismProject } from '@/modules/projects/model';
 
 type EcvProject = Pick<PrismProject, 'financials' | 'gateNumber' | 'stage' | 'trackType'>;
 
@@ -30,14 +30,6 @@ function Figure({ term, value, children }: { term: string; value: string; childr
       <dd className="mt-1 text-xl font-bold tabular-nums">{value}</dd>
       <dd className="text-xs text-muted-foreground">{children}</dd>
     </div>
-  );
-}
-
-/** Whether the four chances are the ones a new project starts with and nobody has entered any. */
-function chancesUntouched({ financials }: EcvProject): boolean {
-  return (
-    financials.probabilitiesSetAt === undefined &&
-    Object.entries(EVEN_PROBABILITIES).every(([key, even]) => financials[key as keyof typeof EVEN_PROBABILITIES] === even)
   );
 }
 
@@ -79,7 +71,7 @@ export function EcvDashboard({ project }: { project: EcvProject }) {
                 {resourcesRemaining === 0 ? (inDays ? 'Needs the person-days still ahead' : 'Nothing left to spend') : `ECV ÷ ${divisor} still ahead`}
               </Figure>
             </dl>
-            {chancesUntouched(project) && (
+            {chancesUntouched(financials) && (
               <p className={`flex items-start gap-2 text-sm font-medium ${STATUS_TONE.warning.text}`}>
                 <STATUS_TONE.warning.Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 The chances of success are still the 50% a new project starts with.

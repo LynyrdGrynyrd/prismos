@@ -127,25 +127,6 @@ describe('calculateScenarioResult', () => {
     expect(result.projectCount).toBe(3);
   });
 
-  it('innovation balance leaves out an AI-adoption project, which has no innovation type', () => {
-    const tool = { ...makeProject('ai', { innovationType: 'incremental' }), trackType: 'ai-adoption' as const, processVariant: 'rapid' as const };
-    const result = calculateScenarioResult([makeProject('a', { innovationType: 'incremental' }), tool], ['a', 'ai']);
-    expect(result.innovationBalance).toEqual({ incremental: 1 });
-    expect(result.projectCount).toBe(2);
-  });
-
-  it('innovation balance: 2 incremental + 1 transformational → correct counts', () => {
-    const projects = [
-      makeProject('a', { innovationType: 'incremental' }),
-      makeProject('b', { innovationType: 'incremental' }),
-      makeProject('c', { innovationType: 'transformational' }),
-    ];
-    const result = calculateScenarioResult(projects, ['a', 'b', 'c']);
-    expect(result.innovationBalance['incremental']).toBe(2);
-    expect(result.innovationBalance['transformational']).toBe(1);
-    expect(result.innovationBalance['adjacent']).toBeUndefined();
-  });
-
   it('adds the stored option values and averages the success factors, each project counting once', () => {
     const projects = [
       makeProject('a', {
@@ -227,15 +208,18 @@ describe('leftOutReason', () => {
   };
 
   it('names what rules a project out at any budget, else the budget', () => {
-    expect(reason({ resourcesRemainingUnit: 'person-days', ecv: -5 })).toBe('person-days');
-    expect(reason({ ecv: null })).toBe('no-ecv');
-    expect(reason({ ecv: -5 })).toBe('no-gain');
-    expect(reason({ ecv: 0 })).toBe('no-gain');
-    expect(reason({ ecv: 5 })).toBe('budget');
+    expect(reason({ resourcesRemainingUnit: 'person-days', ecv: -5 })).toBe('Counted in person-days, not dollars');
+    expect(reason({ ecv: null })).toBe('Needs a cash flow');
+    expect(reason({ ecv: -5 })).toBe('Worth $0 or less');
+    expect(reason({ ecv: 0 })).toBe('Worth $0 or less');
+    expect(reason({ ecv: 5 })).toBe('Did not fit the budget');
   });
 });
 
 describe('scenarioDecisions', () => {
+  const read = (projects: PrismProject[], included: string[]) =>
+    scenarioDecisions(projects, included).map(({ project, decision, changes }) => [project.id, decision, changes]);
+
   it('funds the selection and holds the rest, the ones that change something first', () => {
     const projects = [
       makeProject('runs'),
@@ -244,13 +228,32 @@ describe('scenarioDecisions', () => {
       makeProject('stops', { status: 'red-flag' }),
       makeProject('killed', { status: 'killed' }),
     ];
-    const decisions = scenarioDecisions(projects, ['runs', 'resumes', 'killed']);
-    expect(decisions.map(({ project, decision, changes }) => [project.id, decision, changes])).toEqual([
+    expect(read(projects, ['runs', 'resumes', 'killed'])).toEqual([
       ['resumes', 'fund', true],
       ['stops', 'hold', true],
       ['runs', 'fund', false],
       ['stays-held', 'hold', false],
     ]);
+  });
+
+  it('never says to hold a project nobody can value yet, only that it is not valued and why', () => {
+    const early = makeProject('early');
+    const projects = [
+      makeProject('stops'),
+      { ...early, stage: 'discovery' as const, gateNumber: 1, financials: { ...early.financials, ecv: null } },
+      makeProject('days', { resourcesRemainingUnit: 'person-days' }),
+    ];
+    expect(scenarioDecisions(projects, []).map(({ project, decision, notValued }) => [project.id, decision, notValued])).toEqual([
+      ['stops', 'hold', null],
+      ['early', 'not-valued', 'Too early at Gate 1'],
+      ['days', 'not-valued', 'Counted in person-days, not dollars'],
+    ]);
+    // Ticked, it is the user's own call to fund it, and the reason stays.
+    expect(scenarioDecisions(projects, ['early']).find(({ project }) => project.id === 'early')).toMatchObject({ decision: 'fund', notValued: 'Too early at Gate 1' });
+  });
+
+  it('asks nothing about a launched product, which has nothing left to fund', () => {
+    expect(read([{ ...makeProject('launched'), stage: 'post-launch' }], [])).toEqual([]);
   });
 });
 
@@ -272,6 +275,14 @@ describe('optimizePortfolio', () => {
     expect(result).toContain('b');
     expect(result).not.toContain('c');
     expect(result).toHaveLength(2);
+  });
+
+  it('funds no project whose stage has outspent its estimate, nor one on chances nobody entered', () => {
+    const base = makeProject('a', { ecv: 900_000, resourcesRemaining: 1_000 });
+    const overspent = { ...base, id: 'over', financials: { ...base.financials, actualCostByStage: { development: base.financials.devCost + 1 } } };
+    const even = { probabilityFeasibilitySuccess: 0.5, probabilityDevelopmentSuccess: 0.5, probabilityValidationSuccess: 0.5, probabilityCommercialSuccess: 0.5 };
+    const untouched = { ...base, id: 'untouched', financials: { ...base.financials, ...even } };
+    expect(optimizePortfolio([overspent, untouched, makeProject('checked')], 10_000_000)).toEqual(['checked']);
   });
 
   it('constraint = 0 → empty result', () => {

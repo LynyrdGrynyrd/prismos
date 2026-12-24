@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductRoadmapTimeline } from '../ProductRoadmapTimeline';
@@ -314,6 +314,24 @@ describe('ProductRoadmapTimeline', () => {
       expect(drawnWidth(500) + 180).toBeGreaterThan(500);
       expect(drawnWidth(4000)).toBe(drawnWidth(5000));
     });
+  });
+
+  it('prints every quarter and bar within the paper, naming as many quarters as fit', () => {
+    // 30 quarters: far wider than a page at the width they have on screen.
+    render(<ProductRoadmapTimeline projects={[withDates('Long', 'adjacent', '2022-01-15T00:00:00Z', '2029-05-01')]} />);
+    const labels = () => within(timeline()).getAllByText(/^Q\d '\d\d$/);
+    expect(labels()).toHaveLength(31);
+    act(() => void window.dispatchEvent(new Event('beforeprint')));
+    const names = screen.getByText('Long').closest('svg')!;
+    const width = Number(timeline().getAttribute('width'));
+    expect(Number(names.getAttribute('width')) + width).toBeLessThanOrEqual(664);
+    const bar = timeline().querySelector('rect')!;
+    expect(Number(bar.getAttribute('x')) + Number(bar.getAttribute('width'))).toBeLessThan(width);
+    const at = labels().map((label) => Number(label.getAttribute('x')));
+    expect(at.length).toBeGreaterThan(5);
+    for (const [i, x] of at.entries()) expect((at[i + 1] ?? width + 4) - x).toBeGreaterThanOrEqual(44);
+    act(() => void window.dispatchEvent(new Event('afterprint')));
+    expect(labels()).toHaveLength(31);
   });
 
   it('starts a bar at the start date someone entered, not on the day the record was made', () => {

@@ -1,9 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { InnovationType, PrismProject } from '@/modules/projects/model';
+import { useStore } from '@/composition/store';
 import { ScenarioMetrics } from '../ScenarioMetrics';
 import { calculateScenarioResult } from '@/modules/scenarios/model/scenario-engine';
 
@@ -19,23 +20,14 @@ function ofType(id: string, innovationType: InnovationType): PrismProject {
 const MIX = [ofType('a', 'radical'), ofType('b', 'incremental'), ofType('c', 'incremental')];
 
 describe('ScenarioMetrics', () => {
+  // The chart loads apart from the page; loaded here, it shows within a test's wait.
+  beforeAll(() => import('@/modules/strategy/ui/StrategicBucketsChart'));
+
   it('writes a negative total ECV with the sign before the dollar and in millions', () => {
     const projects = [withEcv('a', -1_500_000)];
     render(<ScenarioMetrics includedProjectIds={['a']} allProjects={projects} />);
 
     expect(screen.getByText('-$1.5M')).toBeInTheDocument();
-  });
-
-  it('titles the innovation balance with the leading type', () => {
-    render(<ScenarioMetrics includedProjectIds={['a', 'b', 'c']} allProjects={MIX} />);
-    expect(screen.getByRole('heading', { name: 'Incremental Leads: 2 of 3 Projects' })).toBeInTheDocument();
-  });
-
-  it('leaves an AI-adoption project out of the balance and says so', () => {
-    const tool: PrismProject = { ...ofType('ai', 'radical'), trackType: 'ai-adoption', processVariant: 'rapid' };
-    render(<ScenarioMetrics includedProjectIds={['a', 'b', 'c', 'ai']} allProjects={[...MIX, tool]} />);
-    expect(screen.getByRole('heading', { name: 'Incremental Leads: 2 of 3 Projects' })).toBeInTheDocument();
-    expect(screen.getByText('Excludes 1 AI-adoption project.')).toBeInTheDocument();
   });
 
   it('leaves a project without an ECV out of the portfolio PI and says so', () => {
@@ -45,7 +37,7 @@ describe('ScenarioMetrics', () => {
     render(<ScenarioMetrics includedProjectIds={['a', 'b', 'g1']} allProjects={[...priced, gate1]} />);
     const pi = screen.getByText('Portfolio PI').closest('div')!.parentElement!;
     expect(pi).toHaveTextContent((400_000 / resources).toFixed(2));
-    expect(screen.getByText('Portfolio PI excludes 1 project without an ECV.')).toBeInTheDocument();
+    expect(screen.getByText(/^Portfolio PI excludes 1 project without an ECV\. /)).toBeInTheDocument();
   });
 
   const costCard = () => screen.getByText('Cost Still Ahead').closest('div')!.parentElement!;
@@ -76,22 +68,7 @@ describe('ScenarioMetrics', () => {
     const projects = [lab, costing('b', 2_000_000), { ...lab, id: 'c', name: 'Stopped Work', status: 'killed' as const }];
     render(<ScenarioMetrics includedProjectIds={['a', 'b', 'c']} allProjects={projects} />);
     expect(costCard()).toHaveTextContent('$2.0M');
-    expect(screen.getByText('PI and cost exclude projects counted in person-days: Lab Work.')).toBeInTheDocument();
-  });
-
-  it('gives the innovation shares as whole percents that add to 100', async () => {
-    const user = userEvent.setup();
-    const eight = ['incremental', 'incremental', 'adjacent', 'adjacent', 'adjacent', 'adjacent', 'transformational', 'radical'] as const;
-    const projects = eight.map((type, i) => ofType(`p${i}`, type));
-    render(<ScenarioMetrics includedProjectIds={projects.map((p) => p.id)} allProjects={projects} />);
-    await user.click(screen.getByRole('button', { name: 'Table' }));
-    const shares = within(screen.getByRole('table')).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').at(-1)?.textContent);
-    expect(shares).toEqual(['25%', '50%', '13%', '12%']);
-  });
-
-  it('says one type has every project instead of saying it leads', () => {
-    render(<ScenarioMetrics includedProjectIds={['b', 'c']} allProjects={MIX} />);
-    expect(screen.getByRole('heading', { name: 'All 2 Projects Are Incremental' })).toBeInTheDocument();
+    expect(screen.getByText(/^PI and cost exclude projects counted in person-days: Lab Work\. /)).toBeInTheDocument();
   });
 
   it('writes a change of one project in the singular', () => {
@@ -100,27 +77,46 @@ describe('ScenarioMetrics', () => {
     expect(screen.getByText('-1 project')).toBeInTheDocument();
   });
 
-  it('names a tie', () => {
-    render(<ScenarioMetrics includedProjectIds={['a', 'b']} allProjects={MIX} />);
-    expect(screen.getByRole('heading', { name: 'Incremental and Radical Tie at 1 Project Each' })).toBeInTheDocument();
+  it('says how much the cost still ahead changes, next to the budget, as neither good nor bad', () => {
+    const projects = [costing('a', 4_000_000), costing('b', 2_500_000)];
+    const baseline = calculateScenarioResult(projects, ['a', 'b']);
+    render(<ScenarioMetrics includedProjectIds={['a']} allProjects={projects} baseline={baseline} budget={5_000_000} />);
+    expect(costCard()).toHaveTextContent('-$2.5M');
+    expect(costCard()).toHaveTextContent('80% of the $5.0M budget');
+    expect(costCard().querySelector('.text-success, .text-destructive')).toBeNull();
   });
 
-  it('keeps the fixed type order and the type ramp', () => {
-    render(<ScenarioMetrics includedProjectIds={['a', 'b', 'c']} allProjects={MIX} />);
-    const bars = within(screen.getByRole('list', { name: /^Incremental Leads/ })).getAllByRole('listitem');
-    expect(bars.map((b) => b.textContent)).toEqual(['Incremental2', 'Radical1']);
-    expect(bars.map((b) => b.querySelector<HTMLElement>('[aria-hidden="true"]')?.style.background)).toEqual([
-      'var(--viz-incremental)',
-      'var(--viz-radical)',
+  it('shows where the money goes by strategic bucket, not how many projects of each type', async () => {
+    const user = userEvent.setup();
+    const typed = (id: string, innovationType: InnovationType, resourcesRemaining: number, extra: Partial<PrismProject> = {}) =>
+      costing(id, resourcesRemaining, { innovationType, ...extra });
+    const projects = [
+      typed('a', 'incremental', 1_000_000),
+      typed('b', 'adjacent', 1_000_000),
+      // On hold today, but the scenario funds it, so its money is in the split.
+      typed('c', 'transformational', 8_000_000, { status: 'on-hold' }),
+      typed('left-out', 'incremental', 50_000_000),
+    ];
+    useStore.setState((state) => ({
+      portfolioSettings: {
+        ...state.portfolioSettings,
+        strategicBuckets: (['Incremental', 'Adjacent', 'Transformational'] as const).map((name, i) => ({ ...state.portfolioSettings.strategicBuckets[0]!, id: name, name, targetAllocationPercent: [45, 35, 20][i]! })),
+      },
+    }));
+    render(<ScenarioMetrics includedProjectIds={['a', 'b', 'c']} allProjects={projects} />);
+    expect(await screen.findByRole('heading', { name: 'Transformational Is 60 Points Over Target' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Table' }));
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
+    expect(rows.map((row) => within(row).getAllByRole('cell').slice(0, 3).map((cell) => cell.textContent))).toEqual([
+      ['Incremental', '45%', '10%'],
+      ['Adjacent', '35%', '10%'],
+      ['Transformational', '20%', '80%'],
     ]);
   });
 
-  it('shows the counts and shares as a table', async () => {
-    const user = userEvent.setup();
-    render(<ScenarioMetrics includedProjectIds={['a', 'b', 'c']} allProjects={MIX} />);
-    await user.click(screen.getByRole('button', { name: 'Table' }));
-    const rows = within(screen.getByRole('table')).getAllByRole('row');
-    expect(rows.map((r) => r.textContent)).toEqual(['TypeProjectsShare', 'Incremental267%', 'Radical133%']);
+  it('says its values assume the work goes ahead now', () => {
+    render(<ScenarioMetrics includedProjectIds={['a']} allProjects={MIX} />);
+    expect(screen.getByText(/assume the work goes ahead now\. A later launch is worth less/)).toBeInTheDocument();
   });
 
   it('has no axe violations', async () => {

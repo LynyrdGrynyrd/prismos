@@ -72,7 +72,7 @@ export function RiskHeatMap({ projects }: { projects: PrismProject[] }) {
                     return (
                       <div
                         key={cell.impact}
-                        className="relative flex aspect-[4/3] items-center justify-center gap-1 border pt-5"
+                        className="relative flex aspect-[4/3] items-center justify-center gap-1 border pt-5 [print-color-adjust:exact]"
                         style={{ backgroundColor: `color-mix(in oklab, var(--color-foreground) ${BAND_SHADE[cell.band]}%, transparent)` }}
                         title={`Likelihood ${labelize(cell.likelihood)}, impact ${labelize(cell.impact)}: ${cell.count} open ${cell.count === 1 ? 'risk' : 'risks'}`}
                       >
@@ -82,7 +82,7 @@ export function RiskHeatMap({ projects }: { projects: PrismProject[] }) {
                         {cell.count > 0 && (
                           <>
                             <span
-                              className="shrink-0 rounded-full"
+                              className="shrink-0 rounded-full [print-color-adjust:exact]"
                               style={{
                                 width: `${diameter}%`,
                                 aspectRatio: '1',

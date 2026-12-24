@@ -11,28 +11,49 @@ vi.mock('@/modules/strategy/ui/OkrCoverage', () => ({ OkrCoverage: () => null })
 
 import { PortfolioPageContent } from '../portfolio-page-content';
 
-const PANELS = [
-  'Strategic Buckets',
-  'OKR Coverage',
-  'Portfolio Map',
-  'Stage Funnel',
-  'Innovation Mix',
-  'Newness / Risk Matrix',
-  'End Markets',
-  'Risk Heat Map',
-  'Product Roadmap Timeline',
-];
+/** The page's questions in order, each with the cards that answer it. */
+const ANSWERS = {
+  'What to Decide': ['Portfolio Map', 'Newness / Risk Matrix', 'Risk Heat Map', 'Innovation Mix'],
+  'Where the Money Goes': ['Strategic Buckets', 'End Markets'],
+  'How We Are Doing': ['Stage Funnel', 'OKR Coverage', 'Product Roadmap Timeline'],
+};
 
 describe('PortfolioPageContent', () => {
   beforeEach(() => {
     useStore.setState({ prismProjects: [], prismIdeas: [], gateReviews: [], isGateReviewsHydrated: true });
   });
 
-  it('opens on the targets, then shows how the projects spread, keeping each card whole when printed', () => {
+  it('answers in order what to decide, where the money goes and how we are doing, keeping each card whole when printed', () => {
     render(<PortfolioPageContent />);
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...PANELS, 'Track Record']);
-    for (const title of PANELS) {
+    const titles = Object.entries(ANSWERS).flatMap(([question, cards]) => [question, ...cards]);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([...titles, 'Track Record']);
+    for (const title of Object.values(ANSWERS).flat()) {
       expect(screen.getByRole('heading', { level: 2, name: title }).parentElement, title).toHaveClass('break-inside-avoid');
+    }
+  });
+
+  it('links each question at the top to its section', () => {
+    render(<PortfolioPageContent />);
+    const links = within(screen.getByRole('navigation', { name: 'On this page' })).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual(Object.keys(ANSWERS));
+    for (const link of links) {
+      expect(document.querySelector(link.getAttribute('href')!)).toBe(screen.getByRole('region', { name: link.textContent! }));
+    }
+  });
+
+  it('scrolls a link to a section into view once the page has drawn it', () => {
+    const scrolled: string[] = [];
+    const { scrollIntoView } = Element.prototype;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.id);
+    };
+    window.location.hash = '#money';
+    try {
+      render(<PortfolioPageContent />);
+      expect(scrolled).toEqual(['money']);
+    } finally {
+      window.location.hash = '';
+      Element.prototype.scrollIntoView = scrollIntoView;
     }
   });
 
@@ -57,6 +78,11 @@ describe('PortfolioPageContent', () => {
     const funnel = screen.getByRole('figure', { name: /^1 Active, in / });
     expect(funnel).not.toHaveTextContent('AI-adoption');
     expect(screen.getByRole('heading', { name: 'The One Project Is Incremental' })).toBeInTheDocument();
+    // Every chart the chip narrows says so, since the chips can be out of view and never print.
+    const cardsWith = (text: string) => screen.getAllByText(text).map((note) => note.parentElement!.querySelector('h2')!.textContent);
+    expect(cardsWith('Incremental projects only')).toEqual([
+      'Portfolio Map', 'Newness / Risk Matrix', 'Risk Heat Map', 'Innovation Mix', 'End Markets', 'Stage Funnel', 'Product Roadmap Timeline',
+    ]);
     // The tiles stay on the whole portfolio.
     expect(screen.getByText(/of 3 active projects have an ECV$/)).toBeInTheDocument();
   });

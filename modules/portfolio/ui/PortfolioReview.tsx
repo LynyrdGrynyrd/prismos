@@ -10,7 +10,7 @@ import { EndMarketEcvChart } from './EndMarketEcvChart';
 import { OkrCoverage } from '@/modules/strategy/ui/OkrCoverage';
 import { krAmount, krProgressText, krRange } from '@/modules/strategy/ui/objective-text';
 import { rankByProductivityIndex } from '@/modules/portfolio/model/portfolio-analytics';
-import { AI_ADOPTION_NO_ECV, isActiveProject, isProductProject } from '@/modules/projects/model';
+import { isActiveProject, VALUES_ASSUME_NOW } from '@/modules/projects/model';
 import { formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { PageHeader } from '@/shared/components/PageHeader';
@@ -19,6 +19,10 @@ import { PageHeader } from '@/shared/components/PageHeader';
 const SECTION = 'break-inside-avoid min-w-0 max-w-[7.5in]';
 /** A ranking column after the name: a gap so neighbouring values never run together. */
 const COL = 'whitespace-nowrap py-1.5 pl-3 xl:pl-6';
+/** A column that moves under the name on a phone, which leaves the figures room to show whole. */
+const FROM_SM = 'hidden sm:table-cell';
+/** "240 person-days" wraps on a phone; an amount has no space to wrap at. */
+const WRAPS = 'max-sm:whitespace-normal';
 
 /** A true minus sign: in tabular figures a hyphen keeps a digit's width and reads "- 0.31". */
 const minus = (text: string) => text.replace(/^-/, '\u2212');
@@ -49,8 +53,6 @@ export function PortfolioReview() {
     const project = byId.get(r.projectId);
     return project ? [{ ...r, project }] : [];
   });
-  // An AI-adoption project never gets an ECV: its cell says so through a footnote.
-  const anyAiAdoption = ranked.some(({ project }) => !isProductProject(project));
   const numbers = [
     { term: 'Active projects', value: String(active.length) },
     {
@@ -103,15 +105,15 @@ export function PortfolioReview() {
                   <tr>
                     <th scope="col" className="py-1 pr-2 text-right font-medium">#</th>
                     <th scope="col" className="py-1 font-medium">Project</th>
-                    <th scope="col" className={`${COL} font-medium`}>Gate</th>
-                    <th scope="col" className={`${COL} font-medium`}>Status</th>
+                    <th scope="col" className={`${COL} ${FROM_SM} font-medium`}>Gate</th>
+                    <th scope="col" className={`${COL} ${FROM_SM} font-medium`}>Status</th>
                     <th scope="col" className={`${COL} text-right font-medium`}>ECV</th>
                     <th scope="col" className={`${COL} text-right font-medium`}>Remaining</th>
                     <th scope="col" className={`${COL} text-right font-medium`}>PI</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {ranked.map(({ rank, pi, paidFor, project }) => (
+                  {ranked.map(({ rank, pi, paidFor, noRank, project }) => (
                     <tr key={project.id} className="border-t">
                       <td className="py-1.5 pr-2 text-right tabular-nums">{rank ?? NO_VALUE}</td>
                       <td className="py-1.5">
@@ -122,23 +124,26 @@ export function PortfolioReview() {
                         >
                           {project.name}
                         </Link>
+                        <p className="text-xs text-muted-foreground">
+                          <span className="sm:hidden">
+                            Gate {project.gateNumber} · {labelize(project.status)}
+                            {noRank && ' · '}
+                          </span>
+                          {noRank?.reason}
+                        </p>
                       </td>
-                      <td className={COL}>{project.gateNumber}</td>
-                      <td className={COL}>{labelize(project.status)}</td>
+                      <td className={`${COL} ${FROM_SM}`}>{project.gateNumber}</td>
+                      <td className={`${COL} ${FROM_SM}`}>{labelize(project.status)}</td>
                       <td className={`${COL} text-right tabular-nums`}>
-                        {isProductProject(project) ? (
-                          project.financials.ecv === null ? NO_VALUE : minus(formatCurrencyShort(project.financials.ecv))
-                        ) : (
-                          <>
-                            <span aria-hidden="true">{NO_VALUE}*</span>
-                            <span className="sr-only">{AI_ADOPTION_NO_ECV}</span>
-                          </>
-                        )}
+                        {project.financials.ecv === null ? NO_VALUE : minus(formatCurrencyShort(project.financials.ecv))}
                       </td>
-                      <td className={`${COL} text-right tabular-nums`}>
+                      <td className={`${COL} ${WRAPS} text-right tabular-nums`}>
                         {formatResources(project.financials.resourcesRemaining, project.financials.resourcesRemainingUnit)}
                       </td>
-                      <td className={`${COL} text-right tabular-nums`}>{paidFor ? 'Fully paid' : pi === null ? NO_VALUE : minus(pi.toFixed(2))}</td>
+                      <td className={`${COL} ${WRAPS} text-right tabular-nums`}>
+                        {paidFor ? 'Fully paid' : pi === null ? NO_VALUE : minus(pi.toFixed(2))}
+                        {noRank?.kind === 'person-days' && <span className="block text-xs text-muted-foreground">per person-day</span>}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -146,9 +151,7 @@ export function PortfolioReview() {
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
               PI is ECV ÷ the cost still ahead.
-              {ranked.some(({ paidFor }) => paidFor) && ' A fully paid project has no cost ahead, so it ranks first.'} A project with no ECV, or counted in
-              person-days, has no rank and is listed last.
-              {anyAiAdoption && ` * ${AI_ADOPTION_NO_ECV}.`}
+              {ranked.some(({ paidFor }) => paidFor) && ' A fully paid project has no cost ahead, so it ranks first.'} {VALUES_ASSUME_NOW}
             </p>
           </>
         ) : (
@@ -180,7 +183,7 @@ export function PortfolioReview() {
               <table className="w-full text-left print:[&_td]:py-0.5 print:[&_th]:py-0.5">
                 <thead className="text-xs text-muted-foreground">
                   <tr>
-                    <th scope="col" className="py-1 pr-2 font-medium">Objective</th>
+                    <th scope="col" className={`${FROM_SM} py-1 pr-2 font-medium`}>Objective</th>
                     <th scope="col" className="py-1 pr-2 font-medium">Key result</th>
                     <th scope="col" className="whitespace-nowrap py-1 pr-2 text-right font-medium">Baseline → Target</th>
                     <th scope="col" className="py-1 pr-2 text-right font-medium">Current</th>
@@ -190,8 +193,11 @@ export function PortfolioReview() {
                 <tbody>
                   {keyResults.map(({ objective, kr }) => (
                     <tr key={`${objective.id}:${kr.id}`} className="border-t">
-                      <td className="py-1 pr-2">{objective.title}</td>
-                      <td className="py-1 pr-2">{kr.title}</td>
+                      <td className={`${FROM_SM} py-1 pr-2`}>{objective.title}</td>
+                      <td className="py-1 pr-2">
+                        {kr.title}
+                        <p className="text-xs text-muted-foreground sm:hidden">{objective.title}</p>
+                      </td>
                       <td className="whitespace-nowrap py-1 pr-2 text-right tabular-nums">{krRange(kr)}</td>
                       <td className="py-1 pr-2 text-right tabular-nums">{krAmount(kr.current)}</td>
                       <td className="py-1 text-right tabular-nums">{krProgressText(kr)}</td>
