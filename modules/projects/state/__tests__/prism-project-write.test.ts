@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppStore } from '@/composition/store/index';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import { localStorageDAL } from '@/composition/data/dal-client';
-import { DalHttpError } from '@/composition/data/dal-http-error';
+import { DalHttpError, OutdatedPageError, StorageFullError } from '@/composition/data/dal-http-error';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { useStore } from '@/composition/store/index';
@@ -14,6 +14,7 @@ import {
   resetPrismProjectWriteQueueForTests,
   updateProject,
 } from '../prism-project-write';
+import { savesSettled } from '../shared-records';
 
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));
@@ -102,7 +103,7 @@ describe('prism-project-write', () => {
     vi.advanceTimersByTime(1);
     await Promise.resolve();
 
-    expect(localStorage.setItem).toHaveBeenCalledTimes(1);
+    expect(localStorage.setItem.mock.calls.filter(([key]) => key === 'prismos-prism-projects')).toHaveLength(1);
     expect(JSON.parse(localStorage._store['prismos-prism-projects'])).toMatchObject([
       { id: 'proj-1', name: 'Draft B' },
     ]);
@@ -377,11 +378,103 @@ describe('prism-project-write', () => {
       expect(useStore.getState().prismProjects[0]).toMatchObject({ name: 'Stored', description: 'Description for Stored' });
     });
 
+    // A slow server answered the first save with an error after taking the second, which holds both
+    // changes: the screen went back to neither, and the next edit wrote that over the server's copy.
+    it('leaves the answer to a later save on its way, which carries both changes', async () => {
+      let fail = () => {};
+      let store = () => {};
+      const update = vi
+        .fn()
+        .mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = () => reject(new DalHttpError('DAL API error 500', 500)); }))
+        .mockImplementationOnce(() => new Promise<void>((resolve) => { store = resolve; }));
+      setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update } });
+
+      const first = editAndSave();
+      updateProject(useStore.setState, 'proj-1', (project) => {
+        project.description = 'Edited a second later';
+      });
+      const second = flushQueuedPrismProjectWrites();
+      fail();
+      await Promise.resolve();
+      store();
+
+      expect(await Promise.all([first, second])).toEqual([true, true]);
+      expect(useStore.getState().prismProjects[0]).toMatchObject({ name: 'Renamed', description: 'Edited a second later' });
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it('puts back the stored copy, once, when the later save fails too', async () => {
+      refuseWith(new DalHttpError('DAL API error 500', 500));
+      const first = editAndSave();
+      updateProject(useStore.setState, 'proj-1', (project) => {
+        project.description = 'Edited a second later';
+      });
+
+      expect(await Promise.all([first, flushQueuedPrismProjectWrites()])).toEqual([false, false]);
+      expect(useStore.getState().prismProjects[0]).toMatchObject({ name: 'Stored', description: 'Description for Stored' });
+      expect(toast.error).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      [new StorageFullError(true, null), '“Stored” could not be saved, so the change was undone. This browser\'s storage is full. To make room, delete the copy under Previous Data in Settings, Data Management.'],
+      [new StorageFullError(false, null), '“Stored” could not be saved, so the change was undone. This browser\'s storage is full.'],
+      [new OutdatedPageError(), '“Stored” was not saved: a newer version of PrismOS has saved your data. Reload this page to update it.'],
+    ])('says what stands in the way: %s', async (error, message) => {
+      refuseWith(error);
+      await editAndSave();
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(message);
+      expect(useStore.getState().prismProjects[0]).toMatchObject({ name: 'Stored' });
+    });
+
     it('resolves true when every save went through', async () => {
       setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update: vi.fn().mockResolvedValue(undefined) } });
 
       expect(await editAndSave()).toBe(true);
       expect(toast.error).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('as the page closes', () => {
+    const leaves = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+    beforeEach(async () => {
+      localStorage._store['prismos-prism-projects'] = JSON.stringify([makeProject('proj-1')]);
+      setDAL(localStorageDAL);
+      await useStore.getState().loadPrismData();
+    });
+    afterEach(() => vi.unstubAllEnvs());
+
+    // An amount saves when its field is left, and closing the page with the caret in it left it nowhere.
+    it('a field that saves when it is left is left first, then the queue goes', () => {
+      const input = document.body.appendChild(document.createElement('input'));
+      input.addEventListener('blur', () => updateProject(useStore.setState, 'proj-1', (project) => { project.name = 'Typed last'; }));
+      input.focus();
+
+      window.dispatchEvent(new Event('pagehide'));
+      input.remove();
+
+      expect(JSON.parse(localStorage._store['prismos-prism-projects']!)).toMatchObject([{ name: 'Typed last' }]);
+    });
+
+    it("asks before leaving while a team's save has no answer, and sends what is still queued", async () => {
+      vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
+      let answer = () => {};
+      const update = vi.fn(() => new Promise<void>((resolve) => { answer = resolve; }));
+      setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update } });
+      expect(leaves()).toBe(true);
+
+      updateProject(useStore.setState, 'proj-1', (project) => { project.name = 'Queued'; });
+      expect(leaves()).toBe(false);
+      expect(update).toHaveBeenCalledOnce();
+
+      answer();
+      await savesSettled();
+      expect(leaves()).toBe(true);
+    });
+
+    it('never asks with the data in this browser, where a save is done at once', () => {
+      updateProject(useStore.setState, 'proj-1', (project) => { project.name = 'Queued'; });
+      expect(leaves()).toBe(true);
     });
   });
 });

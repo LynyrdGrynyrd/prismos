@@ -33,12 +33,16 @@ export async function loadApp(): Promise<void> {
     if (isAuthEnabled() && !copied && may('manage:settings')) {
       if (localStorage.getItem(STORAGE_KEYS.projects)) {
         const { migrateLocalStorageToDb } = await import('@/composition/data/migrate-localstorage');
-        const { migrated, failed } = await migrateLocalStorageToDb(dal);
-        if (migrated > 0) {
-          toast.success(`Migrated ${migrated} records to database`);
-        }
+        const { migrated, failed, orphans } = await migrateLocalStorageToDb(dal);
+        const records = (n: number) => `${n} ${n === 1 ? 'record' : 'records'}`;
+        if (migrated > 0) toast.success(`${records(migrated)} copied from this browser to the database`);
+        if (orphans > 0) toast(orphans === 1 ? '1 record of a deleted project was not copied.' : `${orphans} records of deleted projects were not copied.`);
+        // The copy runs once, so this is the one time it is said: it stays until it is answered.
         if (failed > 0) {
-          toast.error(`${failed} records could not be copied to the database. They stay in this browser; reload to try again.`);
+          toast.error(`The database refused ${records(failed)}. ${failed === 1 ? 'It stays' : 'They stay'} in this browser only.`, {
+            duration: Infinity,
+            action: { label: 'OK', onClick: () => {} },
+          });
         }
       } else {
         await dal.settings.set(MIGRATION_DONE_SETTING, true);

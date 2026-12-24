@@ -3,15 +3,14 @@ import { answer } from '@/app/api/dal/_answer';
 import { parseBody } from '@/composition/data/api/parse-body';
 import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
 import { requirePermission } from '@/app/api/dal/_helpers';
-import { routeDal } from '@/app/api/dal/_route-dal';
+import { readAnswer, routeDal } from '@/app/api/dal/_route-dal';
 
 export const GET = answer(async (req: Request) => {
   const { error } = await requirePermission(req, 'view:all');
   if (error) return error;
   const dal = routeDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
-  const scenarios = await dal.scenarios.list();
-  return NextResponse.json(scenarios);
+  return readAnswer(dal, await dal.scenarios.list());
 });
 
 export const POST = answer(async (req: Request) => {

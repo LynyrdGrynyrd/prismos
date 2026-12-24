@@ -234,6 +234,24 @@ describe('a record another tab changed or deleted', () => {
     expect(toast.error).toHaveBeenCalledWith(`“${first!.name}” was deleted, so your change was not saved.`);
   });
 
+  it('a reload waits for a save on its way, so it cannot bring back the copy from before it', async () => {
+    let answer = () => {};
+    const update = vi.fn(async (id: string, record: Scenario) => {
+      await new Promise<void>((resolve) => { answer = resolve; });
+      await localStorageDAL.scenarios.update(id, record);
+    });
+    setDAL(dalWith('scenarios', { update }));
+    const saving = store().updateScenario('s1', { name: 'Renamed' });
+
+    const reloading = reloadSharedData(['scenarios']);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(store().scenarios[0]?.name).toBe('Renamed');
+    answer();
+    await Promise.all([saving, reloading]);
+
+    expect(store().scenarios[0]?.name).toBe('Renamed');
+  });
+
   it('reloading what another tab changed saves an edit of this tab first', async () => {
     const [first, second, ...rest] = demo.projects;
     otherTab('projects', [first, { ...second!, name: 'Theirs', updatedAt: '2026-12-20T00:00:00.000Z' }, ...rest]);

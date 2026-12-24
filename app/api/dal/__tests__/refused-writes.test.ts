@@ -1,11 +1,12 @@
 // @vitest-environment node
+import { eq } from 'drizzle-orm';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_GATE_REVIEWS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
-import { BASE_VERSION_HEADER } from '@/composition/data/api/base-version';
+import { BASE_VERSION_HEADER, UNREAD_HEADER } from '@/composition/data/api/base-version';
 import type { ServerDAL } from '@/composition/data/dal-server';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { Db } from '@/db/client';
-import { ideas as ideasTable, projects as projectsTable, scenarios as scenariosTable } from '@/db/schema';
+import { ideas as ideasTable, objectives as objectivesTable, portfolios as portfoliosTable, projects as projectsTable, scenarios as scenariosTable } from '@/db/schema';
 import type { Objective, ScorecardRecord } from '@/modules/strategy/model';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
 import type { PostLaunchReview } from '@/modules/gates/model';
@@ -63,11 +64,11 @@ afterEach(() => {
 describe('a write to a record that is not stored', () => {
   const RECORDS = [
     ['projects', project, { ...PROJECT, id: 'gone' }, { [BASE_VERSION_HEADER]: at }],
-    ['ideas', idea, { ...IDEA, id: 'gone' }, {}],
+    ['ideas', idea, { ...IDEA, id: 'gone' }, { [BASE_VERSION_HEADER]: at }],
     ['gate-reviews', gateReview, { ...REVIEW, id: 'gone' }, {}],
     ['post-launch-reviews', postLaunchReview, { ...LAUNCH, id: 'gone' }, {}],
     ['scenarios', scenario, { ...SCENARIO, id: 'gone' }, {}],
-    ['objectives', objective, { ...OBJECTIVE, id: 'gone' }, {}],
+    ['objectives', objective, { ...OBJECTIVE, id: 'gone' }, { [BASE_VERSION_HEADER]: at }],
     ['scorecards', scorecard, { ...SCORECARD, id: 'gone' }, {}],
   ] as const;
 
@@ -111,6 +112,89 @@ describe("a director's save of a scorecard made from an older copy", () => {
     // Made from the stored copy, it goes through.
     expect((await save([...stored.raters, row('r-dana', 'd1')], stored.updatedAt, new Date().toISOString())).status).toBe(200);
     expect((await dal.scorecards.get('c1'))?.raters.map((rater) => rater.id)).toEqual(['r-eva', 'r-dana']);
+  });
+});
+
+// Two directors overwrote each other's settings, objectives and idea reviews without a word.
+describe('a save made from an older copy of an idea or an objective', () => {
+  const idea1 = { ...IDEA, updatedAt: at };
+  const [first, second] = ['2026-12-02T00:00:00.000Z', '2026-12-03T00:00:00.000Z'];
+  const KINDS = [
+    ['ideas', idea, idea1, { reviewNotes: 'Ask legal first' }, { score: 9 }, () => dal.ideas.get('i1')],
+    ['objectives', objective, OBJECTIVE, { owner: 'Ann' }, { period: '2027' }, () => dal.objectives.get('o1')],
+  ] as const;
+
+  beforeEach(async () => {
+    await db.delete(objectivesTable);
+    await dal.ideas.create(idea1);
+    await dal.objectives.create(OBJECTIVE);
+  });
+
+  it.each(KINDS)('%s: answers 409 with the stored one, and keeps it', async (path, route, record, theirs, mine, stored) => {
+    const save = (change: object, base: string, updatedAt: string) =>
+      call(route.PATCH, 'PATCH', `${path}/${record.id}`, { body: { ...record, ...change, updatedAt }, headers: { [BASE_VERSION_HEADER]: base } });
+    expect((await save(theirs, at, first)).status).toBe(200);
+
+    const response = await save(mine, at, second);
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ current: { ...theirs, updatedAt: first } });
+    expect(await stored()).toMatchObject({ ...theirs, updatedAt: first });
+    // Made from the stored copy, it goes through, with both changes.
+    expect((await save({ ...theirs, ...mine }, first, second)).status).toBe(200);
+    expect(await stored()).toMatchObject({ ...theirs, ...mine });
+  });
+
+  it.each(KINDS)('%s: answers 428 when it names no version', async (path, route, record) => {
+    expect((await call(route.PATCH, 'PATCH', `${path}/${record.id}`, { body: record })).status).toBe(428);
+  });
+});
+
+describe('the portfolio', () => {
+  const save = (change: Partial<typeof DEMO_PORTFOLIO>, base?: string) =>
+    call(portfolio.PUT, 'PUT', 'portfolio', { body: { ...DEMO_PORTFOLIO, ...change }, ...(base === undefined ? {} : { headers: { [BASE_VERSION_HEADER]: base } }) });
+  const stored = async () => (await db.select().from(portfoliosTable)).map((row) => row.id);
+  const later = '2026-12-02T00:00:00.000Z';
+
+  beforeEach(async () => {
+    await db.delete(portfoliosTable);
+    expect((await save({ updatedAt: at })).status).toBe(200);
+  });
+
+  it('is not saved over from an older copy', async () => {
+    expect((await save({ name: 'Theirs', updatedAt: later }, at)).status).toBe(200);
+    expect((await save({ name: 'Mine', updatedAt: '2026-12-03T00:00:00.000Z' }, at)).status).toBe(409);
+    expect((await dal.portfolio.get())?.name).toBe('Theirs');
+  });
+
+  // The save went in as a second row, which nothing reads: "Settings saved", and gone on reload.
+  it('is not saved beside the one an import or Clear All has put in its place', async () => {
+    await dal.replaceAll({ projects: [], ideas: [], portfolio: { ...DEMO_PORTFOLIO, id: 'new', updatedAt: later }, gateReviews: [], postLaunchReviews: [], scenarios: [], objectives: [], scorecards: [] });
+
+    const response = await save({ name: 'Too late', updatedAt: '2026-12-03T00:00:00.000Z' }, at);
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ current: { id: 'new' } });
+    expect(await stored()).toEqual(['new']);
+  });
+
+  it('a first save finds one stored since: 409', async () => {
+    expect((await save({ id: 'mine' })).status).toBe(409);
+    expect(await stored()).toEqual([DEMO_PORTFOLIO.id]);
+  });
+});
+
+describe('a list with a row its schema rejects', () => {
+  it('says how many records it leaves out', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await dal.projects.create({ ...PROJECT, id: 'p2' });
+    await db.update(projectsTable).set({ stage: 'unknown' }).where(eq(projectsTable.id, 'p2'));
+
+    const response = await call(projects.GET, 'GET', 'projects');
+
+    expect(response.headers.get(UNREAD_HEADER)).toBe('1');
+    expect(await response.json()).toMatchObject([{ id: 'p1' }]);
+    expect((await call(ideas.GET, 'GET', 'ideas')).headers.get(UNREAD_HEADER)).toBe('0');
   });
 });
 

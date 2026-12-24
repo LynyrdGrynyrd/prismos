@@ -28,7 +28,7 @@ describe('localStorage DAL read failures', () => {
     window.localStorage.setItem(PROJECTS_KEY, '{not json');
 
     expect(await localStorageDAL.projects.list()).toEqual([]);
-    expect(getStorageFailures()).toEqual([{ key: PROJECTS_KEY, raw: '{not json' }]);
+    expect(getStorageFailures()).toEqual([{ key: PROJECTS_KEY, raw: '{not json', unread: null, kept: 0 }]);
 
     await expect(localStorageDAL.projects.create(projectA)).rejects.toThrow(/could not be read/);
     expect(window.localStorage.getItem(PROJECTS_KEY)).toBe('{not json');
@@ -39,6 +39,7 @@ describe('localStorage DAL read failures', () => {
     window.localStorage.setItem(PROJECTS_KEY, raw);
 
     expect((await localStorageDAL.projects.list()).map((p) => p.id)).toEqual([projectA.id]);
+    expect(getStorageFailures()).toEqual([{ key: PROJECTS_KEY, raw, unread: 1, kept: 1 }]);
     await expect(localStorageDAL.projects.update(projectA.id, projectA)).rejects.toThrow();
     expect(window.localStorage.getItem(PROJECTS_KEY)).toBe(raw);
 

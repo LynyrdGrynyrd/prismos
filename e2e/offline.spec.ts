@@ -48,6 +48,14 @@ test.describe('Without a network', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
   });
 
+  test('a server that fails shows the saved page', async ({ page, context }) => {
+    await saveApp(page);
+    await context.route('**/dashboard', (route) => route.fulfill({ status: 503, contentType: 'text/html', body: '<h1>Service unavailable</h1>' }));
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+    await expect(page.locator('#tour-kpi-cards')).toBeVisible();
+  });
+
   test('nothing from the API or the account pages is saved', async ({ page }) => {
     await saveApp(page);
     await page.goto('/api/health');

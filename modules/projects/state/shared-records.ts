@@ -3,7 +3,7 @@ import type { StoreApi } from 'zustand';
 import type { AppStore } from '@/composition/store/index';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import type { SharedData } from '@/composition/data/shared-data';
-import { DalHttpError, StorageClearedError, getDAL, tryGetDAL } from '@/composition/store/dal-provider';
+import { DalHttpError, OutdatedPageError, StorageClearedError, StorageFullError, getDAL, tryGetDAL } from '@/composition/store/dal-provider';
 import { signInUrlForHere } from '@/platform/auth/sign-in-url';
 
 // ---------------------------------------------------------------------------
@@ -44,33 +44,62 @@ export function loadShared<T>(
 
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/**
- * Says why a save was refused. `name` is how a sentence names the record ("“Base case”", "the Gate 3
- * review"); `now` tells what the screen shows: the stored copy again, a refused delete's record
- * back in its place, or the change still ('kept'), when there is no stored copy.
- */
-export function reportRefusedSave(error: unknown, name: string, now: 'undone' | 'back' | 'kept'): void {
-  console.error('DAL write failed:', error);
-  const status = error instanceof DalHttpError ? error.status : undefined;
+/** What the screen shows after a refused save: the stored copy again, a refused delete's record back in its place, or the change still ('kept'). */
+type ShownAfter = 'undone' | 'back' | 'kept';
+
+/** Why a save was refused, for a toast or the form that keeps the text. `name` is how a sentence names the record ("“Base case”", "the Gate 3 review"). */
+export function refusalText(error: unknown, name: string, now: ShownAfter): string {
   const outcome = { undone: ', so the change was undone.', back: ', so it is back.', kept: '.' }[now];
-  if (error instanceof StorageClearedError) {
-    toast.error(`${capitalized(name)} was not saved: this browser's saved data was cleared.`);
-  } else if (status === 409) {
-    toast.error(`Someone else changed ${name}, so your change was not saved. Their version is shown.`);
-  } else if (status === 404) {
-    toast.error(`${capitalized(name)} was deleted, so your change was not saved.`);
-  } else if (status === 401) {
+  if (error instanceof StorageClearedError) return `${capitalized(name)} was not saved: this browser's saved data was cleared.`;
+  if (error instanceof OutdatedPageError) return `${capitalized(name)} was not saved: a newer version of PrismOS has saved your data. Reload this page to update it.`;
+  switch (error instanceof DalHttpError ? error.status : undefined) {
+    case 409:
+      return `Someone else changed ${name}, so your change was not saved. Their version is shown.`;
+    case 404:
+      return `${capitalized(name)} was deleted, so your change was not saved.`;
+    case 401:
+      return `You were signed out, so ${name} was not saved${now === 'kept' ? '.' : ' and the change was undone.'}`;
+    case 403:
+      return `Your role cannot change ${name}${outcome}`;
+  }
+  let full = '';
+  if (error instanceof StorageFullError) {
+    full = " This browser's storage is full.";
+    if (error.keepsCopy) full += ' To make room, delete the copy under Previous Data in Settings, Data Management.';
+  }
+  return `${capitalized(name)} could not be ${now === 'back' ? 'deleted' : 'saved'}${outcome}${full}`;
+}
+
+/** Says why a save was refused. */
+export function reportRefusedSave(error: unknown, name: string, now: ShownAfter): void {
+  console.error('DAL write failed:', error);
+  const text = refusalText(error, name, now);
+  if (error instanceof DalHttpError && error.status === 401) {
     // A full page load: the signed-out store goes with it.
     const signIn = signInUrlForHere();
-    toast.error(`You were signed out, so ${name} was not saved${now === 'kept' ? '.' : ' and the change was undone.'}`, {
-      action: { label: 'Sign in', onClick: () => window.location.assign(signIn) },
-    });
-  } else if (status === 403) {
-    toast.error(`Your role cannot change ${name}${outcome}`);
+    toast.error(text, { action: { label: 'Sign in', onClick: () => window.location.assign(signIn) } });
   } else {
-    const full = error instanceof DOMException && error.name === 'QuotaExceededError' ? " This browser's storage is full." : '';
-    toast.error(`${capitalized(name)} could not be ${now === 'back' ? 'deleted' : 'saved'}${outcome}${full}`);
+    toast.error(text);
   }
+}
+
+/** Saves handed to the DAL that have no answer yet, those waiting behind another included. */
+const inFlight = new Set<Promise<unknown>>();
+
+export function trackSave<T>(save: Promise<T>): Promise<T> {
+  inFlight.add(save);
+  const done = () => inFlight.delete(save);
+  save.then(done, done);
+  return save;
+}
+
+export function savesInFlight(): boolean {
+  return inFlight.size > 0;
+}
+
+/** Resolves once every save has its answer, so a read that follows cannot bring back an older copy than the screen's. */
+export async function savesSettled(): Promise<void> {
+  while (inFlight.size > 0) await Promise.allSettled(inFlight);
 }
 
 export interface RecordWriter<T> {
@@ -129,7 +158,7 @@ export function recordWriter<T extends { id: string }>({
     const dal = tryGetDAL();
     if (!dal) return Promise.resolve(true);
     const previous = writing.get(record.id);
-    const turn = previous ? previous.then((saved) => saved && attempt(dal, record, next, write)) : attempt(dal, record, next, write);
+    const turn = trackSave(previous ? previous.then((saved) => saved && attempt(dal, record, next, write)) : attempt(dal, record, next, write));
     writing.set(record.id, turn);
     void turn.finally(() => {
       if (writing.get(record.id) === turn) writing.delete(record.id);

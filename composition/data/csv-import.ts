@@ -187,7 +187,7 @@ export type CsvImport =
  * Parse a CSV with some or all of the columns of prismos-import-template.csv into PrismProject objects.
  * Columns are found by header name, in any order and case; only the name is required, and the notes say
  * which columns were not in the file and which were not read.
- * A PrismOS export CSV (it has `id` and `ecv`) is refused: JSON is the restore path.
+ * The CSV export of older versions (it has `id` and `ecv`) is refused: JSON is the restore path.
  *
  * A row without a name is skipped, with a note. A blank cell takes its default; a value that
  * cannot be read is a problem, and all of them are returned at once. `payoff_pv` becomes a year-0

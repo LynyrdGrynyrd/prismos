@@ -2,7 +2,7 @@
 // /sw.js?v=<build id>, so each build installs its own copy; team mode removes it.
 //
 // Pages come from the network whenever it answers: a deploy shows on the next visit. The saved copy of a
-// page is only for a request that fails, and it belongs to one build: a page that doesn't carry this
+// page is for a request that fails, gets a server error or no answer in time, and it belongs to one build: a page that doesn't carry this
 // build's id (<html data-build>) is never saved. A saved page keeps its own CSP header, whose nonce
 // matches the scripts in it. API and account routes never pass through here.
 const BUILD = new URL(self.location.href).searchParams.get('v');
@@ -20,6 +20,9 @@ const PAGES = [
 const NOT_SAVED = /^\/(?:api|sign-in|sign-up|auth)(?:\/|$)/;
 // Pages name their files as /_next/static/chunks/x.js, and scripts the ones they load later as static/chunks/x.js.
 const FILES = /static\/(?:chunks|media)\/[\w.~-]+\.(?:js|css|woff2)/g;
+
+/** How long a page may wait for the network when this browser has a copy of it. */
+const PATIENCE_MS = 4_000;
 
 const NO_COPY = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Offline | PrismOS</title><style>:root{color-scheme:light dark}body{font:1rem/1.5 system-ui,sans-serif;max-width:32rem;margin:20vh auto;padding:0 1.5rem}</style></head>
@@ -61,14 +64,21 @@ async function dropOtherBuilds() {
 }
 
 // Saving goes on behind the answer (waitUntil), so storage that is full or blocked never costs a page or a file.
-async function answerPage(event, { pathname: path, search }) {
-  let response;
-  try {
-    response = await fetch(event.request);
-  } catch {
-    const saved = await savedPage(path).catch(() => undefined);
-    return saved ?? new Response(NO_COPY, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-  }
+async function answerPage(event, url) {
+  const network = networkPage(event, url);
+  // One that answers after the copy has been shown is saved all the same.
+  event.waitUntil(network.catch(() => undefined));
+  const late = new Promise((resolve) => setTimeout(resolve, PATIENCE_MS));
+  const inTime = await Promise.race([network, late]).catch(() => undefined);
+  if (inTime && inTime.status < 500) return inTime;
+  const saved = await savedPage(url.pathname).catch(() => undefined);
+  if (saved) return saved;
+  // No copy: whatever the network says, however late.
+  return network.catch(() => new Response(NO_COPY, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+}
+
+async function networkPage(event, { pathname: path, search }) {
+  const response = await fetch(event.request);
   // The method pages are saved as they are visited; PAGES hold the rest. A page asked for with a query may
   // have it drawn in (/pipeline?stage=...), so it is not the plain page.
   if (!search && !PROJECT_PAGE.test(path)) {

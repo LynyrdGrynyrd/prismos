@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { GateReviewRecord } from '@/modules/gates/model';
-import { STORAGE_KEYS } from '@/platform/storage/client-storage';
-import { getStorageCleared, localStorageDAL, resetStorageFailuresForTests, watchSharedData } from '../dal-client';
+import { DATA_FORMAT_KEY, PREVIOUS_DATA_KEY, STORAGE_KEYS } from '@/platform/storage/client-storage';
+import { DATA_FORMAT } from '../data-format';
+import { getPageOutdated, getStorageCleared, localStorageDAL, resetStorageFailuresForTests, watchSharedData } from '../dal-client';
 import { demoSnapshot } from '../replace-all-snapshot';
 import { replaceAll } from '../replace-all';
 import { setDAL } from '@/composition/store/dal-provider';
@@ -148,7 +149,7 @@ describe('localStorage DAL: gateReviews.record', () => {
       setItem.call(this, key, value);
     });
 
-    await expect(localStorageDAL.gateReviews.record(review('r1'), killed)).rejects.toThrow('Quota exceeded');
+    await expect(localStorageDAL.gateReviews.record(review('r1'), killed)).rejects.toThrow('storage is full');
 
     refuse = false;
     expect(everything()).toEqual(before);
@@ -269,5 +270,118 @@ describe('watchSharedData', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(getStorageCleared()).toBe(true);
     stop();
+  });
+});
+
+// The page holds the only copy then. A tab opened after the clear stored the sample data, and this
+// page read it in the copy's place.
+describe('watchSharedData after a clear, with another tab open', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setDAL(localStorageDAL);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  /** Another tab's writes, as the browser tells this page of them. */
+  const otherTab = (write: () => void, keys: (string | null)[]) => {
+    write();
+    for (const key of keys) window.dispatchEvent(new StorageEvent('storage', { key, storageArea: window.localStorage }));
+    vi.runAllTimers();
+  };
+  /** This page, open with its own data; `onChange` is its reload. */
+  async function openPage() {
+    await replaceAll({ ...demoSnapshot(demo), projects: demo.projects.slice(0, 2), scorecards: [], gateReviews: [] });
+    await Promise.all([localStorageDAL.projects.list(), localStorageDAL.ideas.list(), localStorageDAL.objectives.list(), localStorageDAL.portfolio.get()]);
+    const onChange = vi.fn();
+    return { held: everything(), onChange, stop: watchSharedData(onChange) };
+  }
+
+  it("keeps this page's copy, whatever the other tab stores, until it is saved again", async () => {
+    const { onChange, stop } = await openPage();
+
+    // The clear and the other tab's sample data can both be stored before the first event comes.
+    otherTab(() => {
+      window.localStorage.clear();
+      otherTabWrites('projects', [{ ...RECORDS.projects, id: 'sample' }]);
+      window.localStorage.setItem(STORAGE_KEYS.portfolio, JSON.stringify({ ...demo.portfolio, id: 'sample' }));
+    }, [null, STORAGE_KEYS.projects, STORAGE_KEYS.portfolio]);
+
+    expect(getStorageCleared()).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+    await expect(localStorageDAL.ideas.create(RECORDS.ideas)).rejects.toThrow(/cleared/);
+
+    const mine = { ...demoSnapshot(demo), projects: demo.projects.slice(0, 2), scorecards: [], gateReviews: [] };
+    await replaceAll(mine, { replacedBy: 'an open page’s data' });
+
+    expect(getStorageCleared()).toBe(false);
+    expect(stored('projects')).toHaveLength(2);
+    // What the other tab had stored is not lost either.
+    expect(JSON.parse(window.localStorage.getItem(PREVIOUS_DATA_KEY)!)).toMatchObject({ snapshot: { projects: [{ id: 'sample' }] } });
+    stop();
+  });
+
+  it('is over once another tab, open at the same clear, has saved the same data again', async () => {
+    const { held, onChange, stop } = await openPage();
+    otherTab(() => window.localStorage.clear(), [null]);
+    expect(getStorageCleared()).toBe(true);
+
+    otherTab(() => Object.entries(held).forEach(([key, value]) => window.localStorage.setItem(key, value!)), Object.keys(held));
+
+    expect(getStorageCleared()).toBe(false);
+    expect(onChange).toHaveBeenCalledOnce();
+    stop();
+  });
+
+  it('goes on when this page has an edit the other tab does not', async () => {
+    const { held, onChange, stop } = await openPage();
+    otherTab(() => window.localStorage.clear(), [null]);
+    await expect(localStorageDAL.ideas.create(RECORDS.ideas)).rejects.toThrow(/cleared/);
+
+    otherTab(() => Object.entries(held).forEach(([key, value]) => window.localStorage.setItem(key, value!)), Object.keys(held));
+
+    expect(getStorageCleared()).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+    stop();
+  });
+});
+
+// An older build's tab dropped every field it did not know, from every project, at its next save.
+describe('localStorage DAL: data a newer build has saved', () => {
+  const newer = { ...RECORDS.projects, fieldOfANewerBuild: 'x' };
+
+  beforeEach(async () => {
+    otherTabWrites('projects', [newer]);
+    await localStorageDAL.projects.list();
+    window.localStorage.setItem(DATA_FORMAT_KEY, '99.0.0');
+  });
+
+  it('is not saved over, by an edit, a new record, the settings or a replace', async () => {
+    setDAL(localStorageDAL);
+    const before = everything();
+    const older = /older version of PrismOS/;
+
+    await expect(localStorageDAL.projects.update('p1', { ...RECORDS.projects, updatedAt: T1 })).rejects.toThrow(older);
+    await expect(localStorageDAL.projects.create({ ...RECORDS.projects, id: 'p2' })).rejects.toThrow(older);
+    await expect(localStorageDAL.projects.delete('p1')).rejects.toThrow(older);
+    await expect(localStorageDAL.portfolio.upsert(demo.portfolio)).rejects.toThrow(older);
+    await expect(replaceAll(demoSnapshot(demo))).rejects.toThrow(older);
+
+    expect(everything()).toEqual(before);
+    expect(getPageOutdated()).toBe(true);
+  });
+
+  it('is noticed as soon as the other tab saves it, and when the page loads', () => {
+    const stop = watchSharedData(() => {});
+    expect(getPageOutdated()).toBe(true);
+    window.localStorage.setItem(DATA_FORMAT_KEY, DATA_FORMAT);
+    window.dispatchEvent(new StorageEvent('storage', { key: DATA_FORMAT_KEY }));
+    expect(getPageOutdated()).toBe(false);
+    stop();
+  });
+
+  it('a save says which version it is in', async () => {
+    window.localStorage.setItem(DATA_FORMAT_KEY, '1.0.0');
+    await localStorageDAL.projects.update('p1', { ...RECORDS.projects, updatedAt: T1 });
+    expect(window.localStorage.getItem(DATA_FORMAT_KEY)).toBe(DATA_FORMAT);
   });
 });

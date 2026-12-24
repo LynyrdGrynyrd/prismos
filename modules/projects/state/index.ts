@@ -9,5 +9,5 @@ export {
   updateProject,
 } from './prism-project-write';
 export type { RefusedProjectSave } from './prism-project-write';
-export { loadShared, recordWriter, withStored } from './shared-records';
+export { loadShared, recordWriter, refusalText, savesInFlight, savesSettled, withStored } from './shared-records';
 export type { RecordWriter } from './shared-records';

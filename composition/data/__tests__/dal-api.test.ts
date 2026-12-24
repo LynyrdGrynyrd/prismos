@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
-import { BASE_VERSION_HEADER } from '@/composition/data/api/base-version';
+import { BASE_VERSION_HEADER, UNREAD_HEADER } from '@/composition/data/api/base-version';
 import { createApiDAL } from '../dal-api';
+import { getUnreadRecords } from '../unread-records';
 
 const STORED = makeProject({ id: 'p1', updatedAt: '2026-12-01T00:00:00.000Z' });
 
@@ -160,6 +161,22 @@ describe('API DAL gate decisions', () => {
     expect(sentVersions(fetchMock)).toEqual([moved.updatedAt]);
   });
 
+  it('whatever waits behind a decision that was not stored is refused with it: it holds the stage the decision moved', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(answer(200, [STORED])).mockImplementation(async () => answer(500));
+    vi.stubGlobal('fetch', fetchMock);
+    const dal = createApiDAL();
+    await dal.projects.list();
+
+    const saves = await Promise.allSettled([
+      dal.gateReviews.record(review, moved),
+      dal.projects.update('p1', { ...moved, name: 'Next', updatedAt: '2026-12-14T10:00:05.000Z' }),
+      dal.projects.update('p1', { ...moved, name: 'Then', updatedAt: '2026-12-14T10:00:06.000Z' }),
+    ]);
+
+    expect(saves.map((save) => save.status)).toEqual(['rejected', 'rejected', 'rejected']);
+    expect(sentVersions(fetchMock)).toEqual([]);
+  });
+
   it('a save waiting behind one refused as changed is refused too: it was made from the same older copy', async () => {
     const theirs = { ...STORED, name: 'Theirs', updatedAt: '2026-12-14T09:00:00.000Z' };
     const fetchMock = vi
@@ -180,6 +197,136 @@ describe('API DAL gate decisions', () => {
 
     await dal.projects.update('p1', { ...theirs, name: 'On theirs' });
     expect(sentVersions(fetchMock)).toEqual([STORED.updatedAt, theirs.updatedAt]);
+  });
+});
+
+// The answer to a save was lost after the server had stored it: "could not be saved", and the next
+// try said that someone else had changed it.
+describe('API DAL saves whose answer is lost', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** A server that holds one project and checks versions; `lose` drops the answer to the next save, stored or not. */
+  function server() {
+    const state = { stored: STORED, lose: null as null | 'stored' | 'not stored' | 'stored later', created: [] as string[] };
+    const later: (() => void)[] = [];
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit): Promise<Response> => {
+      if (init?.method === undefined) return answer(200, _url.endsWith('/projects') ? [state.stored] : state.stored);
+      const sent = JSON.parse(init.body as string);
+      const base = (init.headers as Record<string, string>)[BASE_VERSION_HEADER];
+      if (init.method === 'PATCH' && base !== state.stored.updatedAt) return answer(409, { error: 'changed', current: state.stored });
+      const store = () => { state.stored = sent; };
+      const lost = state.lose;
+      state.lose = null;
+      if (lost === 'stored later') later.push(store);
+      else if (lost !== 'not stored') store();
+      if (lost) throw new TypeError('Failed to fetch');
+      return answer(200, sent);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return { state, fetchMock, land: () => later.splice(0).forEach((store) => store()) };
+  }
+  const edit = (name: string, second: number) => ({ ...STORED, name, updatedAt: `2026-12-14T10:00:0${second}.000Z` });
+
+  it('are saved when the server holds them', async () => {
+    const { state } = server();
+    const dal = createApiDAL();
+    await dal.projects.list();
+    state.lose = 'stored';
+
+    await expect(dal.projects.update('p1', edit('One', 1))).resolves.toBeUndefined();
+    await expect(dal.projects.update('p1', edit('Two', 2))).resolves.toBeUndefined();
+    expect(state.stored.name).toBe('Two');
+
+    state.lose = 'stored';
+    await expect(dal.projects.create(edit('New', 3))).resolves.toMatchObject({ name: 'New' });
+  });
+
+  it('are refused when it does not, and the next one goes', async () => {
+    const { state } = server();
+    const dal = createApiDAL();
+    await dal.projects.list();
+    state.lose = 'not stored';
+
+    await expect(dal.projects.update('p1', edit('One', 1))).rejects.toThrow('Failed to fetch');
+    expect(state.stored).toBe(STORED);
+    await dal.projects.update('p1', edit('Two', 2));
+    expect(state.stored.name).toBe('Two');
+  });
+
+  it('that land after they were given up for lost are no change of someone else', async () => {
+    const { state, land } = server();
+    const dal = createApiDAL();
+    await dal.projects.list();
+    state.lose = 'stored later';
+    await expect(dal.projects.update('p1', edit('One', 1))).rejects.toThrow('Failed to fetch');
+    land();
+    expect(state.stored.name).toBe('One');
+
+    await expect(dal.projects.update('p1', edit('Two', 2))).resolves.toBeUndefined();
+    expect(state.stored.name).toBe('Two');
+
+    // Someone else's is still one.
+    state.stored = edit('Theirs', 5);
+    await expect(dal.projects.update('p1', edit('Three', 6))).rejects.toMatchObject({ status: 409, current: { name: 'Theirs' } });
+  });
+});
+
+describe('API DAL saves of ideas, objectives and the portfolio', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const T1 = '2026-12-01T00:00:00.000Z';
+  const T2 = '2026-12-02T00:00:00.000Z';
+
+  it.each(['ideas', 'objectives'] as const)('%s: send the version they were made from', async (kind) => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(answer(200, [{ id: 'r1', updatedAt: T1 }])).mockImplementation(async () => answer(200));
+    vi.stubGlobal('fetch', fetchMock);
+    const dal = createApiDAL();
+    await dal[kind].list();
+    await dal[kind].update('r1', { id: 'r1', updatedAt: T2 } as never);
+    expect(sentVersions(fetchMock)).toEqual([T1]);
+  });
+
+  it('a refused one is refused again until the stored copy has been read', async () => {
+    const changed = () => answer(409, { error: 'changed', current: { id: 'r1', updatedAt: T2 } });
+    const fetchMock = vi.fn().mockResolvedValueOnce(answer(200, [{ id: 'r1', updatedAt: T1 }])).mockImplementation(async () => changed());
+    vi.stubGlobal('fetch', fetchMock);
+    const dal = createApiDAL();
+    await dal.ideas.list();
+    for (let i = 0; i < 2; i++) await expect(dal.ideas.update('r1', { id: 'r1', updatedAt: T2 } as never)).rejects.toMatchObject({ status: 409 });
+    expect(sentVersions(fetchMock)).toEqual([T1, T1]);
+  });
+
+  it('the portfolio sends its own, and none when there was none to read', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => answer(200, null));
+    vi.stubGlobal('fetch', fetchMock);
+    const dal = createApiDAL();
+    const versions = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT').map(([, init]) => init.headers[BASE_VERSION_HEADER]);
+    await dal.portfolio.get();
+    await dal.portfolio.upsert({ id: 'mine', updatedAt: T1 } as never);
+    await dal.portfolio.upsert({ id: 'mine', updatedAt: T2 } as never);
+    expect(versions()).toEqual([undefined, T1]);
+  });
+});
+
+describe('API DAL lists that leave records out', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('are noted, by kind, until a list is whole again', async () => {
+    const short = new Response('[]', { status: 200, headers: { [UNREAD_HEADER]: '2' } });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(short).mockImplementation(async () => answer(200, [])));
+    const dal = createApiDAL();
+
+    await dal.projects.list();
+    expect(getUnreadRecords()).toEqual([{ kind: 'projects', unread: 2, total: 2 }]);
+    await dal.ideas.list();
+    expect(getUnreadRecords()).toHaveLength(1);
+    await dal.projects.list();
+    expect(getUnreadRecords()).toEqual([]);
   });
 });
 

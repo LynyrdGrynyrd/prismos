@@ -5,15 +5,14 @@ import { IDEA_BODY_LIMIT } from '@/composition/data/api/read-body';
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { hasPermission } from '@/platform/auth/permissions';
-import { routeDal } from '@/app/api/dal/_route-dal';
+import { readAnswer, routeDal } from '@/app/api/dal/_route-dal';
 
 export const GET = answer(async (req: Request) => {
   const { error } = await requirePermission(req, 'view:all');
   if (error) return error;
   const dal = routeDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
-  const ideas = await dal.ideas.list();
-  return NextResponse.json(ideas);
+  return readAnswer(dal, await dal.ideas.list());
 });
 
 export const POST = answer(async (req: Request) => {

@@ -7,7 +7,8 @@ import { trackFitsVariant, type PrismProject } from '@/modules/projects/model/pr
 import type { AppStore } from '@/composition/store/index';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import { DalHttpError, StorageClearedError, tryGetDAL } from '@/composition/store/dal-provider';
-import { reportRefusedSave } from './shared-records';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
+import { reportRefusedSave, savesInFlight, trackSave } from './shared-records';
 
 const PRISM_PERSIST_DEBOUNCE_MS = 750;
 
@@ -47,10 +48,14 @@ export interface RefusedProjectSave {
   theirs?: PrismProject;
   /** The DAL's status: the server's, or the localStorage adapter's 409. */
   status?: number;
+  /** What the DAL threw, for `refusalText`. */
+  error: unknown;
+  /** The store still shows the change: the browser's saved data is gone, and this page's copy is all there is. */
+  stillShown?: true;
 }
 
-/** Given a refused save, the project field whose text the card keeps and saves again itself, or null. */
-type TextKeeper = (refused: RefusedProjectSave) => keyof PrismProject | null;
+/** Given a refused save, the project fields whose text the card keeps and saves again itself, or null. */
+type TextKeeper = (refused: RefusedProjectSave) => keyof PrismProject | readonly (keyof PrismProject)[] | null;
 
 const textKeepers = new Map<string, Set<TextKeeper>>();
 
@@ -63,7 +68,7 @@ export function onProjectSaveRefused(projectId: string, keeper: TextKeeper): () 
 
 /** Whether cards kept everything the refused save changed, so nothing was undone and no toast says so. */
 function keptByCards(attempted: PrismProject, refused: RefusedProjectSave): boolean {
-  const kept = new Set([...(textKeepers.get(attempted.id) ?? [])].map((keeper) => keeper(refused)));
+  const kept = new Set([...(textKeepers.get(attempted.id) ?? [])].flatMap((keeper) => keeper(refused)));
   // Results derived on load can differ from the stored ones without an edit.
   const text = (value: unknown) => JSON.stringify(value, (key, inner: unknown) => (key === 'calculations' ? undefined : inner));
   const changed = (Object.keys(attempted) as (keyof PrismProject)[]).filter(
@@ -91,26 +96,48 @@ function refusedSave(project: PrismProject, error: unknown): void {
     if (status === 404) putBackInStore?.(project.id, undefined);
   }
   // Nothing to try again on a deleted project: its cards go with it.
-  if (before && status !== 404 && keptByCards(project, { before, ...(theirs && { theirs }), ...(status !== undefined && { status }) })) {
+  if (before && status !== 404 && keptByCards(project, { before, error, ...(theirs && { theirs }), ...(status !== undefined && { status }), ...(!restored && { stillShown: true }) })) {
     console.error('DAL write failed:', error);
     return;
   }
   reportRefusedSave(error, `“${(restored ?? before ?? project).name}”`, restored ? 'undone' : 'kept');
 }
 
-/** Runs one write that stores `project`, and settles what the store shows. Resolves to whether it was stored. */
-async function writeProject(project: PrismProject, write: (dal: DataAccessLayer) => Promise<unknown>): Promise<boolean> {
+/** Each project's latest write, while it has no answer. */
+const latestWrite = new Map<string, Promise<boolean>>();
+
+/**
+ * Runs one write that stores `project`, and settles what the store shows. Resolves to whether it was
+ * stored. When it fails with a later write of the project on its way, that one decides: it carries
+ * this one's change too, so undoing it here would show less than the server holds. A write that
+ * stores more than the project (`alone`) is in no later one.
+ */
+function writeProject(project: PrismProject, write: (dal: DataAccessLayer) => Promise<unknown>, alone = false): Promise<boolean> {
   const dal = tryGetDAL();
   // No DAL (unit tests that don't exercise persistence): nothing to save, nothing failed.
-  if (!dal) return true;
-  try {
-    await write(dal);
-    storedProjects.set(project.id, project);
-    return true;
-  } catch (error) {
-    refusedSave(project, error);
-    return false;
-  }
+  if (!dal) return Promise.resolve(true);
+  const run = async (): Promise<boolean> => {
+    try {
+      await write(dal);
+      storedProjects.set(project.id, project);
+      return true;
+    } catch (error) {
+      const later = latestWrite.get(project.id);
+      const stale = error instanceof DalHttpError && (error.status === 409 || error.status === 404);
+      if (later && later !== turn && !alone && !stale) {
+        console.error('DAL write failed:', error);
+        return later;
+      }
+      refusedSave(project, error);
+      return false;
+    }
+  };
+  const turn = trackSave(run());
+  latestWrite.set(project.id, turn);
+  void turn.finally(() => {
+    if (latestWrite.get(project.id) === turn) latestWrite.delete(project.id);
+  });
+  return turn;
 }
 
 /** Stores a new project; the caller adds it to the store once this resolves true. */
@@ -124,7 +151,7 @@ export function saveNewProject(project: PrismProject): Promise<boolean> {
  */
 export function saveProjectNow(project: PrismProject, write: (dal: DataAccessLayer) => Promise<unknown>): Promise<boolean> {
   pendingProjectUpdates.delete(project.id);
-  return writeProject(project, write);
+  return writeProject(project, write, true);
 }
 
 /** Deletes a project the store no longer shows. A refused delete puts it back; resolves to whether it is gone. */
@@ -133,7 +160,7 @@ export async function deleteStoredProject(project: PrismProject): Promise<boolea
   const dal = tryGetDAL();
   if (!dal) return true;
   try {
-    await dal.projects.delete(project.id);
+    await trackSave(dal.projects.delete(project.id));
     storedProjects.delete(project.id);
     return true;
   } catch (error) {
@@ -209,7 +236,7 @@ export function updateProject(
 export function persistPrismProjectUpdate(updated: PrismProject | undefined): void {
   if (!updated) return;
   pendingProjectUpdates.set(updated.id, updated);
-  ensureFlushListenersRegistered();
+  saveOnPageClose();
 
   if (dalWriteTimer) {
     clearTimeout(dalWriteTimer);
@@ -242,6 +269,7 @@ export function resetPrismProjectWriteQueueForTests(): void {
 
   pendingProjectUpdates.clear();
   storedProjects.clear();
+  latestWrite.clear();
 }
 
 function handleVisibilityFlush(): void {
@@ -250,10 +278,25 @@ function handleVisibilityFlush(): void {
   }
 }
 
-function ensureFlushListenersRegistered(): void {
+/** A field that saves when it is left, such as an amount, is left now; then everything queued goes. */
+function handlePageHide(): void {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  void flushQueuedPrismProjectWrites();
+}
+
+/** A team's save takes a round trip, and one waiting behind another has not left yet: leaving would lose it. */
+function warnWhileSaving(event: BeforeUnloadEvent): void {
+  if (!isAuthEnabled()) return;
+  void flushQueuedPrismProjectWrites();
+  if (savesInFlight()) event.preventDefault();
+}
+
+/** Saves what is typed or queued as the page closes; the projects slice calls it when it loads. */
+export function saveOnPageClose(): void {
   if (flushListenersRegistered || typeof window === 'undefined') return;
 
-  window.addEventListener('pagehide', flushQueuedPrismProjectWrites);
+  window.addEventListener('beforeunload', warnWhileSaving);
+  window.addEventListener('pagehide', handlePageHide);
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', handleVisibilityFlush);
   }

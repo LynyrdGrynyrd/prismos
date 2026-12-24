@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { Pencil } from 'lucide-react';
-import { toast } from 'sonner';
 import { Button } from '@/shared/ui/button';
 import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
 import { useStore } from '@/composition/store';
@@ -17,40 +16,28 @@ import { RiskRegisterCard } from '@/modules/projects/ui/risks/RiskRegisterCard';
 import { BudgetVarianceCard } from '@/modules/projects/ui/BudgetVarianceCard';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
-import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { ProjectBand } from './ProjectBand';
 import { PrismHighlights } from './PrismHighlights';
 import { ProjectEditForm } from './ProjectEditForm';
 import { ProjectFacts } from './ProjectFacts';
 import { ProjectSchedule } from './ProjectSchedule';
-import { projectPatch, useProjectEditForm } from './use-project-edit-form';
+import { RefusedEditAlert } from './RefusedEditAlert';
+import { useProjectEditForm } from './use-project-edit-form';
 import { allows } from '@/platform/auth/permissions';
-import { changesBetween } from '@/shared/lib/patch';
 
 export function ProjectDetailView({ projectId }: { projectId: string }) {
   const project = useStore((state) =>
     state.prismProjects.find((p) => p.id === projectId),
   );
-  const updatePrismProject = useStore((state) => state.updatePrismProject);
   const psModel = useStore((state) => state.portfolioSettings.psModel);
   // Edit and the post-launch review change the project, which the API takes from edit:projects only.
   const canEdit = useStore((state) => allows(state.viewerRole, 'edit:projects'));
 
   const [postLaunchReviewOpen, setPostLaunchReviewOpen] = useState(false);
 
-  const { form, openedWith, isEditing, startEditing, stopEditing, editButtonRef, leaveTo, leave, stay } = useProjectEditForm(project, canEdit);
+  const { form, onSave, refused, isEditing, startEditing, stopEditing, editButtonRef, leaveTo, leave, stay } = useProjectEditForm(project, canEdit);
 
   if (!project) return <ProjectNotFound />;
-
-  const onSave = form.handleSubmit((values) => {
-    // Only what this edit changed: another tab may have saved the rest since the form opened.
-    updatePrismProject(project.id, changesBetween(projectPatch(openedWith(), project), projectPatch(values, project)));
-    stopEditing();
-    // Say so once the save is through; a refused one says why itself.
-    void flushQueuedPrismProjectWrites().then((saved) => {
-      if (saved) toast.success('Project updated');
-    });
-  });
 
   return (
     <div className="flex flex-col gap-4">
@@ -73,7 +60,10 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       />
 
       {isEditing ? (
-        <ProjectEditForm project={project} form={form} onSave={onSave} onCancel={stopEditing} />
+        <>
+          {refused && <RefusedEditAlert refused={refused} />}
+          <ProjectEditForm project={project} form={form} onSave={onSave} onCancel={stopEditing} />
+        </>
       ) : (
         // Its parts lay out by this width in rem, so enlarged text counts as a narrower screen.
         <div className="@container flex flex-col gap-4">

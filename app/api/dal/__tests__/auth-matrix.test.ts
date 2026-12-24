@@ -54,6 +54,7 @@ vi.mock('@/platform/auth/members', async (importOriginal) => ({
 // status codes come from auth checks alone, not from DAL errors.
 vi.mock('@/composition/data/dal-server', () => ({
   createDrizzleDAL: vi.fn(() => ({
+    unreadRecords: () => 0,
     projects: {
       list: vi.fn().mockResolvedValue([]),
       create: vi.fn().mockResolvedValue({ id: 'p1' }),
@@ -317,7 +318,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/ideas/i1', {
         method: 'PATCH',
         body: json({ ...IDEA, id: 'i1' }),
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': IDEA.updatedAt },
       }),
     ctx: makeCtx('i1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
@@ -510,7 +511,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/objectives/o1', {
         method: 'PATCH',
         body: json(OBJECTIVE),
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': OBJECTIVE.updatedAt },
       }),
     ctx: makeCtx('o1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },

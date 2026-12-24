@@ -1,12 +1,20 @@
 'use client';
 
-import { useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
-import { getStorageCleared, getStorageFailures, resetStoredData, subscribeStorageFailures } from '@/composition/data/dal-client';
+import {
+  getPageOutdated,
+  getStorageCleared,
+  getStorageFailures,
+  resetStoredData,
+  subscribeStorageFailures,
+  type StorageFailure,
+} from '@/composition/data/dal-client';
 import { replaceAll } from '@/composition/data/replace-all';
 import { SHARED_DATA_LABELS } from '@/composition/data/shared-data';
 import { storeSnapshot } from '@/composition/data/store-snapshot';
+import { getUnreadRecords, subscribeUnreadRecords, type UnreadRecords } from '@/composition/data/unread-records';
 import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { STORAGE_KEYS } from '@/platform/storage/client-storage';
 import { focusPageHeading } from '@/shared/lib/focus';
@@ -31,6 +39,7 @@ const LABELS = new Map<string, string>(
 );
 
 const NO_FAILURES: ReturnType<typeof getStorageFailures> = [];
+const NO_UNREAD: readonly UnreadRecords[] = [];
 
 function download(key: string, raw: string): void {
   downloadFile(`${key}-raw.txt`, new Blob([raw], { type: 'text/plain' }));
@@ -39,19 +48,65 @@ function download(key: string, raw: string): void {
 /**
  * Shown on every page while a stored key cannot be read. Saving that key is blocked (dal-client)
  * until the user resets it; "Download raw data" saves the unread value first. Also shown once the
- * browser's saved data was cleared under the page, which then holds the only copy.
+ * browser's saved data was cleared under the page, which then holds the only copy, on a page of an
+ * older build than the one that saved the data, and in DB mode while the server cannot read a record.
  */
 export function StorageErrorBanner() {
   const failures = useSyncExternalStore(subscribeStorageFailures, getStorageFailures, () => NO_FAILURES);
   const cleared = useSyncExternalStore(subscribeStorageFailures, getStorageCleared, () => false);
+  const outdated = useSyncExternalStore(subscribeStorageFailures, getPageOutdated, () => false);
+  const unread = useSyncExternalStore(subscribeUnreadRecords, getUnreadRecords, () => NO_UNREAD);
   if (cleared) return <StorageClearedAlert />;
-  return failures.map(({ key, raw }) => <StorageFailureAlert key={key} storageKey={key} raw={raw} />);
+  if (outdated) return <PageOutdatedAlert />;
+  return (
+    <>
+      {failures.map((failure) => <StorageFailureAlert key={failure.key} failure={failure} />)}
+      {unread.length > 0 && <UnreadRecordsAlert records={unread} />}
+    </>
+  );
+}
+
+/** DB mode: the server left out records it could not read. The other records are saved one by one, so changes to them are. */
+function UnreadRecordsAlert({ records }: { records: readonly UnreadRecords[] }) {
+  return (
+    <Alert variant="destructive" className="mb-4 print:hidden">
+      <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+      <AlertDescription>
+        {records.map(({ kind, unread, total }) => `${unread} of ${total} saved ${SHARED_DATA_LABELS[kind]}`).join(' and ')} could not be read. The
+        server&rsquo;s log names what is wrong.
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+function PageOutdatedAlert() {
+  return (
+    <Alert variant="destructive" className="mb-4 print:hidden">
+      <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+      <AlertDescription className="flex flex-wrap items-center gap-3">
+        <span>A newer version of PrismOS has saved your data, so changes on this page are not saved.</span>
+        <Button size="sm" variant="outline" className="ml-auto" onClick={() => window.location.reload()}>
+          Reload
+        </Button>
+      </AlertDescription>
+    </Alert>
+  );
 }
 
 function StorageClearedAlert() {
+  const [exported, setExported] = useState(false);
+  // Until then, leaving the page loses the only copy.
+  useEffect(() => {
+    if (exported) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [exported]);
+
   async function saveAgain(): Promise<void> {
     try {
-      await replaceAll(storeSnapshot());
+      // Whatever another tab has stored since stays under Previous Data.
+      await replaceAll(storeSnapshot(), { replacedBy: 'an open page’s data' });
     } catch (error) {
       console.error('[StorageErrorBanner] The page data could not be saved again.', error);
       toast.error("This page's data could not be saved. Export JSON to keep it.");
@@ -68,7 +123,7 @@ function StorageClearedAlert() {
       <AlertDescription className="flex flex-wrap items-center gap-3">
         <span>This browser&rsquo;s saved data was cleared while this page was open. The page still shows it, but changes are not saved.</span>
         <span className="ml-auto flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => void exportPortfolio()}>
+          <Button size="sm" variant="outline" onClick={() => void exportPortfolio().then((done) => done && setExported(true))}>
             Export JSON
           </Button>
           <Button size="sm" variant="outline" onClick={() => void saveAgain()}>
@@ -80,7 +135,7 @@ function StorageClearedAlert() {
   );
 }
 
-function StorageFailureAlert({ storageKey, raw }: { storageKey: string; raw: string }) {
+function StorageFailureAlert({ failure: { key: storageKey, raw, unread, kept } }: { failure: StorageFailure }) {
   const label = LABELS.get(storageKey) ?? storageKey;
   const confirmed = useRef(false);
 
@@ -96,7 +151,11 @@ function StorageFailureAlert({ storageKey, raw }: { storageKey: string; raw: str
     <Alert variant="destructive" className="mb-4 print:hidden">
       <AlertTriangle className="h-4 w-4" aria-hidden="true" />
       <AlertDescription className="flex flex-wrap items-center gap-3">
-        <span>Saved {label} could not be read, so changes to them are not saved.</span>
+        <span>
+          {unread === null
+            ? `Saved ${label} could not be read, so changes to them are not saved.`
+            : `${unread} of ${unread + kept} saved ${label} could not be read, so no change to ${label} is saved.`}
+        </span>
         <span className="ml-auto flex flex-wrap gap-2">
           {/* Named after the data: with two keys unreadable, two banners show. */}
           <Button size="sm" variant="outline" onClick={() => download(storageKey, raw)}>
@@ -117,9 +176,12 @@ function StorageFailureAlert({ storageKey, raw }: { storageKey: string; raw: str
               }}
             >
               <AlertDialogHeader>
-                <AlertDialogTitle>Delete the saved {label}?</AlertDialogTitle>
+                <AlertDialogTitle>{kept === 0 ? `Delete the saved ${label}?` : `Delete the ${label} that could not be read?`}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  The unread data is deleted and {label} start empty. Download it first to keep a copy.
+                  {kept === 0
+                    ? `The unread data is deleted and ${label} start empty.`
+                    : `${unread === null ? 'The unread data is' : `${unread} unread ${unread === 1 ? 'record is' : 'records are'}`} deleted. The ${kept} that could be read ${kept === 1 ? 'stays' : 'stay'}.`}{' '}
+                  Download the data first to keep a copy.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

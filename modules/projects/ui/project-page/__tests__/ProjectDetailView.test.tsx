@@ -173,7 +173,6 @@ describe('ProjectDetailView', () => {
     expect(toast.success).not.toHaveBeenCalledWith('Project updated');
 
     flush.mockResolvedValueOnce(true);
-    await user.click(screen.getByRole('button', { name: 'Edit project' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Project updated'));
   });

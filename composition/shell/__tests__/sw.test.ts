@@ -108,6 +108,39 @@ describe('the service worker', () => {
     }
   });
 
+  const failing = () => new Response('<h1>503 Service Unavailable</h1>', { status: 503 });
+
+  it('answers with the saved page when the server fails, and with the failure when it has none', async () => {
+    await worker('b1', stores, site('b1')).install();
+    const { get } = worker('b1', stores, failing);
+    expect(await (await get('/dashboard'))!.text()).toContain('data-build="b1"');
+    expect((await get('/methodology/npvi'))!.status).toBe(503);
+  });
+
+  it('answers with the saved page when the network does not answer in time, and waits when it has none', async () => {
+    await worker('b1', stores, site('b1')).install();
+    vi.useFakeTimers();
+    try {
+      let answer = (_response: Response) => {};
+      const { get } = worker('b1', stores, () => new Promise<Response>((resolve) => (answer = resolve)));
+      let shown: string | undefined;
+      const visit = get('/dashboard').then(async (response) => (shown = await response!.text()));
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(shown).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(2_000);
+      answer(page('b2'));
+      await visit;
+      expect(shown).toContain('data-build="b1"');
+
+      const unsaved = get('/methodology/npvi');
+      await vi.advanceTimersByTimeAsync(20_000);
+      answer(page('b1', 'late'));
+      expect(await (await unsaved)!.text()).toContain('late');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('saves every screen the sidebar opens', async () => {
     await worker('b1', stores, site('b1')).install();
     const { get } = worker('b1', stores, offline);

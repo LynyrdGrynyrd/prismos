@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -14,7 +14,8 @@ import { localStorageDAL, resetStorageFailuresForTests } from '@/composition/dat
 import { deletePreviousData, getPreviousDataInfo } from '@/composition/data/previous-data';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { useStore } from '@/composition/store';
-import { setDAL } from '@/composition/store/dal-provider';
+import { DalHttpError, setDAL, StorageFullError } from '@/composition/store/dal-provider';
+import { noteUnreadRecords } from '@/composition/data/unread-records';
 import { PRISMOS_KEYS } from '@/platform/storage/client-storage';
 import { DEFAULT_PORTFOLIO_SETTINGS, portfolioAnalytics } from '@/modules/portfolio/model';
 
@@ -22,6 +23,10 @@ import { DEFAULT_PORTFOLIO_SETTINGS, portfolioAnalytics } from '@/modules/portfo
 import { DataManagementTab } from '../DataManagementTab';
 import { DemoDataBanner } from '../DemoDataBanner';
 import { ExploreDemoData } from '../ExploreDemoData';
+import { exportPortfolio } from '../export-portfolio';
+import { applyReplaceAll } from '../ReplaceAllDialog';
+import type { ReplaceAllRequest } from '../replace-all-requests';
+import { StorageErrorBanner } from '../StorageErrorBanner';
 
 // Over an empty portfolio the strip offers Add Project, whose dialog reads the app router.
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -892,6 +897,90 @@ describe('what an import dialog lists', () => {
   });
 });
 
+describe('a replace that fails', () => {
+  beforeEach(async () => {
+    window.localStorage.clear();
+    resetStorageFailuresForTests();
+    setDAL(localStorageDAL);
+    useStore.setState({ loadFailures: [] });
+    await replaceAll({ ...EVERY_OTHER_ENTITY, projects: materials.projects, ideas: materials.ideas, portfolio: materials.portfolio });
+    await loadStore();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => void vi.restoreAllMocks());
+  });
+
+  const request = (change: object): ReplaceAllRequest => ({
+    title: 'Replace all data?', confirmLabel: 'Replace', source: 'a.json', done: 'Imported', failed: 'Import failed.',
+    snapshot: { projects: materials.projects, ideas: [], portfolio: materials.portfolio, gateReviews: [], postLaunchReviews: [], scenarios: [], ...change },
+  });
+
+  it.each([
+    ['a review of no project', { gateReviews: [{ ...EVERY_OTHER_ENTITY.gateReviews[0], projectId: 'deleted' }] }, 'Import failed. Gate review “gr-1” belongs to a project that is not there.'],
+    ['a scorecard twice', { scorecards: [EVERY_OTHER_ENTITY.scorecards[0], { ...EVERY_OTHER_ENTITY.scorecards[0], id: 'sc-2' }] }, 'Import failed. Scorecard “sc-2” is a second one for its project, kind and gate.'],
+    ['a field that is not valid', { ideas: [{ ...materials.ideas[0], title: '' }] }, 'Import failed. Idea “”: title is not valid.'],
+  ])('names the record: %s', async (_what, change, message) => {
+    const error = vi.spyOn(toast, 'error');
+    const before = storedKeys();
+
+    expect(await applyReplaceAll(request(change))).toBe(false);
+
+    expect(error).toHaveBeenCalledExactlyOnceWith(message);
+    expect(storedKeys()).toEqual(before);
+  });
+
+  it('says that the browser has no room, and when the server refuses it', async () => {
+    const error = vi.spyOn(toast, 'error');
+    const failing = (reason: unknown) => setDAL({ ...localStorageDAL, replaceAll: vi.fn().mockRejectedValue(reason) });
+    failing(new StorageFullError(false, null));
+    await applyReplaceAll(request({}));
+    failing(new DalHttpError('DAL API error 413', 413));
+    await applyReplaceAll(request({}));
+
+    expect(error.mock.calls).toEqual([
+      ["Import failed. This browser's storage has no room for it."],
+      ['Import failed. The server refused it (error 413).'],
+    ]);
+  });
+});
+
+describe('Export JSON in team mode', () => {
+  beforeEach(async () => {
+    window.localStorage.clear();
+    resetStorageFailuresForTests();
+    setDAL(localStorageDAL);
+    useStore.setState({ loadFailures: [] });
+    await replaceAll({ ...EVERY_OTHER_ENTITY, projects: materials.projects, ideas: materials.ideas, portfolio: materials.portfolio });
+    await loadStore();
+    vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
+    onTestFinished(() => void vi.unstubAllEnvs());
+  });
+
+  // The file held what the page had loaded, under the time of the export.
+  it('holds what a colleague saved after this page loaded', async () => {
+    const blobs: Blob[] = [];
+    URL.createObjectURL = vi.fn((blob: Blob) => { blobs.push(blob); return 'blob:x'; });
+    URL.revokeObjectURL = vi.fn();
+    const [first, ...rest] = materials.projects;
+    window.localStorage.setItem('prismos-prism-projects', JSON.stringify([{ ...first!, name: 'Renamed by a colleague', updatedAt: '2027-01-01T00:00:00.000Z' }, ...rest]));
+
+    expect(await exportPortfolio()).toBe(true);
+
+    expect(JSON.parse(await blobs[0]!.text()).projects[0].name).toBe('Renamed by a colleague');
+  });
+
+  it('is refused while the server cannot read a record, and the banner says how many', async () => {
+    const error = vi.spyOn(toast, 'error').mockReturnValue('');
+    render(<StorageErrorBanner />);
+    act(() => noteUnreadRecords('projects', 1, 13));
+    onTestFinished(() => act(() => noteUnreadRecords('projects', 0, 13)));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('1 of 13 saved projects could not be read. The server’s log names what is wrong.');
+    expect(await exportPortfolio()).toBe(false);
+    expect(error).toHaveBeenCalledWith("Nothing was exported. Some saved projects could not be read. The server's log names what is wrong.");
+    error.mockRestore();
+  });
+});
+
 describe('Load Sample Data', () => {
   const empty = {
     projects: [],
@@ -980,7 +1069,8 @@ describe('Load Sample Data', () => {
   });
 
   it('asks first when an earlier load failed and left a stored review out of the store', async () => {
-    await replaceAll({ ...empty, gateReviews: EVERY_OTHER_ENTITY.gateReviews });
+    await replaceAll(empty);
+    window.localStorage.setItem('prismos-gate-reviews', JSON.stringify(EVERY_OTHER_ENTITY.gateReviews));
     await loadStore();
     // A failed load leaves the list empty and marked loaded.
     useStore.setState({ gateReviews: [], isGateReviewsHydrated: true });

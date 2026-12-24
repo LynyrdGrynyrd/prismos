@@ -55,7 +55,7 @@ describe('replaceAll (localStorage)', () => {
       setItem.call(this, key, value);
     });
 
-    await expect(replaceAll(snapshotOf(second!))).rejects.toThrow('Quota exceeded');
+    await expect(replaceAll(snapshotOf(second!))).rejects.toThrow('storage is full');
 
     vi.restoreAllMocks();
     expect(storedKeys()).toEqual(before);

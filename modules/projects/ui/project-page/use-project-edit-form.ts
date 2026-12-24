@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
-import type { Patch } from '@/shared/lib/patch';
+import { toast } from 'sonner';
+import { useStore } from '@/composition/store';
+import { changesBetween, mergeEdits, type Patch } from '@/shared/lib/patch';
 import {
   capProjectName,
+  PrismProjectSchema,
   type PrismProject,
   type PrismProjectStatus,
   type StageGateStage,
@@ -20,6 +23,7 @@ import {
   type TechnologyNewness,
 } from '@/modules/projects/model/prism-project';
 import { plannedGateDates } from '@/modules/projects/model/planned-gates';
+import { flushQueuedPrismProjectWrites, onProjectSaveRefused, refusalText, undoProjectEdits, type RefusedProjectSave } from '@/modules/projects/state';
 
 /** The planned date of each gate; the key is a word, since the form reads a numeric one as a list index. */
 type GateDates = Record<`gate${1 | 2 | 3 | 4 | 5}`, string>;
@@ -92,7 +96,7 @@ function editValues(project: PrismProject): EditFormValues {
 }
 
 /** The edit form's values as the project stores them; what was emptied saves as not set. */
-export function projectPatch(values: EditFormValues, project: Pick<PrismProject, 'projectedGateDates'>): Patch<PrismProject> {
+function projectPatch(values: EditFormValues, project: Pick<PrismProject, 'projectedGateDates'>): Patch<PrismProject> {
   const { gate1, gate2, gate3, gate4, gate5 } = values.gateDates;
   return {
     name: values.name.trim(),
@@ -125,13 +129,28 @@ export function projectPatch(values: EditFormValues, project: Pick<PrismProject,
   };
 }
 
+/** Why a save was refused, shown over the form, which stays as typed. */
+export interface RefusedEdit {
+  reason: string;
+  /** The fields someone else changed too, and the project as they left it. */
+  clash?: { fields: (keyof EditFormValues)[]; theirs: EditFormValues };
+  /** Signing in again, in another tab, lets the next save through. */
+  signedOut?: boolean;
+}
+
+const PROJECT_FIELDS = Object.keys(PrismProjectSchema.shape) as (keyof PrismProject)[];
+
+/** Saves that meet someone else's change are made again on theirs this often before giving up. */
+const MERGE_TRIES = 3;
+
 /**
  * The project page's edit form and its mode. `startEditing` resets the form from the project and
  * opens it in one render, at the field asked for; a link with `?edit=<field>` (`editHref`,
  * ../edit-link.ts) opens the page that way. `openedWith` gives the values the form opened with, so a
- * save sends only what changed. `stopEditing` closes it and gives focus back to the Edit button, which takes
- * `editButtonRef`. Leaving with unsaved changes asks the browser to warn, and an in-app link sets
- * `leaveTo` instead of going, for the page to confirm with `leave` or `stay`.
+ * save sends only what changed. `onSave` closes the form once the save is stored; a refused one leaves
+ * it as typed, with the reason in `refused`. `stopEditing` closes it and gives focus back to the Edit
+ * button, which takes `editButtonRef`. Leaving with unsaved changes asks the browser to warn, and an
+ * in-app link sets `leaveTo` instead of going, for the page to confirm with `leave` or `stay`.
  */
 export function useProjectEditForm(project: PrismProject | undefined, canEdit: boolean) {
   const router = useRouter();
@@ -142,8 +161,23 @@ export function useProjectEditForm(project: PrismProject | undefined, canEdit: b
   const focusEditButton = useRef(false);
   const form = useForm<EditFormValues>({ defaultValues: project ? editValues(project) : {} });
 
+  const [refused, setRefused] = useState<RefusedEdit | null>(null);
+  const saving = useRef(false);
+  const updatePrismProject = useStore((state) => state.updatePrismProject);
+
   const opened = useRef(project ? editValues(project) : null);
   const openedWith = () => opened.current ?? form.getValues();
+
+  /** Brings what was saved elsewhere since into the form, and says which fields both sides changed. */
+  const takeIn = (stored: PrismProject): RefusedEdit['clash'] => {
+    const theirs = editValues(stored);
+    const { merged, clashes } = mergeEdits(openedWith(), form.getValues(), theirs);
+    opened.current = theirs;
+    // What is not theirs is still an unsaved change.
+    form.reset(theirs);
+    form.reset(merged, { keepDefaultValues: true });
+    return clashes.length > 0 ? { fields: clashes, theirs } : undefined;
+  };
 
   const startEditing = (at = 'name') => {
     if (project) {
@@ -155,8 +189,64 @@ export function useProjectEditForm(project: PrismProject | undefined, canEdit: b
   };
   const stopEditing = () => {
     focusEditButton.current = true;
+    setRefused(null);
     setIsEditing(false);
   };
+
+  /**
+   * Saves the form over the project as this page has it now: 'gone' when it was deleted (the page and
+   * its toast say so), 'newer' when someone else saved it first, and theirs is in the store, 'typing'
+   * when it was saved without what was typed meanwhile.
+   */
+  const trySave = async (id: string): Promise<'saved' | 'typing' | 'gone' | 'newer' | RefusedEdit> => {
+    const find = () => useStore.getState().prismProjects.find((p) => p.id === id);
+    const stored = find();
+    if (!stored) return 'gone';
+    const clash = takeIn(stored);
+    if (clash) {
+      return { reason: 'Not saved: someone else changed the same fields while you were editing. This is their version; save again to replace it with yours.', clash };
+    }
+    const changes = changesBetween(projectPatch(openedWith(), stored), projectPatch(form.getValues(), stored));
+    const sent = JSON.stringify(form.getValues());
+    let refusal: RefusedProjectSave | undefined;
+    // The form keeps the text and says why, so no toast says that the change was undone.
+    const stopHearing = onProjectSaveRefused(id, (heard) => {
+      refusal = heard;
+      return PROJECT_FIELDS;
+    });
+    updatePrismProject(id, changes);
+    const refusedHere = Object.keys(changes).length > 0 && find() === stored;
+    const saved = !refusedHere && (await flushQueuedPrismProjectWrites());
+    stopHearing();
+    if (refusedHere) return { reason: 'Not saved: the process does not allow that stage or track.' };
+    const now = find();
+    if (!now) return 'gone';
+    if (saved) {
+      if (JSON.stringify(form.getValues()) === sent) return 'saved';
+      opened.current = editValues(now);
+      return 'typing';
+    }
+    if (refusal?.theirs) return 'newer';
+    // The page keeps other edits when the saved data was cleared. This one is still in the form, and
+    // kept twice it would look saved to the next try.
+    if (refusal?.stillShown) undoProjectEdits(id);
+    return { reason: refusalText(refusal?.error, `“${stored.name}”`, 'kept'), signedOut: refusal?.status === 401 };
+  };
+
+  const save = async () => {
+    if (!project || saving.current) return;
+    saving.current = true;
+    setRefused(null);
+    let outcome = await trySave(project.id);
+    for (let tries = 1; outcome === 'newer' && tries < MERGE_TRIES; tries++) outcome = await trySave(project.id);
+    saving.current = false;
+    if (outcome === 'gone') return;
+    if (outcome === 'saved') stopEditing();
+    if (outcome === 'saved' || outcome === 'typing') toast.success('Project updated');
+    else setRefused(outcome === 'newer' ? { reason: 'Not saved: someone else is changing this project too. Save again.' } : outcome);
+  };
+  const onSave = () => void form.handleSubmit(save)();
+
   const editButtonRef = (button: HTMLButtonElement | null) => {
     if (!button || !focusEditButton.current) return;
     focusEditButton.current = false;
@@ -209,5 +299,5 @@ export function useProjectEditForm(project: PrismProject | undefined, canEdit: b
   };
   const stay = () => setLeaveTo(null);
 
-  return { form, openedWith, isEditing, startEditing, stopEditing, editButtonRef, leaveTo, leave, stay };
+  return { form, onSave, refused, isEditing, startEditing, stopEditing, editButtonRef, leaveTo, leave, stay };
 }
