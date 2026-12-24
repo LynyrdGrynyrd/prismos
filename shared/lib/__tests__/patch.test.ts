@@ -1,5 +1,5 @@
 import { produce } from 'immer';
-import { applyPatch, changesBetween } from '../patch';
+import { applyPatch, changesBetween, mergeEdits } from '../patch';
 import type { Patch } from '../patch';
 
 interface Item {
@@ -39,5 +39,43 @@ describe('changesBetween', () => {
     expect(changesBetween(before, { name: 'B', tags: ['x'], date: undefined, trl: 3 })).toEqual({ name: 'B', date: undefined });
     expect('date' in changesBetween(before, { ...before, date: undefined })).toBe(true);
     expect(changesBetween(before, { ...before, tags: [...before.tags] })).toEqual({});
+  });
+});
+
+describe('mergeEdits', () => {
+  const row = (id: string, name: string, share = 0) => ({ id, name, share });
+  const before = { title: 'A', lead: 'Pat', team: [row('1', 'Ann'), row('2', 'Bo')], tags: ['x', 'y'], dates: { gate3: '', gate4: '2027-01-01' } };
+
+  it('puts what I changed on top of what they did', () => {
+    expect(mergeEdits(before, { ...before, title: 'Mine' }, { ...before, lead: 'Theirs' })).toEqual({
+      merged: { ...before, title: 'Mine', lead: 'Theirs' },
+      clashes: [],
+    });
+  });
+
+  it('names a field both changed, and keeps mine', () => {
+    const { merged, clashes } = mergeEdits(before, { ...before, lead: 'Mine' }, { ...before, lead: 'Theirs' });
+    expect([merged.lead, clashes]).toEqual(['Mine', ['lead']]);
+    // The same change twice is no question.
+    expect(mergeEdits(before, { ...before, lead: 'Same' }, { ...before, lead: 'Same' }).clashes).toEqual([]);
+  });
+
+  it('merges a list row by row: added, removed and changed on either side', () => {
+    const mine = { ...before, team: [row('1', 'Ann', 50), row('3', 'Mine')], tags: ['y', 'mine'] };
+    const theirs = { ...before, team: [row('1', 'Anna'), row('2', 'Bo'), row('4', 'Theirs')], tags: ['x', 'y', 'theirs'] };
+    expect(mergeEdits(before, mine, theirs)).toEqual({
+      merged: { ...before, team: [row('1', 'Anna', 50), row('4', 'Theirs'), row('3', 'Mine')], tags: ['y', 'theirs', 'mine'] },
+      clashes: [],
+    });
+  });
+
+  it('keeps a row one side changed and the other removed', () => {
+    expect(mergeEdits(before, { ...before, team: [row('1', 'Ann')] }, { ...before, team: [row('1', 'Ann'), row('2', 'Bob')] }).merged.team).toEqual([row('1', 'Ann'), row('2', 'Bob')]);
+    expect(mergeEdits(before, { ...before, team: [row('1', 'Ann'), row('2', 'Bob')] }, { ...before, team: [row('1', 'Ann')] }).merged.team).toEqual([row('1', 'Ann'), row('2', 'Bob')]);
+  });
+
+  it('merges a record key by key', () => {
+    const { merged, clashes } = mergeEdits(before, { ...before, dates: { gate3: '2026-12-31', gate4: '2027-01-01' } }, { ...before, dates: { gate3: '', gate4: '2027-02-02' } });
+    expect([merged.dates, clashes]).toEqual([{ gate3: '2026-12-31', gate4: '2027-02-02' }, []]);
   });
 });

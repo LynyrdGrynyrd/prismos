@@ -31,3 +31,44 @@ export function changesBetween<T extends object>(before: T, after: T): Partial<T
   }
   return changes;
 }
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+/** A list's row by its id; a plain value is its own. */
+const rowKey = (row: unknown): string => (isRecord(row) && typeof row['id'] === 'string' ? row['id'] : JSON.stringify(row));
+
+function mergeValue(before: unknown, mine: unknown, theirs: unknown, clash: () => void): unknown {
+  if (same(before, mine) || same(mine, theirs)) return theirs;
+  if (same(before, theirs)) return mine;
+  if (Array.isArray(mine) && Array.isArray(theirs)) {
+    const rowsOf = (rows: readonly unknown[]) => new Map(rows.map((row) => [rowKey(row), row]));
+    const [was, my, their] = [rowsOf(Array.isArray(before) ? before : []), rowsOf(mine), rowsOf(theirs)];
+    /** Added since `before`, or changed: the other side's removal must not take it. */
+    const edited = (key: string, row: unknown) => !was.has(key) || !same(was.get(key), row);
+    const kept = [...their].filter(([key, row]) => my.has(key) || edited(key, row));
+    const added = [...my].filter(([key, row]) => !their.has(key) && edited(key, row));
+    return [...kept.map(([key, row]) => (my.has(key) ? mergeValue(was.get(key), my.get(key), row, clash) : row)), ...added.map(([, row]) => row)];
+  }
+  if (isRecord(mine) && isRecord(theirs)) {
+    const from = isRecord(before) ? before : {};
+    return Object.fromEntries([...new Set([...Object.keys(theirs), ...Object.keys(mine)])].map((key) => [key, mergeValue(from[key], mine[key], theirs[key], clash)]));
+  }
+  clash();
+  return mine;
+}
+
+/**
+ * Two people's edits of one form's values, both made from `before`: theirs, with what I changed on
+ * top. Lists merge row by row (by `id`), so a row added on each side stays. A field both changed
+ * keeps mine and is named in `clashes`, for its owner to decide.
+ */
+export function mergeEdits<T extends object>(before: T, mine: T, theirs: T): { merged: T; clashes: (keyof T)[] } {
+  const merged = { ...theirs };
+  const clashes: (keyof T)[] = [];
+  for (const key of Object.keys(mine) as (keyof T)[]) {
+    let clashed = false;
+    // Each value comes from the same key of one of the three.
+    merged[key] = mergeValue(before[key], mine[key], theirs[key], () => (clashed = true)) as T[keyof T];
+    if (clashed) clashes.push(key);
+  }
+  return { merged, clashes };
+}

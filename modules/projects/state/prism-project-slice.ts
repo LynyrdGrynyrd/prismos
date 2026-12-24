@@ -18,7 +18,7 @@ import type { Portfolio } from '@/modules/portfolio/model';
 import type { AppStore } from '@/composition/store/index';
 import { applyPatch } from '@/shared/lib/patch';
 import type { Patch } from '@/shared/lib/patch';
-import { deleteStoredProject, onRefusedSave, rememberStoredProjects, saveNewProject, updateProject } from './prism-project-write';
+import { deleteStoredProject, onRefusedSave, rememberStoredProjects, saveNewProject, saveOnPageClose, updateProject } from './prism-project-write';
 import { loadShared, recordWriter, withStored } from './shared-records';
 
 function withDerivedFinancials(project: PrismProject): PrismProject {
@@ -80,6 +80,7 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
       onRefusedSave((id, stored) =>
         set((state) => ({ prismProjects: withStored(state.prismProjects, id, stored && withDerivedFinancials(stored)) })),
       );
+      saveOnPageClose();
 
       // Each part is its own read: a failed list must not reset the settings to defaults.
       await Promise.all([
