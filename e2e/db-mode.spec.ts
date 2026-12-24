@@ -346,7 +346,7 @@ test.describe('DB mode', () => {
 
     const page = await context.newPage();
     const kill = async () => {
-      const review = page.getByRole('dialog', { name: 'Gate 2 Review' });
+      const review = page.getByRole('dialog', { name: 'Gate 1 Review' });
       if (!(await review.isVisible())) {
         await page.getByRole('button', { name: 'New Review' }).click();
         await review.getByRole('radio', { name: 'Kill' }).click();
@@ -369,7 +369,7 @@ test.describe('DB mode', () => {
 
     // The form kept the decision; made from their version, it goes through.
     await kill();
-    await expect(page.getByText('Gate 2: Kill. Project killed.')).toBeVisible();
+    await expect(page.getByText('Gate 1: Kill. Project killed.')).toBeVisible();
     expect(await reviews()).toBe(1);
     expect(await stored()).toMatchObject({ status: 'killed' });
 

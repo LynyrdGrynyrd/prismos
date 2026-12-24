@@ -75,13 +75,16 @@ test.describe('Two tabs on one browser', () => {
     expect(settings).toMatchObject({ portfolioRevenue: 50_000_000, defaultDiscountRate: 0.08 });
   });
 
-  test('a page whose saved data is cleared says so, writes nothing short, and can save its copy again', async () => {
+  test('a page whose saved data is cleared says so, writes nothing short, and can save its copy again', async ({ context }) => {
     await second.goto('/ideas');
     await expect(second.getByRole('button', { name: 'Submit Idea' })).toBeVisible();
     const projects = (await stored<unknown[]>(second, 'prismos-prism-projects')).length;
 
-    await first.goto('/methodology');
-    await first.evaluate(() => localStorage.clear());
+    // Not one of the app's pages: one still starting up would find storage empty and fill it again.
+    await first.close();
+    const other = await context.newPage();
+    await other.goto('/robots.txt');
+    await other.evaluate(() => localStorage.clear());
 
     const banner = second.getByRole('alert').filter({ hasText: 'saved data was cleared while this page was open' });
     await expect(banner).toBeVisible();
