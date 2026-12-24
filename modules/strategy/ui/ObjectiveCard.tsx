@@ -23,6 +23,7 @@ import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { formatDate } from '@/shared/lib/format-utils';
 import { ObjectiveDialog } from './ObjectiveDialog';
 import { krAmount, krRange, objectiveAnchorId, unmeasuredReason } from './objective-text';
+import { ProgressBar } from './ProgressBar';
 
 /**
  * Progress as a bar and a whole percent (`progressPercent`), with "Done" when `done`; or, with no
@@ -40,12 +41,7 @@ function ProgressLine({ progress, done, empty }: { progress: number | null; done
   const percent = progressPercent(progress);
   return (
     <span className="flex items-center gap-2">
-      <span aria-hidden="true" className="h-2 w-full max-w-48 overflow-hidden rounded-full bg-muted [print-color-adjust:exact]">
-        <span
-          className="block h-full rounded-full [print-color-adjust:exact]"
-          style={{ width: `${percent}%`, background: 'var(--viz-emphasis)' }}
-        />
-      </span>
+      <ProgressBar percent={percent} />
       <span className="text-sm tabular-nums">{percent}%</span>
       {done && (
         <span className="inline-flex items-center gap-1 text-sm font-medium">
