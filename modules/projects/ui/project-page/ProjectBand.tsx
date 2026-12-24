@@ -28,15 +28,18 @@ import { editHref } from '@/modules/projects/ui/edit-link';
 import { ProjectStatusBadge } from '@/modules/projects/ui/ProjectStatusBadge';
 import { latestSparkResult } from '@/modules/strategy/model';
 import { allows } from '@/platform/auth/permissions';
+import { Term, TermText } from '@/shared/components/Term';
 import { formatCurrencyShort, formatDate, labelize, NO_VALUE } from '@/shared/lib/format-utils';
+import { TERMS, type TermId } from '@/shared/lib/terms';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 
+/** A figure under its name, which opens its definition: two chances side by side say what each comes from. */
 function Figure({ label, value, note, tour }: { label: string; value: ReactNode; note?: ReactNode; tour?: string }) {
   return (
     <div className="flex min-w-0 flex-col" {...(tour && { 'data-tour': tour })}>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dt className="text-xs text-muted-foreground">{label in TERMS ? <Term id={label as TermId} /> : <TermText>{label}</TermText>}</dt>
       <dd className="text-2xl font-bold tabular-nums">{value}</dd>
       {note && <dd className="text-xs text-muted-foreground">{note}</dd>}
     </div>

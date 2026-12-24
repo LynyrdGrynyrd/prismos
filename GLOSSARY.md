@@ -10,6 +10,8 @@ One plain sentence each. `shared/lib/terms.ts` holds the same text, `Term` and `
 - **ECV**: Expected commercial value: what a project is worth on average, counting the chance that it fails and the money still to be spent.
 - **PI**: Productivity index: the ECV divided by the investment still to be made, used to rank projects for funding.
 - **Ps**: Probability of success: the chance that a project succeeds both technically and in the market.
+- **Chance of a gain**: How likely the project is to earn more than it still costs, from the chance of each stage, the payoff and the costs on its Financials page; the PRISM score plays no part.
+- **Ps (PRISM estimate)**: The chance of success read from the PRISM score alone, set against examples Cooper published; the chances, payoff and costs on the Financials page play no part.
 - **NPVI**: New Product Vitality Index: the share of a year's sales that comes from products launched in the last few years.
 - **TRL**: Technology Readiness Level: how proven the technology is, from 1 (basic principles) to 9 (proven in use).
 - **MRL**: Manufacturing Readiness Level: how ready production is, from 1 (basic needs known) to 10 (full-rate production).

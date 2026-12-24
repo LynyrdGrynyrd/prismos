@@ -45,7 +45,7 @@ test.describe('Two-minute walkthrough', () => {
 
     // 0:30 Pipeline: sort by PI, highest first, with the keyboard; the flagship is the second row
     await sidebar.getByRole('link', { name: named('Pipeline') }).click();
-    await page.getByRole('button', { name: named('PI'), exact: true }).focus();
+    await page.getByRole('columnheader', { name: named('PI') }).getByRole('button', { name: 'PI', exact: true }).focus();
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('columnheader', { name: 'PI' })).toHaveAttribute('aria-sort', 'descending');
