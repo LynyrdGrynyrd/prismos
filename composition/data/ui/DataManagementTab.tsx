@@ -1,127 +1,114 @@
 'use client';
 
-import { useRef, useCallback, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import type { ChangeEvent } from 'react';
-import { Download, Upload, FileSpreadsheet, Database, Trash2 } from 'lucide-react';
+import { Download, Upload, FileSpreadsheet, Database, Trash2, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
-import { exportToJson } from '@/composition/data/import-export';
+import { dataProblem } from '@/composition/data/data-problem';
+import { deletePreviousData, getPreviousDataInfo, readPreviousData, subscribePreviousData } from '@/composition/data/previous-data';
 import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
-import { readImportFile } from '@/composition/data/read-import-file';
 import { downloadCsv } from '@/shared/lib/download-csv';
-import { downloadFile } from '@/shared/lib/download-file';
-import { todayIso } from '@/shared/lib/format-utils';
-import { DEMO_SETS, type DemoSet } from '@/composition/demo/demo-sets';
-import { ReplaceAllDialog, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
-import { csvImportRequest, demoRequest, jsonImportRequest } from '@/composition/data/ui/replace-all-requests';
-import { emptySnapshot } from '@/composition/data/replace-all-snapshot';
+import { formatDate, todayIso } from '@/shared/lib/format-utils';
+import { DEMO_SETS } from '@/composition/demo/demo-sets';
+import { exportPortfolio } from '@/composition/data/ui/export-portfolio';
+import { ReplaceAllDialog } from '@/composition/data/ui/ReplaceAllDialog';
+import {
+  clearAllRequest,
+  demoRequest,
+  importRequest,
+  undoRequest,
+  type ImportProblems,
+  type ReplaceAllRequest,
+} from '@/composition/data/ui/replace-all-requests';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader } from '@/shared/ui/card';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { allows } from '@/platform/auth/permissions';
 
+function exportCsv(): void {
+  const problem = dataProblem();
+  if (problem) {
+    toast.error(`Nothing was exported. ${problem}`);
+    return;
+  }
+  downloadCsv(`prismos-projects-${todayIso()}.csv`, exportProjectsToCsv(useStore.getState().prismProjects));
+  toast.success('Projects exported as CSV');
+}
+
+/** The copy the last import, sample data, Start Fresh or Clear All kept: put it back, or delete it. */
+function PreviousDataCard({ onPutBack }: { onPutBack: (request: ReplaceAllRequest) => void }) {
+  const previous = useSyncExternalStore(subscribePreviousData, getPreviousDataInfo, () => null);
+  if (!previous) return null;
+
+  function putBack(): void {
+    const copy = readPreviousData();
+    if (copy) onPutBack(undoRequest(copy));
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <SectionHeader title="Previous Data" className="mb-0" />
+        <CardDescription>
+          {`${previous.projects} ${previous.projects === 1 ? 'project' : 'projects'}, replaced by ${previous.replacedBy} on ${formatDate(previous.replacedAt)}.`}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-wrap gap-3">
+        <Button variant="outline" onClick={putBack}>
+          <Undo2 className="mr-2 h-4 w-4" aria-hidden="true" />
+          Put Back
+        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="ghost">Delete Copy</Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete the previous data?</AlertDialogTitle>
+              <AlertDialogDescription>It cannot be put back afterwards. The current data stays.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" onClick={deletePreviousData}>
+                Delete Copy
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </CardContent>
+    </Card>
+  );
+}
+
 export function DataManagementTab() {
-  const prismProjects = useStore((s) => s.prismProjects);
-  const prismPortfolio = useStore((s) => s.prismPortfolio);
-  const portfolioSettings = useStore((s) => s.portfolioSettings);
   const canReplace = useStore((s) => allows(s.viewerRole, 'manage:settings'));
   const fileInputRef = useRef<HTMLInputElement>(null);
   const csvFileInputRef = useRef<HTMLInputElement>(null);
-  const [request, setRequest] = useState<ReplaceAllRequest | null>(null);
+  const [request, setRequest] = useState<ReplaceAllRequest | ImportProblems | null>(null);
 
-  const handleExportJson = useCallback(async () => {
-    // These load only on the pages that show them. Reloading one that is already loaded could
-    // overwrite an edit still being saved, so only the unloaded ones load.
-    const loading = useStore.getState();
-    await Promise.all([
-      loading.isGateReviewsHydrated || loading.loadGateReviews(),
-      loading.isPostLaunchReviewsHydrated || loading.loadPostLaunchReviews(),
-      loading.isScenariosHydrated || loading.loadScenarios(),
-    ]);
-    const state = useStore.getState();
-    const json = exportToJson({
-      projects: state.prismProjects,
-      ideas: state.prismIdeas,
-      portfolio: state.prismPortfolio,
-      gateReviews: state.gateReviews,
-      postLaunchReviews: state.postLaunchReviews,
-      scenarios: state.scenarios,
-      objectives: state.objectives,
-      scorecards: state.scorecards,
+  function handleFile(event: ChangeEvent<HTMLInputElement>, kind: 'json' | 'csv'): void {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    void importRequest(file, kind).then((next) => {
+      if ('error' in next) toast.error(next.error);
+      else setRequest(next);
     });
-    downloadFile(`prismos-export-${todayIso()}.json`, new Blob([json], { type: 'application/json' }));
-    toast.success('Portfolio exported as JSON');
-  }, []);
-
-  const handleExportCsv = useCallback(() => {
-    downloadCsv(`prismos-projects-${todayIso()}.csv`, exportProjectsToCsv(prismProjects));
-    toast.success('Projects exported as CSV');
-  }, [prismProjects]);
-
-  const handleImportJson = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      if (!file) return;
-
-      void readImportFile(file).then((read) => {
-        if ('error' in read) {
-          toast.error(read.error);
-          return;
-        }
-
-        const next = jsonImportRequest(file.name, read.text, portfolioSettings);
-        if (!next) {
-          toast.error('Invalid PrismOS export file. Check the format and try again.');
-          return;
-        }
-        setRequest(next);
-      });
-
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    },
-    [portfolioSettings],
-  );
-
-  const handleImportCsv = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      if (!file) return;
-
-      void readImportFile(file).then((read) => {
-        if ('error' in read) {
-          toast.error(read.error);
-          return;
-        }
-
-        const next = csvImportRequest(file.name, read.text, prismPortfolio, portfolioSettings, useStore.getState().objectives);
-        if ('error' in next) {
-          toast.error(next.error);
-          return;
-        }
-        setRequest(next);
-      });
-
-      if (csvFileInputRef.current) csvFileInputRef.current.value = '';
-    },
-    [portfolioSettings, prismPortfolio],
-  );
-
-  const handleLoadDemo = useCallback((demo: DemoSet) => {
-    setRequest(demoRequest(demo));
-  }, []);
-
-  const handleClearAll = useCallback(() => {
-    setRequest({
-      title: isAuthEnabled() ? "Clear the team's portfolio data?" : 'Clear all portfolio data?',
-      confirmLabel: 'Yes, clear everything',
-      snapshot: emptySnapshot(portfolioSettings),
-      options: { forgetBrowserData: true },
-      destructive: true,
-      done: 'All portfolio data cleared',
-      failed: 'Failed to clear portfolio data.',
-    });
-  }, [portfolioSettings]);
+    // Reset so the same file can be chosen again.
+    event.target.value = '';
+  }
 
   return (
     <div className="space-y-6">
@@ -130,11 +117,11 @@ export function DataManagementTab() {
           <SectionHeader title="Export" className="mb-0" />
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
-          <Button variant="outline" onClick={() => void handleExportJson()} data-testid="export-json-btn">
+          <Button variant="outline" onClick={() => void exportPortfolio()} data-testid="export-json-btn">
             <Download className="mr-2 h-4 w-4" />
             Export JSON
           </Button>
-          <Button variant="outline" onClick={handleExportCsv} data-testid="export-csv-btn">
+          <Button variant="outline" onClick={exportCsv} data-testid="export-csv-btn">
             <FileSpreadsheet className="mr-2 h-4 w-4" />
             Export CSV
           </Button>
@@ -144,6 +131,8 @@ export function DataManagementTab() {
       {/* Replacing the data is a director's: the API refuses everyone else (D-02). */}
       {canReplace && (
         <>
+          <PreviousDataCard onPutBack={setRequest} />
+
           <Card>
             <CardHeader>
               <SectionHeader title="Import" className="mb-0" />
@@ -156,7 +145,7 @@ export function DataManagementTab() {
                 ref={fileInputRef}
                 type="file"
                 accept=".json"
-                onChange={handleImportJson}
+                onChange={(event) => handleFile(event, 'json')}
                 className="hidden"
                 data-testid="import-file-input"
               />
@@ -164,7 +153,7 @@ export function DataManagementTab() {
                 ref={csvFileInputRef}
                 type="file"
                 accept=".csv"
-                onChange={handleImportCsv}
+                onChange={(event) => handleFile(event, 'csv')}
                 className="hidden"
                 data-testid="import-csv-file-input"
               />
@@ -207,7 +196,7 @@ export function DataManagementTab() {
                 <Button
                   key={demo.id}
                   variant="outline"
-                  onClick={() => handleLoadDemo(demo)}
+                  onClick={() => setRequest(demoRequest(demo))}
                   data-testid={`load-demo-${demo.id}`}
                 >
                   <Database className="mr-2 h-4 w-4" />
@@ -222,12 +211,12 @@ export function DataManagementTab() {
               <SectionHeader title="Danger Zone" className="mb-0" />
               <CardDescription>
                 {isAuthEnabled()
-                  ? "Permanently delete the team's portfolio data on the server."
-                  : 'Permanently delete all portfolio data from this browser.'}
+                  ? "Delete the team's portfolio data on the server. This page keeps one copy until you reload it."
+                  : 'Delete all portfolio data from this browser. One copy stays under Previous Data until you delete it.'}
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Button variant="destructive" onClick={handleClearAll} data-testid="clear-all-btn">
+              <Button variant="destructive" onClick={() => setRequest(clearAllRequest())} data-testid="clear-all-btn">
                 <Trash2 className="mr-2 h-4 w-4" />
                 Clear All Data
               </Button>

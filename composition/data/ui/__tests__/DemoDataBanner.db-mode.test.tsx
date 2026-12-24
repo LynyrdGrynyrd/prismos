@@ -14,7 +14,8 @@ const { mockReplaceAll, state } = vi.hoisted(() => ({
       strategicBuckets: [],
       gateTemplates: {},
     },
-    prismProjects: [],
+    prismProjects: [{ id: 'proj-robo-picker', prismEvaluations: [] }],
+    loadFailures: [],
     prismIdeas: [],
     gateReviews: [],
     postLaunchReviews: [],
@@ -38,11 +39,14 @@ vi.mock('@/composition/data/replace-all', () => ({
   replaceAll: mockReplaceAll,
 }));
 
+import { localStorageDAL } from '@/composition/data/dal-client';
+import { setDAL } from '@/composition/store/dal-provider';
 import { DemoDataBanner } from '../DemoDataBanner';
 
 describe('DemoDataBanner Start Fresh', () => {
   beforeEach(() => {
     mockReplaceAll.mockReset();
+    setDAL(localStorageDAL);
   });
 
   it('replaces shared data after the confirm and reloads the store, not the page', async () => {
@@ -59,9 +63,12 @@ describe('DemoDataBanner Start Fresh', () => {
     expect(mockReplaceAll).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Start fresh' }));
 
-    expect(mockReplaceAll).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ projects: [] }), {
-      forgetBrowserData: true,
-    });
+    await waitFor(() =>
+      expect(mockReplaceAll).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ projects: [] }), {
+        forgetBrowserData: true,
+        replacedBy: 'Start Fresh',
+      }),
+    );
     await waitFor(() => expect(state.loadPrismData).toHaveBeenCalled());
     expect(reload).not.toHaveBeenCalled();
   });

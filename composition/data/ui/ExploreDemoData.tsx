@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { Database } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
-import { applyReplaceAll, ReplaceAllDialog, storedPageLoadedCounts, type ReplaceAllRequest } from './ReplaceAllDialog';
-import { demoRequest } from './replace-all-requests';
+import { applyReplaceAll, ReplaceAllDialog, storedPageLoadedCounts } from './ReplaceAllDialog';
+import { demoRequest, type ReplaceAllRequest } from './replace-all-requests';
 
 /**
  * The first-visit strip's Load Sample Data button, shown over an empty portfolio. It loads the

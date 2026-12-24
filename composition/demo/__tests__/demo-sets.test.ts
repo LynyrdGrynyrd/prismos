@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEMO_SET_INDEX, findDemoSet } from '../demo-set-index';
+import { DEMO_SET_INDEX, findDemoSet, shownDemoSet } from '../demo-set-index';
 import { DEMO_SETS } from '../demo-sets';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
@@ -49,13 +49,30 @@ describe('demo sets', () => {
   });
 
   it('names the same sets, in the same order, in the index the dashboard loads', () => {
-    expect(DEMO_SET_INDEX).toEqual(DEMO_SETS.map(({ id, label, portfolio }) => ({ id, label, portfolioId: portfolio.id })));
+    expect(DEMO_SET_INDEX).toEqual(
+      DEMO_SETS.map(({ id, label, portfolio, projects, objectives }) => ({
+        id,
+        label,
+        portfolioId: portfolio.id,
+        projectIds: projects.map((project) => project.id),
+        objectiveIds: objectives.map((objective) => objective.id),
+      })),
+    );
   });
 
   it('finds each set by its portfolio, and nothing else', () => {
     expect(findDemoSet(materials.portfolio.id)?.label).toBe(materials.label);
     expect(findDemoSet(cooper.portfolio.id)?.label).toBe(cooper.label);
     expect(findDemoSet('imported-portfolio')).toBeUndefined();
+  });
+
+  it('calls a portfolio sample data only while it holds a project of the set', () => {
+    const own = { id: 'my-project' };
+    expect(shownDemoSet(materials.portfolio.id, materials.projects)?.label).toBe(materials.label);
+    expect(shownDemoSet(materials.portfolio.id, [own, materials.projects[0]!])?.label).toBe(materials.label);
+    expect(shownDemoSet(materials.portfolio.id, [own])).toBeUndefined();
+    expect(shownDemoSet('imported-portfolio', materials.projects)).toBeUndefined();
+    expect(shownDemoSet(undefined, [])).toBeUndefined();
   });
 
   it('scores all 18 demo evaluations 7 of 7, so re-deriving keeps every total and Ps', () => {
