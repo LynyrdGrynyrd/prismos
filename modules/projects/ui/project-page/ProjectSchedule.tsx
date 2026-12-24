@@ -7,11 +7,16 @@ import { Card, CardContent } from '@/shared/ui/card';
 
 /** The project's dates in order, from its start to its launch, under the time to market. */
 export function ProjectSchedule({ project }: { project: PrismProject }) {
-  const planned = isActiveProject(project) ? gatesAhead(project.processVariant, project.stage) : [];
+  const ahead = isActiveProject(project) ? gatesAhead(project.processVariant, project.stage) : [];
+  const planned = ahead.flatMap((gate) => {
+    const date = project.projectedGateDates?.[String(gate)];
+    return date ? [[`Gate ${gate} planned for`, date] satisfies [string, string]] : [];
+  });
   const dates: [term: string, date: string | undefined][] = [
     ['Started', projectStart(project)],
     ['Next gate review', project.nextGateDate],
-    ...planned.map((gate): [string, string | undefined] => [`Gate ${gate} planned for`, project.projectedGateDates?.[String(gate)]]),
+    // One line when none is planned, not one per gate.
+    ...(ahead.length > 0 && planned.length === 0 ? [['Planned gate dates', undefined] satisfies [string, undefined]] : planned),
     ['Target launch', project.targetLaunchDate],
     ...(project.actualLaunchDate === undefined ? [] : [['Launched', project.actualLaunchDate] satisfies [string, string]]),
   ];

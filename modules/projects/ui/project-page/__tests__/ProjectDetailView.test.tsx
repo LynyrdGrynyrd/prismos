@@ -779,6 +779,18 @@ describe('ProjectDetailView', () => {
     expect(screen.queryByText('Not set')).toBeNull();
   });
 
+  it('lists the gates that have a planned date, and one line when none has', () => {
+    const { unmount } = render(<ProjectDetailView projectId="proj-1" />);
+    expect(fact('Planned gate dates')).toBe('—');
+    expect(screen.queryByText(/^Gate \d planned for$/)).toBeNull();
+    unmount();
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, projectedGateDates: { '3': '2026-01-15', '5': '2027-05-01' } }] });
+    render(<ProjectDetailView projectId="proj-1" />);
+    // Gate 3 is behind it: its plan is history.
+    expect(screen.getAllByText(/^Gate \d planned for$/).map((term) => term.textContent)).toEqual(['Gate 5 planned for']);
+    expect(fact('Gate 5 planned for')).toBe('May 1, 2027');
+  });
+
   it('shows the key dates on their own day west of UTC', () => {
     vi.stubEnv('TZ', 'America/New_York');
     try {

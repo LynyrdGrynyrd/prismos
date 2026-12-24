@@ -6,6 +6,7 @@ import { ArrowRight, TrendingDown } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { chanceOfGain, ecvOutcomes, formatChance } from '@/modules/financials/model';
 import { PostLaunchBanner } from '@/modules/gates/ui/PostLaunchBanner';
+import { usePostLaunchReviews } from '@/modules/gates/ui/use-post-launch-reviews';
 import { formatPs, PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
 import {
   closingGate,
@@ -114,11 +115,13 @@ export function ProjectBand({
 }) {
   const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const canScore = useStore((s) => allows(s.viewerRole, 'run:prism'));
-  const finalReviewDone = useStore((s) => s.postLaunchReviews.some((review) => review.projectId === project.id && review.reviewType === 'final'));
+  const { reviews } = usePostLaunchReviews();
+  const finalReviewDone = reviews.some((review) => review.projectId === project.id && review.reviewType === 'final');
   const gate = isActiveProject(project) ? closingGate(project.processVariant, project.stage) : null;
-  const spark = useStore((s) => (isProductProject(project) ? null : latestSparkResult(s.scorecards, project.id, gate ?? project.gateNumber)));
+  const scorecards = useStore((s) => s.scorecards);
 
   const product = isProductProject(project);
+  const spark = product ? null : latestSparkResult(scorecards, project.id, gate ?? project.gateNumber);
   const { financials } = project;
   const formulaGate = ecvGate(project);
   const noEcv = noEcvReason(project, formulaGate);
@@ -147,8 +150,8 @@ export function ProjectBand({
             .join(' · ')}
         </p>
         {step !== null && step.kind !== 'post-launch-review' && canStep && (
-          <div className="flex items-center gap-3 md:ml-auto">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Next step</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 md:ml-auto">
+            <p className="whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground">Next step</p>
             <NextStepLink step={step} project={project} scoredCriteria={calculations?.scoredCriteria ?? 0} onEdit={onEdit} />
           </div>
         )}

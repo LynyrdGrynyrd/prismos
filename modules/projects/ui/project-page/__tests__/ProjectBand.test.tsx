@@ -7,6 +7,7 @@ import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
 import type { PrismCalculations, PrismEvaluationModel, PrismProject } from '@/modules/projects/model';
+import { SPARK_ITEM_IDS } from '@/modules/strategy/model';
 import { ProjectBand } from '../ProjectBand';
 
 const evaluation = (calculations: PrismCalculations): PrismEvaluationModel => ({
@@ -115,6 +116,28 @@ describe('ProjectBand', () => {
     band({ trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2, financials: NO_CASH_FLOW });
     expect(figures()).toEqual({ ECV: '— | Not computed for AI-adoption projects', 'SPARK score': '—', 'Next gate': 'Gate 3 | Set a date' });
     expect(step()).toHaveTextContent('Score SPARK');
+  });
+
+  it("shows SPARK's standing score with its gate, and asks for the gate under review's own", () => {
+    const at = (gateNumber: number) => ({
+      id: `sc-${gateNumber}`,
+      projectId: 'proj-1',
+      kind: 'spark-2025' as const,
+      gateNumber,
+      raters: [{ id: 'g1', name: 'Gatekeeper', role: 'gatekeeper' as const, scores: Object.fromEntries(SPARK_ITEM_IDS.map((id) => [id, 8])), scoredAt: '2026-01-01T00:00:00.000Z' }],
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+    const tool = { trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2, financials: NO_CASH_FLOW } as const;
+    useStore.setState({ scorecards: [at(2)] });
+    const { unmount } = band(tool);
+    expect(figures()['SPARK score']).toBe('80.0 | of 100, Gate 2');
+    expect(step()).toHaveTextContent('Score SPARK');
+    unmount();
+
+    useStore.setState({ scorecards: [at(2), at(3)] });
+    band(tool);
+    expect(step()).toHaveTextContent('Record the Gate 3 decision');
   });
 
   it('offers each role only the step it may take', () => {

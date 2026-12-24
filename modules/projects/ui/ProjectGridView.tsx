@@ -244,7 +244,7 @@ export function ProjectGridView({ projects, sort, direction, onSort }: ProjectGr
                       {project.name}
                     </Link>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground xl:hidden">
-                      {stage}
+                      <span>{stage}</span>
                       <ProjectStatusBadge status={project.status} />
                     </div>
                     <MrlLagFlag project={project} />
