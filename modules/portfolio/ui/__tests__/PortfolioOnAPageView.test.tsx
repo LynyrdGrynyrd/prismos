@@ -73,6 +73,11 @@ describe('PortfolioOnAPageView', () => {
     expect(screen.getByRole('rowheader', { name: /Dead Project/ })).toHaveClass('text-muted-foreground');
   });
 
+  it('writes the year in full: "Jun 26" could be a day', () => {
+    render(<PortfolioOnAPageView projects={[project({ stage: 'development', stageChangedAt: '2026-06-15T12:00:00Z' })]} />);
+    expect(screen.getByText('Jun 2026')).toBeInTheDocument();
+  });
+
   it('marks past stages with a check icon', () => {
     render(
       <PortfolioOnAPageView

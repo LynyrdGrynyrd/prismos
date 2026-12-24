@@ -134,12 +134,16 @@ describe('PortfolioBubbleChart', () => {
     expect(screen.queryByText(/Alpha ·/)).not.toBeInTheDocument();
   });
 
-  it('shows each legend status as a badge with its icon', () => {
+  it("shows each legend status with the status's own icon", () => {
     const flagged = projects.map((p) => (p.id === '2' ? { ...p, status: 'red-flag' } : p));
     render(<PortfolioBubbleChart projects={flagged as never} />);
 
     const items = within(screen.getByRole('list', { name: 'Status' })).getAllByRole('listitem');
-    for (const item of items) expect(item.querySelector('svg.lucide')).not.toBeNull();
+    expect(items.map((item) => [item.textContent, item.querySelector('svg')?.classList.contains('lucide-circle-play')])).toEqual([
+      ['Active', true],
+      ['Red Flag', false],
+    ]);
+    expect(items[1]!.querySelector('svg')).toHaveClass('lucide-flag');
   });
 
   it('lists each plotted project with its quadrant in the table', async () => {

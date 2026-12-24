@@ -251,6 +251,7 @@ const fullProject: PrismProject = {
   marketNewness: 'new',
   killedAt: '2026-05-02T14:30:00.000Z',
   completedAt: '2026-05-03T09:15:00.000Z',
+  startDate: '2025-11-03',
   stageChangedAt: '2026-04-20T09:00:00.000Z',
   nextGateDate: '2026-09-01',
   gateReviewRequestedAt: '2026-04-25',

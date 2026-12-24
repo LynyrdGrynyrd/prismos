@@ -13,8 +13,9 @@ import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { linearScale, roundStep, ticksWithin } from '@/shared/components/charts/scale';
 import type { PrismProject } from '@/modules/projects/model';
+import { ProjectStatusBadge } from '@/modules/projects/ui/ProjectStatusBadge';
 import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
-import { StatusBadge, type StatusTone } from '@/shared/components/StatusBadge';
+import type { StatusTone } from '@/shared/components/StatusBadge';
 import { hitsCircle, LABEL_CHAR_PX, placeBubbleLabels } from './place-bubble-labels';
 
 /**
@@ -467,7 +468,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
                 style={{ backgroundColor: fill }}
                 aria-hidden="true"
               />
-              <StatusBadge tone={PROJECT_STATUS_TONE[status]}>{labelize(status)}</StatusBadge>
+              <ProjectStatusBadge status={status} />
             </li>
           ))}
         </ul>

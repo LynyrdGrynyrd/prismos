@@ -4,40 +4,23 @@ import { useStore } from '@/composition/store';
 import { makeObjective } from '@/composition/testing/fixtures/objectives';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { PrismProject } from '@/modules/projects/model';
-import { ProjectTagsCard } from '../ProjectTagsCard';
+import { ProjectTagFields } from '../ProjectTagFields';
 import { useProjectEditForm } from '../use-project-edit-form';
 
 // useProjectEditForm guards unsaved edits against in-app links, which needs the router.
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 
 const LONG = 'Grades approved by Tier 1 battery-pack suppliers';
 
-function Editing({ project, isEditing = true }: { project: PrismProject; isEditing?: boolean }) {
-  const { form } = useProjectEditForm(project);
-  return <ProjectTagsCard project={project} isEditing={isEditing} form={form} />;
+function Editing({ project }: { project: PrismProject }) {
+  const { form } = useProjectEditForm(project, true);
+  return <ProjectTagFields product form={form} />;
 }
 
-describe('ProjectTagsCard', () => {
+describe('ProjectTagFields', () => {
   beforeEach(() => {
     const result = { id: 'kr-1', title: LONG, unit: '', baseline: null, target: null, current: null, dueDate: null };
     useStore.setState({ objectives: [makeObjective('okr-a', 'Win battery packs', 0, { keyResults: [result] })] });
-  });
-
-  it('titles the card as a section in both modes, in the one heading rhythm (B-19)', () => {
-    const project = makeProject({ endMarkets: ['packaging'] });
-    const { unmount } = render(<Editing project={project} isEditing={false} />);
-    expect(screen.getByRole('heading', { level: 2, name: 'Markets & Goals' })).toBeInTheDocument();
-    unmount();
-    render(<Editing project={project} />);
-    expect(screen.getByRole('heading', { level: 2, name: 'Markets & Goals' })).toBeInTheDocument();
-  });
-
-  it('shows — for a tag row with nothing set, not "Not set" (B-29)', () => {
-    render(<Editing project={makeProject()} isEditing={false} />);
-    for (const term of ['End markets', 'Sustainability', 'LCA status', 'OKRs']) {
-      expect(screen.getByText(term, { selector: 'dt' }).nextElementSibling).toHaveTextContent(/^—$/);
-    }
-    expect(screen.queryByText('Not set')).toBeNull();
   });
 
   it('wraps a long chip label inside the card instead of running past it (B-13)', () => {

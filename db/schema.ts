@@ -149,6 +149,8 @@ export const projects = sqliteTable('projects', {
   technologyNewness: text('technologyNewness'),
   /** MarketNewness */
   marketNewness: text('marketNewness'),
+  /** YYYY-MM-DD, the day work began */
+  startDate: text('startDate'),
   /** ISO 8601, the last stage change */
   stageChangedAt: text('stageChangedAt'),
   /** YYYY-MM-DD */

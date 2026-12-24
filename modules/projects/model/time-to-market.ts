@@ -30,33 +30,39 @@ function median(values: number[]): number | null {
     : sorted[mid]!;
 }
 
+/** The day the project began: the start date someone entered, else the day its record was made. */
+export function projectStart(project: Pick<PrismProject, 'startDate' | 'createdAt'>): string {
+  return project.startDate ?? project.createdAt;
+}
+
+/** A length of time in whole months, as people say it: "23 months". */
+export function formatMonths(days: number): string {
+  const months = Math.round(days / (365.25 / 12));
+  if (months === 0) return 'Under a month';
+  return `${months} ${months === 1 ? 'month' : 'months'}`;
+}
+
+/** Days from the project's start to `date`; null without a date, or with one before the start, which says the start is wrong. */
+function daysFromStart(project: PrismProject, date: string | undefined): number | null {
+  if (date === undefined) return null;
+  const days = daysBetween(projectStart(project), date);
+  return days < 0 ? null : days;
+}
+
 export function calculateProjectTtm(project: PrismProject): TtmSummary {
-  const actualDays =
-    project.actualLaunchDate != null
-      ? daysBetween(project.createdAt, project.actualLaunchDate)
-      : null;
-
-  const projectedDays =
-    project.targetLaunchDate != null
-      ? daysBetween(project.createdAt, project.targetLaunchDate)
-      : null;
-
-  const slippageDays =
-    actualDays != null && projectedDays != null
-      ? actualDays - projectedDays
-      : null;
-
-  return { projectId: project.id, actualDays, projectedDays, slippageDays };
+  const { actualLaunchDate, targetLaunchDate } = project;
+  return {
+    projectId: project.id,
+    actualDays: daysFromStart(project, actualLaunchDate),
+    projectedDays: daysFromStart(project, targetLaunchDate),
+    // Launch against target: neither end depends on the start.
+    slippageDays: actualLaunchDate !== undefined && targetLaunchDate !== undefined ? daysBetween(targetLaunchDate, actualLaunchDate) : null,
+  };
 }
 
 export function calculatePortfolioTtm(projects: PrismProject[]): PortfolioTtmStats {
-  const completedTtm = projects
-    .filter(p => p.actualLaunchDate != null)
-    .map(calculateProjectTtm);
-
-  const actualDaysValues = completedTtm
-    .map(s => s.actualDays)
-    .filter((d): d is number => d != null);
+  const completedTtm = projects.map(calculateProjectTtm).filter((s) => s.actualDays !== null);
+  const actualDaysValues = completedTtm.flatMap((s) => s.actualDays ?? []);
 
   const today = todayIso();
   const upcomingLaunches = projects.filter(

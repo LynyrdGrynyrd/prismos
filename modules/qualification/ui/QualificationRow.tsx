@@ -155,7 +155,7 @@ function TrialLog({
   const trials = [...q.trials].sort((a, b) => b.date.localeCompare(a.date));
   if (trials.length === 0) return null;
   return (
-    <Table aria-label={`${q.customer} trials`} className="[&_td]:px-2 [&_td]:py-2 [&_th]:h-9 [&_th]:px-2">
+    <Table aria-label={`${q.customer} trials`} className="[&_td]:px-2 [&_td]:py-1 [&_th]:h-9 [&_th]:px-2">
       <TableHeader>
         <TableRow>
           <TableHead>Date</TableHead>

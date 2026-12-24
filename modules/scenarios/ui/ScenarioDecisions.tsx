@@ -28,9 +28,9 @@ function DecisionRow({ row }: { row: ScenarioDecision }) {
           {formatResources(project.financials.resourcesRemaining, project.financials.resourcesRemainingUnit)} still ahead
         </p>
       </div>
-      {/* A decision is recorded at the project's gate review, never here. */}
+      {/* A decision is recorded in the project's gate review, which its page opens from the top. */}
       <Link
-        href={`/pipeline/${project.id}${gate === null ? '' : '#gate-reviews'}`}
+        href={`/pipeline/${project.id}`}
         aria-label={`${label}: ${project.name}`}
         className="shrink-0 rounded-sm text-sm underline underline-offset-4 hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >

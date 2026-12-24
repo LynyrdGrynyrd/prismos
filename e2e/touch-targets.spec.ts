@@ -45,7 +45,7 @@ test.describe('Touch targets at 375px', () => {
     const about = page.getByRole('button', { name: 'About PI' });
     await about.scrollIntoViewIfNeeded();
     await about.tap();
-    await expect(page.getByRole('tooltip')).toContainText(/Productivity Index/);
+    await expect(page.getByRole('tooltip')).toContainText(/Productivity index/);
     await page.waitForTimeout(500);
     await expect(about).toHaveAttribute('data-state', /open/);
   });

@@ -28,8 +28,8 @@ describe('ScenarioDecisions', () => {
 
   it('links each decision to the gate review that records it, or to the project where no gate is ahead', () => {
     render(<ScenarioDecisions projects={PROJECTS} includedIds={['runs']} />);
-    expect(screen.getByRole('link', { name: 'Gate 4 review: Runs' })).toHaveAttribute('href', '/pipeline/runs#gate-reviews');
-    expect(screen.getByRole('link', { name: 'Gate 5 review: Waits' })).toHaveAttribute('href', '/pipeline/waits#gate-reviews');
+    expect(screen.getByRole('link', { name: 'Gate 4 review: Runs' })).toHaveAttribute('href', '/pipeline/runs');
+    expect(screen.getByRole('link', { name: 'Gate 5 review: Waits' })).toHaveAttribute('href', '/pipeline/waits');
     expect(screen.getByRole('link', { name: 'Open project: Flagged' })).toHaveAttribute('href', '/pipeline/flagged');
   });
 

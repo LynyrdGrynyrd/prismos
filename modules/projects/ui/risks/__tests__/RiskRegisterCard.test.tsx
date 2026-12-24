@@ -68,10 +68,18 @@ describe('RiskRegisterCard', () => {
     expect(screen.getByText('Review due Dec 10, 2026')).toBeInTheDocument();
   });
 
+  it('counts a review for today as due, and one for tomorrow as not', () => {
+    const [risk] = RISKS;
+    useStore.setState({ prismProjects: [project([{ ...risk!, id: 'today', reviewDate: '2026-12-16' }, { ...risk!, id: 'tomorrow', reviewDate: '2026-12-17' }])] });
+    render(<RiskRegisterCard projectId="proj-1" />);
+    expect(screen.getByText('Review due Dec 16, 2026').querySelector('svg')).not.toBeNull();
+    expect(screen.getByText('Review Dec 17, 2026')).toBeInTheDocument();
+  });
+
   it('says so when the register is empty', () => {
     useStore.setState({ prismProjects: [project()] });
     render(<RiskRegisterCard projectId="proj-1" />);
-    expect(screen.getByText('No risks recorded.')).toBeInTheDocument();
+    expect(screen.getByText('None recorded')).toBeInTheDocument();
   });
 
   it('asks for the risk, its category, likelihood and impact before it adds one', async () => {

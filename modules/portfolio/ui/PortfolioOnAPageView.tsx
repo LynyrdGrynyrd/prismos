@@ -18,9 +18,9 @@ import { cn } from '@/shared/lib/utils';
 
 const STAGE_ORDER: StageGateStage[] = StageGateStageSchema.options;
 
-/** "Mar 26": the month the project entered its current stage. */
+/** "Mar 2026": the month the project entered its current stage. */
 function formatMonthYear(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
 /**

@@ -81,7 +81,7 @@ Innovation Type: ${project.innovationType}
 Process Variant: ${project.processVariant}
 Track Type: ${project.trackType}
 Status: ${project.status}
-TRL: ${project.trl} / 9
+TRL: ${project.trl === undefined ? 'not set' : `${project.trl} / 9`}
 Project Lead: ${project.lead}
 Sponsor: ${project.sponsor}
 Tags: ${project.tags.join(', ') || 'none'}

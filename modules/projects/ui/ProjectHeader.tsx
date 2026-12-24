@@ -17,12 +17,22 @@ const PAGES = [
 export type ProjectPage = (typeof PAGES)[number]['key'];
 
 /**
- * Names the browser tab. The route's metadata cannot: projects load in the browser, so every
- * project page was "Project Detail | PrismOS" alike (B-27).
+ * Names the browser tab. The route's metadata cannot: projects load in the browser, so every project
+ * page would be "Project Detail | PrismOS" alike (B-27). On a full load React hydrates that metadata
+ * after this effect and writes it over the name, so the name goes back while the page is at its address.
  */
 export function useDocumentTitle(title: string) {
   useEffect(() => {
-    document.title = `${title} | PrismOS`;
+    const name = `${title} | PrismOS`;
+    const { pathname } = window.location;
+    document.title = name;
+    // Read back: the browser drops double spaces, and a name that never matched would be set for ever.
+    const shown = document.title;
+    const observer = new MutationObserver(() => {
+      if (document.title !== shown && window.location.pathname === pathname) document.title = name;
+    });
+    observer.observe(document.head, { childList: true, characterData: true, subtree: true });
+    return () => observer.disconnect();
   }, [title]);
 }
 

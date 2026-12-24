@@ -23,7 +23,7 @@ Radii are `rounded-sm` to `rounded-xl` (6 to 16 px). Fonts: Inter for text, Play
 
 A status takes its look from `STATUS_TONE` (`shared/components/status-tone.ts`): success, warning, danger, info or neutral, each with an icon and its text, pill, callout and accent classes. Never color alone: the icon or a word goes with the color.
 
-- A status badge: `StatusBadge` (`shared/components/StatusBadge.tsx`). A project status maps to a tone through `PROJECT_STATUS_TONE` (`modules/projects/ui/status-tone.ts`).
+- A status badge: `StatusBadge` (`shared/components/StatusBadge.tsx`). A project's status: `ProjectStatusBadge` (`modules/projects/ui/ProjectStatusBadge.tsx`), whose tone and icon come from `modules/projects/ui/status-tone.ts`, one icon per status.
 - A KPI tile: `KpiCard` (`shared/components/KpiCard.tsx`) with a `tone`; neutral carries no status. Its hint says what the number rests on ("1 of 1 launch"), and a rate on fewer than `MIN_CASES` cases stays neutral (`modules/portfolio/model/rd-metrics.ts`).
 - Gate decisions: `GATE_REVIEW_DECISION_META` (`modules/gates/ui/gate-review-meta.ts`).
 

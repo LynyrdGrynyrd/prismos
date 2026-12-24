@@ -41,7 +41,6 @@ type RequiredFields = Pick<
   | 'stage'
   | 'gateNumber'
   | 'innovationType'
-  | 'trl'
   | 'processVariant'
   | 'trackType'
   | 'sponsor'
