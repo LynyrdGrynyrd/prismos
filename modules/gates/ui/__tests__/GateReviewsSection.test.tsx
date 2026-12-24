@@ -92,7 +92,7 @@ describe('GateReviewsSection', () => {
       await user.click(newReview()!);
       const dialog = await screen.findByRole('dialog');
       await user.click(within(dialog).getByRole('radio', { name: 'Kill' }));
-      await user.type(within(dialog).getByLabelText(/Rationale/), 'No customer pull for this grade.');
+      fireEvent.change(within(dialog).getByLabelText(/Rationale/), { target: { value: 'No customer pull for this grade.' } });
       await user.click(within(dialog).getByRole('button', { name: 'Record Review' }));
 
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -120,7 +120,7 @@ describe('GateReviewsSection', () => {
       await user.click(newReview()!);
       let dialog = await screen.findByRole('dialog');
       await user.click(within(dialog).getByRole('radio', { name: 'Hold' }));
-      await user.type(within(dialog).getByLabelText(/Rationale/), 'Wait for the second source.');
+      fireEvent.change(within(dialog).getByLabelText(/Rationale/), { target: { value: 'Wait for the second source.' } });
 
       await clickOutside();
       expect(screen.getByRole('dialog', { name: 'Gate 4 Review' })).toBeInTheDocument();

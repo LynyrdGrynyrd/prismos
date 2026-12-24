@@ -49,3 +49,15 @@ export function projectConditions(
   }
   return [...byId.values()];
 }
+
+/** A condition with the review that holds it now and where it stands. */
+export interface HeldCondition {
+  condition: GateCondition;
+  review: GateReviewRecord;
+  status: ConditionStatus;
+}
+
+/** The project's conditions (`projectConditions`), each with its status on `today` (YYYY-MM-DD). */
+export function heldConditions(reviews: readonly GateReviewRecord[], project: PrismProject, today: string): HeldCondition[] {
+  return projectConditions(reviews, project.id).map((entry) => ({ ...entry, status: conditionStatus(entry.condition, project, today) }));
+}

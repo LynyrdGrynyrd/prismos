@@ -85,12 +85,12 @@ export function ProjectStatusActions({
       : null;
   const launched = stage === 'launch' || stage === 'post-launch';
 
-  const discontinue = (
+  const kill = (
     <ConfirmStatusChange
-      label="Discontinue"
+      label="Kill"
       variant="destructive"
-      title="Discontinue project?"
-      description="This project will be discontinued. You can restore it within 30 days."
+      title="Kill this project?"
+      description="You can restore it within 30 days."
       onConfirm={() => change('killed')}
     />
   );
@@ -114,7 +114,7 @@ export function ProjectStatusActions({
           <Button variant="outline" size="sm" onClick={() => change('red-flag')}>
             Raise Red Flag
           </Button>
-          {discontinue}
+          {kill}
           {markComplete}
         </>
       )}
@@ -124,7 +124,7 @@ export function ProjectStatusActions({
           <Button variant="outline" size="sm" onClick={() => change('active')}>
             Reactivate
           </Button>
-          {discontinue}
+          {kill}
         </>
       )}
 
@@ -133,7 +133,7 @@ export function ProjectStatusActions({
           <Button variant="outline" size="sm" onClick={() => change('active')}>
             Reactivate
           </Button>
-          {discontinue}
+          {kill}
           {markComplete}
         </>
       )}

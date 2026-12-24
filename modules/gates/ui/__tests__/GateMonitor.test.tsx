@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -8,10 +8,11 @@ import { gateSnapshot } from '@/modules/gates/model/decision-outcome';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
 import type { PrismProject } from '@/modules/projects/model';
+import { resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
 import { toast } from 'sonner';
 import { GateMonitorCard, GateMonitorPanel } from '../GateMonitor';
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() } }));
 
 /** Gate 3, in development: Gate 4 was due Nov 30. */
 const late = makeProject({ id: 'cpe', name: 'Chemically Recycled PE', projectedGateDates: { '4': '2026-11-30' } });
@@ -28,6 +29,7 @@ function planReview(project: PrismProject, overrides: Partial<GateReviewRecord['
 }
 
 const updatePrismProject = vi.fn();
+const { recordGateDecision } = useStore.getState();
 
 function setStore(projects: PrismProject[], reviews: GateReviewRecord[] = []) {
   useStore.setState({
@@ -61,55 +63,53 @@ describe('GateMonitorCard (G-11)', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('requests a gate review for a flagged project, dated today', async () => {
+  it('opens the review of a flagged project, for the gate it is due at', async () => {
     setStore([late]);
     render(<GateMonitorCard projects={[late]} />);
 
-    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Request gate review for Chemically Recycled PE' }));
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Record decision for Chemically Recycled PE' }));
 
-    expect(updatePrismProject).toHaveBeenCalledWith('cpe', { gateReviewRequestedAt: '2026-12-10' });
+    const dialog = await screen.findByRole('dialog', { name: 'Gate 4 Review' });
+    expect(dialog).toHaveAccessibleDescription('Chemically Recycled PE');
+    expect(within(dialog).getByRole('button', { name: 'Record Review' })).toBeInTheDocument();
+    expect(updatePrismProject).not.toHaveBeenCalled();
   });
 
-  it('offers no request to a role that may not change the project (D-02)', () => {
+  it('focuses the card once a decision takes the project off it', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     setStore([late]);
-    useStore.setState({ viewerRole: 'viewer' });
-    onTestFinished(() => useStore.setState({ viewerRole: null }));
-    render(<GateMonitorCard projects={[late]} />);
-    expect(screen.queryByRole('button', { name: /Request gate review/ })).toBeNull();
-  });
-
-  it('focuses the request it made, and offers Undo (A-07)', async () => {
-    // The store saves the request, so the row shows it as on the page.
-    updatePrismProject.mockImplementation((id: string, patch: Partial<PrismProject>) =>
-      useStore.setState((state) => ({ prismProjects: state.prismProjects.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
-    );
-    setStore([late]);
+    useStore.setState({ recordGateDecision });
+    onTestFinished(() => resetPrismProjectWriteQueueForTests());
     function Live() {
       const projects = useStore((s) => s.prismProjects);
       return <GateMonitorCard projects={projects} />;
     }
     render(<Live />);
+    await user.click(screen.getByRole('button', { name: 'Record decision for Chemically Recycled PE' }));
+    await user.click(screen.getByRole('radio', { name: 'Kill' }));
+    fireEvent.change(screen.getByLabelText(/^Rationale/), { target: { value: 'No customer pull for this grade.' } });
+    await user.click(screen.getByRole('button', { name: 'Record Review' }));
 
-    screen.getByRole('button', { name: 'Request gate review for Chemically Recycled PE' }).focus();
-    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).keyboard('{Enter}');
-
-    expect(screen.getByText('Review requested Dec 10, 2026').parentElement).toHaveFocus();
-    const [message, options] = vi.mocked(toast.success).mock.calls.at(-1)!;
-    expect(message).toBe('Gate review requested for Chemically Recycled PE.');
-    const action = (options as { action: { label: string; onClick: () => void } }).action;
-    expect(action.label).toBe('Undo');
-    action.onClick();
-    expect(updatePrismProject).toHaveBeenLastCalledWith('cpe', { gateReviewRequestedAt: undefined });
-    updatePrismProject.mockReset();
+    const title = await screen.findByRole('heading', { name: 'No project needs a gate review' });
+    await waitFor(() => expect(title.parentElement).toHaveFocus());
+    expect(useStore.getState().gateReviews).toMatchObject([{ projectId: 'cpe', gateNumber: 4, decision: 'kill' }]);
   });
 
-  it('shows a request already made instead of the button', () => {
+  it('offers no decision to a role that may not change the project', () => {
+    setStore([late]);
+    useStore.setState({ viewerRole: 'viewer' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    render(<GateMonitorCard projects={[late]} />);
+    expect(screen.queryByRole('button', { name: /Record decision/ })).toBeNull();
+  });
+
+  it('shows a review already asked for beside the decision', () => {
     const requested = { ...late, gateReviewRequestedAt: '2026-12-08' };
     setStore([requested]);
     render(<GateMonitorCard projects={[requested]} />);
 
     expect(screen.getByText('Review requested Dec 8, 2026')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Request gate review/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Record decision/ })).toBeInTheDocument();
   });
 
   it('says so when no project needs a review', () => {
@@ -138,6 +138,40 @@ describe('GateMonitorCard (G-11)', () => {
 });
 
 describe('GateMonitorPanel (G-11)', () => {
+  it('requests a gate review, dated today, focuses the request it made and offers Undo', async () => {
+    // The store saves the request, so the panel shows it as on the page.
+    updatePrismProject.mockImplementation((id: string, patch: Partial<PrismProject>) =>
+      useStore.setState((state) => ({ prismProjects: state.prismProjects.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
+    );
+    setStore([late]);
+    function Live() {
+      const project = useStore((s) => s.prismProjects[0]!);
+      return <GateMonitorPanel project={project} />;
+    }
+    render(<Live />);
+
+    screen.getByRole('button', { name: 'Request gate review for Chemically Recycled PE' }).focus();
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).keyboard('{Enter}');
+
+    expect(updatePrismProject).toHaveBeenCalledWith('cpe', { gateReviewRequestedAt: '2026-12-10' });
+    expect(screen.getByText('Review requested Dec 10, 2026').parentElement).toHaveFocus();
+    const [message, options] = vi.mocked(toast.success).mock.calls.at(-1)!;
+    expect(message).toBe('Gate review requested for Chemically Recycled PE.');
+    const action = (options as { action: { label: string; onClick: () => void } }).action;
+    expect(action.label).toBe('Undo');
+    action.onClick();
+    expect(updatePrismProject).toHaveBeenLastCalledWith('cpe', { gateReviewRequestedAt: undefined });
+    updatePrismProject.mockReset();
+  });
+
+  it('offers no request to a role that may not change the project', () => {
+    setStore([late]);
+    useStore.setState({ viewerRole: 'viewer' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    render(<GateMonitorPanel project={late} />);
+    expect(screen.queryByRole('button', { name: /Request gate review/ })).toBeNull();
+  });
+
   it('compares the plan agreed at the gate with now, and lists the signals', async () => {
     setStore([late], [planReview(late)]);
     const { container } = render(<GateMonitorPanel project={late} />);

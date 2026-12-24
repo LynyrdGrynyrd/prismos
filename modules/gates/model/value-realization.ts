@@ -1,4 +1,6 @@
 import { daysBetween } from '@/modules/projects/model';
+import { formatPercent } from '@/shared/lib/format-utils';
+import type { Patch } from '@/shared/lib/patch';
 import type { PostLaunchReview } from './post-launch-review';
 
 /**
@@ -59,6 +61,48 @@ export function calculateTimeVariance(
 ): { daysDelta: number; onTime: boolean } {
   const daysDelta = daysBetween(targetDate, actualDate);
   return { daysDelta, onTime: daysDelta <= 0 };
+}
+
+/** One actual-against-plan result, in words, and whether it is good news. */
+export interface LaunchResult {
+  label: 'Revenue' | 'Development cost' | 'Launch date';
+  text: string;
+  good: boolean;
+}
+
+const distance = (fraction: number, over: string, under: string) =>
+  fraction === 0 ? 'On plan' : `${formatPercent(Math.abs(fraction) * 100)} ${fraction > 0 ? over : under}`;
+
+/**
+ * How a launch did against its plan, for each pair entered: more revenue, less cost and an earlier
+ * date are good.
+ *
+ * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. Post-launch review.
+ */
+export function launchResults(
+  review: Patch<
+    Pick<
+      PostLaunchReview,
+      'actualRevenue12m' | 'projectedRevenue12m' | 'actualTotalCost' | 'projectedTotalCost' | 'actualLaunchDate' | 'targetLaunchDate'
+    >
+  >,
+): LaunchResult[] {
+  const results: LaunchResult[] = [];
+  const { actualRevenue12m, projectedRevenue12m, actualTotalCost, projectedTotalCost, actualLaunchDate, targetLaunchDate } = review;
+  if (actualRevenue12m !== undefined && projectedRevenue12m !== undefined) {
+    const { variancePercent } = calculateRevenueVariance(actualRevenue12m, projectedRevenue12m);
+    if (variancePercent !== null) results.push({ label: 'Revenue', text: distance(variancePercent, 'above plan', 'below plan'), good: variancePercent >= 0 });
+  }
+  if (actualTotalCost !== undefined && projectedTotalCost !== undefined) {
+    const { variancePercent } = calculateCostVariance(actualTotalCost, projectedTotalCost);
+    if (variancePercent !== null) results.push({ label: 'Development cost', text: distance(variancePercent, 'over plan', 'under plan'), good: variancePercent <= 0 });
+  }
+  if (actualLaunchDate && targetLaunchDate) {
+    const { daysDelta, onTime } = calculateTimeVariance(actualLaunchDate, targetLaunchDate);
+    const days = `${Math.abs(daysDelta)} ${Math.abs(daysDelta) === 1 ? 'day' : 'days'}`;
+    results.push({ label: 'Launch date', text: daysDelta === 0 ? 'On time' : `${days} ${daysDelta < 0 ? 'early' : 'late'}`, good: onTime });
+  }
+  return results;
 }
 
 /**

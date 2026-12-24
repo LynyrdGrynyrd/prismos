@@ -1,10 +1,11 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import { makeObjective } from '@/composition/testing/fixtures/objectives';
 import { PRISM_CRITERIA } from '@/modules/prism/model';
+import { gateSnapshot } from '@/modules/gates/model/decision-outcome';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { PrismEvaluationModel, ProjectRisk, RiskLevel } from '@/modules/projects/model';
 import { reviewedGate } from '@/modules/projects/model';
@@ -135,9 +136,33 @@ describe('GateOnePager', () => {
     expect(rows.map((row) => row.textContent)).toEqual(['Risk nineHighPlant leadSecond line', 'Risk sixHigh——', 'Risk fourMedium——']);
   });
 
-  it('says so when no risk is open', () => {
+  it('says what the project is, whose it is, and what the gate is asked for', () => {
+    setStore(project({ nextGateDate: '2099-01-10', projectedGateDates: { '4': '2099-07-10' } }));
     render(<GateOnePager projectId="proj-1" />);
-    expect(within(screen.getByRole('region', { name: 'Top Risks' })).getByText('No open risks.')).toBeInTheDocument();
+    expect(screen.getByText('A project for canvas validation tests.')).toBeInTheDocument();
+    expect(screen.getByText('Lead: Test Lead · Sponsor: Test Sponsor')).toBeInTheDocument();
+    const ask = within(screen.getByRole('region', { name: 'The Ask' }));
+    expect(ask.getByText('Money for Development').nextSibling).toHaveTextContent('$100');
+    expect(ask.getByText('Time to Gate 4').nextSibling).toHaveTextContent('6 months, until Jul 10, 2099');
+  });
+
+  it("puts today's ECV beside the gate's, with the reason they differ", () => {
+    setStore(project({ stage: 'development', gateNumber: 3, financials: { ...project().financials, cashFlows: [{ year: 0, amount: 1_000_000 }] } }));
+    render(<GateOnePager projectId="proj-1" />);
+    // Gate 4: 1M × 0.6 × 0.7 − 200 × 0.7 − 50 = $419,810; today, at Gate 3: that × 0.8 − 100 = $335,748.
+    expect(value('ECV today')).toBe('$336K');
+    expect(value('ECV (Gate 4)')).toBe('$420K');
+    expect(screen.getByText('$336K today. $420K at Gate 4, once Development has succeeded and its remaining $100 is spent; that is an 80% chance.')).toBeInTheDocument();
+  });
+
+  it('leaves out every part with nothing in it, and keeps lines to fill in', () => {
+    setStore(project({ stage: 'development', gateNumber: 3, prismEvaluations: [], customerQualifications: undefined, endMarkets: undefined, okrIds: undefined }));
+    render(<GateOnePager projectId="proj-1" />);
+    expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-labelledby'))).toEqual(['one-pager-ask', 'one-pager-decision']);
+    for (const term of ['End markets', 'LCA status', 'OKRs', 'Biggest strength']) expect(screen.queryByText(term, { selector: 'dt' })).toBeNull();
+    expect(value('Time to Gate 5')).toBe('');
+    expect(value('Ps (PRISM estimate)')).toBe('Not scored');
+    expect(screen.queryByText(/^Ps approximation/)).not.toBeInTheDocument();
   });
 
   it('names the biggest strength and weakness by impact, not by raw score', () => {
@@ -194,7 +219,7 @@ describe('GateOnePager', () => {
     for (const term of ['Ps (PRISM estimate)', 'PRISM score', 'VBS (Gate 3)']) {
       expect(screen.queryByText(term, { selector: 'dt' })).toBeNull();
     }
-    expect(screen.queryByRole('region', { name: 'Strengths & Weaknesses' })).toBeNull();
+    expect(screen.queryByText('Biggest strength', { selector: 'dt' })).toBeNull();
     expect(screen.queryByText(/^Ps approximation/)).toBeNull();
     unmount();
 
@@ -221,23 +246,12 @@ describe('GateOnePager', () => {
     expect(within(decision).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Go', 'Conditional Go', 'Kill', 'Hold', 'Recycle']);
   });
 
-  it('says so when a gate has no criteria or the project has no scorecard', () => {
-    setStore(project({ stage: 'development', gateNumber: 3, prismEvaluations: [], customerQualifications: undefined }));
-    render(<GateOnePager projectId="proj-1" />);
-    expect(screen.getByText('No criteria set for Gate 4.')).toBeInTheDocument();
-    expect(screen.getByText('No PRISM evaluation yet.')).toBeInTheDocument();
-    expect(screen.getByText('No customers in qualification.')).toBeInTheDocument();
-    expect(value('Ps (PRISM estimate)')).toBe('Not scored');
-    expect(screen.queryByText(/^Ps approximation/)).not.toBeInTheDocument();
-  });
-
   it('shows the scored count, and no Ps or strengths, until all 7 criteria are scored', () => {
     const partial = { ...EVALUATION, calculations: { mainScores: { PA: 7, MA: 3, EF: 9, LMS: 5 }, scoredCriteria: 4, totalScore: null, ps: null, psModel: 'lookup' as const } };
     setStore(project({ prismEvaluations: [partial] }));
     render(<GateOnePager projectId="proj-1" />);
     expect(value('PRISM score')).toBe('4 of 7 criteria scored');
     expect(value('Ps (PRISM estimate)')).toBe('—');
-    expect(screen.getByText('4 of 7 criteria scored.')).toBeInTheDocument();
     expect(screen.queryByText('Biggest strength')).not.toBeInTheDocument();
     expect(screen.queryByText(/^Ps approximation/)).not.toBeInTheDocument();
   });
@@ -328,6 +342,7 @@ describe('GateOnePager', () => {
   it('prints the latest supply and vulnerability answers, each with an icon and its text (G-12)', async () => {
     const supplyCheck = [
       { item: 'material-availability' as const, answer: 'yes' as const },
+      { item: 'sourcing-options' as const, answer: 'yes' as const },
       { item: 'regional-sourcing' as const, answer: 'no' as const, note: 'Single supplier in Asia' },
       { item: 'backup-technical-path' as const, answer: 'not-applicable' as const },
     ];
@@ -338,48 +353,35 @@ describe('GateOnePager', () => {
     const { container } = render(<GateOnePager projectId="proj-1" />);
     const section = screen.getByRole('heading', { name: 'Supply and Vulnerability' }).parentElement!;
     expect(within(section).getByText('Gate 3 review · Nov 20, 2026')).toBeInTheDocument();
-    const rows = within(section).getAllByRole('row').slice(1);
-    expect(rows.map((r) => r.textContent)).toEqual([
-      'Material availabilityYes—',
-      'Regional sourcingNoSingle supplier in Asia',
-      'Backup technical pathNot applicable—',
+    const answers = [...section.querySelectorAll('dt')];
+    // The Nos lead, with their notes.
+    expect(answers.map((dt) => [dt.textContent, dt.nextElementSibling?.textContent])).toEqual([
+      ['No', 'Regional sourcing (Single supplier in Asia)'],
+      ['Yes', 'Material availability · Sourcing options or backup supplier'],
+      ['Not applicable', 'Backup technical path'],
     ]);
-    for (const row of rows) expect(row.querySelector('svg')).not.toBeNull();
+    for (const answer of answers) expect(answer.querySelector('svg')).not.toBeNull();
     expect(within(section).queryByText('Manufacturability')).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('says so when a gate that asks the questions has no answers yet (G-12)', () => {
-    render(<GateOnePager projectId="proj-1" />);
-    const section = screen.getByRole('heading', { name: 'Supply and Vulnerability' }).parentElement!;
-    expect(within(section).getByText('No supply check recorded.')).toBeInTheDocument();
-  });
-
-  it('leaves the section out at a gate that asks no questions, when none were answered (G-12)', () => {
-    setStore(project({ stage: 'discovery', gateNumber: 1 }));
+  it('leaves the section out until a review answered the questions', () => {
     render(<GateOnePager projectId="proj-1" />);
     expect(screen.queryByRole('heading', { name: 'Supply and Vulnerability' })).not.toBeInTheDocument();
   });
 
-  it('prints the latest eco-design answers, and says so when there are none (G-13)', async () => {
-    render(<GateOnePager projectId="proj-1" />);
-    let section = screen.getByRole('heading', { name: 'Eco-design' }).parentElement!;
-    expect(within(section).getByText('No eco-design check recorded.')).toBeInTheDocument();
-    cleanup();
-
+  it('prints the latest eco-design answers', async () => {
     setStore(project(), [
       review({ id: 'r-old', decision: 'go', gateNumber: 2, ecoCheck: [{ item: 'eco-risks', answer: 'no' }], createdAt: '2026-01-01T00:00:00Z', reviewDate: '2026-01-01' }),
       review({ decision: 'hold', gateNumber: 3, ecoCheck: [{ item: 'regulations', answer: 'yes' }, { item: 'eco-cost-benefit', answer: 'no', note: 'Recycled grade costs 12% more' }] }),
     ]);
     const { container } = render(<GateOnePager projectId="proj-1" />);
-    section = screen.getByRole('heading', { name: 'Eco-design' }).parentElement!;
+    const section = screen.getByRole('heading', { name: 'Eco-design' }).parentElement!;
     expect(within(section).getByText('Gate 3 review · Nov 20, 2026')).toBeInTheDocument();
-    const rows = within(section).getAllByRole('row').slice(1);
-    expect(rows.map((r) => r.textContent)).toEqual([
-      'Current and anticipated environmental regulations metYes—',
-      'Cost-benefit of eco-design choices analyzedNoRecycled grade costs 12% more',
+    expect([...section.querySelectorAll('dt')].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent])).toEqual([
+      ['No', 'Cost-benefit of eco-design choices analyzed (Recycled grade costs 12% more)'],
+      ['Yes', 'Current and anticipated environmental regulations met'],
     ]);
-    for (const row of rows) expect(row.querySelector('svg')).not.toBeNull();
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -443,11 +445,6 @@ describe('GateOnePager', () => {
     expect(value('LCA status')).toBe('Updated with test data');
   });
 
-  it('prints Not set for a project with no LCA status (G-13)', () => {
-    render(<GateOnePager projectId="proj-1" />);
-    expect(value('LCA status')).toBe('Not set');
-  });
-
   it('shows a way back when the project does not exist', () => {
     render(<GateOnePager projectId="missing" />);
     expect(screen.getByRole('heading', { level: 1, name: 'Project not found' })).toBeInTheDocument();
@@ -457,5 +454,90 @@ describe('GateOnePager', () => {
   it('has no accessibility violations', async () => {
     const { container } = render(<GateOnePager projectId="proj-1" />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('GateOnePager for a recorded gate review', () => {
+  /** A Conditional Go at Gate 3, taken when the project was worth $1.5M; it is in development now. */
+  const decision = review({
+    id: 'gr-1',
+    decision: 'conditional-go',
+    rationale: 'The customer trial passed.',
+    mustMeet: [{ criterion: 'Customer need confirmed', met: true }, { criterion: 'Patent checked', met: false }],
+    shouldMeet: [{ criterion: 'Margin target met', score: 7 }],
+    conditions: [{ id: 'c1', text: 'Second source signed', owner: 'Ingrid', dueDate: '2027-01-31' }],
+    attendees: [{ id: 'a1', name: 'B. Gatekeeper', role: 'Sponsor', signedOff: true }, { id: 'a2', name: 'C. Finance', role: 'Finance', signedOff: false }],
+    deliverables: [{ id: 'd1', label: 'Project charter', required: true, complete: true }, { id: 'd2', label: 'Resource plan', required: true, complete: false }],
+    nextGateDate: '2027-06-01',
+    after: { stage: 'development', gateNumber: 3, status: 'active' },
+    snapshot: { ...gateSnapshot(project(), '2026-11-20T10:00:00.000Z'), gateNumber: 3, ecv: 1_500_000, pi: 2.5, ps: 0.58, prismScore: 61.4, resourcesRemaining: 600_000 },
+  });
+  const now = project({ stage: 'development', gateNumber: 3 });
+  const region = (name: string) => within(screen.getByRole('region', { name }));
+  beforeEach(() => {
+    setStore(now, [decision]);
+    useStore.setState({ postLaunchReviews: [], isPostLaunchReviewsHydrated: true });
+  });
+
+  it('prints that gate, its numbers as recorded, the answers, the decision and the lines to sign', async () => {
+    const { container } = render(<GateOnePager projectId="proj-1" reviewId="gr-1" />);
+    expect(screen.getByText('Gate 3 Decision · Nov 20, 2026')).toBeInTheDocument();
+    expect(region('Numbers When Recorded').getByText('ECV (Gate 3)').nextSibling).toHaveTextContent('$1.5M');
+    expect(region('Gate 3 Criteria').getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Customer need confirmedYes', 'Patent checkedNo', 'Margin target met7 of 10',
+    ]);
+
+    const decided = region('Decision');
+    expect(decided.getByText('Conditional Go')).toBeInTheDocument();
+    expect(value('Rationale')).toBe('The customer trial passed.');
+    expect(value('Conditions')).toBe('Second source signed · Ingrid · Due Jan 31, 2027');
+    expect(value('Next gate date')).toBe('Jun 1, 2027');
+    expect(value('Deliverables')).toBe('1 of 2 complete. Open: Resource plan');
+
+    const signOff = region('Attendees and Sign-Off');
+    expect(signOff.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Name', 'Role', 'Signature', 'Date']);
+    expect(signOff.getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual(['B. GatekeeperSponsorSigned off in the review', 'C. FinanceFinance']);
+    expect(screen.getByText(/^Ps approximation/)).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('leaves three lines to sign when nobody was entered, and out what the review does not hold', () => {
+    setStore(now, [review({ id: 'gr-old', decision: 'hold' })]);
+    render(<GateOnePager projectId="proj-1" reviewId="gr-old" />);
+    expect(region('Attendees and Sign-Off').getAllByRole('row')).toHaveLength(4);
+    for (const name of ['Numbers When Recorded', 'Gate 3 Criteria']) expect(screen.queryByRole('region', { name })).toBeNull();
+    for (const term of ['Conditions', 'Next gate date', 'Deliverables']) expect(screen.queryByText(term, { selector: 'dt' })).toBeNull();
+  });
+
+  it('prints a post-launch review with its results and lessons', async () => {
+    useStore.setState({
+      postLaunchReviews: [{
+        id: 'plr-1', projectId: 'proj-1', reviewType: 'final', metFinancialObjectives: false,
+        projectedTotalCost: 500_000, actualTotalCost: 600_000, lessonsLearned: 'Sample two months earlier.', retrospectiveNotes: 'Book the line first.',
+        lessonTags: ['timeline'], reviewedBy: 'Reviewer', reviewedAt: '2027-02-01', createdAt: '2027-02-01T00:00:00.000Z', updatedAt: '2027-02-01T00:00:00.000Z',
+      }],
+    });
+    const { container } = render(<GateOnePager projectId="proj-1" reviewId="plr-1" />);
+    expect(screen.getByText('Final Post-Launch Review · Feb 1, 2027')).toBeInTheDocument();
+    expect(region('Results').getByRole('row', { name: /^Development cost/ })).toHaveTextContent('$500,000$600,000');
+    expect(region('Results').getByText('20.0% over plan')).toBeInTheDocument();
+    expect(screen.getByText('Objectives Missed')).toBeInTheDocument();
+    for (const text of ['Sample two months earlier.', 'Book the line first.', 'timeline']) expect(region('Lessons').getByText(text)).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('says so when the review is gone, or belongs to another project', () => {
+    setStore(now, [{ ...decision, projectId: 'other' }]);
+    render(<GateOnePager projectId="proj-1" reviewId="gr-1" />);
+    expect(screen.getByText(/This review is no longer recorded\./)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open the sheet for the coming gate' })).toHaveAttribute('href', '/pipeline/proj-1/one-pager');
+  });
+
+  it('waits for the reviews before it says a review is gone', () => {
+    setStore(now, []);
+    useStore.setState({ isGateReviewsHydrated: false, loadGateReviews: async () => {} });
+    render(<GateOnePager projectId="proj-1" reviewId="gr-1" />);
+    expect(screen.queryByText(/no longer recorded/)).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading the review...');
   });
 });

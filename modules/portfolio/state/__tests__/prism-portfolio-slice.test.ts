@@ -16,6 +16,11 @@ describe('default portfolio settings', () => {
     expect(gate2?.shouldMeet).toContain('PRISM score ≥ 65');
     expect(gate2?.shouldMeet.some((criterion) => criterion.includes('Ps'))).toBe(false);
   });
+
+  it('asks nothing that compares dollars with a rate', () => {
+    const criteria = Object.values(useStore.getState().portfolioSettings.gateTemplates).flatMap((gate) => [...gate.mustMeet, ...gate.shouldMeet]);
+    expect(criteria.filter((criterion) => /hurdle/i.test(criterion))).toEqual([]);
+  });
 });
 
 describe('settings saves say whether they were stored (C-17)', () => {
@@ -32,6 +37,15 @@ describe('settings saves say whether they were stored (C-17)', () => {
   it('resolves true once the portfolio record is written', async () => {
     upsert.mockResolvedValueOnce(undefined);
     await expect(useStore.getState().updateDiscountRate(0.07)).resolves.toBe(true);
+  });
+
+  it('stores the gate criteria on the portfolio record', async () => {
+    upsert.mockResolvedValueOnce(undefined);
+    const before = useStore.getState().portfolioSettings.gateTemplates;
+    const templates = { ...before, '3': { mustMeet: ['Pilot in spec'], shouldMeet: [] } };
+    await expect(useStore.getState().updateGateTemplates(templates)).resolves.toBe(true);
+    expect(upsert.mock.lastCall![0].settings.gateTemplates).toEqual(templates);
+    useStore.setState((state) => ({ portfolioSettings: { ...state.portfolioSettings, gateTemplates: before } }));
   });
 
   it('resolves false when the write is refused, as an unreadable stored record is', async () => {

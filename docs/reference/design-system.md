@@ -40,6 +40,7 @@ No production file uses a raw palette class (`text-red-600`, `dark:bg-amber-950`
 | A field's error and required mark | `FieldError` and `RequiredMark` (`shared/components/FieldError.tsx`) |
 | Money | `MoneyInput` |
 | A 1-10 judgment | `ScoreButtonGroup` (never a slider) |
+| One of a few choices, as buttons | `RadioPills` (`modules/gates/ui/RadioPills.tsx`) |
 | A source | `CitationLink` |
 | A wide table | `Table` with `scrollLabel` (a keyboard-scrollable region) |
 | A confirm that deletes | `AlertDialogAction variant="destructive"` |
