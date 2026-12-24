@@ -111,7 +111,7 @@ export function PrismRecalibrationTab() {
               </span>
             </div>
           ) : (
-            // Scrolls sideways on a phone: a named region with a tab stop lets the keyboard scroll it (C-22).
+            // Scrolls sideways on a phone: a named region with a tab stop lets the keyboard scroll it.
             <Table scrollLabel="Per-criterion suggestions" wrapperClassName="rounded-b-lg focus-visible:ring-inset">
                 <thead className="border-b text-xs uppercase tracking-wide text-muted-foreground">
                   <tr>

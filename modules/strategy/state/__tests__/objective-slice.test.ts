@@ -89,7 +89,7 @@ describe('objective slice', () => {
     expect(await localStorageDAL.objectives.get('a')).toBeNull();
   });
 
-  it('takes a key result an edit removes off the projects that served it, and leaves the rest (S-07)', async () => {
+  it('takes a key result an edit removes off the projects that served it, and leaves the rest', async () => {
     useStore.setState({
       prismProjects: [
         makeProject({ id: 'through-result', keyResultIds: ['a-kr-1'] }),
@@ -118,7 +118,7 @@ describe('objective slice', () => {
     expect(useStore.getState().prismProjects[0]?.okrIds).toEqual(['b']);
   });
 
-  it("removes a deleted objective's key-result ids too, from projects linked through them alone (S-07)", async () => {
+  it("removes a deleted objective's key-result ids too, from projects linked through them alone", async () => {
     useStore.setState({
       prismProjects: [
         makeProject({ id: 'through-result', keyResultIds: ['a-kr-1'] }),

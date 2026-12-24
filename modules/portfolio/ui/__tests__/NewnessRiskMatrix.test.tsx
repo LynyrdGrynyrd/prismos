@@ -16,7 +16,7 @@ function withNewness(
 }
 
 describe('NewnessRiskMatrix', () => {
-  it('with nothing to map, keeps its frame and says so in the title, with no instructions (A-28)', () => {
+  it('with nothing to map, keeps its frame and says so in the title, with no instructions', () => {
     render(<NewnessRiskMatrix projects={[]} />);
     expect(screen.getByRole('figure', { name: 'No Project Has Both Newness Ratings' })).toBeInTheDocument();
     expect(screen.queryByText(/Set Technology Newness and Market Newness/i)).toBeNull();

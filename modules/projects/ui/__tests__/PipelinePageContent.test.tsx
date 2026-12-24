@@ -47,14 +47,14 @@ describe('PipelinePageContent', () => {
     address.seen = '';
   });
 
-  it('offers Add Project only to a role that may add one (D-02)', () => {
+  it('offers Add Project only to a role that may add one', () => {
     useStore.setState({ prismProjects: [], viewerRole: 'viewer' });
     onTestFinished(() => useStore.setState({ viewerRole: null }));
     render(<PipelinePageContent />);
     expect(screen.queryByRole('button', { name: 'Add Project' })).toBeNull();
   });
 
-  it('says an empty portfolio is empty and offers one Add Project button (U-12)', async () => {
+  it('says an empty portfolio is empty and offers one Add Project button', async () => {
     render(<PipelinePageContent />);
 
     expect(screen.getByText('No projects yet')).toBeInTheDocument();
@@ -65,14 +65,14 @@ describe('PipelinePageContent', () => {
     expect(screen.getByRole('dialog', { name: 'New Project' })).toBeInTheDocument();
   });
 
-  it('starts filtered to the stage and type a chart link asked for (U-26)', () => {
+  it('starts filtered to the stage and type a chart link asked for', () => {
     useStore.setState({ prismProjects: PROJECTS });
     openAt('?stage=development&type=incremental');
 
     expect(rowNames()).toEqual(['Alpha']);
   });
 
-  it('leaves an AI-adoption project out of an innovation-type filter (S-12)', () => {
+  it('leaves an AI-adoption project out of an innovation-type filter', () => {
     const copilot = { ...PROJECTS[0]!, id: 'ai', name: 'Formulation Copilot', trackType: 'ai-adoption' as const, processVariant: 'rapid' as const };
     useStore.setState({ prismProjects: [...PROJECTS, copilot] });
     openAt('?type=incremental');
@@ -96,7 +96,7 @@ describe('PipelinePageContent', () => {
     expect(rowNames()).toEqual(['Alpha']);
   });
 
-  it('offers Clear filters when the filters leave no project (U-12)', async () => {
+  it('offers Clear filters when the filters leave no project', async () => {
     useStore.setState({ prismProjects: PROJECTS });
     openAt('?stage=launch');
 
@@ -105,7 +105,7 @@ describe('PipelinePageContent', () => {
     expect(rowNames()).toHaveLength(3);
   });
 
-  it('focuses the search once Clear filters has gone with the filters (B-30)', async () => {
+  it('focuses the search once Clear filters has gone with the filters', async () => {
     const user = userEvent.setup();
     useStore.setState({ prismProjects: PROJECTS });
     render(<PipelinePageContent />);
@@ -199,7 +199,7 @@ describe('PipelinePageContent', () => {
     expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
   });
 
-  it('lets the toolbar wrap on a phone, so the view toggle stays on screen (B-12)', () => {
+  it('lets the toolbar wrap on a phone, so the view toggle stays on screen', () => {
     useStore.setState({ prismProjects: PROJECTS });
     render(<PipelinePageContent />);
 
@@ -208,7 +208,7 @@ describe('PipelinePageContent', () => {
     expect(toolbar).toHaveClass('flex-wrap');
   });
 
-  it('says no project matches in the Page view too, and offers Clear filters (B-14)', async () => {
+  it('says no project matches in the Page view too, and offers Clear filters', async () => {
     useStore.setState({ prismProjects: PROJECTS });
     render(<PipelinePageContent />);
     await userEvent.click(screen.getByRole('button', { name: 'Portfolio on a Page view' }));
@@ -222,7 +222,7 @@ describe('PipelinePageContent', () => {
     expect(screen.getAllByRole('row').length).toBeGreaterThan(3);
   });
 
-  describe('stage filter (B-15)', () => {
+  describe('stage filter', () => {
     const copilot = makeProject({ id: 'ai', name: 'Formulation Copilot', stage: 'development', trackType: 'ai-adoption', processVariant: 'rapid' });
     const STAGED = [
       makeProject({ id: 'pl', name: 'Post', stage: 'post-launch' }),

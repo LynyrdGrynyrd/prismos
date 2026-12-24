@@ -115,7 +115,7 @@ export function usePrismScoringSession(projectId: string) {
   }, [prismProjects, projectId]);
 
   // The first score, name, AI rater or group session makes the project's first evaluation: a visit writes
-  // nothing (D-01). It reads the store, not this render: Radix Tabs calls onValueChange on mousedown
+  // nothing. It reads the store, not this render: Radix Tabs calls onValueChange on mousedown
   // and again on focus, before React re-renders, and a second evaluation would follow.
   // `first` is the rater it starts with, this person unless someone is added by name.
   const ensureEvaluation = useCallback((first?: PrismRater): PrismEvaluationModel | null => {
@@ -250,7 +250,7 @@ export function usePrismScoringSession(projectId: string) {
     /** Whether the open card is stored: a card nobody has started can't be removed. */
     hasStoredRater: openRater.id !== NOT_STARTED,
     ensureEvaluation,
-    // Scores given against the sub-factor wording before Cooper's carry no version (P-14); an
+    // Scores given against the sub-factor wording before Cooper's carry no version; an
     // evaluation with no scores yet takes the version with its first one.
     earlierWordingUpdatedAt:
       evaluation && evaluation.criteriaVersion === undefined && isScored(evaluation) ? evaluation.updatedAt : undefined,

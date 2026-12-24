@@ -103,7 +103,7 @@ describe('usePrismScoringSession', () => {
     vi.useRealTimers();
   });
 
-  // D-01: every visit to an unscored project's PRISM page saved an empty evaluation, which an evaluator's
+  // Every visit to an unscored project's PRISM page saved an empty evaluation, which an evaluator's
   // role refused ("Save failed" on load) and which bumped the project for everyone else.
   it('writes nothing on a visit to an unscored project', () => {
     const create = vi.fn();
@@ -114,7 +114,7 @@ describe('usePrismScoringSession', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it("starts a project's first evaluation, on Cooper's wording (P-14), with its first score", () => {
+  it("starts a project's first evaluation, on Cooper's wording, with its first score", () => {
     useStore.setState({ prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [] }], createEvaluation });
     const { result } = renderHook(() => usePrismScoringSession('proj-1'));
 

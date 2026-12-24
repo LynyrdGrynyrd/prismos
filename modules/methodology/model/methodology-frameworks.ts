@@ -84,7 +84,7 @@ PrismOS's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall 
         { symbol: 'EF', description: 'Environmental Factors', unit: 'weight 0.4' },
         { symbol: 'Ps', description: 'Probability of success (0–100%)', unit: 'output' },
       ],
-      // The one disclaimer wording, as the calculator below shows it (C-36).
+      // The one disclaimer wording, as the calculator below shows it.
       notes: `Weights sum to 10.0. Score → Ps through a lookup table fitted to Cooper's published 2025 examples, never checked against outcomes. ${PS_DISCLAIMER}`,
     },
     citations: [
@@ -118,7 +118,7 @@ This standard form is the one-stage version: one success probability for the who
       main: 'ECV = P_{ts} \\times PV - (D + C)',
       variables: [
         { symbol: 'PV', description: 'Present value of future earnings', unit: '$' },
-        // The one success probability: technical and commercial together, as calculateEcvStandard reads it (C-23).
+        // The one success probability: technical and commercial together, as calculateEcvStandard reads it.
         { symbol: 'Pts', description: 'Overall probability of success (technical and commercial)', unit: '0–1' },
         { symbol: 'D', description: 'Development cost', unit: '$' },
         { symbol: 'C', description: 'Commercialization cost', unit: '$' },
@@ -614,7 +614,7 @@ FPOM is not a Cooper method (it comes from Collan, Fullér and Mezei); it comple
       },
     ],
     year: 2009,
-    // The calculator sits just above the call to action; a project's Fuzzy Pay-Off tab is the next step (C-30).
+    // The calculator sits just above the call to action; a project's Fuzzy Pay-Off tab is the next step.
     tryItHref: '/pipeline',
     tryItLabel: 'Value a project',
   },

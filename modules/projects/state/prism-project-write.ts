@@ -16,7 +16,7 @@ let flushListenersRegistered = false;
 const pendingProjectUpdates = new Map<string, PrismProject>();
 let dalWriteTimer: ReturnType<typeof setTimeout> | null = null;
 
-/** Each project as the DAL last stored it: a refused save puts it back (D-04). */
+/** Each project as the DAL last stored it: a refused save puts it back. */
 const storedProjects = new Map<string, PrismProject>();
 let putBackInStore: ((id: string, stored: PrismProject | undefined) => void) | null = null;
 
@@ -150,7 +150,7 @@ export async function deleteStoredProject(project: PrismProject): Promise<boolea
  * undefined when it is missing, the edit changed nothing, it puts the project on a track its
  * process variant does not serve (`trackFitsVariant`), it leaves the project in a stage its
  * process variant does not have, or it moves the stage where only a gate decision may
- * (`allowedStageMoves`, G-04); a recorded decision passes `viaGateDecision`, and the gate it
+ * (`allowedStageMoves`); a recorded decision passes `viaGateDecision`, and the gate it
  * sets stands.
  */
 export function editProject(

@@ -25,7 +25,7 @@ describe('MfaSetupPageContent', () => {
     vi.clearAllMocks();
   });
 
-  // D-10: a dialog that closes hands focus back to the button that opened it, never to <body>.
+  // A dialog that closes hands focus back to the button that opened it, never to <body>.
   it.each([
     [/set up two-factor/i, 'Escape', false],
     [/set up two-factor/i, 'Cancel', false],
@@ -52,13 +52,13 @@ describe('MfaSetupPageContent', () => {
     await waitFor(() => expect(button).toHaveFocus());
   });
 
-  // D-13, D-23: no tagline and no secondary lines; the nowrap line ran past a 375 px screen.
+  // No tagline and no secondary lines; the nowrap line ran past a 375 px screen.
   it('names each feature on its button with no tagline or secondary line', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const user = userEvent.setup();
     const { container } = render(<MfaSetupPageContent />);
 
-    // The one line of text is the status (D-14).
+    // The one line of text is the status.
     expect([...container.querySelectorAll('p')].map((line) => line.textContent)).toEqual(['Two-factor authentication is off']);
     const twoFactor = screen.getByRole('button', { name: 'Set Up Two-Factor Authentication' });
     expect(twoFactor).toHaveTextContent(/^Set Up Two-Factor Authentication$/);
@@ -73,7 +73,7 @@ describe('MfaSetupPageContent', () => {
     warn.mockRestore();
   });
 
-  // D-24: the page is named Security, as in the user menu, and starts at the top like other app pages.
+  // The page is named Security, as in the user menu, and starts at the top like other app pages.
   it('heads the page "Security" at the top of the page', () => {
     const { container } = render(<MfaSetupPageContent />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Security$/);
@@ -81,7 +81,7 @@ describe('MfaSetupPageContent', () => {
     expect(container.querySelector('.min-h-screen, .justify-center')).toBeNull();
   });
 
-  // D-14: the page says whether two-factor is on; when it is, it can be turned off or given new codes.
+  // The page says whether two-factor is on; when it is, it can be turned off or given new codes.
   it('says whether two-factor is on and offers what fits: set up when off, new codes and turn off when on', () => {
     const { rerender } = render(<MfaSetupPageContent />);
     expect(screen.getByText('Two-factor authentication is off')).toBeInTheDocument();

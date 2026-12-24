@@ -374,7 +374,7 @@ export function rankCriteriaByImpact(mainScores: Record<string, number>): {
 
 /**
  * The criteria whose every sub-factor has a score in `raterScores`: a group's, one rater's or one
- * run's. PRISM shows no total or Ps until this is all seven (7 of 7, P-02).
+ * run's. PRISM shows no total or Ps until this is all seven (7 of 7).
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
  */

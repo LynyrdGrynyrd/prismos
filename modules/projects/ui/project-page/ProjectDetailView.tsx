@@ -33,7 +33,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
   );
   const updatePrismProject = useStore((state) => state.updatePrismProject);
   const psModel = useStore((state) => state.portfolioSettings.psModel);
-  // Edit and the post-launch review change the project, which the API takes from edit:projects only (D-02).
+  // Edit and the post-launch review change the project, which the API takes from edit:projects only.
   const canEdit = useStore((state) => allows(state.viewerRole, 'edit:projects'));
 
   const [postLaunchReviewOpen, setPostLaunchReviewOpen] = useState(false);
@@ -46,7 +46,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
     // Only what this edit changed: another tab may have saved the rest since the form opened.
     updatePrismProject(project.id, changesBetween(projectPatch(openedWith(), project), projectPatch(values, project)));
     stopEditing();
-    // Say so once the save is through; a refused one says why itself (D-04).
+    // Say so once the save is through; a refused one says why itself.
     void flushQueuedPrismProjectWrites().then((saved) => {
       if (saved) toast.success('Project updated');
     });
@@ -101,7 +101,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
           </div>
         </div>
       )}
-      {/* Outside the banner's condition: a Final review removes the banner, and the form must still close (B-09). */}
+      {/* Outside the banner's condition: a Final review removes the banner, and the form must still close. */}
       <PostLaunchReviewForm projectId={projectId} open={postLaunchReviewOpen} onOpenChange={setPostLaunchReviewOpen} />
 
       <DiscardDraftConfirm

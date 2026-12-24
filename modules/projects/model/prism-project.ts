@@ -75,7 +75,7 @@ export type ProcessVariant = z.infer<typeof ProcessVariantSchema>;
 /**
  * Track type affects which gate criteria are applied.
  * Technology Development (TD) projects have different deliverables and gate criteria
- * than commercial projects. AI-adoption projects (S-12) bring an AI tool into the business:
+ * than commercial projects. AI-adoption projects bring an AI tool into the business:
  * they run on RAPID, are scored with SPARK and carry no ECV.
  */
 export const TrackTypeSchema = z.enum(['commercial', 'technology-development', 'ai-adoption']);
@@ -171,7 +171,7 @@ export type SustainabilityAttribute = z.infer<typeof SustainabilityAttributeSche
 
 /**
  * How far the product's life-cycle assessment has gone: preliminary at the concept stage, full and
- * updated in development, redone with test data in testing (G-13).
+ * updated in development, redone with test data in testing.
  *
  * @see Cooper, R.G. (2025). "Eco-Stage-Gate: Building Sustainability Into Product Innovation."
  *   IEEE Engineering Management Review 53(5), Table 2.
@@ -241,7 +241,7 @@ export type ProjectCharter = z.infer<typeof ProjectCharterSchema>;
 // ---------------------------------------------------------------------------
 
 /**
- * The track decides the scorecard and the ECV policy, the variant the gates (S-12): an
+ * The track decides the scorecard and the ECV policy, the variant the gates: an
  * AI-adoption project runs on RAPID, and only an AI-adoption project does.
  */
 export function trackFitsVariant({ trackType, processVariant }: { trackType: TrackType; processVariant: ProcessVariant }): boolean {
@@ -249,7 +249,7 @@ export function trackFitsVariant({ trackType, processVariant }: { trackType: Tra
 }
 
 /**
- * The most characters a project name holds (B-32). The schema takes any length, so a stored
+ * The most characters a project name holds. The schema takes any length, so a stored
  * record over it still loads; inputs stop at it and every save cuts a longer name with `capProjectName`.
  */
 export const PROJECT_NAME_MAX = 120;
@@ -337,7 +337,7 @@ export const PrismProjectSchema = z.object({
   stageChangedAt: z.string().exactOptional(),
   /** ISO date string (YYYY-MM-DD) for the next gate review meeting. */
   nextGateDate: z.string().exactOptional(),
-  /** YYYY-MM-DD, when a gate review was requested between gates (G-11); the next recorded decision clears it. */
+  /** YYYY-MM-DD, when a gate review was requested between gates; the next recorded decision clears it. */
   gateReviewRequestedAt: z.iso.date().exactOptional(),
   /** ISO date string (YYYY-MM-DD) for the target launch/completion date. */
   targetLaunchDate: z.string().exactOptional(),
@@ -363,11 +363,11 @@ export const PrismProjectSchema = z.object({
   scaleUpStage: ScaleUpStageSchema.exactOptional(),
   endMarkets: z.array(EndMarketSchema).exactOptional(),
   sustainability: z.array(SustainabilityAttributeSchema).exactOptional(),
-  /** The life-cycle assessment's status (G-13). */
+  /** The life-cycle assessment's status. */
   lcaStatus: LcaStatusSchema.exactOptional(),
   /** IDs of the portfolio objectives (OKRs) this project serves. */
   okrIds: z.array(z.string()).exactOptional(),
-  /** IDs of the key results this project serves (S-07); plain ids, so this module imports nothing from strategy. */
+  /** IDs of the key results this project serves; plain ids, so this module imports nothing from strategy. */
   keyResultIds: z.array(z.string()).exactOptional(),
 }).superRefine((project, ctx) => {
   if (!trackFitsVariant(project)) {
@@ -378,7 +378,7 @@ export const PrismProjectSchema = z.object({
 export type PrismProject = z.output<typeof PrismProjectSchema>;
 
 /**
- * A project as the data boundary reads it (localStorage load, JSON import). Before G-05 some
+ * A project as the data boundary reads it (localStorage load, JSON import). Some older
  * records kept their kill date only in `archivedAt`: a killed project with no `killedAt` takes
  * it from there, and `archivedAt` is dropped.
  */

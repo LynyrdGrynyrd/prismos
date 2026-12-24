@@ -44,7 +44,7 @@ export function CitationLink({
   className,
   definition,
 }: CitationLinkProps) {
-  // Controlled, so a tap opens it as well as hover and focus (U-09).
+  // Controlled, so a tap opens it as well as hover and focus.
   const tap = useTapTooltip();
   if (citations.length === 0) return null;
 
@@ -161,7 +161,7 @@ export const CITATIONS = {
   ],
   hitRate: [
     {
-      source: 'Cooper (2024) "Winning at New Products" 5th ed., Basic Books',
+      source: 'Cooper (2017) "Winning at New Products" 5th ed., Basic Books',
     },
     {
       source: 'Markham & Lee (2013) "PDMA\'s 2012 Comparative Performance Assessment Study" JPIM 30(3)',
@@ -185,7 +185,7 @@ export const CITATIONS = {
   ],
   ttm: [
     {
-      source: 'Cooper (2024) "Winning at New Products" 5th ed., Basic Books',
+      source: 'Cooper (2017) "Winning at New Products" 5th ed., Basic Books',
       note: 'Cycle-time / TTM metrics',
     },
   ],

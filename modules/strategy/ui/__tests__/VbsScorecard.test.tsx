@@ -38,7 +38,7 @@ const results = () => screen.getByRole('region', { name: "Gatekeepers' result" }
 /** The big number before "of 100". */
 const total = () => within(results()).getByText('of 100').previousElementSibling;
 
-describe('VbsScorecard (S-09)', () => {
+describe('VbsScorecard', () => {
   beforeEach(() => {
     window.localStorage.clear();
     setDAL(localStorageDAL);
@@ -47,7 +47,7 @@ describe('VbsScorecard (S-09)', () => {
 
   afterEach(() => resetDALForTests());
 
-  it('shows a viewer the scores and result, with no way to add, score or remove a rater (D-02)', () => {
+  it('shows a viewer the scores and result, with no way to add, score or remove a rater', () => {
     seedStore({ scorecards: [scorecard([rater('g1', 'gatekeeper', all(7))])], viewerRole: 'viewer' });
     onTestFinished(() => useStore.setState({ viewerRole: null }));
     render(<VbsScorecard project={PROJECT} />);
@@ -244,7 +244,7 @@ describe('VbsScorecard (S-09)', () => {
     expect(screen.getByText(/^PI \d+\.\d\d · active mean \d+\.\d\d$/)).toBeInTheDocument();
   });
 
-  it('leaves AI-adoption projects out of the active-mean PI (S-12)', () => {
+  it('leaves AI-adoption projects out of the active-mean PI', () => {
     const aiPeer = makeProject({ id: 'p-ai', trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2 });
     const cheaper = { ...aiPeer, financials: { ...aiPeer.financials, resourcesRemaining: 1000 } };
     seedStore({ prismProjects: [PROJECT, cheaper], scorecards: [scorecard([rater('a', 'gatekeeper', {})])] });

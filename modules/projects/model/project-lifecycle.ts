@@ -20,7 +20,7 @@ export function ecvGate({ gateNumber, stage }: Pick<PrismProject, 'gateNumber' |
  * A project's derived financials at the gate that fits its stage (`ecvGate`), or at `gate`. An AI-adoption
  * project keeps its PV but has no ECV of any kind (gate-specific, two-factor or agile), and so
  * no PI or risk-return ratio: Cooper describes ECV at RAPID Gates 2-4 but publishes no formula
- * for it (S-12). Every other track takes the gate-specific ECV.
+ * for it. Every other track takes the gate-specific ECV.
  *
  * @see Cooper, R.G. (2026). "Driving Business Value: A Strategic Framework for AI Adoption and Deployment Success." IEEE EMR, early access.
  */
@@ -52,7 +52,7 @@ export function noEcvReason(
   return project.financials.cashFlows.length === 0 ? 'Needs a cash flow' : null;
 }
 
-/** Product projects: every track but AI adoption, whose projects the product charts leave out (S-12). */
+/** Product projects: every track but AI adoption, whose projects the product charts leave out. */
 export function isProductProject(project: Pick<PrismProject, 'trackType'>): boolean {
   return project.trackType !== 'ai-adoption';
 }

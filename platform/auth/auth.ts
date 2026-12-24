@@ -14,7 +14,7 @@ import { generateBackupCodes } from './backup-codes';
 
 const db = getDb();
 
-// DB mode stops here without a usable public URL (X-06); passkeys are bound to its host.
+// DB mode stops here without a usable public URL; passkeys are bound to its host.
 const url = db ? readAuthUrl() : null;
 const trustedIpHeader = process.env.PRISMOS_TRUSTED_IP_HEADER?.trim();
 
@@ -24,11 +24,11 @@ export const auth = db && url
       baseURL: url.origin,
       database: drizzleAdapter(db, { provider: 'sqlite' }),
       emailAndPassword: { enabled: true },
-      // Limits live in the database, so every instance on it counts the same attempts (X-06). The
+      // Limits live in the database, so every instance on it counts the same attempts. The
       // client's address is read from PRISMOS_TRUSTED_IP_HEADER, the header the proxy in front sets;
       // unset, Better Auth reads a single-address x-forwarded-for, as it did before. A shared limit
       // for every client would let anyone lock all sign-ins out. get-session is never limited: the
-      // proxy reads it for every page and prefetch, and a 429 there reads as signed out (X-05).
+      // proxy reads it for every page and prefetch, and a 429 there reads as signed out.
       rateLimit: { enabled: true, storage: 'database', customRules: { '/get-session': false } },
       ...(trustedIpHeader ? { advanced: { ipAddress: { ipAddressHeaders: [trustedIpHeader] } } } : {}),
       // A failed query's error holds the row, a password hash included, and both Better Auth's log and
@@ -49,10 +49,10 @@ export const auth = db && url
       databaseHooks: {
         user: {
           create: {
-            // The first account is the owner's (PRISMOS_OWNER_EMAIL, X-06) and becomes the director,
+            // The first account is the owner's (PRISMOS_OWNER_EMAIL) and becomes the director,
             // so whoever reaches a fresh deployment first cannot take it; two sign-ups with that
             // email at once meet the unique email index. After it, an account comes only through a
-            // director's invite link (X-05): its token arrives in a header, and claiming it is one
+            // director's invite link: its token arrives in a header, and claiming it is one
             // conditional update, so a link works once. The checks are here, not in the form,
             // because anyone can POST to the endpoint.
             before: async (newUser, context) => {

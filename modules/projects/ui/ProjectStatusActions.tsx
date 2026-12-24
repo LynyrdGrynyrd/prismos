@@ -143,7 +143,7 @@ export function ProjectStatusActions({
           <Button variant="outline" size="sm" disabled={restoreClosedAt !== null} onClick={() => change('active')}>
             Restore
           </Button>
-          {/* On screen, not in a title: a disabled button takes no focus and touch shows no title (B-20). */}
+          {/* On screen, not in a title: a disabled button takes no focus and touch shows no title. */}
           {restoreClosedAt !== null && (
             <p className="basis-full text-xs text-muted-foreground">Restore window closed {formatDate(restoreClosedAt)}</p>
           )}

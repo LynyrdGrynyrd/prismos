@@ -55,7 +55,7 @@ test.describe('Portfolio mix charts', () => {
     for (const row of await funnel.getByRole('listitem').allTextContents()) expect(row).toMatch(/^\D+\d+$/);
   });
 
-  // U-31: the bar lists are HTML and the map SVG, drawn with the page.
+  // The bar lists are HTML and the map SVG, drawn with the page.
   test('the map, the funnel and the mix draw without Recharts', async ({ page }) => {
     await page.goto('/portfolio');
     for (const name of [/^\d+ Active, /, / Leads: \d+ of \d+ Projects$/]) {
@@ -128,8 +128,8 @@ test.describe('Project charts', () => {
   });
 });
 
-// U-08: Recharts makes each chart a Tab stop (role "application"); it reads as its title, as do
-// the HTML bar lists and histogram (U-31).
+// Recharts makes each chart a Tab stop (role "application"); it reads as its title, as do
+// the HTML bar lists and histogram.
 test.describe('Chart names', () => {
   for (const route of ['/portfolio', '/scenarios', '/pipeline/proj-hffr-pa6/prism', '/pipeline/proj-hffr-pa6/financials']) {
     test(`every Tab stop on ${route} has a name, and each chart reads as its title`, async ({ page }) => {
@@ -158,7 +158,7 @@ test.describe('Chart names', () => {
   }
 });
 
-// U-26: a chart click lands where it points.
+// A chart click lands where it points.
 test.describe('Chart clicks', () => {
   const portfolioMap = (page: Page) => page.getByRole('figure', { name: /Projects? (Is a|Are) Pearls?$/ });
 
@@ -377,7 +377,7 @@ test.describe('Charts on narrow screens', () => {
   }
 });
 
-// U-27: the portfolio page on a phone.
+// The portfolio page on a phone.
 test.describe('Portfolio page on a phone', () => {
   test.use({ viewport: { width: 375, height: 800 } });
 

@@ -19,7 +19,7 @@ vi.mock('@/composition/store', () => ({
 import { ProjectGridView } from '@/modules/projects/ui/ProjectGridView';
 import { PortfolioBubbleChart } from '../PortfolioBubbleChart';
 
-/** The tier each status takes (ux-showcase U-28). */
+/** The tier each status takes. */
 const TIER: Record<PrismProjectStatus, string> = {
   active: 'neutral',
   'on-hold': 'warning',

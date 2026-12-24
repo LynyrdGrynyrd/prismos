@@ -21,7 +21,7 @@ import { TotpQrCode } from './TotpQrCode';
 interface MfaSetupDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The button that opens the dialog; focus returns to it on close (D-10). */
+  /** The button that opens the dialog; focus returns to it on close. */
   trigger: ReactNode;
 }
 
@@ -32,7 +32,7 @@ function extractSecret(uri: string): string {
   return uri.match(/secret=([A-Z2-7]+)/i)?.[1] ?? uri;
 }
 
-/** Each step is a form, so Enter in its field submits it (D-15). */
+/** Each step is a form, so Enter in its field submits it. */
 function submit(action: () => Promise<void>) {
   return (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -49,18 +49,18 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
   const { pending: loading, run } = usePending();
 
   function enableTwoFactor() {
-    // Back keeps the secret: enabling again would replace the one already in the authenticator (D-15).
+    // Back keeps the secret: enabling again would replace the one already in the authenticator.
     if (totpUri) {
       setStep('verify');
       return Promise.resolve();
     }
     return run(async () => {
       try {
-        // Better Auth turns two-factor on only with the account's password (X-05).
+        // Better Auth turns two-factor on only with the account's password.
         const result = await authClient.twoFactor.enable({ password });
         if (result?.data?.method === 'totp') {
           setTotpUri(result.data.totpURI);
-          // Shown once the code is verified; verifying returns no codes (X-05).
+          // Shown once the code is verified; verifying returns no codes.
           setBackupCodes(result.data.backupCodes);
           setStep('verify');
         } else {
@@ -104,11 +104,11 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : handleClose())}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      {/* The password step has no description (D-23); the later steps' descriptions are instructions. */}
+      {/* The password step has no description; the later steps' descriptions are instructions. */}
       <DialogContent
         className="sm:max-w-md"
         {...(step === 'qr' ? { 'aria-describedby': undefined } : {})}
-        // The backup codes are shown once: a stray Escape or click outside must not lose them (D-26).
+        // The backup codes are shown once: a stray Escape or click outside must not lose them.
         onEscapeKeyDown={(event) => step === 'backup' && event.preventDefault()}
         onInteractOutside={(event) => step === 'backup' && event.preventDefault()}
       >
@@ -136,7 +136,7 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
               <TotpQrCode uri={totpUri} />
               <div className="rounded-md bg-muted p-3">
                 <p className="text-xs font-medium text-muted-foreground mb-1">TOTP Secret</p>
-                {/* Groups of 4 to type by hand; <wbr> and margins add no characters to a copy (D-15). */}
+                {/* Groups of 4 to type by hand; <wbr> and margins add no characters to a copy. */}
                 <p className="font-mono text-sm select-all">
                   {extractSecret(totpUri).match(/.{1,4}/g)?.map((group, index) => (
                     <Fragment key={index}>

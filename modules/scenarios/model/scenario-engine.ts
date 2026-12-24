@@ -32,7 +32,7 @@ export function calculateScenarioResult(
   const comparableResources = comparable.reduce((sum, p) => sum + p.financials.resourcesRemaining, 0);
   const portfolioPi = comparableResources === 0 ? null : comparableEcv / comparableResources;
 
-  // Innovation type is a product mix: an AI-adoption project has none (S-12).
+  // Innovation type is a product mix: an AI-adoption project has none.
   const innovationBalance: Record<string, number> = {};
   for (const p of included.filter(isProductProject)) {
     innovationBalance[p.innovationType] =

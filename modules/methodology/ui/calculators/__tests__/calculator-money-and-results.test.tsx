@@ -8,7 +8,7 @@ import { FuzzyPayoffCalculator } from '../FuzzyPayoffCalculator';
 import { PrismCalculator } from '../PrismCalculator';
 import { ProductivityIndexCalculator } from '../ProductivityIndexCalculator';
 
-/** Money reads as in the project forms, and each result is announced as it changes (C-32). */
+/** Money reads as in the project forms, and each result is announced as it changes. */
 describe('calculator money inputs and results', () => {
   it.each([
     ['ECV Standard', EcvStandardCalculator, 'PV — Present Value', '5,000,000', '$1.4M'],
@@ -47,7 +47,7 @@ describe('calculator money inputs and results', () => {
   });
 });
 
-describe('calculator print (C-31)', () => {
+describe('calculator print', () => {
   it.each([
     ['ECV Standard', EcvStandardCalculator, 'Copy Values'],
     ['ECV Gate-Specific', EcvGateCalculator, 'Copy Values'],
@@ -61,7 +61,7 @@ describe('calculator print (C-31)', () => {
   });
 });
 
-describe('calculator helper text (C-27)', () => {
+describe('calculator helper text', () => {
   it('the PI calculator has no inner title or tagline', () => {
     render(<ProductivityIndexCalculator />);
     expect(screen.queryByRole('heading', { name: 'Productivity Index Calculator' })).not.toBeInTheDocument();

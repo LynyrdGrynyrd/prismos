@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// U-21: one KPI card. Labels keep two lines, so the values in a row line up.
+// One KPI card. Labels keep two lines, so the values in a row line up.
 test('the four dashboard values share one top at 1440px', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');

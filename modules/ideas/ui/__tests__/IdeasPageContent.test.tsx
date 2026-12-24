@@ -101,7 +101,7 @@ describe('IdeasPageContent', () => {
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Idea reopened'));
   });
 
-  it('filters with toggle buttons in a named group, not tabs without a panel (C-07)', async () => {
+  it('filters with toggle buttons in a named group, not tabs without a panel', async () => {
     const user = userEvent.setup();
     render(<IdeasPageContent ideasUnreadable={false} />);
 

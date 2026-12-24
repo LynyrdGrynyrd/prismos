@@ -10,7 +10,7 @@ const GAPS: JuryCriterionGap[] = [
   { criterionId: 'MA', team: 6.666666, consensus: 7.166666, gap: -0.5, flagged: false },
 ];
 
-describe('DebateZonePanel: team vs AI consensus (P-03)', () => {
+describe('DebateZonePanel: team vs AI consensus', () => {
   it('shows each criterion the team scored against the AI consensus, to 1 decimal, with a signed gap', () => {
     render(<DebateZonePanel gaps={GAPS} />);
     const ma = screen.getByRole('group', { name: 'Market Attractiveness' });
@@ -30,7 +30,7 @@ describe('DebateZonePanel: team vs AI consensus (P-03)', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  describe('as a chart (B-17)', () => {
+  describe('as a chart', () => {
     it('is framed, titled by its finding, and names its group by that title', async () => {
       const { container } = render(<DebateZonePanel gaps={GAPS} />);
       const title = 'Team and AI Differ by Over 1.5 on 1 of 2 Criteria';

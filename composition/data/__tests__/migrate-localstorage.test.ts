@@ -38,7 +38,7 @@ describe('migrateLocalStorageToDb', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it('carries a post-launch review saved before G-06 into the database with its review type', async () => {
+  it('carries a post-launch review saved by an older version into the database with its review type', async () => {
     const dal = await openCurrentDatabase();
     window.localStorage.setItem(
       'prismos-prism-projects',
@@ -86,7 +86,7 @@ describe('migrateLocalStorageToDb', () => {
     expect((await dal.projects.get('p1'))?.okrIds).toEqual(['okr-speed']);
   });
 
-  // X-06: the API refuses a record its schema rejects. One refused record must not stop the rest,
+  // The API refuses a record its schema rejects. One refused record must not stop the rest,
   // and the migration is marked done only once every record is copied.
   it('copies the rest when one record is refused, and finishes it on the next boot', async () => {
     const dal = await openCurrentDatabase();
@@ -109,7 +109,7 @@ describe('migrateLocalStorageToDb', () => {
     expect(await dal.settings.get('prismos-migration-done')).toBe(true);
   });
 
-  it('carries the scorecards into the database, after the projects they belong to (S-09)', async () => {
+  it('carries the scorecards into the database, after the projects they belong to', async () => {
     const dal = await openCurrentDatabase();
     window.localStorage.setItem('prismos-prism-projects', JSON.stringify([makeProject({ id: 'p1' })]));
     const scorecard = {

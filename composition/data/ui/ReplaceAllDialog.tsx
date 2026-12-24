@@ -109,7 +109,7 @@ function added(request: ReplaceAllRequest, key: keyof Counts): number {
 /**
  * Asks before any replacement of all shared data, or lists what stops an import. Cancel has the focus. The dialog has no trigger,
  * so it hands focus back to the control that opened it, or to the page heading once a replace has
- * removed that control (C-05).
+ * removed that control.
  */
 export function ReplaceAllDialog({ request, onClose }: { request: ReplaceAllRequest | ImportProblems | null; onClose: () => void }) {
   const opener = useRef<HTMLElement | null>(null);

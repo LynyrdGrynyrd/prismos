@@ -5,7 +5,7 @@ import 'vitest-axe/extend-expect';
 import { AuthPageShell } from '../AuthPageShell';
 
 describe('AuthPageShell', () => {
-  // D-22: at 375 px the w-full card touched both screen edges.
+  // At 375 px the w-full card touched both screen edges.
   it('keeps a gutter around the card on a narrow screen', () => {
     render(
       <AuthPageShell>

@@ -123,7 +123,7 @@ const config = defineConfig([
   },
   {
     // Slices save through the DAL. One exception keeps per-browser values: settings-slice (UI
-    // preferences). Revenue and the gridlock threshold are portfolio settings now (D-20).
+    // preferences). Revenue and the gridlock threshold are portfolio settings now.
     files: ['modules/*/state/**/*.ts', 'composition/store/**/*.ts'],
     ignores: ['**/__tests__/**', 'composition/store/settings-slice.ts'],
     rules: {

@@ -93,7 +93,7 @@ const pcrColor: PrismProject = {
   technologyNewness: 'familiar',
   marketNewness: 'base',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: sold to the same bottle makers (LMS1); shade matching is the lab's strength (LMS2 +1); the
     // strategy has led with virgin-resin colors, so a PCR pitch is newer (LMS3 -1). CNL: makers name the
     // shade drift exactly (CNL2 +1); only those past 30% PCR face it yet (CNL3 -1). EF: the pigments are
@@ -190,7 +190,7 @@ const hffrNylon: PrismProject = {
   technologyNewness: 'new',
   marketNewness: 'familiar',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: sold through the current compounds channel (LMS1); applications engineering at the customer
     // is a strength (LMS2 +1); the strategy sells on price and performance, this grade on compliance
     // (LMS3 -1). CNL: halogen-free is a written sourcing rule (CNL2 +1); buyers are battery-pack and
@@ -291,7 +291,7 @@ const antimicrobial: PrismProject = {
   marketNewness: 'new',
   prismEvaluations: [
     // Three raters split on marketing leverage (3 vs 6-7): a debate zone to settle at the gate.
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: masterbatch technical service carries over (LMS2 +1); reusable medical devices sit outside
     // the current marketing strategy (LMS3 -1). CNL: cracking from disinfectant wipes is documented in
     // device makers' complaints (CNL2 +1); reusable-device housings are a small base (CNL3 -1). EF:
@@ -371,7 +371,7 @@ const bioTpe: PrismProject = {
   technologyNewness: 'familiar',
   marketNewness: 'familiar',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: soft-touch overmolding support is a strength (LMS2 +1); bio-based claims are a new message
     // for the strategy (LMS3 -1). CNL: brand targets are 2030 goals, not yet specs (CNL2 -1); many brand
     // owners hold such targets (CNL3 +1). EF: consumer grips need no approvals (both at the criterion
@@ -447,7 +447,7 @@ const longGlassPp: PrismProject = {
   technologyNewness: 'new',
   marketNewness: 'familiar',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: structural design support for metal replacement is not yet a strength (LMS2 -1);
     // lightweighting is the stated mobility strategy (LMS3 +1). CNL: EV platform weight targets are
     // explicit (CNL2 +1); few Tier 1s redesign seat frames and trays at once (CNL3 -1). EF: no approvals
@@ -503,7 +503,7 @@ const laserMark: PrismProject = {
   technologyNewness: 'base',
   marketNewness: 'familiar',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: sold to the current cable and connector accounts on the current strategy (all at the criterion
     // score). CNL: makers live with inkjet and have not priced the saving (CNL2 -1); every black cable
     // jacket and housing is a candidate (CNL3 +1). EF: the additive is already cleared (both at the
@@ -568,7 +568,7 @@ const chemRecycledPe: PrismProject = {
   technologyNewness: 'new',
   marketNewness: 'familiar',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: film grades are a thin line in this business's sales (LMS2 -1); circular-content grades are
     // the strategy's centerpiece (LMS3 +1). CNL: recycled-content commitments are public and specific,
     // and pouch makers are many (all at the criterion score). EF: food contact needs a no-objection
@@ -647,7 +647,7 @@ const strainPigment: PrismProject = {
   technologyNewness: 'new',
   marketNewness: 'new',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: the color-development lab is the core strength (LMS2 +1); safety indication is a new message
     // for the strategy (LMS3 -1). CNL: inspectors ask for it, but no spec requires it (CNL2 -1); pipe
     // fittings and safety equipment are a broad base (CNL3 +1). EF: safety-equipment standards need the
@@ -705,7 +705,7 @@ const uvStabilizer: PrismProject = {
   technologyNewness: 'base',
   marketNewness: 'base',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: weathering data and service built the launch (LMS2 +1); outdoor furniture is a seasonal side
     // market for the strategy (LMS3 -1). CNL: warranty claims for chalking name the problem (CNL2 +1);
     // PP furniture makers are a modest base (CNL3 -1). EF: the stabilizers are already cleared (both at
@@ -781,7 +781,7 @@ const lowVocInterior: PrismProject = {
   technologyNewness: 'base',
   marketNewness: 'familiar',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: no history selling to automaker interior teams (LMS2 -1); low-emission grades fit the
     // mobility strategy (LMS3 +1). CNL: odor and fogging limits are written specs (CNL2 +1); one lead
     // automaker, as the rest use in-house grades (CNL3 -1). EF: no approvals beyond the automaker's tests
@@ -821,7 +821,7 @@ const lowVocInterior: PrismProject = {
 };
 
 /**
- * The demo's AI-adoption project (S-12, owner decision 11): a licensed tool at RAPID Stage 2,
+ * The demo's AI-adoption project: a licensed tool at RAPID Stage 2,
  * Acquisition and Testing, past Gate 2. It has no ECV, and the product charts leave it out.
  * Innovation type and TRL are the stored defaults the track hides.
  */
@@ -1111,7 +1111,7 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
     rationale: 'Strategic bet on food-contact recycled content, on condition of a plant trial at the converter; feedstock consistency is the risk to watch.',
     prismEvaluationId: 'eval-proj-chem-recycled-pe',
     decidedBy: 'Portfolio Review Board',
-    // The plan agreed at Gate 3 (G-11): Pd was 0.7 before the gel and odor failures cut it to 0.5.
+    // The plan agreed at Gate 3: Pd was 0.7 before the gel and odor failures cut it to 0.5.
     snapshot: gateSnapshot(
       {
         ...chemRecycledPe,
@@ -1271,7 +1271,7 @@ const MATERIALS_SETTINGS: PortfolioSettings = {
   },
 };
 
-/** A demo key result: fictional numbers, like the rest of the materials demo (S-05). */
+/** A demo key result: fictional numbers, like the rest of the materials demo. */
 function kr(id: string, title: string, unit: string, baseline: number, target: number, current: number): KeyResult {
   return { id, title, unit, baseline, target, current, dueDate: null };
 }
@@ -1281,7 +1281,7 @@ function objective(id: string, title: string, sortOrder: number, keyResults: Key
 }
 
 /**
- * The portfolio's objectives (S-04, numbers from S-05). Today's project links stay at the objective:
+ * The portfolio's objectives. Today's project links stay at the objective:
  * okr-speed has none behind it, the finding the OKR coverage card reports.
  */
 export const MATERIALS_OBJECTIVES: Objective[] = [
@@ -1315,7 +1315,7 @@ export const MATERIALS_PORTFOLIO: Portfolio = {
 };
 
 /**
- * The Value-Based Scorecard for HFFR PA6 at Gate 5, the gate its review decides (S-09): three
+ * The Value-Based Scorecard for HFFR PA6 at Gate 5, the gate its review decides: three
  * fictional gatekeepers who agree on strategy and the win factors and split on NPV (8, 6, 3), so NPV
  * is flagged as a disagreement.
  */
@@ -1349,7 +1349,7 @@ export const MATERIALS_SCORECARDS: ScorecardRecord[] = [
     createdAt: '2026-11-18T15:00:00Z',
     updatedAt: '2026-11-18T15:00:00Z',
   },
-  // SPARK for the AI Formulation Assistant at Gate 3, Go to Pilots, which its review decides (S-11):
+  // SPARK for the AI Formulation Assistant at Gate 3, Go to Pilots, which its review decides:
   // 69.8, positive, with the gatekeepers split on data availability and quality (8, 4, 3).
   {
     id: 'scorecard-ai-formulation-g3',

@@ -44,7 +44,7 @@ export interface PromptGeneratorModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   project: PrismProject;
-  /** The evaluation a copy is kept on (P-05); null before the project has one. */
+  /** The evaluation a copy is kept on; null before the project has one. */
   evaluationId: string | null;
 }
 
@@ -55,7 +55,7 @@ export interface PromptGeneratorModalProps {
 export function PromptGeneratorModal({ open, onOpenChange, project, evaluationId }: PromptGeneratorModalProps) {
   const [copied, setCopied] = useState(false);
   const recordPrismPrompt = useStore((s) => s.recordPrismPrompt);
-  // Mounted only while open and opened from a plain button: Radix would return focus to <body> (B-10).
+  // Mounted only while open and opened from a plain button: Radix would return focus to <body>.
   const { focusHandlers: openerFocus } = useOpenerFocus();
 
   const prompt = generatePrismPrompt(project);
@@ -64,7 +64,7 @@ export function PromptGeneratorModal({ open, onOpenChange, project, evaluationId
   async function handleCopy() {
     const success = await copyToClipboard(prompt);
     if (success) {
-      // Keep the copy, so a run pasted from it shows exactly what it answered (P-05).
+      // Keep the copy, so a run pasted from it shows exactly what it answered.
       if (evaluationId && !recordPrismPrompt(project.id, evaluationId, prompt)) {
         toast.error(`Copied, but too long to keep with the AI runs (over ${PROMPT_RECORD_MAX.toLocaleString('en-US')} characters).`);
       }
@@ -118,7 +118,7 @@ export function PromptGeneratorModal({ open, onOpenChange, project, evaluationId
                 </span>
               </div>
             )}
-            {/* Focusable, so the keyboard can scroll the prompt (B-11). */}
+            {/* Focusable, so the keyboard can scroll the prompt. */}
             <div
               role="region"
               aria-label="Prompt text"

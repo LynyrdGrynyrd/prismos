@@ -15,7 +15,7 @@ export function MfaSetupPageContent() {
   const [mfaOpen, setMfaOpen] = useState(false);
   const [passkeyOpen, setPasskeyOpen] = useState(false);
   const { data: session, refetch } = authClient.useSession();
-  // Says whether two-factor is on, and offers what fits it (D-14).
+  // Says whether two-factor is on, and offers what fits it.
   const twoFactorOn = session?.user.twoFactorEnabled === true;
   // Verifying the setup code refreshes the session, which then says on: the setup dialog stays open
   // through its backup codes, and once it closes, focus goes to New Backup Codes in its trigger's place.

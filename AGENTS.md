@@ -103,6 +103,7 @@ Urban Institute and Jonathan Schwabish practice. Bar lists (`BarList`, `shared/c
 - Write `import * as z from '@/shared/lib/zod'`, never `from 'zod'` (lint-enforced): it sets `jitless` so Zod's eval probe never trips the CSP, and the namespace import leaves Zod's language packs out of the page (57 KB gzip).
 - A new environment variable goes in `env.d.ts` before the code reads it; TypeScript rejects undeclared `process.env.NAME`. Write `process.env.NAME`, not brackets: it is the form Next documents as inlined for `NEXT_PUBLIC_*`.
 - Smallest change that works. Reuse what exists; don't add an abstraction until two live callers need it.
+- A comment says why, in words. It never cites a ticket, plan or audit id.
 - `try`/`catch` only where you can handle or report the error. Never silence one to make it go away.
 - Fix bugs at the cause. Reproduce the bug first, then rerun the same steps after the fix.
 

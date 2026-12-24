@@ -37,7 +37,7 @@ function metrics(overrides: Partial<RdMetrics> = {}): RdMetrics {
 }
 
 describe('Phase2KpiCards', () => {
-  it('leaves both kill rates out when there is no project to count (U-12)', () => {
+  it('leaves both kill rates out when there is no project to count', () => {
     setMetrics(metrics({ killRates: { beforeDevelopment: NONE, inDevelopment: NONE } }));
     render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
 
@@ -196,7 +196,7 @@ describe('Phase2KpiCards', () => {
     expect(screen.queryByText('On-Time Gate Rate')).not.toBeInTheDocument();
   });
 
-  describe('On-Time Gate Rate from the gate reviews (G-08)', () => {
+  describe('On-Time Gate Rate from the gate reviews', () => {
     const hffr = MATERIALS_PROJECTS.find((p) => p.id === 'proj-hffr-pa6')!;
     const { loadGateReviews } = useStore.getState();
 

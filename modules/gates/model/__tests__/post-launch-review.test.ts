@@ -87,7 +87,7 @@ describe('withReviewType', () => {
     updatedAt: '2025-06-01T00:00:00Z',
   };
 
-  it('reads a review saved before G-06 as Final when its project is completed, else Initial', () => {
+  it('reads a review saved by an older version as Final when its project is completed, else Initial', () => {
     expect(withReviewType(legacy, new Set(['done']))).toMatchObject({ reviewType: 'final' });
     expect(withReviewType({ ...legacy, projectId: 'open' }, new Set(['done']))).toMatchObject({ reviewType: 'initial' });
   });

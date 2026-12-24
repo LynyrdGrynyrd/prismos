@@ -51,7 +51,7 @@ describe('Header breadcrumbs', () => {
     expect(screen.getByText('Financials')).toHaveAttribute('aria-current', 'page');
   });
 
-  // B-32: a 290-character name wrapped to three lines and ran out of the 56px header.
+  // A 290-character name wrapped to three lines and ran out of the 56px header.
   it('keeps a long project name to one truncated line, with the whole name in its title', () => {
     const long = 'Long '.repeat(58).trim();
     store.prismProjects.push({ id: 'proj-long', name: long, trackType: 'commercial' });
@@ -64,7 +64,7 @@ describe('Header breadcrumbs', () => {
     store.prismProjects.pop();
   });
 
-  it('names the scoring page PRISM for a product project and SPARK for an AI-adoption project (S-11)', () => {
+  it('names the scoring page PRISM for a product project and SPARK for an AI-adoption project', () => {
     nav.pathname = '/pipeline/proj-robo-picker/prism';
     const { unmount } = render(<Header frameworkNames={frameworkNames} />);
     expect(crumbs()).toBe('Dashboard/Pipeline/Robo-Picker Automated Sortation/PRISM');
@@ -118,14 +118,14 @@ describe('Header breadcrumbs', () => {
     },
   );
 
-  it('says "Not found" when no project matches, never the id (U-13)', () => {
+  it('says "Not found" when no project matches, never the id', () => {
     nav.pathname = '/pipeline/proj-missing';
     render(<Header frameworkNames={frameworkNames} />);
 
     expect(crumbs()).toBe('Dashboard/Pipeline/Not found');
   });
 
-  it('does not link a "Not found" crumb back to the missing project (U-13)', () => {
+  it('does not link a "Not found" crumb back to the missing project', () => {
     nav.pathname = '/pipeline/proj-missing/financials';
     render(<Header frameworkNames={frameworkNames} />);
 
@@ -133,7 +133,7 @@ describe('Header breadcrumbs', () => {
     expect(screen.queryByRole('link', { name: 'Not found' })).toBeNull();
   });
 
-  it('holds a placeholder for the project until the store has loaded, never the id (U-13)', () => {
+  it('holds a placeholder for the project until the store has loaded, never the id', () => {
     store.isHydrated = false;
     nav.pathname = '/pipeline/proj-robo-picker/financials';
     render(<Header frameworkNames={frameworkNames} />);
@@ -154,7 +154,7 @@ describe('Header breadcrumbs', () => {
 });
 
 describe('Header toggles', () => {
-  it('says whether dark mode is on (A-21)', () => {
+  it('says whether dark mode is on', () => {
     theme.resolvedTheme = 'dark';
     const { unmount } = render(<Header frameworkNames={frameworkNames} />);
     expect(screen.getByRole('button', { name: 'Toggle dark mode' })).toHaveAttribute('aria-pressed', 'true');
@@ -165,7 +165,7 @@ describe('Header toggles', () => {
     expect(screen.getByRole('button', { name: 'Toggle dark mode' })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('says whether the sidebar is open, as a rail on a wide screen and as a sheet on a phone (A-21)', () => {
+  it('says whether the sidebar is open, as a rail on a wide screen and as a sheet on a phone', () => {
     Object.assign(sidebar, { isMobile: false, open: true, openMobile: false });
     const { unmount } = render(<Header frameworkNames={frameworkNames} />);
     expect(screen.getByRole('button', { name: 'Toggle sidebar' })).toHaveAttribute('aria-expanded', 'true');
@@ -177,7 +177,7 @@ describe('Header toggles', () => {
     Object.assign(sidebar, { isMobile: false, open: true, openMobile: false });
   });
 
-  it('grows the 28px sidebar trigger to a 44px hit area without changing its look (A-35)', () => {
+  it('grows the 28px sidebar trigger to a 44px hit area without changing its look', () => {
     render(<Header frameworkNames={frameworkNames} />);
     // 28px plus 8px on each side.
     expect(screen.getByRole('button', { name: 'Toggle sidebar' })).toHaveClass('relative', 'after:absolute', 'after:-inset-2');

@@ -33,7 +33,7 @@ function Breadcrumbs({ frameworkNames }: { frameworkNames: Readonly<Record<strin
       ? s.prismProjects.find((p) => p.id === segments[1])?.name
       : undefined,
   );
-  // An AI-adoption project's scoring page is SPARK (S-11), as its sub-navigation says.
+  // An AI-adoption project's scoring page is SPARK, as its sub-navigation says.
   const scoredBySpark = useStore((s) =>
     segments[0] === 'pipeline' && segments[2] === 'prism'
       ? s.prismProjects.some((p) => p.id === segments[1] && !isProductProject(p))
@@ -63,7 +63,7 @@ function Breadcrumbs({ frameworkNames }: { frameworkNames: Readonly<Record<strin
         else label = (index === 1 ? frameworkName : undefined) ?? SCREEN_TITLES[href] ?? PAGE_LABELS[segment] ?? segment;
 
         const isLast = index === segments.length - 1;
-        // A project name has no length limit: one truncated line, the whole name on hover (B-32).
+        // A project name has no length limit: one truncated line, the whole name on hover.
         const fit = isProject ? { className: 'block min-w-0 max-w-72 truncate', title: label } : { className: '' };
 
         let crumb: ReactNode;
@@ -102,14 +102,14 @@ const subscribeToNothing = () => () => {};
 export function Header({ frameworkNames }: { frameworkNames: Readonly<Record<string, string>> }) {
   // The server can't know the theme, so the toggle renders the same markup either way and
   // CSS picks the icon. Reading the theme during render broke hydration in dark mode, so the
-  // pressed state joins only once hydrated: false on the server, true after (A-21).
+  // pressed state joins only once hydrated: false on the server, true after.
   const { resolvedTheme, setTheme } = useTheme();
   const hydrated = useSyncExternalStore(subscribeToNothing, () => true, () => false);
   const { isMobile, open, openMobile } = useSidebar();
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur-sm supports-backdrop-filter:bg-background/60">
-      {/* The 28px icon keeps its look; an invisible ::after grows the hit area to 44px (U-09, A-35). */}
+      {/* The 28px icon keeps its look; an invisible ::after grows the hit area to 44px. */}
       <SidebarTrigger
         aria-expanded={isMobile ? openMobile : open}
         className="relative after:absolute after:-inset-2 after:content-['']"

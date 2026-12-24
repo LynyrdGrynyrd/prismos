@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { REVIEWER_NAME_KEY } from '@/platform/storage/client-storage';
 
-/** A review field that can be invalid; the dialog shows its error under it (C-06). */
+/** A review field that can be invalid; the dialog shows its error under it. */
 export type ReviewField = 'title' | 'description' | 'declineReason';
 export type ReviewErrors = Partial<Record<ReviewField, string>>;
 
@@ -13,13 +13,13 @@ export function useIdeaReviewDraft(idea: IdeaModel) {
   const [title, setTitle] = useState(idea.title);
   const [description, setDescription] = useState(idea.description);
   const [reviewerName, setReviewerName] = useState(() => localStorage.getItem(REVIEWER_NAME_KEY) ?? '');
-  // The review scores in whole numbers; an older decimal score shows as the nearest one (C-10).
+  // The review scores in whole numbers; an older decimal score shows as the nearest one.
   const [score, setScore] = useState<number | undefined>(idea.score === undefined ? undefined : Math.round(idea.score));
   const [reviewNotes, setReviewNotes] = useState(idea.reviewNotes ?? '');
   const [tags, setTags] = useState<string[]>(idea.tags ?? []);
   const [tagInput, setTagInput] = useState('');
   const [decliningMode, setDecliningMode] = useState(false);
-  // A reopened idea keeps its earlier reason: declining again starts from it (C-09).
+  // A reopened idea keeps its earlier reason: declining again starts from it.
   const [declineReason, setDeclineReason] = useState(idea.declineReason ?? '');
   const [errors, setErrors] = useState<ReviewErrors>({});
 

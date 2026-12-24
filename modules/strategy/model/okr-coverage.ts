@@ -5,7 +5,7 @@ import type { Objective } from './objectives';
 type Links = Pick<PrismProject, 'okrIds' | 'keyResultIds'>;
 
 /**
- * Whether a project serves an objective (S-07): it names the objective, or one of the objective's
+ * Whether a project serves an objective: it names the objective, or one of the objective's
  * key results. Ids that match nothing, such as a key result since removed, are ignored.
  */
 export function servesObjective(project: Links, objective: Pick<Objective, 'id' | 'keyResults'>): boolean {

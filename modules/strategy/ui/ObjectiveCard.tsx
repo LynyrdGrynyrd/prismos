@@ -71,7 +71,7 @@ function KeyResultRow({ kr }: { kr: KeyResult }) {
 }
 
 /**
- * One objective on the strategy page (S-06): its progress, its key results, the projects that
+ * One objective on the strategy page: its progress, its key results, the projects that
  * serve it, and Edit and Delete. Deleting removes its id from those projects.
  */
 export function ObjectiveCard({
@@ -94,10 +94,10 @@ export function ObjectiveCard({
   const headingId = useId();
 
   return (
-    // The target of the coverage card's links (S-08); scroll-mt clears the sticky header.
+    // The target of the coverage card's links; scroll-mt clears the sticky header.
     <Card id={objectiveAnchorId(objective.id)} role="article" aria-labelledby={headingId} className="scroll-mt-20">
       <CardHeader className="flex flex-row flex-wrap items-start gap-2 space-y-0">
-        {/* Edit and Delete wrap below the title before it gets narrower than 12rem (A-32). */}
+        {/* Edit and Delete wrap below the title before it gets narrower than 12rem. */}
         <div className="min-w-0 flex-1 basis-48">
           <h3 id={headingId} className="font-semibold leading-snug">
             {objective.title}

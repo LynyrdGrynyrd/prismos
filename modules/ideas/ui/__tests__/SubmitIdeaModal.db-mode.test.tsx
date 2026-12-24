@@ -11,7 +11,7 @@ vi.mock('@/platform/auth/auth-client', () => ({
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-/** In DB mode the signed-in member submits under their own name (D-27). */
+/** In DB mode the signed-in member submits under their own name. */
 describe('SubmitIdeaModal in DB mode', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');

@@ -38,7 +38,7 @@ test.describe('Gate decisions', () => {
     await expect(row.getByText('Killed', { exact: true }).filter({ visible: true })).toBeVisible();
   });
 
-  // B-18: the form reports a draft as it changes. Escape pressed right after typing, before a
+  // The form reports a draft as it changes. Escape pressed right after typing, before a
   // passive effect could report it, closed the review without asking.
   test('Escape right after typing asks before the draft goes; right after clearing, it does not', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6');
@@ -91,7 +91,7 @@ test.describe('Gate decisions', () => {
     await expect(page.getByRole('button', { name: 'New Review' })).toBeEnabled();
   });
 
-  test('a Hold recorded at Gate 5 is ticked on the one-pager, with its date (G-16)', async ({ page }) => {
+  test('a Hold recorded at Gate 5 is ticked on the one-pager, with its date', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6');
     await page.getByRole('button', { name: 'New Review' }).click();
     const dialog = page.getByRole('dialog', { name: 'Gate 5 Review' });
@@ -107,7 +107,7 @@ test.describe('Gate decisions', () => {
     await expect(decision.getByRole('listitem').filter({ hasText: 'Recorded' })).toHaveCount(1);
   });
 
-  test('supply and vulnerability answers at Gate 4 reach the one-pager (G-12)', async ({ page }) => {
+  test('supply and vulnerability answers at Gate 4 reach the one-pager', async ({ page }) => {
     await page.goto('/pipeline/proj-chem-recycled-pe');
     await page.getByRole('button', { name: 'New Review' }).click();
     const dialog = page.getByRole('dialog', { name: 'Gate 4 Review' });
@@ -127,7 +127,7 @@ test.describe('Gate decisions', () => {
     await expect(section.getByRole('definition')).toHaveText(['Regional sourcing (Pyrolysis oil from one EU plant)', 'Material availability']);
   });
 
-  test('eco-design answers and the LCA status at Gate 4 reach the one-pager (G-13)', async ({ page }) => {
+  test('eco-design answers and the LCA status at Gate 4 reach the one-pager', async ({ page }) => {
     await page.goto('/pipeline/proj-chem-recycled-pe');
     await page.getByRole('button', { name: 'New Review' }).click();
     const dialog = page.getByRole('dialog', { name: 'Gate 4 Review' });

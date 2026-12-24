@@ -13,7 +13,7 @@ import { ObjectiveSchema } from '@/modules/strategy/model/objectives';
 import { ScorecardRecordSchema } from '@/modules/strategy/model/scorecards';
 
 /**
- * Everything replaceAll() writes: every shared entity. An entity added under the X-03 recipe joins it.
+ * Everything replaceAll() writes: every shared entity. A new entity joins it ("Adding stored data" in docs/reference/architecture-map.md).
  * Server-safe, so the replace-all route can parse request bodies with it.
  */
 export const ReplaceAllSnapshotSchema = z
@@ -26,7 +26,7 @@ export const ReplaceAllSnapshotSchema = z
     scenarios: z.array(ScenarioSchema),
     /** A replace that passes none clears them (Start Fresh, Clear All). */
     objectives: z.array(ObjectiveSchema).default([]),
-    /** Scorecards belong to projects (S-09): a replace that passes none, as CSV import does, clears them. */
+    /** Scorecards belong to projects: a replace that passes none, as CSV import does, clears them. */
     scorecards: z.array(ScorecardRecordSchema).default([]),
   })
   // What the database's keys refuse, refused here too, so both adapters take the same files.
@@ -108,7 +108,7 @@ export function jsonSnapshot(data: ImportedData, portfolioSettings: Portfolio['s
   return {
     projects: data.projects,
     ideas: data.ideas,
-    // An older file kept revenue and the gridlock threshold beside the portfolio; they are settings now (D-20).
+    // An older file kept revenue and the gridlock threshold beside the portfolio; they are settings now.
     portfolio: withLegacyAnalytics(portfolio, data.analytics),
     gateReviews: data.gateReviews,
     postLaunchReviews: data.postLaunchReviews,

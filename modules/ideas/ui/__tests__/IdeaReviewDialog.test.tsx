@@ -102,7 +102,7 @@ describe('IdeaReviewDialog', () => {
   });
 });
 
-describe('IdeaReviewDialog errors (C-06)', () => {
+describe('IdeaReviewDialog errors', () => {
   beforeEach(() => {
     window.localStorage.clear();
     resetDALForTests();
@@ -144,7 +144,7 @@ describe('IdeaReviewDialog errors (C-06)', () => {
   });
 });
 
-describe('IdeaReviewDialog decline (C-09)', () => {
+describe('IdeaReviewDialog decline', () => {
   beforeEach(() => {
     window.localStorage.clear();
     resetDALForTests();
@@ -185,7 +185,7 @@ describe('IdeaReviewDialog decline (C-09)', () => {
   });
 });
 
-describe('IdeaReviewDialog score (C-10)', () => {
+describe('IdeaReviewDialog score', () => {
   beforeEach(() => {
     window.localStorage.clear();
     resetDALForTests();
@@ -223,7 +223,7 @@ describe('IdeaReviewDialog score (C-10)', () => {
   });
 });
 
-describe('IdeaReviewDialog in the dark theme (C-11)', () => {
+describe('IdeaReviewDialog in the dark theme', () => {
   // The warning token holds a dark value proven AA on the card (app/__tests__/state-tone-contrast.test.ts).
   it('gives the unscored hint a text color that passes on the dark dialog', () => {
     seedStore({ prismProjects: [], prismIdeas: [IDEA] });

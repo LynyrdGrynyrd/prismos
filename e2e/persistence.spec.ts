@@ -166,7 +166,7 @@ test.describe('Persistence', () => {
     await expect(banner).toBeVisible();
     expect(await storedRaw()).toBe(raw);
 
-    // C-02: Reset asks first, and Cancel keeps the unread value.
+    // Reset asks first, and Cancel keeps the unread value.
     await banner.getByRole('button', { name: 'Reset projects' }).click();
     const confirm = page.getByRole('alertdialog', { name: 'Delete the saved projects?' });
     await confirm.getByRole('button', { name: 'Cancel' }).click();
@@ -193,7 +193,7 @@ test.describe('Persistence', () => {
     expect(await storedProject(page, 'proj-novabind')).toMatchObject({ stage: 'business-case', gateNumber: 2 });
   });
 
-  test('the LCA status saves, survives a reload and reaches the one-pager (G-13)', async ({ page }) => {
+  test('the LCA status saves, survives a reload and reaches the one-pager', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6');
     await page.getByRole('button', { name: 'Edit project' }).click();
     await page.getByRole('radiogroup', { name: 'LCA status' }).getByRole('radio', { name: 'Full', exact: true }).click();

@@ -3,7 +3,7 @@ import type { Db } from '@/db/client';
 import { inviteTokens, user } from '@/db/schema';
 import { normalizeRole, type UserRole } from './auth-user';
 
-/** The team's accounts (D-19), oldest first: name, email, role and whether two-factor is on. */
+/** The team's accounts, oldest first: name, email, role and whether two-factor is on. */
 export async function listMembers(db: Db) {
   const rows = await db
     .select({

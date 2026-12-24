@@ -1,6 +1,6 @@
 import { test, expect, type Locator } from '@playwright/test';
 
-// U-29: one brand mark, the favicon prism, in the landing header and the app sidebar.
+// One brand mark, the favicon prism, in the landing header and the app sidebar.
 async function markShapes(scope: Locator) {
   const mark = scope.getByTestId('brand-mark');
   await expect(mark).toBeVisible();

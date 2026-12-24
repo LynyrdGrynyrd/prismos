@@ -36,7 +36,7 @@ function ScoreBar({ label, value, color }: { label: string; value: number; color
 }
 
 /**
- * Each criterion the team scored, against the AI jury's consensus (P-03). Bars start gray; a
+ * Each criterion the team scored, against the AI jury's consensus. Bars start gray; a
  * criterion the title counts, split by more than the threshold, takes the emphasis color and a
  * labelled warning icon.
  */

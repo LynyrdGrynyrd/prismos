@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 import { contrastViolations } from './axe';
 
-/** One status color per status, readable in the dark theme (U-28). */
+/** One status color per status, readable in the dark theme. */
 test.describe('Status colors in the dark theme', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('theme', 'dark'));

@@ -3,7 +3,7 @@ import type { PrismEvaluationModel, PrismPromptRecord, PrismRater } from '@/modu
 type WithPrompts = Pick<PrismEvaluationModel, 'prompts'>;
 
 /**
- * The evaluation's prompts after a new copy (P-05): every prompt a run answers stays, and the new
+ * The evaluation's prompts after a new copy: every prompt a run answers stays, and the new
  * copy replaces the one unanswered prompt, so storage grows only with the runs. A copy identical
  * to a kept prompt (same text and version) reuses that record, brought forward to the copy's time.
  */

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
-/** Follows docs/showcase/walkthrough.md beat by beat (U-34), by the names the script puts in bold. */
+/** Follows docs/showcase/walkthrough.md beat by beat, by the names the script puts in bold. */
 const SCRIPT = readFileSync('docs/showcase/walkthrough.md', 'utf8');
 const FLAGSHIP = 'Halogen-Free Flame-Retardant PA6';
 

@@ -44,7 +44,7 @@ export interface ScorecardItem {
   anchors: readonly [string, string, string];
 }
 
-/** What sets one scorecard apart from another; the panel does the rest (VBS, S-09; SPARK, S-11). */
+/** What sets one scorecard apart from another; the panel does the rest (VBS or SPARK). */
 export interface ScorecardDefinition {
   kind: ScorecardRecord['kind'];
   title: string;

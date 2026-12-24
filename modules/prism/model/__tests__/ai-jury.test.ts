@@ -38,7 +38,7 @@ const CORE_TABLE_2 = [
   ['ChatGPT', 63.8],
 ] as const;
 
-describe('calculateAiJury (P-03)', () => {
+describe('calculateAiJury', () => {
   it('names the conventions: a 5-point band around the median model, a 10-point team gap', () => {
     expect([JURY_AGREEMENT_BAND, JURY_GAP_FLAG]).toEqual([5, 10]);
   });

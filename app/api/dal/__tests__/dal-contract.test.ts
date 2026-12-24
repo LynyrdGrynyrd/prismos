@@ -238,7 +238,7 @@ const scorecardA: ScorecardRecord = {
   updatedAt: '2026-12-02T11:00:00.000Z',
 };
 
-// Every schema key set, each to a value its column must keep, so a dropped column shows (X-04).
+// Every schema key set, each to a value its column must keep, so a dropped column shows.
 const fullProject: PrismProject = {
   ...clone(projectA),
   id: 'contract-project-full',
@@ -597,7 +597,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect((await dal.projects.list()).map((project) => project.id)).toEqual([projectB.id]);
   });
 
-  contract('projects', 'round-trips every field of a fully populated project, and clears an absent one (X-04)', async () => {
+  contract('projects', 'round-trips every field of a fully populated project, and clears an absent one', async () => {
     const { dal } = harness;
     expect(Object.keys(fullProject).sort()).toEqual(Object.keys(PrismProjectSchema.shape).sort());
 
@@ -609,7 +609,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.projects.get(fullProject.id)).toStrictEqual(revived);
   });
 
-  contract('projects', "round-trips an evaluation's criteria version, and its absence (P-14)", async () => {
+  contract('projects', "round-trips an evaluation's criteria version, and its absence", async () => {
     const { dal } = harness;
     const [scored] = clone(projectA).prismEvaluations;
     if (!scored) throw new Error('Contract project A has no evaluation');
@@ -679,7 +679,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.gateReviews.get(gateReviewA.id)).toBeNull();
   });
 
-  contract('ideas', 'round-trips every field of a fully populated idea (X-04)', async () => {
+  contract('ideas', 'round-trips every field of a fully populated idea', async () => {
     const { dal } = harness;
     expect(Object.keys(fullIdea).sort()).toEqual(Object.keys(IdeaModelSchema.shape).sort());
 
@@ -687,7 +687,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.ideas.get(fullIdea.id)).toStrictEqual(fullIdea);
   });
 
-  contract('scenarios', 'round-trips every field of a fully populated scenario (X-04)', async () => {
+  contract('scenarios', 'round-trips every field of a fully populated scenario', async () => {
     const { dal } = harness;
     expect(Object.keys(fullScenario).sort()).toEqual(Object.keys(ScenarioSchema.shape).sort());
 
@@ -804,7 +804,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(stored).not.toHaveProperty('keyResultIds');
   });
 
-  contract('postLaunchReviews', 'round-trips every field of a fully populated post-launch review (X-04)', async () => {
+  contract('postLaunchReviews', 'round-trips every field of a fully populated post-launch review', async () => {
     const { dal } = harness;
     expect(Object.keys(fullPostLaunchReview).sort()).toEqual(Object.keys(PostLaunchReviewSchema.shape).sort());
 

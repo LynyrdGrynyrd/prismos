@@ -204,7 +204,7 @@
     --input: 215 16% 57%;             /* field outline: 3:1 on card and page (app/__tests__/input-contrast.test.ts) */
     --ring: 213 53% 25%;              /* navy-800 */
     /* Innovation type: one navy ramp, light to dark (modules/projects/ui/chart-colors.ts). */
-    /* Light end at 3:1 on the card (#7195c6 3.08, #5b7fb0 4.11), the floor for marks (A-10). */
+    /* Light end at 3:1 on the card (#7195c6 3.08, #5b7fb0 4.11), the floor for marks. */
     --viz-incremental: #7195c6;
     --viz-adjacent: #5b7fb0;
     --viz-transformational: #3d5f8d;
@@ -238,7 +238,7 @@
     --card-foreground: 213 31% 91%;
     --popover: 220 25% 11%;
     --popover-foreground: 213 31% 91%;
-    --primary: 215 49% 70%;            /* light navy, as dark chart emphasis (#8dadd9): navy in both themes (U-29) */
+    --primary: 215 49% 70%;            /* light navy, as dark chart emphasis (#8dadd9): navy in both themes */
     --primary-foreground: 220 30% 7%;  /* navy-black */
     --secondary: 220 25% 15%;          /* slightly lighter surface */
     --secondary-foreground: 213 31% 91%;

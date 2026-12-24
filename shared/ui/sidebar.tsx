@@ -37,7 +37,7 @@ type SidebarContextProps = {
   setOpenMobile: (open: boolean) => void
   isMobile: boolean
   toggleSidebar: () => void
-  /** The trigger the phone sheet hands focus back to: it is not a Radix SheetTrigger (A-04). */
+  /** The trigger the phone sheet hands focus back to: it is not a Radix SheetTrigger. */
   triggerRef: React.RefObject<HTMLButtonElement | null>
 }
 

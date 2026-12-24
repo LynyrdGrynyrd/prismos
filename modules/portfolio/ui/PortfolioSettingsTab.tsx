@@ -59,7 +59,7 @@ export function PortfolioSettingsTab() {
     const revenueValue = toNumber(revenue);
     const capacityValue = toNumber(capacity);
 
-    // Each field says what it needs, under itself; counts are whole, never cut to one (C-18).
+    // Each field says what it needs, under itself; counts are whole, never cut to one.
     const found: Partial<Record<Field, string>> = {};
     if (Number.isNaN(rate) || rate < 0 || rate > 1) found['discount-rate'] = 'Enter a rate from 0 to 100.';
     if (!Number.isInteger(years) || years < 1 || years > 20) found['npvi-lookback'] = 'Enter whole years from 1 to 20.';
@@ -80,7 +80,7 @@ export function PortfolioSettingsTab() {
     if (years !== portfolioSettings.npviLookbackYears) records.push(updateNpviLookbackYears(years));
     if (revenueValue !== portfolioRevenue) records.push(setPortfolioRevenue(revenueValue));
     if (capacityValue !== gridlockThreshold) records.push(setGridlockThreshold(capacityValue));
-    // "Saved" only once every write is stored; a refused portfolio write has reported itself (C-17).
+    // "Saved" only once every write is stored; a refused portfolio write has reported itself.
     void Promise.all(records).then((saved) => {
       if (!saved.every(Boolean)) return;
       setTyped({});
@@ -90,7 +90,7 @@ export function PortfolioSettingsTab() {
 
   return (
     <form onSubmit={save} className="space-y-6" noValidate>
-      {/* Read-only to a role without edit:portfolio-config (D-02); the Ps sources stay open. */}
+      {/* Read-only to a role without edit:portfolio-config; the Ps sources stay open. */}
       <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-6">
         <Card>
           <CardHeader>

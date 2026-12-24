@@ -23,7 +23,7 @@ const newReview = () => screen.queryByRole('button', { name: 'New Review' });
 describe('GateReviewsSection', () => {
   beforeEach(() => useStore.setState({ prismProjects: [], gateReviews: [] }));
 
-  it('offers no New Review to a role that may not record a decision (D-02)', () => {
+  it('offers no New Review to a role that may not record a decision', () => {
     useStore.setState({ viewerRole: 'evaluator' });
     onTestFinished(() => useStore.setState({ viewerRole: null }));
     show(makeProject({ stage: 'testing', gateNumber: 4 }));
@@ -52,13 +52,13 @@ describe('GateReviewsSection', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/Brief incomplete/);
   });
 
-  it('shows the brief badge on a lite project too (U-36)', () => {
+  it('shows the brief badge on a lite project too', () => {
     // Lite, in its first stage after Gate 1: the gate under review is Gate 3.
     show(makeCanvasProject({ gate: 1, canvasCompleteness: 'empty', processVariant: 'lite' }));
     expect(screen.getByRole('status')).toHaveTextContent('Brief incomplete (2/5)');
   });
 
-  it('shows a requested gate review with its date (G-11)', async () => {
+  it('shows a requested gate review with its date', async () => {
     const { container } = show(makeProject({ gateReviewRequestedAt: '2026-12-08' }));
     expect(screen.getByText('Review requested Dec 8, 2026')).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
@@ -80,7 +80,7 @@ describe('GateReviewsSection', () => {
     expect(newReview()).toBeNull();
   });
 
-  describe('focus after a decision (B-09)', () => {
+  describe('focus after a decision', () => {
     afterEach(() => resetPrismProjectWriteQueueForTests());
     const title = () => screen.getByRole('heading', { name: 'Gate Reviews' }).parentElement!;
 
@@ -106,7 +106,7 @@ describe('GateReviewsSection', () => {
     });
   });
 
-  describe('a draft is not lost by accident (B-18)', () => {
+  describe('a draft is not lost by accident', () => {
     // Radix listens once the dialog has mounted, and dismisses on the click that follows.
     const clickOutside = async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));

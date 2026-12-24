@@ -38,7 +38,7 @@ export interface ParsedAiRunOutput {
 }
 
 /**
- * Reads the AI-PRISM sections of a pasted run (P-04). The scores are parsed apart and stay
+ * Reads the AI-PRISM sections of a pasted run. The scores are parsed apart and stay
  * required; here each optional section validates on its own, so one bad section drops only itself.
  * A stated total or Ps is never kept: PrismOS computes both.
  *
@@ -83,7 +83,7 @@ export type AiScoresPaste =
   | { kind: 'error'; message: string };
 
 /**
- * The pasted JSON's first problem in plain words, not Zod's (B-23): which score is out of range,
+ * The pasted JSON's first problem in plain words, not Zod's: which score is out of range,
  * and how many sub-factor scores are still missing.
  */
 function schemaErrorMessage(issues: readonly { path: readonly PropertyKey[] }[], parsed: unknown): string {

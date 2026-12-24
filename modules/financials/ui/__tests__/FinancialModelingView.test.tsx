@@ -10,7 +10,7 @@ import { FinancialModelingView } from '../FinancialModelingView';
 describe('FinancialModelingView', () => {
   beforeEach(() => useStore.setState({ prismProjects: [] }));
 
-  it('shows the inputs read-only to a role that may not change the project (D-02)', () => {
+  it('shows the inputs read-only to a role that may not change the project', () => {
     useStore.setState({ prismProjects: [makeProject()], viewerRole: 'evaluator' });
     onTestFinished(() => useStore.setState({ viewerRole: null }));
     render(<FinancialModelingView projectId="proj-1" />);
@@ -74,14 +74,14 @@ describe('FinancialModelingView', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('names a missing project in a level-1 heading, with a way back (U-13)', async () => {
+  it('names a missing project in a level-1 heading, with a way back', async () => {
     const { container } = render(<FinancialModelingView projectId="proj-missing" />);
     expect(screen.getByRole('heading', { level: 1, name: 'Project not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Pipeline' })).toHaveAttribute('href', '/pipeline');
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('shows no ECV figure for an AI-adoption project, and says why (S-12)', async () => {
+  it('shows no ECV figure for an AI-adoption project, and says why', async () => {
     const base = makeProject();
     const { productivityIndex: _pi, ...financials } = base.financials;
     useStore.setState({

@@ -12,7 +12,7 @@ export function EcvResult({ label, ecv, onCopy }: { label: string; ecv: number |
     <div className="flex items-center justify-between rounded-lg border px-5 py-4">
       <div>
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-        {/* Announced as it changes with an input (C-32). */}
+        {/* Announced as it changes with an input. */}
         <output aria-live="polite" className={`mt-1 block text-3xl font-bold tabular-nums ${ecvTone(ecv)}`}>
           {ecv === null ? NO_VALUE : formatCurrencyShort(ecv)}
         </output>

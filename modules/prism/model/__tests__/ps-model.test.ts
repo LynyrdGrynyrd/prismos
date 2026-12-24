@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { calculatePs } from '../prism-calculator';
 import { DEFAULT_PS_MODEL, PsModelConfigSchema, psBand, psModelLabel } from '../ps-model';
 
-describe('DEFAULT_PS_MODEL (P-09)', () => {
+describe('DEFAULT_PS_MODEL', () => {
   // The owner kept the 2025 conversion (2026-12-09): any change here is a decision, not a fix.
   it('stays the 2025 lookup table: 8 published points and 3 extrapolated (0, 50, 100)', () => {
     expect(DEFAULT_PS_MODEL).toEqual({

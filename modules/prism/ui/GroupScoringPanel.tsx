@@ -2,7 +2,7 @@
 
 /**
  * GroupScoringPanel: the raters, the team's score or who it waits for, how far the raters agree,
- * and the AI jury (P-03).
+ * and the AI jury.
  *
  * The team's score is the mean of the complete cards of human raters (`calculateAllPrism`). AI runs vote in the
  * AI jury, one vote per model; its consensus is compared with the team, never averaged in.
@@ -312,7 +312,7 @@ export function GroupScoringPanel({ projectId, evaluationId, onAddRater, onOpenC
 
       <AiJuryCard projectId={projectId} evaluationId={evaluationId} evaluation={evaluation} jury={jury} psModel={psModel} />
 
-      {/* A framed chart, titled by its finding, as the AI jury above it (B-17). */}
+      {/* A framed chart, titled by its finding, as the AI jury above it. */}
       {jury.criterionGaps.length > 0 && <DebateZonePanel gaps={jury.criterionGaps} />}
 
       {addAiOpen ? (
@@ -358,7 +358,7 @@ function RaterBadge({ rater, name, onRemove, onFocusLost }: RaterBadgeProps) {
         <Bot className="h-3 w-3" aria-hidden="true" />
       )}
       <span>{name}</span>
-      {/* A run's scores move the AI consensus: removing it asks first, from a 24px target (B-16). */}
+      {/* A run's scores move the AI consensus: removing it asks first, from a 24px target. */}
       {onRemove && (
         <AlertDialog>
           <AlertDialogTrigger asChild>

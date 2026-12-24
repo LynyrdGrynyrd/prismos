@@ -26,7 +26,7 @@ export interface BucketAllocation {
  * Each strategic bucket's share of resources remaining, the investment still to
  * be made (the PI denominator and the optimizer's basis).
  *
- * Counted: active product projects (not AI adoption, S-12) that are not on hold and whose
+ * Counted: active product projects (not AI adoption) that are not on hold and whose
  * innovation type matches a bucket name. Dollars and person-days are never summed. The basis is
  * the unit of the projects with resources remaining: dollars if any of them uses
  * dollars, otherwise person-days (with none left, dollars if any counted project

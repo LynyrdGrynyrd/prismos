@@ -32,14 +32,14 @@ export function byRecorded(a: Pick<GateReviewRecord, 'createdAt'>, b: Pick<GateR
   return a.createdAt.localeCompare(b.createdAt);
 }
 
-/** Go and Conditional Go pass the gate alike; a Conditional Go adds conditions to meet by a date (G-10). */
+/** Go and Conditional Go pass the gate alike; a Conditional Go adds conditions to meet by a date. */
 export function isGoDecision(decision: GateReviewDecision): boolean {
   return decision === 'go' || decision === 'conditional-go';
 }
 
 /**
- * A condition of a Conditional Go, to be met by its due date (G-10). A linked condition is met when
- * the customer reaches the stage (G-15), derived, never stored; any other is met when marked met.
+ * A condition of a Conditional Go, to be met by its due date. A linked condition is met when
+ * the customer reaches the stage, derived, never stored; any other is met when marked met.
  * Restated at a later gate, a condition keeps its id: the latest review holding it is where it lives.
  *
  * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. (a Go "subject to a condition being met
@@ -87,7 +87,7 @@ export const GateSnapshotSchema = EcvSnapshotSchema.extend({
   prismScore: z.number().nullable(),
   pi: z.number().nullable(),
   resourcesRemaining: z.number().nullable(),
-  // What a later check of Ps against outcomes needs, frozen with the decision (handoff block 5).
+  // What a later check of Ps against outcomes needs, frozen with the decision.
   // Present only with a complete scorecard; absent in snapshots recorded before 2026-12-15.
   /** The seven criterion scores behind `prismScore`. */
   mainScores: z.record(z.string(), z.number()).exactOptional(),
@@ -107,15 +107,15 @@ export const GateProjectStateSchema = z.object({
   status: PrismProjectStatusSchema,
   /** The next gate date it held, null for none; absent in reviews recorded before Undo (wave 3B). */
   nextGateDate: z.string().nullable().exactOptional(),
-  /** Its requested gate review, null for none (G-11); absent in reviews recorded before the gate monitor. */
+  /** Its requested gate review, null for none; absent in reviews recorded before the gate monitor. */
   gateReviewRequestedAt: z.string().nullable().exactOptional(),
-  /** Its LCA status, null for none (G-13); absent in reviews recorded before the review could set it. */
+  /** Its LCA status, null for none; absent in reviews recorded before the review could set it. */
   lcaStatus: LcaStatusSchema.nullable().exactOptional(),
 });
 export type GateProjectState = z.output<typeof GateProjectStateSchema>;
 
 /**
- * A recorded gate decision, the only one PrismOS keeps (G-01). "Gates with teeth": a Go should
+ * A recorded gate decision, the only one PrismOS keeps. "Gates with teeth": a Go should
  * commit resources (`resourcesCommitted`, with FTEs and budget).
  *
  * @see Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA.
@@ -144,11 +144,11 @@ export const GateReviewRecordSchema = z.object({
   after: GateProjectStateSchema.exactOptional(),
   /** ISO date agreed for the next gate. */
   nextGateDate: z.string().exactOptional(),
-  /** A Conditional Go's conditions (G-10). */
+  /** A Conditional Go's conditions. */
   conditions: z.array(GateConditionSchema).exactOptional(),
-  /** The supply and vulnerability answers, at Gates 2, 3 and 4 (G-12). */
+  /** The supply and vulnerability answers, at Gates 2, 3 and 4. */
   supplyCheck: SupplyCheckSchema.exactOptional(),
-  /** The eco-design answers for the stage just finished (G-13). */
+  /** The eco-design answers for the stage just finished. */
   ecoCheck: EcoCheckSchema.exactOptional(),
   snapshot: GateSnapshotSchema.exactOptional(),
   createdAt: z.string(),

@@ -182,7 +182,7 @@ export function quadrantOf({ x: ps, y: reward, ecv }: { x: number; y: number; ec
  *
  *   activeProjects     — count of active projects (isActiveProject)
  *   totalPipelineValue — sum of ECV across active projects
- *   avgPs              — mean Ps (%) across active product projects (not AI adoption, S-12) with a complete (7 of 7) PRISM evaluation; null when none
+ *   avgPs              — mean Ps (%) across active product projects (not AI adoption) with a complete (7 of 7) PRISM evaluation; null when none
  *   scoredProjects     — how many projects that mean rests on
  *   lowPsCount         — of those, Ps < 40 (i.e. < 40%) — PrismOS UX threshold, not Cooper-published
  *   valuedProjects     — the active projects with an ECV, which totalPipelineValue adds
@@ -251,7 +251,7 @@ export function generatePortfolioKpis(
  * ECV by end market for active product projects. A project's ECV is split evenly
  * across its end markets, so the markets add up to the pipeline total.
  * `excluded` counts active product projects with no ECV yet (Gate 1) or no end market;
- * AI-adoption projects (S-12) are left out without being counted here.
+ * AI-adoption projects are left out without being counted here.
  */
 export function calculateEcvByEndMarket(projects: PrismProject[]): {
   markets: { market: EndMarket; ecv: number; projectCount: number }[];

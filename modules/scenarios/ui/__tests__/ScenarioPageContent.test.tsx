@@ -39,7 +39,7 @@ describe('ScenarioPageContent', () => {
     });
   });
 
-  it('keeps edits to a loaded scenario on screen until Update stores them (A-12)', async () => {
+  it('keeps edits to a loaded scenario on screen until Update stores them', async () => {
     const user = userEvent.setup();
     render(<ScenarioPageContent />);
     await loadSaved(user);
@@ -55,7 +55,7 @@ describe('ScenarioPageContent', () => {
     expect(stored()?.includedProjectIds).toEqual(['a']);
   });
 
-  it('deletes the loaded scenario after asking, and keeps focus on the page (A-13)', async () => {
+  it('deletes the loaded scenario after asking, and keeps focus on the page', async () => {
     const user = userEvent.setup();
     render(<ScenarioPageContent />);
     expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
@@ -105,7 +105,7 @@ describe('ScenarioPageContent', () => {
     expect(stored()?.includedProjectIds).toEqual(['a', 'b']);
   });
 
-  it('lets a role without edit:projects try scenarios but not save or delete them (D-02)', async () => {
+  it('lets a role without edit:projects try scenarios but not save or delete them', async () => {
     const user = userEvent.setup();
     useStore.setState({ viewerRole: 'evaluator' });
     onTestFinished(() => useStore.setState({ viewerRole: null }));

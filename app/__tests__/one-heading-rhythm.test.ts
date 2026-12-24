@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/** U-22: SectionHeader is the one section title (h2) and PageHeader the one page title (h1). */
+/** SectionHeader is the one section title (h2) and PageHeader the one page title (h1). */
 function tsx(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -15,7 +15,7 @@ function tsx(dir: string): string[] {
 // An idea's title heads its own card in the ideas list; it is not a section title.
 const ITEM_HEADINGS = [join('modules', 'ideas', 'ui', 'PrismIdeaCard.tsx')];
 
-describe('one heading rhythm (U-22)', () => {
+describe('one heading rhythm', () => {
   it('styles no h2 by hand in module UI or app pages', () => {
     const files = [...tsx('modules').filter((file) => /\/ui\//.test(file)), ...tsx(join('app', '(app)'))];
     expect(files.length).toBeGreaterThan(50);

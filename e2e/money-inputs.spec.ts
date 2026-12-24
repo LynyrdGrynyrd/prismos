@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// U-24: money fields show grouped digits and still behave like number fields.
+// Money fields show grouped digits and still behave like number fields.
 test('typing after Tab replaces a money amount, and saves it as a number', async ({ page }) => {
   await page.goto('/pipeline/proj-hffr-pa6/financials');
   const estimate = page.getByLabel('Development estimate (D, $)');

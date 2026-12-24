@@ -28,7 +28,7 @@ const product = makeProject({
   endMarkets: ['transportation'],
 });
 const second = makeProject({ id: 'p2', name: 'Second', innovationType: 'adjacent', technologyNewness: 'base', marketNewness: 'base' });
-// Stored defaults stay on an AI-adoption project (S-12), so without the filter it would count everywhere.
+// Stored defaults stay on an AI-adoption project, so without the filter it would count everywhere.
 const { productivityIndex: _pi, ...aiFinancials } = product.financials;
 const aiTool: PrismProject = {
   ...product,

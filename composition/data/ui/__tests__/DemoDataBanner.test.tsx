@@ -23,7 +23,7 @@ import { DemoDataBanner } from '../DemoDataBanner';
 
 const NOTICE = 'Your data stays in this browser. Export JSON to keep a copy.';
 
-describe('DemoDataBanner, the first-visit strip (U-18)', () => {
+describe('DemoDataBanner, the first-visit strip', () => {
   beforeEach(() => {
     state.prismPortfolio = { id: 'demo-portfolio-materials' };
     state.prismProjects = [{ id: 'proj-hffr-pa6' }];
@@ -52,7 +52,7 @@ describe('DemoDataBanner, the first-visit strip (U-18)', () => {
       expect(within(strip).getByRole('button', { name })).toBeInTheDocument();
     }
     expect(within(strip).getByRole('link', { name: 'Case Study' })).toHaveAttribute('href', '/case-study');
-    // The name starts with the visible label and says what the template is for (U-39).
+    // The name starts with the visible label and says what the template is for.
     expect(within(strip).getByRole('link', { name: 'Template for CSV import' })).toHaveAttribute('href', '/prismos-import-template.csv');
     expect(screen.queryByText('Explore Demo Data')).not.toBeInTheDocument();
     expect(strip).toHaveClass('print:hidden');
@@ -79,7 +79,7 @@ describe('DemoDataBanner, the first-visit strip (U-18)', () => {
     expect(within(strip).queryByRole('button', { name: 'Start Fresh' })).not.toBeInTheDocument();
   });
 
-  it('over sample data, a viewer gets the tour and the case study but none of the data actions (D-02)', () => {
+  it('over sample data, a viewer gets the tour and the case study but none of the data actions', () => {
     state.viewerRole = 'viewer';
     render(<DemoDataBanner />);
     const strip = screen.getByRole('status');
@@ -91,7 +91,7 @@ describe('DemoDataBanner, the first-visit strip (U-18)', () => {
     expect(within(strip).queryByRole('link', { name: 'Template for CSV import' })).not.toBeInTheDocument();
   });
 
-  it('over an empty portfolio, an evaluator gets neither sample data nor Add Project (D-02)', () => {
+  it('over an empty portfolio, an evaluator gets neither sample data nor Add Project', () => {
     state.viewerRole = 'evaluator';
     state.prismPortfolio = { id: 'my-portfolio' };
     state.prismProjects = [];
@@ -115,7 +115,7 @@ describe('DemoDataBanner, the first-visit strip (U-18)', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  // A-06: once dismissed, an empty portfolio had no way to load sample data or add a project.
+  // Once dismissed, an empty portfolio had no way to load sample data or add a project.
   it('still offers sample data and a first project over an empty portfolio once dismissed, with no Dismiss', () => {
     state.welcomeDismissed = true;
     state.prismPortfolio = { id: 'my-portfolio' };
@@ -128,7 +128,7 @@ describe('DemoDataBanner, the first-visit strip (U-18)', () => {
     expect(within(strip).queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
   });
 
-  // A-35: Dismiss hit-tested at 28 px where the other icon buttons take 44.
+  // Dismiss hit-tested at 28 px where the other icon buttons take 44.
   it('gives Dismiss the same enlarged hit area as the dialog Close button', () => {
     render(<DemoDataBanner />);
     expect(screen.getByRole('button', { name: 'Dismiss' })).toHaveClass("after:absolute", "after:-inset-2", "after:content-['']");
@@ -147,7 +147,7 @@ describe('DemoDataBanner, the first-visit strip (U-18)', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
   });
 
-  it('in DB mode says the data is the team\'s, on the server, not this browser\'s (D-07)', () => {
+  it('in DB mode says the data is the team\'s, on the server, not this browser\'s', () => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
     onTestFinished(() => {
       vi.unstubAllEnvs();

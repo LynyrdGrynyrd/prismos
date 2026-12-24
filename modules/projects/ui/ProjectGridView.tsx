@@ -51,7 +51,7 @@ const COLUMN_TOOLTIPS: Partial<Record<SortField, string>> = {
 };
 
 /**
- * A column's info button: a tap or a click opens its tooltip as well as hover and focus (U-09). Not a
+ * A column's info button: a tap or a click opens its tooltip as well as hover and focus. Not a
  * `Term`, whose larger target would cover the label beside it, which sorts the column.
  */
 function AboutColumn({ label, text }: { label: string; text: string }) {
@@ -75,7 +75,7 @@ function AboutColumn({ label, text }: { label: string; text: string }) {
 
 /**
  * The ECV to show: null at Gate 1 and for AI adoption, and while nothing is modelled (no costs and
- * no cash flows), when its $0 is not a value (B-25).
+ * no cash flows), when its $0 is not a value.
  */
 function shownEcv({ financials: f }: PrismProject): number | null {
   const modelled = f.cashFlows.length > 0 || f.devCost + f.commercializationCost + f.validationCost + f.feasibilityCost > 0;
@@ -90,10 +90,10 @@ function getSortValue(
   switch (field) {
     case 'name':
       return project.name.toLowerCase();
-    // In process order, not by the stored key's spelling (B-15).
+    // In process order, not by the stored key's spelling.
     case 'stage':
       return STAGES.indexOf(project.stage);
-    // An AI tool has no innovation type or TRL (S-12): it sorts last, as a missing score does.
+    // An AI tool has no innovation type or TRL: it sorts last, as a missing score does.
     case 'innovationType':
       return isProductProject(project) ? project.innovationType : null;
     case 'status':
@@ -104,7 +104,7 @@ function getSortValue(
       return currentEvaluation(project)?.calculations.totalScore ?? null;
     case 'ps':
       return currentEvaluation(project)?.calculations.ps ?? null;
-    // No ECV (Gate 1, AI adoption) or PI shows NO_VALUE and sorts last, as the PRISM columns do (B-15).
+    // No ECV (Gate 1, AI adoption) or PI shows NO_VALUE and sorts last, as the PRISM columns do.
     case 'ecv':
       return shownEcv(project);
     case 'pi':

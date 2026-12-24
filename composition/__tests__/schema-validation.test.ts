@@ -462,7 +462,7 @@ describe('PrismRaterSchema', () => {
     expect(PrismRaterSchema.safeParse({ ...valid, type: 'llm' }).success).toBe(false);
   });
 
-  it("keeps an AI run's model, trimmed, and rejects a blank one (P-03)", () => {
+  it("keeps an AI run's model, trimmed, and rejects a blank one", () => {
     const ai = { ...valid, type: 'ai-generated' };
     expect(PrismRaterSchema.parse({ ...ai, model: '  Claude ' }).model).toBe('Claude');
     expect(PrismRaterSchema.safeParse({ ...ai, model: '   ' }).success).toBe(false);
@@ -511,7 +511,7 @@ describe('PrismCalculationsSchema', () => {
 });
 
 // ---------------------------------------------------------------------------
-// LegacyGateDecisionSchema — the pre-G-01 decision the data boundary still reads
+// LegacyGateDecisionSchema — the old gate decision the data boundary still reads
 // ---------------------------------------------------------------------------
 
 describe('LegacyGateDecisionSchema', () => {

@@ -74,7 +74,7 @@ export function EcvGateCalculator() {
     setValues(prev => ({ ...prev, [id]: v }));
   }
 
-  // Only the gate's own fields count: a hidden field cannot be fixed (C-13).
+  // Only the gate's own fields count: a hidden field cannot be fixed.
   const errors = Object.fromEntries(
     FIELDS_BY_GATE[gate].map((f) => [f.id, f.isCurrency ? amountError(values[f.id]) : probabilityError(values[f.id])]),
   ) as Partial<Record<FieldId, string | null>>;
@@ -138,7 +138,7 @@ export function EcvGateCalculator() {
       {/* Gate selector */}
       <div className="space-y-2">
         <p id="ecvg-gate-label" className="text-sm font-medium leading-none">Gate</p>
-        {/* Toggle buttons in a named group: the selected gate is pressed, not only filled (C-14). */}
+        {/* Toggle buttons in a named group: the selected gate is pressed, not only filled. */}
         <div role="group" aria-labelledby="ecvg-gate-label" className="flex flex-wrap gap-2">
           <Button
             variant="outline"
@@ -162,7 +162,7 @@ export function EcvGateCalculator() {
             </Button>
           ))}
         </div>
-        {/* Why Gate 1 is off, for the button alone rather than as helper text (C-27). */}
+        {/* Why Gate 1 is off, for the button alone rather than as helper text. */}
         <span id="ecvg-gate1-note" className="sr-only">
           Too early for ECV: use the PRISM scorecard only.
         </span>

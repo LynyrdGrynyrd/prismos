@@ -77,7 +77,7 @@ export async function loadApp(): Promise<void> {
       await Promise.all([state.loadGateReviews(), state.loadScenarios(), state.loadPostLaunchReviews()]);
     }
   } catch (error) {
-    // Signed out since the page was served (D-06): sign in again, on a fresh page, rather than
+    // Signed out since the page was served: sign in again, on a fresh page, rather than
     // keep whatever this tab's store holds.
     if (error instanceof DalHttpError && error.status === 401) {
       window.location.replace(signInUrlForHere());

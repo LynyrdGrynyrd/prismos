@@ -75,7 +75,7 @@ const PROJECTS = [
 ];
 
 describe('StrategicBucketsChart', () => {
-  it('points to the Strategy page when there are no buckets (S-06)', () => {
+  it('points to the Strategy page when there are no buckets', () => {
     render(<StrategicBucketsChart projects={[]} buckets={[]} />);
     expect(screen.getByRole('link', { name: 'Strategy page' })).toHaveAttribute('href', '/strategy');
   });
@@ -175,7 +175,7 @@ describe('StrategicBucketsChart', () => {
   });
 });
 
-describe('placeBucketLabel (U-27)', () => {
+describe('placeBucketLabel', () => {
   it('puts the label 12 px past a target tick that sits just past the bar', () => {
     expect(placeBucketLabel({ barEnd: 100, tickX: 110, actual: 38, first: false, limit: 500 })).toEqual({ x: 122, text: '38%' });
   });

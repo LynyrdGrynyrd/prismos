@@ -29,9 +29,9 @@ const NUMBER_FIELDS = [
 ] as const;
 
 /**
- * Adds an objective, or edits one, with its key results (S-06). The trigger opens it, and focus
+ * Adds an objective, or edits one, with its key results. The trigger opens it, and focus
  * returns there when it closes. Closing it with changes unsaved (Escape, Cancel, the close button)
- * asks first (A-33).
+ * asks first.
  */
 export function ObjectiveDialog({ objective, trigger }: { objective?: Objective; trigger: ReactNode }) {
   const [open, setOpen] = useState(false);

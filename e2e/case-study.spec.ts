@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-/** The public case study (U-33): the flagship worked through at Gate 4, from the static sample data. */
+/** The public case study: the flagship worked through at Gate 4, from the static sample data. */
 test.describe('Case study', () => {
   test('the landing hero opens it: one h1, no console errors, and its links reach the project and the dashboard', async ({ page }) => {
     const errors: string[] = [];

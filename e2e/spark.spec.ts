@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// S-11: an AI-adoption project is scored with SPARK on its scoring page, in place of PRISM.
+// An AI-adoption project is scored with SPARK on its scoring page, in place of PRISM.
 const TOOL = '/pipeline/proj-ai-formulation';
 
 test.describe('SPARK scorecard', () => {

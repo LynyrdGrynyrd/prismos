@@ -23,7 +23,7 @@ export interface MonteCarloHistogramProps {
 
 export function MonteCarloHistogram({ result, notes }: MonteCarloHistogramProps) {
   const { histogram, p10, p50, p90, probabilityPositive, iterations } = result;
-  // Plain HTML (U-31): the bins are equal and span lo to hi, so a dollar value sits at its share of
+  // Plain HTML: the bins are equal and span lo to hi, so a dollar value sits at its share of
   // that span, and bars, lines and ticks all place by percent; text stays crisp at any width.
   // Bins at or above $0 carry the color, so the colored area is the share the title states.
   const bins = useMemo(

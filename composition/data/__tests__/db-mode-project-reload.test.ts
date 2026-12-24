@@ -33,7 +33,7 @@ afterAll(() => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-it('a project killed through the store keeps its stage and kill date after a reload (X-04)', async () => {
+it('a project killed through the store keeps its stage and kill date after a reload', async () => {
   const dal = createDrizzleDAL(drizzle(client, { schema: dbSchema }));
   setDAL(dal);
   const project = { ...structuredClone(DEMO_PROJECTS[0]!), id: 'reload-project', status: 'active' as const };

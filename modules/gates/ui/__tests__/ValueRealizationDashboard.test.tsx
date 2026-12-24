@@ -47,7 +47,7 @@ describe('ValueRealizationDashboard', () => {
     expect(within(screen.getByRole('row', { name: /Launched With Record/ })).getByText('-20.0%')).toBeInTheDocument();
   });
 
-  it('scrolls the launched-projects table in a region the keyboard can reach (DS-11)', () => {
+  it('scrolls the launched-projects table in a region the keyboard can reach', () => {
     render(<ValueRealizationDashboard />);
     const region = screen.getByRole('region', { name: 'Launched projects table' });
     expect(region).toHaveAttribute('tabindex', '0');

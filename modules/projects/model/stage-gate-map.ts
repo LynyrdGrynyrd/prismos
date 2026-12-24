@@ -98,7 +98,7 @@ export function gatesAhead(variant: ProcessVariant, stage: StageGateStage): numb
 
 /**
  * The stages an edit may move a project to: its own, then forward through stages no gate closes.
- * Crossing a gate takes a recorded Go, and going back takes a Recycle (G-04).
+ * Crossing a gate takes a recorded Go, and going back takes a Recycle.
  */
 export function allowedStageMoves({ processVariant, stage }: Pick<PrismProject, 'processVariant' | 'stage'>): StageGateStage[] {
   const stages = stagesFor(processVariant);

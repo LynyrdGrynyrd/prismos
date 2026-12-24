@@ -122,7 +122,7 @@ describe('proxy auth protection', () => {
   });
 
   it.each(['/sign-up?token=abc', '/sign-in/two-factor?callbackUrl=%2Fpipeline'])(
-    'lets %s through without a session: sign-up by link and the two-factor step come before one (X-05)',
+    'lets %s through without a session: sign-up by link and the two-factor step come before one',
     async (url) => {
       vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
       mockGetAuthenticatedUser.mockResolvedValue(null);
@@ -141,7 +141,7 @@ describe('proxy auth protection', () => {
     expect(mockGetAuthenticatedUser).not.toHaveBeenCalled();
   });
 
-  // D-16: sign-in and sign-up showed their forms to a signed-in visitor.
+  // Sign-in and sign-up showed their forms to a signed-in visitor.
   it.each([
     ['/sign-in?callbackUrl=%2Fpipeline', 'http://localhost/pipeline'],
     ['/sign-up', 'http://localhost/dashboard'],

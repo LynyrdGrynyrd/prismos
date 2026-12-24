@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 import { contrastViolations } from './axe';
 
-/** Red text and red fills pass WCAG AA in the dark theme (X-14). */
+/** Red text and red fills pass WCAG AA in the dark theme. */
 
 test.describe('Destructive colors in the dark theme', () => {
   test.beforeEach(async ({ page }) => {
@@ -25,7 +25,7 @@ test.describe('Destructive colors in the dark theme', () => {
     expect(await contrastViolations(page, '[role="dialog"]')).toEqual([]);
   });
 
-  test('the gate review form with errors (U-06)', async ({ page }) => {
+  test('the gate review form with errors', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/pipeline/proj-bio-tpe');
     await page.getByRole('main').getByRole('button', { name: 'New Review' }).click();

@@ -38,7 +38,7 @@ describe('KpiCard', () => {
   });
 });
 
-describe('KpiCard status (U-21)', () => {
+describe('KpiCard status', () => {
   it('shows a status icon with its text beside the value, never color alone', () => {
     const { container } = render(<KpiCard title="Kill Rate" value="25%" tone="warning" />);
     const value = screen.getByText('25%').parentElement!;

@@ -70,7 +70,7 @@ describe('ProjectCanvas', () => {
     vi.useRealTimers();
   });
 
-  it('titles the brief as a section, in the one heading rhythm (B-19)', () => {
+  it('titles the brief as a section, in the one heading rhythm', () => {
     render(<ProjectCanvas projectId="proj-canvas-1" />);
     expect(screen.getByRole('heading', { level: 2, name: 'Innovation Project Brief' })).toBeInTheDocument();
   });
@@ -201,7 +201,7 @@ describe('ProjectCanvas', () => {
     });
   });
 
-  it('shows the brief read-only to a role without edit:projects (D-02)', () => {
+  it('shows the brief read-only to a role without edit:projects', () => {
     useStore.setState({ viewerRole: 'viewer' });
     onTestFinished(() => useStore.setState({ viewerRole: null }));
     render(<ProjectCanvas projectId="proj-canvas-1" />);
@@ -212,10 +212,10 @@ describe('ProjectCanvas', () => {
 });
 
 // ---------------------------------------------------------------------------
-// B-1: Stage-gated warnings + gate-specific CTA
+// Stage-gated warnings + gate-specific CTA
 // ---------------------------------------------------------------------------
 
-describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
+describe('ProjectCanvas — stage-gated warnings', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     mockFlushQueuedPrismProjectWrites.mockReset();
@@ -264,7 +264,7 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
     expect(completeIndicators.length).toBeGreaterThanOrEqual(4);
   });
 
-  it('draws the brief status labels at a size and shade that pass AA on the card (B-07, D-21)', () => {
+  it('draws the brief status labels at a size and shade that pass AA on the card', () => {
     setProject({ ...AT_GATE_3 });
     render(<ProjectCanvas projectId="proj-canvas-1" />);
 
@@ -278,7 +278,7 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
     expect(labels[1]).toHaveClass('text-warning');
   });
 
-  it('shows no line of helper text on a collapsed brief no gate asks for (B-28)', () => {
+  it('shows no line of helper text on a collapsed brief no gate asks for', () => {
     setProject({ ...AT_GATE_3, trackType: 'technology-development', canvas: {} });
     render(<ProjectCanvas projectId="proj-canvas-1" />);
 
@@ -345,7 +345,7 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
   };
   const closeBrief = () => fireEvent.click(screen.getByRole('button', { name: 'Toggle project brief' }));
 
-  it('says a complete brief is complete once it is closed (U-36)', async () => {
+  it('says a complete brief is complete once it is closed', async () => {
     vi.useRealTimers();
     setProject({ ...AT_GATE_3, canvas: FULL_BRIEF });
     const { container } = render(<ProjectCanvas projectId="proj-canvas-1" />);
@@ -371,7 +371,7 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
     expect(screen.getByText('Gate 2 needs: Target market, Value proposition.')).toBeInTheDocument();
   });
 
-  it("names a lite project's missing fields at Gate 5 once the brief is closed (U-36)", () => {
+  it("names a lite project's missing fields at Gate 5 once the brief is closed", () => {
     setProject({ processVariant: 'lite', stage: 'launch', gateNumber: 5, canvas: { ...FULL_BRIEF, competitiveLandscape: '' } });
     render(<ProjectCanvas projectId="proj-canvas-1" />);
     closeBrief();
@@ -379,7 +379,7 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
     expect(screen.getByText('Gate 5 needs: Competitive landscape.')).toBeInTheDocument();
   });
 
-  it('marks filled fields Complete on a technology-development project too (U-36)', () => {
+  it('marks filled fields Complete on a technology-development project too', () => {
     setProject({ trackType: 'technology-development', processVariant: 'td', stage: 'development', gateNumber: 2, canvas: { technicalApproach: 'TA', targetMarket: 'T' } });
     render(<ProjectCanvas projectId="proj-canvas-1" />);
 

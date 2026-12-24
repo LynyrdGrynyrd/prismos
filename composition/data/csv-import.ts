@@ -258,7 +258,7 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
           ...costs,
           cashFlows: revenue ? [{ year: 0, amount: revenue }] : [],
           pv: revenue,
-          // Probabilities the file gives are entered estimates; blank ones are the defaults (handoff block 5).
+          // Probabilities the file gives are entered estimates; blank ones are the defaults.
           ...(PROBABILITY_COLUMNS.some((column) => cell(column)) ? { probabilitiesSetAt: now } : {}),
         },
       },

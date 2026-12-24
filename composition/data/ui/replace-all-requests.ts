@@ -22,7 +22,7 @@ export interface ReplaceAllRequest {
   /** Success toast, before the counts: "Cooper Case Studies loaded". */
   done: string;
   failed: string;
-  /** Styles the confirm button as destructive: nothing comes back in its place (C-35). */
+  /** Styles the confirm button as destructive: nothing comes back in its place. */
   destructive?: true;
   /** Names the projects a file brings, which nobody has seen yet. */
   listProjects?: boolean;
@@ -36,7 +36,7 @@ export interface ImportProblems {
   problems: readonly CsvProblem[];
 }
 
-/** Whose data a replace rewrites: in DB mode the team's, on the server, not this browser's (D-07). */
+/** Whose data a replace rewrites: in DB mode the team's, on the server, not this browser's. */
 export function replacedData(): string {
   return isAuthEnabled() ? "the team's data" : 'all data';
 }
@@ -61,7 +61,7 @@ export function startFreshRequest(): ReplaceAllRequest {
     source: 'Start Fresh',
     snapshot: emptySnapshot(useStore.getState().portfolioSettings),
     options: { forgetBrowserData: true },
-    // It removes every record, as Clear All does (A-37).
+    // It removes every record, as Clear All does.
     destructive: true,
     done: 'Started fresh',
     failed: 'Failed to clear the demo data.',

@@ -63,7 +63,7 @@ function renderPanel(runs: [PrismRater, number, number?][]) {
 const human = (id: string): PrismRater => ({ id, name: id, type: 'human' });
 const model = (id: string, name: string): PrismRater => ({ id, name: `${name} run 1`, type: 'ai-generated', model: name });
 
-describe('GroupScoringPanel (P-03)', () => {
+describe('GroupScoringPanel', () => {
   it("measures agreement among team raters only, and compares the AI jury's consensus with the team", async () => {
     const { container } = renderPanel([[human('ana'), 8], [human('ben'), 5], [model('c', 'Claude'), 6], [model('g', 'Gemini'), 6]]);
 
@@ -93,7 +93,7 @@ describe('GroupScoringPanel (P-03)', () => {
     expect(screen.queryByRole('group', { name: 'Product Advantage' })).not.toBeInTheDocument();
   });
 
-  it('titles its sections as h2s ahead of the chart titles, so headings keep their order (B-19)', () => {
+  it('titles its sections as h2s ahead of the chart titles, so headings keep their order', () => {
     renderPanel([[human('ana'), 8], [human('ben'), 5], [model('c', 'Claude'), 6], [model('g', 'Gemini'), 6]]);
     const levels = screen.getAllByRole('heading').map((h) => Number(h.tagName.slice(1)));
     expect(levels[0]).toBe(2);
@@ -102,7 +102,7 @@ describe('GroupScoringPanel (P-03)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Per-Rater Scores' })).toBeInTheDocument();
   });
 
-  it('asks before removing an AI run, from a 24px button, then focuses Add AI Rater (B-16)', async () => {
+  it('asks before removing an AI run, from a 24px button, then focuses Add AI Rater', async () => {
     const user = userEvent.setup();
     const { unmount } = renderPanel([[human('ana'), 8], [model('c', 'Claude'), 6], [model('g', 'Gemini'), 6]]);
     unmount();

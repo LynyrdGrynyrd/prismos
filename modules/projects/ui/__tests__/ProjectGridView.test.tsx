@@ -240,7 +240,7 @@ describe('ProjectGridView', () => {
     }
   });
 
-  it('shows — for the ECV of a project with nothing modelled yet, and no trend icon for an ECV of 0 (B-25)', () => {
+  it('shows — for the ECV of a project with nothing modelled yet, and no trend icon for an ECV of 0', () => {
     const alpha = mockProjects[0]!;
     const blank = { devCost: 0, commercializationCost: 0, validationCost: 0, feasibilityCost: 0, cashFlows: [], ecv: 0 };
     const projects: PrismProject[] = [
@@ -258,7 +258,7 @@ describe('ProjectGridView', () => {
     expect(within(zero).queryByText('Negative')).toBeNull();
   });
 
-  it('marks an AI-adoption project RAPID, with its RAPID stage and no innovation type or TRL (S-12)', async () => {
+  it('marks an AI-adoption project RAPID, with its RAPID stage and no innovation type or TRL', async () => {
     const { productivityIndex: _pi, ...financials } = mockProjects[0]!.financials;
     mockProjects.push({
       ...mockProjects[0]!,
@@ -279,7 +279,7 @@ describe('ProjectGridView', () => {
       const badge = within(row).getByText('RAPID');
       expect(badge.querySelector('svg')).not.toBeNull();
       expect(within(row).getAllByRole('cell')[1]).toHaveTextContent('Acquisition and Testing (Stage 2)');
-      // Innovation type, TRL, PRISM score, Ps, ECV and PI: PRISM does not score an AI tool (S-11).
+      // Innovation type, TRL, PRISM score, Ps, ECV and PI: PRISM does not score an AI tool.
       expect(within(row).getAllByText('—')).toHaveLength(6);
       expect(await axe(container)).toHaveNoViolations();
     } finally {
@@ -344,7 +344,7 @@ describe('ProjectGridView', () => {
     expect(names()).toEqual(['Low Project', 'Alpha Project', 'Partial Project']);
   });
 
-  it('sorts Stage in process order, and a missing ECV or PI last both ways (B-15)', async () => {
+  it('sorts Stage in process order, and a missing ECV or PI last both ways', async () => {
     const user = userEvent.setup();
     const alpha = mockProjects[0]!;
     const { productivityIndex: _pi, ...noPi } = alpha.financials;
@@ -390,7 +390,7 @@ describe('ProjectGridView', () => {
     expect(screen.getAllByText(/condition/)).toHaveLength(1);
   });
 
-  it('shows the sort icon on the sorted column alone, at its full size in a wrapping header too (B-33)', async () => {
+  it('shows the sort icon on the sorted column alone, at its full size in a wrapping header too', async () => {
     const user = userEvent.setup();
     render(<Grid projects={mockProjects} />);
     await user.click(screen.getByRole('button', { name: 'Ps (PRISM estimate)' }));
@@ -400,7 +400,7 @@ describe('ProjectGridView', () => {
     expect(screen.getByRole('columnheader', { name: 'Ps (PRISM estimate)' })).toContainElement(icons[0] as unknown as HTMLElement);
   });
 
-  it('sorts from the keyboard: each header holds a button, and its info is a button of its own (U-02)', async () => {
+  it('sorts from the keyboard: each header holds a button, and its info is a button of its own', async () => {
     const user = userEvent.setup();
     render(
       <Grid projects={mockProjects} />,
@@ -415,7 +415,7 @@ describe('ProjectGridView', () => {
     expect(sort).not.toContainElement(screen.getByRole('button', { name: 'About PRISM Score' }));
   });
 
-  it('a tap or a click on a column\'s info opens its tooltip and keeps it open (U-09)', async () => {
+  it('a tap or a click on a column\'s info opens its tooltip and keeps it open', async () => {
     const user = userEvent.setup();
     render(<Grid projects={mockProjects} />);
     const about = screen.getByRole('button', { name: 'About PRISM Score' });

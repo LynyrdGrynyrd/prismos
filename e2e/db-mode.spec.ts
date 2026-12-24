@@ -185,7 +185,7 @@ test.describe('DB mode', () => {
     await stranger.close();
   });
 
-  // D-01: PRISM scores live on the project, whose save took edit:projects, so an evaluator's scores
+  // PRISM scores live on the project, whose save took edit:projects, so an evaluator's scores
   // were refused (403) and lost on reload.
   test('an evaluator scores PRISM, and the score survives a reload', async ({ browser }) => {
     if (!evaluatorSession) throw new Error('runs after the invite test, which signs the evaluator up');
@@ -277,7 +277,7 @@ test.describe('DB mode', () => {
     for (const context of contexts) await context.close();
   });
 
-  test('an evaluator gets no edit control the API would refuse (D-02)', async ({ browser }) => {
+  test('an evaluator gets no edit control the API would refuse', async ({ browser }) => {
     if (!evaluatorSession) throw new Error('runs after the invite test, which signs the evaluator up');
     const context = await browser.newContext({ storageState: evaluatorSession });
     const page = await context.newPage();
@@ -416,7 +416,7 @@ test.describe('DB mode', () => {
     await Promise.all([first.close(), second.close()]);
   });
 
-  test("a director's portfolio revenue and gridlock threshold reach every member's browser (D-20)", async ({ browser }) => {
+  test("a director's portfolio revenue and gridlock threshold reach every member's browser", async ({ browser }) => {
     if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
     const director = await browser.newContext({ storageState: ownerSession });
     const page = await director.newPage();
@@ -436,7 +436,7 @@ test.describe('DB mode', () => {
     await member.close();
   });
 
-  test("a director changes a member's role, then removes them, and their session ends (D-19)", async ({ browser }) => {
+  test("a director changes a member's role, then removes them, and their session ends", async ({ browser }) => {
     if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
     const director = await browser.newContext({ storageState: ownerSession });
     const page = await director.newPage();
@@ -468,7 +468,7 @@ test.describe('DB mode', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Current password').fill(PASSWORD);
     await dialog.getByRole('button', { name: 'Generate Secret' }).click();
-    // D-15: a QR code to scan, beside the secret to type.
+    // A QR code to scan, beside the secret to type.
     await expect(dialog.getByRole('img', { name: 'QR code for your authenticator app' })).toBeVisible();
     const secret = (await dialog.getByText('TOTP Secret', { exact: true }).locator('xpath=following-sibling::p').textContent()) ?? '';
     expect(secret).toMatch(/^[A-Z2-7]+=*$/);
@@ -487,7 +487,7 @@ test.describe('DB mode', () => {
     await page.getByRole('button', { name: 'Verify', exact: true }).click();
     await expect(page).toHaveURL(/\/pipeline/);
 
-    // D-14: the page says two-factor is on; new backup codes replace the old ones, and it turns off.
+    // The page says two-factor is on; new backup codes replace the old ones, and it turns off.
     await page.goto('/auth/mfa-setup');
     await expect(page.getByText('Two-factor authentication is on')).toBeVisible();
     await page.getByRole('button', { name: 'New Backup Codes' }).click();

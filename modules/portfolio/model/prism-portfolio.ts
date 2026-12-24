@@ -36,9 +36,9 @@ export const PortfolioSettingsSchema = z.object({
   ),
   /** Business objectives that projects link to through `okrIds`. */
   okrs: z.array(OkrSchema).exactOptional(),
-  /** Annual portfolio revenue in $, for R&D intensity and NPVI; absent reads as 0, none entered (D-20). */
+  /** Annual portfolio revenue in $, for R&D intensity and NPVI; absent reads as 0, none entered. */
   portfolioRevenue: z.number().min(0).exactOptional(),
-  /** Active projects past which the dashboard warns of gridlock; absent reads as 10 (D-20). */
+  /** Active projects past which the dashboard warns of gridlock; absent reads as 10. */
   gridlockThreshold: z.number().int().min(1).exactOptional(),
 });
 
@@ -102,7 +102,7 @@ export const DEFAULT_PORTFOLIO_SETTINGS: PortfolioSettings = {
   },
 };
 
-/** Revenue and the gridlock threshold the settings hold: none entered reads as $0 and 10 projects (D-20). */
+/** Revenue and the gridlock threshold the settings hold: none entered reads as $0 and 10 projects. */
 export function portfolioAnalytics(settings: PortfolioSettings): { portfolioRevenue: number; gridlockThreshold: number } {
   return { portfolioRevenue: settings.portfolioRevenue ?? 0, gridlockThreshold: settings.gridlockThreshold ?? 10 };
 }
@@ -141,7 +141,7 @@ export function makeEmptyPortfolio(settings: Portfolio['settings']): Portfolio {
   };
 }
 
-/** Revenue and the gridlock threshold as they were kept beside the portfolio before D-20. */
+/** Revenue and the gridlock threshold as they were once kept beside the portfolio. */
 export interface LegacyAnalytics {
   portfolioRevenue: number;
   gridlockThreshold: number;
@@ -149,7 +149,7 @@ export interface LegacyAnalytics {
 
 /**
  * Settings that hold neither revenue nor the gridlock threshold take the values kept beside them
- * before D-20: a browser's own key, or an older export file's `analytics`. Settings that hold
+ * once: a browser's own key, or an older export file's `analytics`. Settings that hold
  * either keep their own; the portfolio comes back as it is when nothing changes.
  */
 export function withLegacyAnalytics(portfolio: Portfolio, legacy: LegacyAnalytics | undefined): Portfolio {

@@ -72,7 +72,7 @@ describe('PortfolioBubbleChart', () => {
     expect(screen.queryByText(/^Median/)).toBeNull();
   });
 
-  // A-10: bubbles at 80% fill measured 2.4-2.8:1 against the card; marks need 3:1.
+  // Bubbles at 80% fill measured 2.4-2.8:1 against the card; marks need 3:1.
   it('draws its bubbles at full strength', () => {
     const { container } = render(<PortfolioBubbleChart projects={projects as never} />);
     expect(container.querySelectorAll('circle[fill-opacity]')).toHaveLength(0);

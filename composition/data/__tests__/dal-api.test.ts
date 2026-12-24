@@ -16,7 +16,7 @@ function sentVersions(fetchMock: ReturnType<typeof vi.fn>): (string | undefined)
     .map(([, init]) => ((init as RequestInit).headers as Record<string, string>)[BASE_VERSION_HEADER]);
 }
 
-describe('API DAL project saves (D-05)', () => {
+describe('API DAL project saves', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });

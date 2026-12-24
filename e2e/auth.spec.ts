@@ -45,7 +45,7 @@ test.describe('auth UI components', () => {
     await expect(page.getByRole('link', { name: /sign up/i })).toBeVisible();
   });
 
-  test('sign-up form has name, email and password, and no invite field (X-05)', async ({ page }) => {
+  test('sign-up form has name, email and password, and no invite field', async ({ page }) => {
     await page.goto('/sign-up');
     await expect(page.getByLabel(/name/i)).toBeVisible();
     await expect(page.getByLabel(/email/i)).toBeVisible();
@@ -54,7 +54,7 @@ test.describe('auth UI components', () => {
     await expect(page.getByRole('link', { name: /sign in/i })).toBeVisible();
   });
 
-  test('a link with an unknown invite shows no form (X-05)', async ({ page }) => {
+  test('a link with an unknown invite shows no form', async ({ page }) => {
     await page.goto('/sign-up?token=test-invite-token');
     await expect(page.getByRole('heading', { level: 1, name: 'This invite is not valid.' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Create Account' })).toHaveCount(0);

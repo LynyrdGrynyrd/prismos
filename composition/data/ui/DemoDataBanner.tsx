@@ -25,7 +25,7 @@ const AddPrismProjectModal = lazy(() =>
 const ACTION = 'h-7 gap-1 px-2 text-xs [&_svg]:size-3';
 
 /**
- * The dashboard's first-visit strip (U-18). Over sample data it names the set and offers the
+ * The dashboard's first-visit strip. Over sample data it names the set and offers the
  * tour, the case study and the data actions; over an empty portfolio, sample data, an import or a
  * first project, even once dismissed. Over the visitor's own data, or sample data once dismissed, it shows nothing.
  */
@@ -35,14 +35,14 @@ export function DemoDataBanner() {
   const projectCount = useStore((s) => s.prismProjects.length);
   const welcomeDismissed = useStore((s) => s.welcomeDismissed);
   const dismissWelcome = useStore((s) => s.dismissWelcome);
-  // Replacing the data is a director's; adding a project takes edit:projects (D-02).
+  // Replacing the data is a director's; adding a project takes edit:projects.
   const canReplace = useStore((s) => allows(s.viewerRole, 'manage:settings'));
   const canAdd = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [request, setRequest] = useState<ReplaceAllRequest | ImportProblems | null>(null);
   const [addOpen, setAddOpen] = useState<boolean>();
 
-  // An empty portfolio keeps its way to sample data and a first project, dismissed or not (A-06).
+  // An empty portfolio keeps its way to sample data and a first project, dismissed or not.
   if (projectCount > 0 && (welcomeDismissed || !demo)) {
     return null;
   }
@@ -153,7 +153,7 @@ export function DemoDataBanner() {
         <Button
           variant="ghost"
           size="icon"
-          // The 44px hit area the dialog Close button has (A-35).
+          // The 44px hit area the dialog Close button has.
           className="relative h-7 w-7 shrink-0 after:absolute after:-inset-2 after:content-['']"
           aria-label="Dismiss"
           onClick={handleDismiss}

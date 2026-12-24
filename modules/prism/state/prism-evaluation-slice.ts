@@ -57,19 +57,19 @@ export interface PrismEvaluationSlice {
   removePrismRater: (projectId: string, evaluationId: string, raterId: string) => void;
 
   /**
-   * Record the model of an AI run saved before runs named one (P-03), so it can vote in
+   * Record the model of an AI run saved before runs named one, so it can vote in
    * the AI jury. Human raters have no model; a blank model is refused.
    */
   setPrismRaterModel: (projectId: string, evaluationId: string, raterId: string, model: string) => void;
 
   /**
    * Keep a copied scoring prompt on the evaluation, with the prompt version, so a run can show exactly
-   * what it answered (P-05). A new copy replaces the one unanswered prompt; answered prompts stay.
+   * what it answered. A new copy replaces the one unanswered prompt; answered prompts stay.
    * Returns false, keeping nothing, for a prompt over the stored cap: saving it would make the
    * project fail its parse on the next load.
    */
   recordPrismPrompt: (projectId: string, evaluationId: string, text: string) => boolean;
-  /** Save one Stage 1 step's finding on the evaluation (P-06); false when nothing was saved: a text over its cap, or no such evaluation. */
+  /** Save one Stage 1 step's finding on the evaluation; false when nothing was saved: a text over its cap, or no such evaluation. */
   saveStage1Finding: (projectId: string, evaluationId: string, stepId: Stage1StepId, finding: Stage1Finding) => boolean;
 
   /**

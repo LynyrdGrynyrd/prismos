@@ -61,7 +61,7 @@ describe('PasskeyEnrollDialog', () => {
     expect(screen.getByText('Laptop')).toBeInTheDocument();
   });
 
-  // D-11: `disabled` while busy dropped focus out of the open dialog.
+  // `disabled` while busy dropped focus out of the open dialog.
   it('keeps Register new passkey focused while it runs', async () => {
     let release = () => {};
     mockAddPasskey.mockImplementation(

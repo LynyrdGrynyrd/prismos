@@ -39,7 +39,7 @@ export function PipelinePageContent() {
 
   const search = useRef<HTMLInputElement>(null);
   const handleClearFilters = useCallback(() => {
-    // Clear filters goes with the filters it cleared: focus the search, not <body> (B-30).
+    // Clear filters goes with the filters it cleared: focus the search, not <body>.
     search.current?.focus();
     const { search: text, stages, types, statuses } = DEFAULT_VIEW;
     changeView({ search: text, stages, types, statuses });
@@ -47,7 +47,7 @@ export function PipelinePageContent() {
 
   const filterOptions = useMemo(() => {
     const stages = stageOptions(prismProjects);
-    // An AI-adoption project's innovation type is a hidden stored default (S-12).
+    // An AI-adoption project's innovation type is a hidden stored default.
     const types = new Set(prismProjects.filter(isProductProject).map((project) => project.innovationType));
     const statuses = new Set(prismProjects.map((project) => project.status));
     return {
@@ -59,7 +59,7 @@ export function PipelinePageContent() {
 
   const { shown, ended } = useMemo(() => filterPipeline(prismProjects, view), [prismProjects, view]);
 
-  // Adding a project takes edit:projects in DB mode (D-02).
+  // Adding a project takes edit:projects in DB mode.
   const canAdd = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const addProject = canAdd && (
     <AddPrismProjectModal
@@ -87,7 +87,7 @@ export function PipelinePageContent() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex justify-end">
-        {/* Wraps on a phone: unwrapped, justify-end pushed the view toggle off the left edge (B-12). */}
+        {/* Wraps on a phone: unwrapped, justify-end pushed the view toggle off the left edge. */}
         <div className="flex flex-wrap items-center justify-end gap-2">
           <div className="flex items-center rounded-md border">
             <Button

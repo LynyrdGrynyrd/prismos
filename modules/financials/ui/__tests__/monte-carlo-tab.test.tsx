@@ -108,12 +108,12 @@ describe('MonteCarloTab', () => {
     mockProject = makeProject(3);
   });
 
-  it('titles its inputs as a section, in the one heading rhythm (B-19)', () => {
+  it('titles its inputs as a section, in the one heading rhythm', () => {
     render(<MonteCarloTab projectId="proj-mc" />);
     expect(screen.getByRole('heading', { level: 2, name: 'How Sure Are the Estimates?' })).toBeInTheDocument();
   });
 
-  describe('probability inputs (B-26)', () => {
+  describe('probability inputs', () => {
     const field = (container: HTMLElement, id: string) => container.querySelector(`#${id}`) as HTMLInputElement;
 
     it('shows the default bounds without floating-point noise', () => {
@@ -315,7 +315,7 @@ describe('MonteCarloTab', () => {
     }, { timeout: 3000 });
   });
 
-  it('shows saved results only at the gate they were run at (G-09)', () => {
+  it('shows saved results only at the gate they were run at', () => {
     mockProject = { ...makeProject(3), financials: { ...BASE_FINANCIALS, monteCarlo: SAVED } };
     const { unmount } = render(<MonteCarloTab projectId="proj-mc" />);
     expect(screen.getByText('Last Saved Results')).toBeInTheDocument();
@@ -326,7 +326,7 @@ describe('MonteCarloTab', () => {
     expect(screen.queryByText('Last Saved Results')).not.toBeInTheDocument();
   });
 
-  it('seeds the distributions from a summary only at its own gate (G-09)', () => {
+  it('seeds the distributions from a summary only at its own gate', () => {
     const saved = {
       config: {
         iterations: 10000,
@@ -381,7 +381,7 @@ describe('MonteCarloTab', () => {
     );
   });
 
-  it('commits one run once, with no second render (U-32)', async () => {
+  it('commits one run once, with no second render', async () => {
     const user = userEvent.setup();
     const commits: string[] = [];
     render(

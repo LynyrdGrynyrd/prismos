@@ -12,7 +12,7 @@ import {
 } from '@/shared/ui/alert-dialog';
 
 /**
- * Asks before unsaved edits are thrown away (B-18, A-33, B-05). Keep editing goes back to the form;
+ * Asks before unsaved edits are thrown away. Keep editing goes back to the form;
  * Discard, in the destructive style, runs `onDiscard`. Opened from Escape, a close button, Cancel or
  * a link, so it has no trigger: `returnFocus` says where focus goes as it closes.
  */

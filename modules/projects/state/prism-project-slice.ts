@@ -76,7 +76,7 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
     prismPortfolio: null,
 
     loadPrismData: async () => {
-      // A refused save puts back the stored copy this load notes (D-04).
+      // A refused save puts back the stored copy this load notes.
       onRefusedSave((id, stored) =>
         set((state) => ({ prismProjects: withStored(state.prismProjects, id, stored && withDerivedFinancials(stored)) })),
       );

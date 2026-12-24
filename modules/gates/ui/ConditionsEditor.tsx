@@ -19,7 +19,7 @@ import type { PrismProject } from '@/modules/projects/model';
 import { ConditionText } from './GateConditions';
 
 /**
- * A Conditional Go's conditions (G-10). The draft is the form's, so Restate in the open-conditions
+ * A Conditional Go's conditions. The draft is the form's, so Restate in the open-conditions
  * list can fill it, and recording the review keeps one typed in full.
  */
 export function ConditionsEditor({

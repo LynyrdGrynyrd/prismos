@@ -16,7 +16,7 @@ const LINK = 'underline underline-offset-2 hover:text-primary';
 const rowProgress = (objective: Objective) => objectiveProgressText(objective).replace(/^(\d+%)/, '$1 progress');
 
 /**
- * Which objectives have active projects behind them (S-08), through the objective or one of its key
+ * Which objectives have active projects behind them, through the objective or one of its key
  * results (`servesObjective`), with each objective's progress as the strategy page tells it. A
  * handful of rows of counts read best as a bar list; an objective with none carries a warning icon
  * and label.
@@ -48,7 +48,7 @@ export function OkrCoverage({ projects, objectives }: { projects: PrismProject[]
         rows: coverage.map((c) => [c.objective.title, c.projectCount, formatCurrencyShort(c.ecv), objectiveProgressText(c.objective)]),
       }}
     >
-      {/* One grid for every row, so all bars share one track and their lengths compare (A-02). The
+      {/* One grid for every row, so all bars share one track and their lengths compare. The
           objective and progress take their own columns only when the card is wide enough to leave the
           bars room. */}
       <div className="@container">

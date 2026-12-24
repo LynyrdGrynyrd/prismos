@@ -11,7 +11,7 @@ vi.mock('@/platform/auth/ui/SignInForm', () => ({
 
 import SignInPage from '../page';
 
-// D-16: the sign-in page links to sign-up only while the owner's account does not exist.
+// The sign-in page links to sign-up only while the owner's account does not exist.
 describe('SignInPage', () => {
   it.each([
     [true, 'sign-up open'],

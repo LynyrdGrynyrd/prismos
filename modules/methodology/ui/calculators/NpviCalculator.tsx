@@ -25,7 +25,7 @@ export function NpviCalculator() {
   const [newProductRevenue, setNewProductRevenue] = useState('15000000');
   const [lookbackYears, setLookbackYears] = useState(5);
 
-  // Sales above $0 to divide by, and new-product revenue a part of them: at most 100% (C-13).
+  // Sales above $0 to divide by, and new-product revenue a part of them: at most 100%.
   const salesError = positiveAmountError(totalSales);
   const revenueError =
     amountError(newProductRevenue) ??
@@ -87,7 +87,7 @@ export function NpviCalculator() {
 
         <div className="space-y-2.5">
           <p id="npvi-lookback-label" className="text-sm font-medium leading-none">Lookback Period</p>
-          {/* Toggle buttons in a named group: the selected period is pressed, not only filled (C-14). */}
+          {/* Toggle buttons in a named group: the selected period is pressed, not only filled. */}
           <div role="group" aria-labelledby="npvi-lookback-label" className="flex gap-2">
             {[3, 5, 10].map(years => (
               <Button
@@ -111,7 +111,7 @@ export function NpviCalculator() {
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               New Product Vitality Index
             </p>
-            {/* Announced as it changes with an input (C-32). */}
+            {/* Announced as it changes with an input. */}
             <output aria-live="polite" className="mt-1 block text-3xl font-bold tabular-nums text-info">
               {npvi !== null ? formatPercent(npvi * 100) : NO_VALUE}
             </output>

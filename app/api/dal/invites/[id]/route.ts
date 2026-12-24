@@ -4,7 +4,7 @@ import { getDb } from '@/db/client';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { revokeInvite } from '@/platform/auth/invites';
 
-/** Revokes an open invite (X-05), for a director: its link stops working. */
+/** Revokes an open invite, for a director: its link stops working. */
 export const DELETE = answer(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const { error } = await requirePermission(req, 'manage:users');
   if (error) return error;

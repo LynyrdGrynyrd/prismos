@@ -6,7 +6,7 @@ import { getStorageFailures, localStorageDAL, resetStorageFailuresForTests } fro
 const LEGACY_KEY = 'prismos-portfolio-analytics';
 const [demo] = DEMO_SETS;
 
-describe('localStorage: revenue and the gridlock threshold this browser kept before D-20', () => {
+describe('localStorage: revenue and the gridlock threshold this browser kept in an older version', () => {
   beforeEach(() => {
     resetStorageFailuresForTests();
     window.localStorage.clear();

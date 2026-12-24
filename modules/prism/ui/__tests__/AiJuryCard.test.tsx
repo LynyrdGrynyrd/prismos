@@ -72,7 +72,7 @@ const CORE: [PrismRater, number][] = [
   [ai('chatgpt', 'ChatGPT'), 63.8],
 ];
 
-describe('AiJuryCard (P-03, P-07)', () => {
+describe('AiJuryCard', () => {
   it("titles CORE's jury by its consensus and the team gap, and marks DeepSeek outside the band", () => {
     renderJury(CORE);
     expect(screen.getByRole('heading', { name: 'AI Consensus 63.9, 16.1 Below the Team' })).toBeInTheDocument();
@@ -151,7 +151,7 @@ describe('AiJuryCard (P-03, P-07)', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('scrolls the runs table in a region the keyboard can reach (B-11)', () => {
+  it('scrolls the runs table in a region the keyboard can reach', () => {
     renderJury(CORE);
     const region = screen.getByRole('region', { name: 'AI jury runs' });
     expect(region).toHaveAttribute('tabindex', '0');
@@ -162,7 +162,7 @@ describe('AiJuryCard (P-03, P-07)', () => {
   });
 });
 
-describe('AiJuryCard audit trail (P-05)', () => {
+describe('AiJuryCard audit trail', () => {
   const prompt = { id: 'p1', kind: 'prism-score' as const, version: 'prism-score/2', text: 'Prompt version: prism-score/2\n\nScore this project.', copiedAt: '2026-12-11T09:00:00.000Z' };
   const pasted = (rater: PrismRater, promptId: string | null): PrismRater => ({
     ...rater,
@@ -213,7 +213,7 @@ describe('AiJuryCard audit trail (P-05)', () => {
   });
 });
 
-describe('AiJuryCard AI-PRISM output (P-04)', () => {
+describe('AiJuryCard AI-PRISM output', () => {
   const output = {
     factorSd: { PA: 1.2 },
     totalSd: 6.5,

@@ -15,7 +15,7 @@ const rater = (id: string, scores: Record<string, number> = {}): ScorecardRater 
 /** Lets the fire-and-forget DAL writes settle. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-describe('scorecard slice (S-09)', () => {
+describe('scorecard slice', () => {
   beforeEach(() => {
     window.localStorage.clear();
     setDAL(localStorageDAL);

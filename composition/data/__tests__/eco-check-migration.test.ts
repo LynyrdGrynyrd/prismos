@@ -35,7 +35,7 @@ beforeAll(async () => {
 
 afterAll(() => older.close());
 
-describe(`migrations ${MIGRATION} and 0008_add_postLaunchReviews_ecoCheck (G-13)`, () => {
+describe(`migrations ${MIGRATION} and 0008_add_postLaunchReviews_ecoCheck`, () => {
   it('reads reviews saved before the columns with no eco-design check', async () => {
     const [gate] = await older.db.select().from(dbSchema.gateReviews).where(eq(dbSchema.gateReviews.id, 'gr-before'));
     const [after] = await older.db.select().from(dbSchema.postLaunchReviews).where(eq(dbSchema.postLaunchReviews.id, 'pl-before'));

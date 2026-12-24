@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-/** Keyboard paths through the showcase (Wave 4: P-10, U-01, U-02, U-03). */
+/** Keyboard paths through the showcase. */
 
 type Rgb = [number, number, number];
 
@@ -32,7 +32,7 @@ test.describe('Keyboard', () => {
     await page.addInitScript(() => localStorage.setItem('theme', 'light'));
   });
 
-  test('a sidebar link shows its focus ring on the sidebar in the light theme (U-01)', async ({ page }) => {
+  test('a sidebar link shows its focus ring on the sidebar in the light theme', async ({ page }) => {
     await page.goto('/dashboard');
     await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
     const link = page.locator('[data-sidebar="menu-button"]', { hasText: 'Dashboard' });
@@ -46,7 +46,7 @@ test.describe('Keyboard', () => {
     expect(contrast(rgb(ring ?? ''), rgb(sidebar))).toBeGreaterThanOrEqual(3);
   });
 
-  test('sorts the pipeline from the keyboard (U-02)', async ({ page }) => {
+  test('sorts the pipeline from the keyboard', async ({ page }) => {
     await page.goto('/pipeline');
     const rows = page.getByRole('table').getByRole('row');
     await expect(rows.nth(1)).toBeVisible();
@@ -61,7 +61,7 @@ test.describe('Keyboard', () => {
     expect(await rows.allInnerTexts()).not.toEqual(before);
   });
 
-  test('each header is named by its label, and a click anywhere in it sorts (U-02)', async ({ page }) => {
+  test('each header is named by its label, and a click anywhere in it sorts', async ({ page }) => {
     await page.goto('/pipeline');
     // Chromium names a header from all its content: the info button's name was added to it.
     const header = page.getByRole('columnheader', { name: 'PRISM Score', exact: true });
@@ -77,7 +77,7 @@ test.describe('Keyboard', () => {
     await expect(stage).toHaveAttribute('aria-sort', 'ascending');
   });
 
-  test('adds a project from the keyboard and lands on it (U-03)', async ({ page }) => {
+  test('adds a project from the keyboard and lands on it', async ({ page }) => {
     await page.goto('/pipeline');
     const open = page.getByRole('button', { name: 'Add Project' });
     await open.focus();
@@ -132,7 +132,7 @@ test.describe('Keyboard', () => {
     await expect(dialog).toBeVisible();
   });
 
-  test('scores with one tab stop per sub-factor and the arrow keys (P-10)', async ({ page }) => {
+  test('scores with one tab stop per sub-factor and the arrow keys', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6/prism');
     const total = page.getByText('Total PRISM Score').locator('../..');
     await expect(total).toContainText('/ 100');

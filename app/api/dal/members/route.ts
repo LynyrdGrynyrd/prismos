@@ -4,7 +4,7 @@ import { getDb } from '@/db/client';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { listMembers } from '@/platform/auth/members';
 
-/** The team's members (D-19), for a director. */
+/** The team's members, for a director. */
 export const GET = answer(async (req: Request) => {
   const { user, error } = await requirePermission(req, 'manage:users');
   if (error) return error;

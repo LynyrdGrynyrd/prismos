@@ -136,7 +136,7 @@ function BucketMark({
 interface StrategicBucketsChartProps {
   projects?: PrismProject[];
   buckets?: StrategicBucket[];
-  /** Shorter rows, so the review pack prints on two Letter pages (A-24). */
+  /** Shorter rows, so the review pack prints on two Letter pages. */
   compact?: boolean;
 }
 

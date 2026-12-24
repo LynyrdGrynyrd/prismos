@@ -17,7 +17,7 @@ const record = {
 const issues = (data: unknown) =>
   ScorecardRecordSchema.safeParse(data).error?.issues.map((issue) => [issue.path.join('.'), issue.message]) ?? [];
 
-describe('ScorecardRecordSchema (S-09)', () => {
+describe('ScorecardRecordSchema', () => {
   it('takes whole scores from 0 to 10 by item, and partial scoring', () => {
     expect(ScorecardRecordSchema.safeParse(record).success).toBe(true);
   });
@@ -41,7 +41,7 @@ describe('ScorecardRecordSchema (S-09)', () => {
     ]);
   });
 
-  it('scores a SPARK record on the seven SPARK criteria only (S-11)', () => {
+  it('scores a SPARK record on the seven SPARK criteria only', () => {
     const [gatekeeper] = record.raters;
     const spark = { ...record, kind: 'spark-2025', raters: [{ ...gatekeeper, scores: { alignment: 8, ethics: 6 } }] };
     expect(ScorecardRecordSchema.safeParse(spark).success).toBe(true);

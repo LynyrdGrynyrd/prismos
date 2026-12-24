@@ -48,7 +48,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-describe('GateMonitorCard (G-11)', () => {
+describe('GateMonitorCard', () => {
   it('titles itself from the flagged projects and lists each with its signals, in text and icon', async () => {
     setStore([quiet, late]);
     const { container } = render(<GateMonitorCard projects={[quiet, late]} />);
@@ -137,7 +137,7 @@ describe('GateMonitorCard (G-11)', () => {
   });
 });
 
-describe('GateMonitorPanel (G-11)', () => {
+describe('GateMonitorPanel', () => {
   it('requests a gate review, dated today, focuses the request it made and offers Undo', async () => {
     // The store saves the request, so the panel shows it as on the page.
     updatePrismProject.mockImplementation((id: string, patch: Partial<PrismProject>) =>
@@ -187,7 +187,7 @@ describe('GateMonitorPanel (G-11)', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('shows the Ps row in whole percents and whole points, as every Ps on screen (U-38)', () => {
+  it('shows the Ps row in whole percents and whole points, as every Ps on screen', () => {
     const scored = makeProject({
       id: 'ps-row',
       name: 'Ps Row',

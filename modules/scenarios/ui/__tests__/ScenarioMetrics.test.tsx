@@ -31,14 +31,14 @@ describe('ScenarioMetrics', () => {
     expect(screen.getByRole('heading', { name: 'Incremental Leads: 2 of 3 Projects' })).toBeInTheDocument();
   });
 
-  it('leaves an AI-adoption project out of the balance and says so (S-12)', () => {
+  it('leaves an AI-adoption project out of the balance and says so', () => {
     const tool: PrismProject = { ...ofType('ai', 'radical'), trackType: 'ai-adoption', processVariant: 'rapid' };
     render(<ScenarioMetrics includedProjectIds={['a', 'b', 'c', 'ai']} allProjects={[...MIX, tool]} />);
     expect(screen.getByRole('heading', { name: 'Incremental Leads: 2 of 3 Projects' })).toBeInTheDocument();
     expect(screen.getByText('Excludes 1 AI-adoption project.')).toBeInTheDocument();
   });
 
-  it('leaves a project without an ECV out of the portfolio PI and says so (A-15)', () => {
+  it('leaves a project without an ECV out of the portfolio PI and says so', () => {
     const gate1: PrismProject = { ...makeProject({ gate: 1 }), id: 'g1', financials: { ...makeProject({ gate: 1 }).financials, ecv: null } };
     const priced = [withEcv('a', 300_000), withEcv('b', 100_000)];
     const resources = priced.reduce((sum, p) => sum + p.financials.resourcesRemaining, 0);
@@ -89,12 +89,12 @@ describe('ScenarioMetrics', () => {
     expect(shares).toEqual(['25%', '50%', '13%', '12%']);
   });
 
-  it('says one type has every project instead of saying it leads (A-38)', () => {
+  it('says one type has every project instead of saying it leads', () => {
     render(<ScenarioMetrics includedProjectIds={['b', 'c']} allProjects={MIX} />);
     expect(screen.getByRole('heading', { name: 'All 2 Projects Are Incremental' })).toBeInTheDocument();
   });
 
-  it('writes a change of one project in the singular (A-38)', () => {
+  it('writes a change of one project in the singular', () => {
     const baseline = calculateScenarioResult(MIX, ['a', 'b', 'c']);
     render(<ScenarioMetrics includedProjectIds={['a', 'b']} allProjects={MIX} baseline={baseline} />);
     expect(screen.getByText('-1 project')).toBeInTheDocument();

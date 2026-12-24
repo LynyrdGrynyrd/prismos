@@ -36,11 +36,11 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
       updatePrismProject: state.updatePrismProject,
     })),
   );
-  // Every change saves the project, which takes edit:projects, as the API has it (D-02).
+  // Every change saves the project, which takes edit:projects, as the API has it.
   const canEdit = useStore((state) => allows(state.viewerRole, 'edit:projects'));
   const [adding, setAdding] = useState(false);
   const [loggingFor, setLoggingFor] = useState<string | null>(null);
-  // A move that asks first: forward over stages not reached, or back (B-21).
+  // A move that asks first: forward over stages not reached, or back.
   const [jump, setJump] = useState<{
     id: string;
     customer: string;
@@ -49,7 +49,7 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
     skipped: QualificationStage[];
   } | null>(null);
   // An action that removes the focused control sends focus to the control named by its
-  // data-focus-key once it renders, not to <body> (B-09).
+  // data-focus-key once it renders, not to <body>.
   const card = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<string | null>(null);
   /** Focuses the control with this key; false when none is on the page. */

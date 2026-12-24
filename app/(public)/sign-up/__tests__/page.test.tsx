@@ -42,7 +42,7 @@ describe('SignUpPage', () => {
     expect(screen.getByRole('form', { name: 'Sign-up form' })).toBeInTheDocument();
   });
 
-  // D-16: with an account in place, sign-up without an invite cannot succeed, so no form is offered.
+  // With an account in place, sign-up without an invite cannot succeed, so no form is offered.
   it('shows no form without an invite once an account exists', async () => {
     mockOwnerSignUpOpen.mockResolvedValue(false);
     await renderPage({});
@@ -54,7 +54,7 @@ describe('SignUpPage', () => {
   it('shows the form for an open invite, and no form for a bad one', async () => {
     mockFindOpenInvite.mockImplementation(async (_db: unknown, token: string) => (token === 'good' ? { id: 'inv-1', role: 'evaluator' } : null));
     await renderPage({ token: 'good' });
-    // D-25: the form learns the invite's role, to name it.
+    // The form learns the invite's role, to name it.
     expect(screen.getByRole('form', { name: 'Sign-up form' })).toHaveAttribute('data-token', 'good');
     expect(screen.getByRole('form', { name: 'Sign-up form' })).toHaveAttribute('data-role', 'evaluator');
 

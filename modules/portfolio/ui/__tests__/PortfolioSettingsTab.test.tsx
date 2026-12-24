@@ -80,7 +80,7 @@ describe('PortfolioSettingsTab', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('shows a role without edit:portfolio-config the settings, read-only, with no Save (D-02)', () => {
+  it('shows a role without edit:portfolio-config the settings, read-only, with no Save', () => {
     state.viewerRole = 'viewer';
     onTestFinished(() => {
       state.viewerRole = null;
@@ -93,7 +93,7 @@ describe('PortfolioSettingsTab', () => {
     expect(screen.getByRole('button', { name: 'Show 3 sources' })).toBeEnabled();
   });
 
-  it('names the Ps model for what it holds and cites its sources (P-09)', () => {
+  it('names the Ps model for what it holds and cites its sources', () => {
     render(<PortfolioSettingsTab />);
     expect(screen.getByText('Lookup table: 8 published points, 3 extrapolated')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Show 3 sources' })).toBeInTheDocument();
@@ -130,7 +130,7 @@ describe('PortfolioSettingsTab', () => {
     expect(state.setPortfolioRevenue).not.toHaveBeenCalled();
   });
 
-  it('saves nothing when any field is invalid, and says why under the field (C-18)', async () => {
+  it('saves nothing when any field is invalid, and says why under the field', async () => {
     render(<PortfolioSettingsTab />);
 
     await replace(/discount rate/i, '8');
@@ -146,7 +146,7 @@ describe('PortfolioSettingsTab', () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it('refuses a part project as the gridlock threshold instead of cutting it to a whole one (C-18)', async () => {
+  it('refuses a part project as the gridlock threshold instead of cutting it to a whole one', async () => {
     render(<PortfolioSettingsTab />);
 
     await replace(/gridlock/i, '2.7');
@@ -163,7 +163,7 @@ describe('PortfolioSettingsTab', () => {
     expect(state.setGridlockThreshold).toHaveBeenCalledWith(3);
   });
 
-  it('says "Settings saved" only when every write was stored (C-17)', async () => {
+  it('says "Settings saved" only when every write was stored', async () => {
     state.updateDiscountRate.mockImplementationOnce(() => Promise.resolve(false));
     render(<PortfolioSettingsTab />);
 
@@ -176,7 +176,7 @@ describe('PortfolioSettingsTab', () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it('does not say saved when the shared revenue write is refused (C-17, D-20)', async () => {
+  it('does not say saved when the shared revenue write is refused', async () => {
     state.setPortfolioRevenue.mockImplementationOnce(() => Promise.resolve(false));
     render(<PortfolioSettingsTab />);
 
@@ -198,7 +198,7 @@ describe('PortfolioSettingsTab', () => {
     expect(screen.getByLabelText(/portfolio revenue/i)).toHaveValue('75,000,000');
   });
 
-  it('titles each section with a section heading (C-16)', () => {
+  it('titles each section with a section heading', () => {
     render(<PortfolioSettingsTab />);
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Financial Defaults',
@@ -207,7 +207,7 @@ describe('PortfolioSettingsTab', () => {
     ]);
   });
 
-  it('has no bucket targets: they are on /strategy (S-06)', () => {
+  it('has no bucket targets: they are on /strategy', () => {
     render(<PortfolioSettingsTab />);
     expect(screen.queryByLabelText(/incremental/i)).toBeNull();
     expect(screen.queryByText(/^Total:/)).toBeNull();

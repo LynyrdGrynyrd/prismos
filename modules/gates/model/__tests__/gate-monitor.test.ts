@@ -44,7 +44,7 @@ function signals(project: PrismProject, reviews: GateReviewRecord[] = []) {
   return monitorProject(project, reviews, TODAY)?.signals;
 }
 
-describe('monitorProject (G-11)', () => {
+describe('monitorProject', () => {
   it('watches only projects a gate review can still decide', () => {
     expect(monitorProject(makeProject({ status: 'killed' }), [], TODAY)).toBeNull();
     expect(monitorProject(makeProject({ status: 'completed' }), [], TODAY)).toBeNull();
@@ -141,7 +141,7 @@ describe('monitorProject (G-11)', () => {
     expect(signals(makeProject(scored(null, null)))).toEqual([]);
   });
 
-  it('reads an AI-adoption project’s latest SPARK total, below 65, and no PRISM score (S-11)', () => {
+  it('reads an AI-adoption project’s latest SPARK total, below 65, and no PRISM score', () => {
     // RAPID Stage 2 (development): Gate 3 decides it. A leftover PRISM evaluation from another track is ignored.
     const tool = makeProject({ ...scored(40, 30), trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2 });
     const spark = (gateNumber: number, score: number): ScorecardRecord => ({

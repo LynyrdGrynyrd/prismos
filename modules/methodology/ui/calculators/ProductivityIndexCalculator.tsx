@@ -24,7 +24,7 @@ export function ProductivityIndexCalculator() {
   const ecv = parseFloat(ecvText);
   const resourcesRemaining = parseFloat(resourcesText);
 
-  // ECV may be negative; the investment still to be made must be above $0 to divide by (C-13).
+  // ECV may be negative; the investment still to be made must be above $0 to divide by.
   const resourcesError = positiveAmountError(resourcesText);
   const pi = resourcesError !== null || isNaN(ecv) || isNaN(resourcesRemaining)
     ? null
@@ -40,7 +40,7 @@ export function ProductivityIndexCalculator() {
   };
 
   return (
-    // Laid out as the other calculators: no card of its own, title or tagline inside the section's card (C-27).
+    // Laid out as the other calculators: no card of its own, title or tagline inside the section's card.
     <div className="space-y-6">
       <div className="space-y-4">
         <CalculatorField
@@ -71,7 +71,7 @@ export function ProductivityIndexCalculator() {
 
       {/* Result */}
       <div className="space-y-2">
-        {/* Announced as it changes with an input (C-32). */}
+        {/* Announced as it changes with an input. */}
         <output aria-live="polite" className={`block text-3xl font-bold ${ratedTone?.text ?? 'text-muted-foreground'}`}>
           {pi === null ? NO_VALUE : `${pi.toFixed(1)}x`}
         </output>

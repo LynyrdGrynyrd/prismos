@@ -59,7 +59,7 @@ describe('AddPrismProjectModal', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  it('takes no more than PROJECT_NAME_MAX characters of name (B-32)', () => {
+  it('takes no more than PROJECT_NAME_MAX characters of name', () => {
     render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
 
     expect(screen.getByRole('textbox', { name: 'Project Name' })).toHaveAttribute('maxLength', String(PROJECT_NAME_MAX));
@@ -104,7 +104,7 @@ describe('AddPrismProjectModal', () => {
     expect(useStore.getState().prismProjects[0]?.financials.discountRate).toBe(0.08);
   });
 
-  it('says the project was added and opens it (U-03)', async () => {
+  it('says the project was added and opens it', async () => {
     push.mockClear();
     render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
 
@@ -118,7 +118,7 @@ describe('AddPrismProjectModal', () => {
     expect(push).toHaveBeenCalledWith(`/pipeline/${project?.id}`);
   });
 
-  it('gives focus back to its trigger on Escape (U-03)', async () => {
+  it('gives focus back to its trigger on Escape', async () => {
     const user = userEvent.setup();
     render(<Opener />);
     const trigger = screen.getByRole('button', { name: 'New project' });
@@ -131,7 +131,7 @@ describe('AddPrismProjectModal', () => {
     expect(trigger).toHaveFocus();
   });
 
-  it('asks for no gate and stores the one that opens the stage in its variant (SM-13)', async () => {
+  it('asks for no gate and stores the one that opens the stage in its variant', async () => {
     const user = userEvent.setup();
     render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
     expect(screen.queryByRole('spinbutton', { name: /gate/i })).toBeNull();
@@ -149,7 +149,7 @@ describe('AddPrismProjectModal', () => {
     expect(await axe(document.body)).toHaveNoViolations();
   });
 
-  it('locks an AI-adoption project to RAPID, offers RAPID stages and hides product fields (S-12)', async () => {
+  it('locks an AI-adoption project to RAPID, offers RAPID stages and hides product fields', async () => {
     const user = userEvent.setup();
     render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
 
@@ -186,7 +186,7 @@ describe('AddPrismProjectModal', () => {
   });
 
   // Owner, 2026-12-15: TRL was a bare number box here but a list with each level's description on the
-  // project page. The list leaves no TRL to mistype (B-23).
+  // project page. The list leaves no TRL to mistype.
   it('picks a TRL from the levels with their descriptions, as the project page does', async () => {
     const user = userEvent.setup();
     render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);

@@ -23,7 +23,7 @@ describe('ProjectTagFields', () => {
     useStore.setState({ objectives: [makeObjective('okr-a', 'Win battery packs', 0, { keyResults: [result] })] });
   });
 
-  it('wraps a long chip label inside the card instead of running past it (B-13)', () => {
+  it('wraps a long chip label inside the card instead of running past it', () => {
     render(<Editing project={makeProject({ okrIds: ['okr-a'], keyResultIds: ['kr-1'], endMarkets: ['packaging'] })} />);
 
     for (const chip of [

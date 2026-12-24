@@ -1,7 +1,7 @@
 import * as z from '@/shared/lib/zod';
 
 /**
- * An answer to a gate checklist question (G-12, G-13). There is no score, and an answer informs the
+ * An answer to a gate checklist question. There is no score, and an answer informs the
  * decision without blocking it.
  */
 export const ChecklistAnswerSchema = z.enum(['yes', 'no', 'not-applicable']);

@@ -1,5 +1,5 @@
 /**
- * The gate decision a project carried in `gateDecisions` before G-01 made the gate review the
+ * The gate decision a project carried in `gateDecisions` before the gate review became the
  * only decision record. The data boundary (`composition/data`: localStorage load and JSON
  * import) parses it with this schema and turns it into a review; DB mode converts its rows in
  * the migration that dropped the column (`drizzle/0002_gate_decisions_to_reviews.sql`), with

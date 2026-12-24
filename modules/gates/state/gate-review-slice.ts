@@ -21,7 +21,7 @@ export type GateDecisionInput = Omit<
 > & {
   /** Recycle only: the stage to go back to (the current one when absent). */
   returnStage?: StageGateStage;
-  /** The project's life cycle assessment status, when the review changes it (G-13). */
+  /** The project's life cycle assessment status, when the review changes it. */
   lcaStatus?: LcaStatus;
 };
 
@@ -46,7 +46,7 @@ export interface GateReviewSlice {
   /** Load gate reviews through the DAL. */
   loadGateReviews: () => Promise<void>;
   /**
-   * Records a decision at the project's review gate and applies its effect (G-03): one producer
+   * Records a decision at the project's review gate and applies its effect: one producer
    * pushes the review, moves the project through `editProject`, and stores where the project
    * stood before and after, with a snapshot taken after. Returns the review, or undefined when
    * the project takes no review (killed, completed, or no gate closes its stage). Both are stored
@@ -64,7 +64,7 @@ export interface GateReviewSlice {
    * go back. `onSettled` hears whether both were stored; a refused write is reported and undoes nothing.
    */
   deleteGateReview: (id: string, onSettled?: (saved: boolean) => void) => boolean;
-  /** Dates a Conditional Go condition met, in the review that holds it now (G-10). */
+  /** Dates a Conditional Go condition met, in the review that holds it now. */
   markGateConditionMet: (reviewId: string, conditionId: string) => void;
 }
 
@@ -94,7 +94,7 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
     recordGateDecision: ({ returnStage, lcaStatus, ...input }, onSettled) => {
       let recorded: GateReviewRecord | undefined;
       let settled: PrismProject | undefined;
-      // The Ps conversion in force, frozen with the decision (handoff block 5).
+      // The Ps conversion in force, frozen with the decision.
       const { psModel } = get().portfolioSettings;
       set(
         produce((state: AppStore) => {
@@ -112,7 +112,7 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
               (p) => {
                 Object.assign(p, after);
                 if (isGoDecision(input.decision) && input.nextGateDate !== undefined) p.nextGateDate = input.nextGateDate;
-                // The decision answers a requested review (G-11).
+                // The decision answers a requested review.
                 delete p.gateReviewRequestedAt;
                 if (lcaStatus !== undefined) p.lcaStatus = lcaStatus;
               },
@@ -184,7 +184,7 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
                 if (nextGateDate === null) delete p.nextGateDate;
                 else if (nextGateDate !== undefined) p.nextGateDate = nextGateDate;
                 if (gateReviewRequestedAt) p.gateReviewRequestedAt = gateReviewRequestedAt;
-                // Put back the LCA status only when this review changed it (G-13).
+                // Put back the LCA status only when this review changed it.
                 if (lcaStatus !== undefined && lcaStatus !== review.after?.lcaStatus) {
                   if (lcaStatus === null) delete p.lcaStatus;
                   else p.lcaStatus = lcaStatus;

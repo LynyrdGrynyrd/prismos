@@ -69,7 +69,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
           endMs: new Date(launch).getTime(),
           isLaunched: Boolean(p.actualLaunchDate),
           startLabel: DATE.format(startMs),
-          // A launch date is a day on the user's calendar (A-26).
+          // A launch date is a day on the user's calendar.
           launchLabel: formatDate(launch),
         };
       })
@@ -162,7 +162,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
     if (el && todayInRange && !userScrolled.current) el.scrollLeft = Math.max(0, todayX - (el.clientWidth - labelCol) / 3);
   }, [todayInRange, todayX, labelCol]);
 
-  // Nothing to plot: the frame and its title say so, with no empty timeline or table (A-28).
+  // Nothing to plot: the frame and its title say so, with no empty timeline or table.
   if (!layout) return <ChartFrame title="No Projects With a Launch Date">{null}</ChartFrame>;
 
   const { quarters, quarterWidth, xForMs, rows, svgHeight, timeWidth } = layout;
@@ -209,7 +209,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
         aria-label="Product roadmap"
       >
         <div className="flex w-max items-start">
-          {/* The names stick to the left edge while the quarters and bars scroll under them (A-01). */}
+          {/* The names stick to the left edge while the quarters and bars scroll under them. */}
           <svg aria-hidden="true" width={labelCol} height={svgHeight} className="sticky left-0 z-10 shrink-0 bg-card text-xs">
             {rows.map((row, idx) =>
               row.kind === 'group' ? (
@@ -302,7 +302,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
                   height={ROW_HEIGHT - 12}
                   rx={4}
                   ry={4}
-                  // A projected bar is a dashed outline in full color: a faded fill fell under 3:1 (A-10).
+                  // A projected bar is a dashed outline in full color: a faded fill fell under 3:1.
                   fill={isLaunched ? color : 'var(--color-card)'}
                   stroke={color}
                   strokeWidth={isLaunched ? 0 : 2}

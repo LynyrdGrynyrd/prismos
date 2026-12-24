@@ -63,7 +63,7 @@ describe('ECV calculator results', () => {
     }
   });
 
-  it('exposes the selected gate as pressed, in a group named Gate (C-14)', async () => {
+  it('exposes the selected gate as pressed, in a group named Gate', async () => {
     const user = userEvent.setup();
     render(<EcvGateCalculator />);
     const group = screen.getByRole('group', { name: 'Gate' });
@@ -76,7 +76,7 @@ describe('ECV calculator results', () => {
     expect(within(group).getByRole('button', { name: 'Gate 3' })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('defines Pts as the page does: the overall probability of success (C-23)', async () => {
+  it('defines Pts as the page does: the overall probability of success', async () => {
     const user = userEvent.setup();
     render(<EcvStandardCalculator />);
     expect(screen.getByLabelText('Pts — Overall Probability of Success (%)')).toBeInTheDocument();

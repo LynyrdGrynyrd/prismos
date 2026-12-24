@@ -39,7 +39,7 @@ export const RiskLevelSchema = z.enum(['low', 'medium', 'high']);
 export type RiskLevel = z.output<typeof RiskLevelSchema>;
 
 /**
- * What an AI run said beyond its scores, in the AI-PRISM shape (P-04): its own uncertainty as
+ * What an AI run said beyond its scores, in the AI-PRISM shape: its own uncertainty as
  * standard deviations, the reasoning per sub-factor, strengths, weaknesses, a bear case, a risk
  * register and next steps. A run never states the total or Ps: PrismOS computes both.
  *
@@ -66,18 +66,18 @@ export const AiRunOutputSchema = z.object({
 export type AiRunOutput = z.output<typeof AiRunOutputSchema>;
 
 /**
- * What an AI run answered and what it said, kept read-only for the audit trail (P-05): which prompt
+ * What an AI run answered and what it said, kept read-only for the audit trail: which prompt
  * (and its version) it answered, when it was pasted, and the raw output as pasted. The AI never
- * votes: its scores stay out of the team's PRISM score and Ps (P-03), and gate reviews hold no AI field.
+ * votes: its scores stay out of the team's PRISM score and Ps, and gate reviews hold no AI field.
  *
  * @see Cooper, R.G. (2026), keynote report N14: "build governance and audit trails before extending AI's
  *   decision rights" (reporter's paraphrase); N1: the "AI gatekeeper" never has a vote.
  */
-/** The longest AI output a run keeps as pasted (P-05); the paste box cuts a longer one off. */
+/** The longest AI output a run keeps as pasted; the paste box cuts a longer one off. */
 export const AI_RUN_PASTE_MAX = 50_000;
 /** The longest AI model name a run keeps. */
 export const AI_MODEL_NAME_MAX = 80;
-/** The longest scoring prompt kept with the AI runs (P-05). */
+/** The longest scoring prompt kept with the AI runs. */
 export const PROMPT_RECORD_MAX = 60_000;
 
 export const AiRunSchema = z.object({
@@ -89,7 +89,7 @@ export const AiRunSchema = z.object({
   pastedAt: z.string(),
   /** The output exactly as pasted; absent for manual entry. */
   rawOutput: z.string().max(AI_RUN_PASTE_MAX).exactOptional(),
-  /** The sections parsed from the pasted output (P-04); absent when it had none. */
+  /** The sections parsed from the pasted output; absent when it had none. */
   output: AiRunOutputSchema.exactOptional(),
 });
 export type AiRun = z.output<typeof AiRunSchema>;
@@ -100,17 +100,17 @@ export const PrismRaterSchema = z.object({
   type: z.enum(['human', 'ai-generated']),
   /** The account that gave or added these scores, in DB mode: an evaluator changes only their own. */
   userId: z.string().exactOptional(),
-  /** The AI model that made an 'ai-generated' run, e.g. "Claude". Runs saved before P-03 have none. */
+  /** The AI model that made an 'ai-generated' run, e.g. "Claude". Older runs have none. */
   model: z.string().trim().min(1).max(AI_MODEL_NAME_MAX).exactOptional(),
   /** ISO 8601 timestamp when scores were submitted. */
   scoredAt: z.string().exactOptional(),
-  /** An AI run's audit record (P-05); runs saved before it have none. */
+  /** An AI run's audit record; runs saved before it have none. */
   aiRun: AiRunSchema.exactOptional(),
 });
 
 export type PrismRater = z.output<typeof PrismRaterSchema>;
 
-/** A scoring prompt as copied, kept so a run can show exactly what it answered (P-05). */
+/** A scoring prompt as copied, kept so a run can show exactly what it answered. */
 export const PrismPromptRecordSchema = z.object({
   id: z.string(),
   kind: z.literal('prism-score'),
@@ -218,7 +218,7 @@ export function isPrismComplete(calculations: PrismCalculations): calculations i
 // ---------------------------------------------------------------------------
 
 /**
- * The sub-factor wording new evaluations are scored against: 2 is Cooper's (P-14). An evaluation
+ * The sub-factor wording new evaluations are scored against: 2 is Cooper's. An evaluation
  * without `criteriaVersion` was scored against the wording before it.
  */
 export const PRISM_CRITERIA_VERSION = 2;
@@ -238,11 +238,11 @@ export const PrismEvaluationModelSchema = z.object({
   raters: z.array(PrismRaterSchema),
   raterScores: z.array(PrismRaterScoresSchema),
   calculations: PrismCalculationsSchema,
-  /** Copied scoring prompts: each one a run answers, and the latest unanswered one (P-05). */
+  /** Copied scoring prompts: each one a run answers, and the latest unanswered one. */
   prompts: z.array(PrismPromptRecordSchema).exactOptional(),
   /** The sub-factor wording the scores answer (`PRISM_CRITERIA_VERSION`); absent is the earlier wording. */
   criteriaVersion: z.number().int().exactOptional(),
-  /** Stage 1 research the team ran and reviewed before scoring (P-06). */
+  /** Stage 1 research the team ran and reviewed before scoring. */
   stage1: Stage1ResearchSchema.exactOptional(),
   createdAt: z.string(), // ISO 8601
   updatedAt: z.string(),
@@ -257,7 +257,7 @@ export function isScored(evaluation: Pick<PrismEvaluationModel, 'raterScores'>):
 
 /**
  * The evaluation every screen shows and the scoring page edits: the last one added. None for an
- * AI-adoption project, which SPARK scores instead (S-11), even when it keeps an evaluation from a
+ * AI-adoption project, which SPARK scores instead, even when it keeps an evaluation from a
  * track it left, so no PRISM score, Ps or criterion score of it reaches a screen, an export or a
  * portfolio figure.
  */

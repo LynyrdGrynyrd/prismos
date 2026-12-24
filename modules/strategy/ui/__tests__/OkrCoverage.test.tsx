@@ -50,7 +50,7 @@ describe('OkrCoverage', () => {
     expect(screen.getByRole('heading', { name: 'Every Objective Has a Project Behind It' })).toBeInTheDocument();
   });
 
-  it('lists each objective with its projects, ECV and progress, links it to the strategy page, and labels the gap (S-08)', () => {
+  it('lists each objective with its projects, ECV and progress, links it to the strategy page, and labels the gap', () => {
     render(<OkrCoverage projects={PROJECTS} objectives={OKRS} />);
     const list = screen.getByRole('list', { name: '“Qualify faster” Has No Project Behind It' });
     expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
@@ -63,14 +63,14 @@ describe('OkrCoverage', () => {
     expect(link).toHaveClass('underline');
   });
 
-  it('draws every bar on one shared track, so bar length follows the project count (A-02)', () => {
+  it('draws every bar on one shared track, so bar length follows the project count', () => {
     render(<OkrCoverage projects={PROJECTS} objectives={OKRS} />);
     const list = screen.getByRole('list', { name: '“Qualify faster” Has No Project Behind It' });
     // Each bar is a cell of the list's one grid, not a flex child that shrinks beside its label.
     const bars = [...list.querySelectorAll<HTMLElement>('li > span[aria-hidden="true"]')];
     expect(bars.map((bar) => bar.style.width)).toEqual(['100%', '50%']);
     for (const li of within(list).getAllByRole('listitem')) expect(li).toHaveClass('grid-cols-subgrid');
-    // One line per objective from 42rem, so the review pack's 7.5in page keeps its rows short (A-24).
+    // One line per objective from 42rem, so the review pack's 7.5in page keeps its rows short.
     expect(list).toHaveClass('@2xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto_auto]');
   });
 
@@ -82,7 +82,7 @@ describe('OkrCoverage', () => {
     expect(screen.getByRole('link', { name: 'Unmeasured' }).closest('li')).toHaveTextContent(/Not measured$/);
   });
 
-  it('counts a project that serves an objective through a key result alone (S-07 rule)', () => {
+  it('counts a project that serves an objective through a key result alone', () => {
     const throughKr = { ...project('c', 2_000_000, []), keyResultIds: ['kr-a'] };
     render(<OkrCoverage projects={[throughKr]} objectives={OKRS} />);
     const row = screen.getByRole('link', { name: 'Grow circular-economy sales' }).closest('li')!;

@@ -104,7 +104,7 @@ export interface PrismScoringViewProps {
  */
 export function PrismScoringView({ projectId }: PrismScoringViewProps) {
   const project = useStore((state) => state.prismProjects.find((candidate) => candidate.id === projectId));
-  // PRISM predicts new-product success; an AI-adoption project is scored with SPARK instead (S-11),
+  // PRISM predicts new-product success; an AI-adoption project is scored with SPARK instead,
   // and no PRISM evaluation is made for it.
   if (project && !isProductProject(project)) {
     return (
@@ -122,7 +122,7 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
   const { activeEvalId, canUndo, earlierWordingUpdatedAt, ensureEvaluation, handleScoreChange, openCard, portfolioScores, project, scores, undo } = session;
   const [promptModalOpen, setPromptModalOpen] = useState(false);
   const [addAiOpen, setAddAiOpen] = useState(false);
-  // Scores, AI raters and group sessions are PRISM work: run:prism in DB mode (D-02).
+  // Scores, AI raters and group sessions are PRISM work: run:prism in DB mode.
   const canScore = useStore((s) => allows(s.viewerRole, 'run:prism'));
   const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const [mode, setMode] = useState<'individual' | 'group'>('individual');
@@ -211,7 +211,7 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
                 onRename={session.renameOpenRater}
                 onRemove={session.removeOpenRater}
               />
-              {/* Read-only to a role without run:prism, and on another member's card (D-02). */}
+              {/* Read-only to a role without run:prism, and on another member's card. */}
               <fieldset disabled={!session.mayScore} className="min-w-0">
                 <PrismScoringForm
                   raterName={openCard.name}
@@ -252,7 +252,7 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
         </TabsContent>
       </Tabs>
 
-      {/* A second scorecard, apart from PRISM: it never feeds the PRISM score or Ps (S-09). */}
+      {/* A second scorecard, apart from PRISM: it never feeds the PRISM score or Ps. */}
       <VbsScorecard project={project} />
     </div>
   );

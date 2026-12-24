@@ -32,14 +32,14 @@ export function AppSidebar() {
   const current = activeHref(pathname);
   const groupId = useId();
   const { isMobile, setOpenMobile } = useSidebar();
-  // On a phone the sidebar is a sheet over the page: choosing a page closes it (A-03).
+  // On a phone the sidebar is a sheet over the page: choosing a page closes it.
   const closeSheet = () => setOpenMobile(false);
 
   return (
     <Sidebar collapsible="icon" variant="sidebar">
       <SidebarHeader>
         {/* Named for when the sidebar collapses to icons and the name is hidden. Collapsed, the rail is
-            3rem: the 2rem tile fits only without the link's side padding (A-34). */}
+            3rem: the 2rem tile fits only without the link's side padding. */}
         <Link
           href="/dashboard"
           aria-label="PrismOS"
@@ -64,7 +64,7 @@ export function AppSidebar() {
                       <SidebarMenuButton
                         asChild
                         isActive={href === current}
-                        // The sheet always shows names; a hidden tooltip there would take the first Escape (A-04).
+                        // The sheet always shows names; a hidden tooltip there would take the first Escape.
                         {...(isMobile ? {} : { tooltip: title })}
                         aria-label={title}
                       >
@@ -82,7 +82,7 @@ export function AppSidebar() {
         </nav>
       </SidebarContent>
       <SidebarFooter>
-        {/* The tour, from every page: it starts on the dashboard (A-06). */}
+        {/* The tour, from every page: it starts on the dashboard. */}
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild {...(isMobile ? {} : { tooltip: 'Take a Tour' })} aria-label="Take a Tour">

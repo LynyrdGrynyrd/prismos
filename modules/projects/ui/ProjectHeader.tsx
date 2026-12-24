@@ -18,7 +18,7 @@ export type ProjectPage = (typeof PAGES)[number]['key'];
 
 /**
  * Names the browser tab. The route's metadata cannot: projects load in the browser, so every project
- * page would be "Project Detail | PrismOS" alike (B-27). On a full load React hydrates that metadata
+ * page would be "Project Detail | PrismOS" alike. On a full load React hydrates that metadata
  * after this effect and writes it over the name, so the name goes back while the page is at its address.
  */
 export function useDocumentTitle(title: string) {
@@ -76,7 +76,7 @@ export function ProjectHeader({
                       : 'border-transparent text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  {/* An AI-adoption project is scored with SPARK on the same page (S-11). */}
+                  {/* An AI-adoption project is scored with SPARK on the same page. */}
                   {page.key === 'prism' && !isProductProject(project) ? 'SPARK' : page.label}
                 </Link>
               </li>

@@ -10,7 +10,7 @@ async function openCriterion(page: Page) {
   }).toPass();
 }
 
-// P-11: the methodology PRISM calculator uses the shared score buttons and the theme tokens.
+// The methodology PRISM calculator uses the shared score buttons and the theme tokens.
 for (const theme of ['light', 'dark'] as const) {
   test(`the PRISM calculator passes color contrast in the ${theme} theme, a criterion open`, async ({ page }) => {
     await page.addInitScript((value) => localStorage.setItem('theme', value), theme);

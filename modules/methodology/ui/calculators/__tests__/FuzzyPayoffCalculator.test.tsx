@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { FuzzyPayoffCalculator } from '../FuzzyPayoffCalculator';
 
 describe('FuzzyPayoffCalculator', () => {
-  // C-01: each keystroke was parsed and reformatted, so "-" and "." were dropped.
+  // Each keystroke was parsed and reformatted, so "-" and "." were dropped.
   it('keeps a typed minus and decimal point', async () => {
     const user = userEvent.setup();
     render(<FuzzyPayoffCalculator />);

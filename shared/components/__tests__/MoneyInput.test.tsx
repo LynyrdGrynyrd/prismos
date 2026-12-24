@@ -24,7 +24,7 @@ function Harness({ initial, onValue }: { initial: number | string; onValue: (v: 
   );
 }
 
-describe('MoneyInput (U-24)', () => {
+describe('MoneyInput', () => {
   it('shows grouped digits, keeps the text as typed while focused, and regroups on blur', async () => {
     const user = userEvent.setup();
     const onValue = vi.fn();

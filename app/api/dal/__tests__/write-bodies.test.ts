@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_GATE_REVIEWS, DEMO_IDEAS } from '@/composition/demo/demo-portfolio';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 
-// X-06 (D3): every DAL write route reads its body through one parser. A body that is not JSON, or
+// Every DAL write route reads its body through one parser. A body that is not JSON, or
 // a record its schema rejects, gets a 400 and never reaches the database.
 const dalCalls = vi.hoisted(() => ({ count: 0 }));
 
@@ -60,7 +60,7 @@ const ROUTES: [string, Handler, string][] = [
 const send = (handler: Handler, method: string, body: string) =>
   handler(new Request('http://localhost/api/dal/x', { method, body, headers: { 'content-type': 'application/json' } }), context);
 
-describe('DAL write bodies (X-06)', () => {
+describe('DAL write bodies', () => {
   beforeEach(() => {
     dalCalls.count = 0;
   });

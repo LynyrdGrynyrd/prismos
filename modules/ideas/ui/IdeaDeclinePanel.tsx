@@ -7,7 +7,7 @@ import { FieldError } from '@/shared/components/FieldError';
 
 interface IdeaDeclinePanelProps {
   declineReason: string;
-  /** Shown under the reason and tied to it (C-06). */
+  /** Shown under the reason and tied to it. */
   error?: string | undefined;
   onCancel: () => void;
   onConfirm: () => void;
@@ -22,7 +22,7 @@ export function IdeaDeclinePanel({
   onDeclineReasonChange,
 }: IdeaDeclinePanelProps) {
   const reason = useRef<HTMLTextAreaElement>(null);
-  // The Decline button that opened the panel is gone: the reason is the next thing to fill (C-04).
+  // The Decline button that opened the panel is gone: the reason is the next thing to fill.
   useEffect(() => reason.current?.focus(), []);
 
   return (

@@ -10,7 +10,7 @@ function Harness({ initial, stage = 'development' }: { initial: PrismProject['st
   return <ProjectStatusActions status={status} stage={stage} onStatusChange={setStatus} />;
 }
 
-describe('ProjectStatusActions focus (B-09)', () => {
+describe('ProjectStatusActions focus', () => {
   it('keeps focus in the status actions when a change swaps the buttons', async () => {
     const user = userEvent.setup();
     render(<Harness initial="active" />);
@@ -41,7 +41,7 @@ it('says Kill, the word the gate review uses', async () => {
   expect(await screen.findByRole('alertdialog', { name: 'Kill this project?' })).toHaveTextContent('You can restore it within 30 days.');
 });
 
-describe('ProjectStatusActions restore window (B-20)', () => {
+describe('ProjectStatusActions restore window', () => {
   it('says on screen when the restore window closed, not only in a title', () => {
     // Noon UTC: Apr 17 in every time zone from UTC-11 to UTC+11.
     render(<ProjectStatusActions status="killed" stage="development" killedAt="2026-03-18T12:00:00.000Z" onStatusChange={() => {}} />);

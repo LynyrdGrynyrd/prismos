@@ -4,9 +4,9 @@ import { getAuthenticatedUserForMiddleware } from '@/platform/auth/auth-session-
 import { safeCallbackUrl } from '@/platform/auth/safe-callback-url';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
-// Pages for a visitor without a session; a signed-in one is sent on to where they were going (D-16).
+// Pages for a visitor without a session; a signed-in one is sent on to where they were going.
 const SIGNED_OUT_ROUTES = new Set(['/sign-in', '/sign-up']);
-// The two-factor step comes after the password and before the session (X-05).
+// The two-factor step comes after the password and before the session.
 const TWO_FACTOR_ROUTE = '/sign-in/two-factor';
 
 function createNonce() {

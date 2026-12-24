@@ -40,7 +40,7 @@ describe('PrismScoringForm', () => {
     }
   });
 
-  it('marks scores given on the earlier sub-factor wording, with the day it last changed (P-14)', async () => {
+  it('marks scores given on the earlier sub-factor wording, with the day it last changed', async () => {
     const { rerender, container } = render(<PrismScoringForm {...defaultProps} earlierWordingUpdatedAt="2026-08-12T10:00:00Z" />);
     expect(screen.getByText('Earlier wording')).toBeInTheDocument();
     expect(screen.getByText(/^Updated Aug 1[12], 2026$/)).toBeInTheDocument();
@@ -81,7 +81,7 @@ describe('PrismScoringForm', () => {
     expect(screen.getAllByRole('toolbar', { name: / score$/ })).toHaveLength(firstCriterion.subFactors.length);
   });
 
-  it('shows each sub-factor\'s anchors in sentence case, with no tooltip repeating them (P-10)', async () => {
+  it('shows each sub-factor\'s anchors in sentence case, with no tooltip repeating them', async () => {
     const { container } = render(<PrismScoringForm {...defaultProps} />);
     const sf = PRISM_CRITERIA[0]!.subFactors[0]!;
 

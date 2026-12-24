@@ -96,13 +96,13 @@ export function ScenarioMetrics({
     const name = type.charAt(0).toUpperCase() + type.slice(1);
     return count > 0 ? [{ name, count, fill: INNOVATION_TYPE_COLOR[type].fill }] : [];
   });
-  // AI-adoption projects have no innovation type (S-12): the shares are of the typed projects.
+  // AI-adoption projects have no innovation type: the shares are of the typed projects.
   const typedCount = innovationBarData.reduce((sum, d) => sum + d.count, 0);
   const shares = wholePercents(innovationBarData.map((d) => d.count));
   const mostOfType = Math.max(0, ...innovationBarData.map((d) => d.count));
   const leadingTypes = innovationBarData.filter((d) => d.count === mostOfType).map((d) => d.name);
   let balanceTitle = `${leadingTypes[0]} Leads: ${mostOfType} of ${typedCount} Projects`;
-  // One type has them all: it does not lead "1 of 1 Projects" (A-38).
+  // One type has them all: it does not lead "1 of 1 Projects".
   if (innovationBarData.length === 1) balanceTitle = typedCount === 1 ? `The One Project Is ${leadingTypes[0]}` : `All ${typedCount} Projects Are ${leadingTypes[0]}`;
   else if (leadingTypes.length > 1) balanceTitle = `${AND.format(leadingTypes)} Tie at ${mostOfType} ${mostOfType === 1 ? 'Project' : 'Projects'} Each`;
 

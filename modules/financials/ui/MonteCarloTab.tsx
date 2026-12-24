@@ -24,7 +24,7 @@ function clamp01(n: number) {
   return Math.max(0, Math.min(1, n));
 }
 
-/** To 4 decimals: 0.7 - 0.15 is 0.5499999999999999 in floating point (B-26). */
+/** To 4 decimals: 0.7 - 0.15 is 0.5499999999999999 in floating point. */
 function round4(n: number) {
   return Math.round(n * 1e4) / 1e4;
 }
@@ -104,7 +104,7 @@ function MonteCarloRuns({ project }: { project: PrismProject }) {
   // A run keeps the inputs that made it, so Save stores those, not inputs changed since.
   const [run, setRun] = useState<{ config: MonteCarloConfig; result: MonteCarloResult } | null>(null);
 
-  // 10,000 runs take about 25 ms, so they run in the click and the result renders once (U-32).
+  // 10,000 runs take about 25 ms, so they run in the click and the result renders once.
   const handleRun = useCallback(() => {
     const config: MonteCarloConfig = {
       iterations: 10_000,

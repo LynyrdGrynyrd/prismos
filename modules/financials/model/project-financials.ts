@@ -79,7 +79,7 @@ export const ProjectFinancialsSchema = z.object({
   /**
    * When Pc, Pd, Pv or Pf was last entered (ISO 8601). Absent: they are the values a new project
    * starts with, or were entered before this field existed. A gate decision freezes it, so a
-   * later check of the estimates can tell an estimate from a default (handoff block 5).
+   * later check of the estimates can tell an estimate from a default.
    */
   probabilitiesSetAt: z.string().exactOptional(),
 

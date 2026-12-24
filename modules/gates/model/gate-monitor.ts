@@ -29,7 +29,7 @@ export type GateSignal =
   /** `change` is in Ps, a fraction: -0.12 is 12 points down. */
   | { kind: 'ps-drop'; change: number }
   | { kind: 'score-below'; score: number }
-  /** An AI-adoption project's latest SPARK total, below 65 (S-11). */
+  /** An AI-adoption project's latest SPARK total, below 65. */
   | { kind: 'spark-below'; score: number }
   | { kind: 'next-gate-date-passed'; date: string }
   | { kind: 'gate-date-passed'; gate: number; date: string }
@@ -61,7 +61,7 @@ function monthsAfter(isoDate: string, months: number): string {
 }
 
 /**
- * Watches a project between gates (G-11): what has moved against the plan agreed at its last Go,
+ * Watches a project between gates: what has moved against the plan agreed at its last Go,
  * and what is late. Only for a project a gate review can still decide (active, red-flag or on
  * hold, with a gate closing its stage); null otherwise. The signals advise a review; they decide
  * nothing. The plan is compared only at the gate it was agreed at, so both use one ECV formula.

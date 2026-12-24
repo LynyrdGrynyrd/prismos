@@ -15,7 +15,7 @@ import type { AppStore } from './index';
 
 const STORAGE_KEY = 'prismos-ui-settings';
 /**
- * The welcome card's own key before U-18. It hid only that card, while the strip also carries the
+ * The welcome card's older key. It hid only that card, while the strip also carries the
  * sample-data label and the data-in-browser notice, so it is removed rather than carried over.
  */
 const LEGACY_WELCOME_KEY = 'prismos-welcome-dismissed';
@@ -23,7 +23,7 @@ const LEGACY_WELCOME_KEY = 'prismos-welcome-dismissed';
 const UiSettingsSchema = z.object({
   theme: z.enum(['light', 'dark']),
   // Settings saved before the strip existed have no flag. Older saves also hold `tourCompleted`,
-  // which nothing read (U-39); parsing drops it.
+  // which nothing read; parsing drops it.
   welcomeDismissed: z.boolean().default(false),
 });
 

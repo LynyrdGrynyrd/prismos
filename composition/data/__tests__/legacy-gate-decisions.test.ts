@@ -24,7 +24,7 @@ const LEGACY_DECISION = {
 };
 const REVIEW_ID = `gr-legacy-${projectA.id}-gd-a-g3`;
 
-/** Projects as a browser stored them before G-01: A with one decision, B with none. */
+/** Projects as a browser stored them in an older version: A with one decision, B with none. */
 function storeLegacyProjects(decisions: unknown[] = [LEGACY_DECISION]): void {
   window.localStorage.setItem(
     PROJECTS_KEY,
@@ -34,7 +34,7 @@ function storeLegacyProjects(decisions: unknown[] = [LEGACY_DECISION]): void {
 
 const storedProjects = (): Record<string, unknown>[] => JSON.parse(window.localStorage.getItem(PROJECTS_KEY) ?? '[]');
 
-describe('localStorage: gate decisions stored inside projects before G-01', () => {
+describe('localStorage: gate decisions stored inside projects in an older version', () => {
   beforeEach(() => {
     resetStorageFailuresForTests();
     window.localStorage.clear();

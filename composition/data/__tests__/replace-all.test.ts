@@ -92,7 +92,7 @@ describe('PRISMOS_KEYS', () => {
     expect(JSON.parse(window.localStorage.getItem('prismos-objectives') ?? 'null')).toEqual([]);
   });
 
-  it("refuses scorecards the database's keys would refuse, and changes nothing (S-09)", async () => {
+  it("refuses scorecards the database's keys would refuse, and changes nothing", async () => {
     const project = second.projects[0]!.id;
     const scorecard = {
       id: 'sc-1',

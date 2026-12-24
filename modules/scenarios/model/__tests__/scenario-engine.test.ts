@@ -92,7 +92,7 @@ describe('calculateScenarioResult', () => {
     expect(result.projectCount).toBe(0);
   });
 
-  it('leaves projects without an ECV out of the portfolio PI, on both sides, but not out of resources (A-15)', () => {
+  it('leaves projects without an ECV out of the portfolio PI, on both sides, but not out of resources', () => {
     // A Gate 1 project and an AI-adoption project have no ECV, so no PI (AGENTS.md).
     const noEcv = (id: string, extra: Partial<PrismProject>): PrismProject => {
       const base = makeProject(id, { resourcesRemaining: 60_000 });
@@ -127,7 +127,7 @@ describe('calculateScenarioResult', () => {
     expect(result.projectCount).toBe(3);
   });
 
-  it('innovation balance leaves out an AI-adoption project, which has no innovation type (S-12)', () => {
+  it('innovation balance leaves out an AI-adoption project, which has no innovation type', () => {
     const tool = { ...makeProject('ai', { innovationType: 'incremental' }), trackType: 'ai-adoption' as const, processVariant: 'rapid' as const };
     const result = calculateScenarioResult([makeProject('a', { innovationType: 'incremental' }), tool], ['a', 'ai']);
     expect(result.innovationBalance).toEqual({ incremental: 1 });

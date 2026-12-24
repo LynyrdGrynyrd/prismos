@@ -2,7 +2,7 @@ import { objectivesFromLegacyOkrs } from '@/modules/strategy/model';
 import type { DataAccessLayer } from './dal';
 
 /**
- * Moves the OKRs portfolio settings held before S-04 into objective records, during hydrate and
+ * Moves the OKRs older portfolio settings held into objective records, during hydrate and
  * before a first DB-mode boot copies this browser's data: while the settings still carry `okrs`,
  * each one not stored yet becomes an objective (ids kept, so projects' links still match), and
  * then the portfolio is saved without them. A second run finds no `okrs` and does nothing.

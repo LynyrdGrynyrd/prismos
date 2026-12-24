@@ -76,7 +76,7 @@ describe('MethodologyHub', () => {
   });
 });
 
-describe('MethodologyHub headings (C-16)', () => {
+describe('MethodologyHub headings', () => {
   it('heads each framework card with an h3 under its section', () => {
     render(<MethodologyHub />);
     for (const f of METHODOLOGY_FRAMEWORKS) {

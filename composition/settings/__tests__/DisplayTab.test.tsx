@@ -9,7 +9,7 @@ vi.mock('next-themes', () => ({
 
 import { DisplayTab } from '../DisplayTab';
 
-describe('DisplayTab (U-23)', () => {
+describe('DisplayTab', () => {
   it('offers the theme buttons with no preview card explaining them', () => {
     render(<DisplayTab />);
     expect(screen.getByRole('button', { name: 'Dark' })).toBeInTheDocument();
@@ -17,7 +17,7 @@ describe('DisplayTab (U-23)', () => {
     expect(screen.queryByLabelText('Theme preview')).not.toBeInTheDocument();
   });
 
-  it('exposes the theme in use as pressed, in a group named Theme (C-14)', () => {
+  it('exposes the theme in use as pressed, in a group named Theme', () => {
     render(<DisplayTab />);
     const group = screen.getByRole('group', { name: 'Theme' });
     expect(within(group).getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true');

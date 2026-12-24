@@ -31,7 +31,7 @@ async function fetchPasskeys(): Promise<Passkey[]> {
 interface PasskeyEnrollDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The button that opens the dialog; focus returns to it on close (D-10). */
+  /** The button that opens the dialog; focus returns to it on close. */
   trigger: ReactNode;
 }
 

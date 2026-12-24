@@ -12,7 +12,7 @@ import { servesObjective } from '@/modules/strategy/model';
 import type { EditFormValues } from './use-project-edit-form';
 import { radioArrowIndex } from '@/shared/lib/radio-arrow';
 
-/** A chip wraps a long label inside its card rather than run past it (B-13). */
+/** A chip wraps a long label inside its card rather than run past it. */
 const CHIP_CLASS = 'h-auto min-h-7 max-w-full whitespace-normal rounded-full px-3 py-1 text-left text-xs';
 
 /**
@@ -182,7 +182,7 @@ export function ProjectTagFields({ product, form }: { product: boolean; form: Us
             selected={selectedObjectives}
             onChange={changeObjectives}
           />
-          {/* Each selected objective's key results, as a second row under it (S-07). */}
+          {/* Each selected objective's key results, as a second row under it. */}
           {objectives
             .filter((objective) => selectedObjectives.includes(objective.id) && objective.keyResults.length > 0)
             .map((objective) => {

@@ -9,7 +9,7 @@ import { PrismCalculator } from '../PrismCalculator';
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));
 
-describe('PrismCalculator (P-11)', () => {
+describe('PrismCalculator', () => {
   it('starts every sub-factor at 5: total 50.0, with the named Ps, its band and the disclaimer', () => {
     render(<PrismCalculator />);
     expect(screen.getByText('Total PRISM Score: 50.0 / 100')).toBeInTheDocument();

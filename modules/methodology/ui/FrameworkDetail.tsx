@@ -24,7 +24,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
 
   return (
     <div className="space-y-6">
-      {/* Screen-only controls stay off the printed page (C-31). */}
+      {/* Screen-only controls stay off the printed page. */}
       <Link
         href="/methodology"
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground print:hidden"
@@ -54,7 +54,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
           <BookOpen className="h-4 w-4 text-primary" />
           <SectionHeader title="Why It Matters" className="mb-0 flex-1" />
         </div>
-        {/* No typography plugin is loaded, so prose classes set no spacing: the gap does (C-25). */}
+        {/* No typography plugin is loaded, so prose classes set no spacing: the gap does. */}
         <div className="flex flex-col gap-3 border-l-4 border-l-primary pl-4">
           {/* A paragraph may open with a lead-in written **like this**: bold, without the asterisks. */}
           {framework.theory.split('\n\n').map((paragraph, i) => (
@@ -66,7 +66,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
       </section>
 
       <section>
-        {/* A heading, as the page's other sections have (C-16). */}
+        {/* A heading, as the page's other sections have. */}
         <SectionHeader title="Formula / Key Relationships" />
         <Card>
           <CardContent className="space-y-4 pt-6">
@@ -75,7 +75,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
             </div>
 
             {formula.variables && formula.variables.length > 0 && (
-              // A wide table scrolls in its own region; focusable so the keyboard can scroll it, as MathDisplay (C-22).
+              // A wide table scrolls in its own region; focusable so the keyboard can scroll it, as MathDisplay.
               <Table scrollLabel="Variables">
                   <thead>
                     <tr className="border-b text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -128,7 +128,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
               <span className="text-muted-foreground font-mono text-xs mt-0.5 shrink-0">
                 [{i + 1}]
               </span>
-              {/* A long URL wraps instead of widening the page on a phone (C-21). */}
+              {/* A long URL wraps instead of widening the page on a phone. */}
               <div className="min-w-0 [overflow-wrap:anywhere]">
                 <p>{c.text}</p>
                 {c.doi && (

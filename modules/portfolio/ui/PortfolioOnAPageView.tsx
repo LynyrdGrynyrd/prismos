@@ -25,7 +25,7 @@ function formatMonthYear(iso: string): string {
 
 /**
  * The row's header: a link to the project, which a keyboard reaches. Its ::after covers the row
- * (which is `relative`), so a click anywhere on the row opens the project too (B-14).
+ * (which is `relative`), so a click anywhere on the row opens the project too.
  */
 function ProjectHeader({ project, className, children }: { readonly project: PrismProject; readonly className?: string; readonly children: ReactNode }) {
   return (
@@ -83,7 +83,7 @@ function ProjectRow({ project }: { readonly project: PrismProject }) {
 
 function KilledProjectRow({ project }: { readonly project: PrismProject }) {
   return (
-    // Dimmed with the muted text token: opacity took the name under AA contrast (B-14).
+    // Dimmed with the muted text token: opacity took the name under AA contrast.
     <TableRow className="relative cursor-pointer hover:bg-muted/50 transition-colors">
       <ProjectHeader project={project}>
         <span className="inline-flex items-center gap-1">

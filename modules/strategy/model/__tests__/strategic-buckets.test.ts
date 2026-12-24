@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { StrategicBucketSchema } from '../strategic-buckets';
 
-describe('StrategicBucketSchema (S-03)', () => {
+describe('StrategicBucketSchema', () => {
   it('drops the old color key, so older stored records and exports still parse', () => {
     const parsed = StrategicBucketSchema.parse({
       id: 'bucket-1',

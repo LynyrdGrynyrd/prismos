@@ -5,7 +5,7 @@ import { cn } from "@/shared/lib/utils"
 const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement> & {
-    /** Names the scroll area, which then takes keyboard focus: for a table that can be wider than its column (A-08). */
+    /** Names the scroll area, which then takes keyboard focus: for a table that can be wider than its column. */
     scrollLabel?: string
     /** Classes for the scroll area around the table: a border, its corners. */
     wrapperClassName?: string

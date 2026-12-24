@@ -41,7 +41,7 @@ export const PostLaunchReviewSchema = z.object({
   gateApprovedAt: z.number().int().min(1).max(5).exactOptional(),
   /** Tags for categorizing lessons (e.g., 'market-sizing', 'cost-estimation', 'timeline'). */
   lessonTags: z.array(z.string()).exactOptional(),
-  /** The eco-design answers for the launch and after (G-13). */
+  /** The eco-design answers for the launch and after. */
   ecoCheck: EcoCheckSchema.exactOptional(),
   /** Reviewer name. */
   reviewedBy: z.string(),
@@ -51,14 +51,14 @@ export const PostLaunchReviewSchema = z.object({
 });
 export type PostLaunchReview = z.infer<typeof PostLaunchReviewSchema>;
 
-/** A review as the data boundary reads it: one saved before G-06 has no `reviewType`. */
+/** A review as the data boundary reads it: an older one has no `reviewType`. */
 export const StoredPostLaunchReviewSchema = PostLaunchReviewSchema.extend({
   reviewType: PostLaunchReviewTypeSchema.exactOptional(),
 });
 export type StoredPostLaunchReview = z.output<typeof StoredPostLaunchReviewSchema>;
 
 /**
- * A review saved before G-06 counts as Final when its project is completed, else Initial. The
+ * An older review counts as Final when its project is completed, else Initial. The
  * localStorage load and the JSON import apply it; DB mode's migration does the same
  * (`drizzle/0003_post_launch_review_type.sql`).
  */
@@ -91,7 +91,7 @@ export function approvedBaseline(reviews: readonly GateReviewRecord[]): { ecv: n
 /**
  * Each project's commercial outcome: whether it met its financial objectives at its latest Final
  * post-launch review. An Initial review resolves nothing, and neither does a project marked
- * complete without one (handoff block 5).
+ * complete without one.
  *
  * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. Post-launch review.
  */

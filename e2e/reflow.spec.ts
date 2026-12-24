@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { PRISM_CRITERIA } from '../modules/prism/model/prism-criteria';
 
-// U-10: no page scrolls sideways at the widths people use (WCAG 1.4.10 reflow).
+// No page scrolls sideways at the widths people use (WCAG 1.4.10 reflow).
 // Wide content (a formula, a tab list, a table) scrolls in its own region instead.
 const FLAGSHIP = '/pipeline/proj-hffr-pa6';
 const CASES = [
@@ -93,7 +93,7 @@ test('each PRISM criterion row keeps its score inside the card at 320px', async 
 });
 
 // A 1-10 row takes its columns from its own width: at 1024px the form column is narrow beside the
-// results, so it keeps rows of 5 there too. 32px is the touch-target floor for small controls (U-09).
+// results, so it keeps rows of 5 there too. 32px is the touch-target floor for small controls.
 for (const width of [320, 700, 1024, 1280]) {
   test(`each PRISM score button stays in its column, 32px or wider, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -127,7 +127,7 @@ for (const width of [320, 700, 1024, 1280]) {
   });
 }
 
-// A 0-10 VBS row (S-09) is one row of 11 once its card has room, never ten and a lone 10, and its
+// A 0-10 VBS row is one row of 11 once its card has room, never ten and a lone 10, and its
 // buttons stay 32px or wider at every width.
 for (const width of [320, 768, 1280]) {
   test(`each VBS score row fits without a lone 10, 32px or wider, at ${width}px`, async ({ page }) => {
@@ -173,7 +173,7 @@ test('the PRISM formula scrolls in its own named region at 390px', async ({ page
   await expect(formula).toBeFocused();
 });
 
-// U-11: text-only zoom to 200% (WCAG 1.4.4). Cards stack sooner and long values wrap, so no
+// Text-only zoom to 200% (WCAG 1.4.4). Cards stack sooner and long values wrap, so no
 // page scrolls sideways and no figure is cut off.
 for (const route of ['/pipeline', FLAGSHIP, `${FLAGSHIP}/prism`, '/methodology/prism', `${FLAGSHIP}/financials`]) {
   test(`${route} fits with text at 200% on a 1440px screen`, async ({ page }) => {
@@ -221,7 +221,7 @@ for (const route of ['/pipeline', FLAGSHIP, `${FLAGSHIP}/prism`, '/methodology/p
   });
 }
 
-test('the financials show the gate ECV and no ECV Two-Factor (U-25)', async ({ page }) => {
+test('the financials show the gate ECV and no ECV Two-Factor', async ({ page }) => {
   await page.goto(`${FLAGSHIP}/financials`);
   await expect(page.getByText('Gate 4 formula')).toBeVisible();
   await expect(page.getByText('ECV Two-Factor')).toHaveCount(0);

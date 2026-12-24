@@ -743,7 +743,7 @@ describe('calculateAllPrism: no total or Ps until 7 of 7 criteria are scored', (
     expect(result.ps).toBeCloseTo(68, 1);
   });
 
-  it('an AI rater never moves the total, Ps or criterion scores (P-03)', () => {
+  it('an AI rater never moves the total, Ps or criterion scores', () => {
     const result = calculateAllPrism(
       { raters: [makeRater('r1'), aiRater], raterScores: [makeUniformRaterScores('r1', 8), makeUniformRaterScores('ai', 4)] },
       DEFAULT_PS_MODEL,
@@ -753,7 +753,7 @@ describe('calculateAllPrism: no total or Ps until 7 of 7 criteria are scored', (
     expect(result.mainScores['PA']).toBe(8);
   });
 
-  it('group stats leave AI raters out (P-03)', () => {
+  it('group stats leave AI raters out', () => {
     const result = calculateAllPrism(
       {
         raters: [makeRater('r1'), makeRater('r2'), aiRater],
@@ -811,7 +811,7 @@ describe('calculateAllPrism: no total or Ps until 7 of 7 criteria are scored', (
 // 8. assertWeightIntegrity
 // ---------------------------------------------------------------------------
 
-describe('raterResult and scoredCriteria: one rater, 7 of 7 (P-02)', () => {
+describe('raterResult and scoredCriteria: one rater, 7 of 7', () => {
   const rater = makeRater('r1');
   const full = makeUniformRaterScores('r1', 6);
 

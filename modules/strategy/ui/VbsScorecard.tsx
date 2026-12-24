@@ -35,7 +35,7 @@ const VBS: ScorecardDefinition = {
 function useReferenceFigures(project: PrismProject, gate: number): Partial<Record<VbsItemId, string>> {
   const projects = useStore((s) => s.prismProjects);
   const own = deriveFinancials(project, gate);
-  // An AI-adoption peer has no PI, so the mean is of product projects (S-12).
+  // An AI-adoption peer has no PI, so the mean is of product projects.
   const peers = projects
     .filter(isActiveProject)
     .map((p) => deriveFinancials(p, reviewedGate(p)))
@@ -48,7 +48,7 @@ function useReferenceFigures(project: PrismProject, gate: number): Partial<Recor
 }
 
 /**
- * The Value-Based Scorecard for the gate a project's review decides (S-09), the gate its one-pager
+ * The Value-Based Scorecard for the gate a project's review decides, the gate its one-pager
  * shows: raters score ten items 0-10, and the results read the gatekeepers' mean. Kept apart from
  * PRISM: it never feeds Ps, ECV or PI.
  *

@@ -1,7 +1,7 @@
 import { block, contrast, token } from './theme-tokens';
 
 /**
- * U-07: a field's outline is its only boundary, so `border-input` needs 3:1 (WCAG 1.4.11)
+ * A field's outline is its only boundary, so `border-input` needs 3:1 (WCAG 1.4.11)
  * on the card and on the page, in both themes. Read from app/globals.css.
  */
 describe.each([

@@ -34,12 +34,12 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
       updatePrismProject: state.updatePrismProject,
     })),
   );
-  // Every change saves the project, which takes edit:projects, as the API has it (D-02).
+  // Every change saves the project, which takes edit:projects, as the API has it.
   const canEdit = useStore((state) => allows(state.viewerRole, 'edit:projects'));
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [removing, setRemoving] = useState<ProjectRisk | null>(null);
-  // An action that removes the focused control sends focus to the control named by its data-focus-key (B-09).
+  // An action that removes the focused control sends focus to the control named by its data-focus-key.
   const card = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<string | null>(null);
   const focusNext = (key: string) => {

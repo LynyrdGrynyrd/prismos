@@ -10,7 +10,7 @@ test('tagging a project and linking a key result moves the end-market and OKR fi
   const markets = page.getByRole('group', { name: 'End markets' });
   await markets.getByRole('button', { name: 'Packaging' }).click();
   await expect(markets.getByRole('button', { name: 'Packaging' })).toHaveAttribute('aria-pressed', 'true');
-  // Link a key result (S-07): select its objective, then the result in the row under it.
+  // Link a key result: select its objective, then the result in the row under it.
   await page.getByRole('group', { name: 'OKRs' }).getByRole('button', { name: 'Qualify faster' }).click();
   await page.getByRole('group', { name: 'Qualify faster: key results' }).getByRole('button', { name: 'Lab-trial pass rate' }).click();
   await page.getByRole('button', { name: 'Save' }).click();

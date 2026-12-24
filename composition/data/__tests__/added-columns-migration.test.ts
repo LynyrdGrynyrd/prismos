@@ -11,14 +11,14 @@ import { scenarioCodec } from '../db-codec/scenario';
 import { createDrizzleDAL } from '../dal-server';
 import { openOlderDatabase, type OlderDatabase } from './older-database';
 
-// The first of 35: 0017 to 0051 add a column for each field that had none (X-04).
+// The first of 35: 0017 to 0051 add a column for each field that had none.
 const MIGRATION = '0017_add_projects_killedAt';
 
 const submitted = '2026-03-04T05:06:07.890Z';
 const created = '2026-04-10T00:00:00.000Z';
 const idea: IdeaModel = {
   id: 'idea-before',
-  title: 'Idea saved before X-04',
+  title: 'Idea saved by an older version',
   description: '',
   submittedBy: 'Lee Park',
   submittedAt: submitted,
@@ -38,7 +38,7 @@ const review: PostLaunchReview = {
 };
 const scenario: Scenario = {
   id: 'scenario-before',
-  name: 'Scenario saved before X-04',
+  name: 'Scenario saved by an older version',
   includedProjectIds: [],
   createdAt: created,
   updatedAt: '2026-12-01T00:00:00.000Z',
@@ -46,7 +46,7 @@ const scenario: Scenario = {
 
 let older: OlderDatabase;
 
-/** A database from before X-04, holding a row of each entity that gains columns, migrated to today. */
+/** A database from an older version, holding a row of each entity that gains columns, migrated to today. */
 beforeAll(async () => {
   older = await openOlderDatabase(MIGRATION);
   await older.insertOlderRow('projects', encodeRecord(projectCodec, makeProject({ id: 'before' })));
@@ -65,7 +65,7 @@ beforeAll(async () => {
 
 afterAll(() => older.close());
 
-describe(`migrations ${MIGRATION} to 0051 (X-04)`, () => {
+describe(`migrations ${MIGRATION} to 0051`, () => {
   it('reads a project saved before its columns, with empty sponsor, lead and stakeholders', async () => {
     const [project] = await createDrizzleDAL(older.db).projects.list();
     expect(project).toMatchObject({ id: 'before', sponsor: '', lead: '', stakeholders: [] });

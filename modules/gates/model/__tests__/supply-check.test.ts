@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GateReviewRecordSchema } from '../gate-review';
 import { SUPPLY_CHECK_ITEMS, supplyCheckItems } from '../supply-check';
 
-describe('supplyCheckItems (G-12)', () => {
+describe('supplyCheckItems', () => {
   it('asks the seven supply and vulnerability questions at Gates 2, 3 and 4', () => {
     for (const gate of [2, 3, 4]) {
       expect(supplyCheckItems(gate, 'full').map((item) => item.label)).toEqual([
@@ -22,7 +22,7 @@ describe('supplyCheckItems (G-12)', () => {
     expect(supplyCheckItems(5, 'full')).toEqual([]);
   });
 
-  it('asks none of an AI-adoption project, at any RAPID gate (S-12)', () => {
+  it('asks none of an AI-adoption project, at any RAPID gate', () => {
     for (const gate of [1, 2, 3, 4]) expect(supplyCheckItems(gate, 'rapid')).toEqual([]);
   });
 
@@ -31,7 +31,7 @@ describe('supplyCheckItems (G-12)', () => {
   });
 });
 
-describe('a review with a supply check (G-12)', () => {
+describe('a review with a supply check', () => {
   const review = {
     id: 'r1', projectId: 'p1', gateNumber: 3, reviewDate: '2026-11-20', attendees: [], deliverables: [],
     decision: 'go', rationale: 'Go.', mustMeet: [], shouldMeet: [],

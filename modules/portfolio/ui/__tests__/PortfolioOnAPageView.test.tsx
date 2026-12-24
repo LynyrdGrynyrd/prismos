@@ -49,7 +49,7 @@ describe('PortfolioOnAPageView', () => {
     expect(screen.getByLabelText('killed')).toBeInTheDocument();
   });
 
-  it('opens any project from the keyboard: each row is headed by a link to it (B-14)', async () => {
+  it('opens any project from the keyboard: each row is headed by a link to it', async () => {
     const { container } = render(
       <PortfolioOnAPageView
         projects={[
@@ -66,7 +66,7 @@ describe('PortfolioOnAPageView', () => {
     expect(container.querySelectorAll('td[scope]')).toHaveLength(0);
   });
 
-  it('dims a killed row with a text token, not opacity, so its name keeps AA contrast (B-14)', () => {
+  it('dims a killed row with a text token, not opacity, so its name keeps AA contrast', () => {
     render(<PortfolioOnAPageView projects={[project({ id: 'dead', name: 'Dead Project', status: 'killed' })]} />);
     const row = screen.getByRole('row', { name: /Dead Project/ });
     expect(row.className).not.toMatch(/opacity-/);
@@ -110,7 +110,7 @@ describe('PortfolioOnAPageView', () => {
     expect(firstThree).toMatch(/A-Adj.*B-Adj-late.*Z-Trans/);
   });
 
-  it('ticks a RAPID project’s past stages by their RAPID names, and never the scoping it skips (S-12)', () => {
+  it('ticks a RAPID project’s past stages by their RAPID names, and never the scoping it skips', () => {
     render(<PortfolioOnAPageView projects={[project({ id: 'ai', name: 'Copilot', trackType: 'ai-adoption', processVariant: 'rapid', stage: 'testing', gateNumber: 3 })]} />);
     const row = screen.getByRole('row', { name: /Copilot/ });
     expect(within(row).getByLabelText('Acquisition and Testing (Stage 2) complete')).toBeInTheDocument();

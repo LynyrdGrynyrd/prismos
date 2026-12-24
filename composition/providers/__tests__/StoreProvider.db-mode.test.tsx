@@ -33,7 +33,7 @@ describe('StoreProvider in DB mode', () => {
     vi.restoreAllMocks();
   });
 
-  // D-06: a page loaded after sign-out toasted "Starting fresh" and kept the previous user's store.
+  // A page loaded after sign-out toasted "Starting fresh" and kept the previous user's store.
   it('sends a signed-out visitor to sign in instead of starting fresh', async () => {
     dal.current = {
       settings: { get: vi.fn().mockRejectedValue(new DalHttpError('DAL API error 401', 401)) },
@@ -156,7 +156,7 @@ describe('StoreProvider in DB mode', () => {
     expect(toastError).not.toHaveBeenCalled();
   });
 
-  // D-02: read-only roles saw every edit control; the pages read the role from the store.
+  // Read-only roles saw every edit control; the pages read the role from the store.
   it('loads the signed-in member with the data, before the pages show', async () => {
     window.localStorage.setItem('prismos-app-settings', JSON.stringify({ 'prismos-demo-seeded': true, 'prismos-migration-done': true }));
     dal.current = localStorageDAL;

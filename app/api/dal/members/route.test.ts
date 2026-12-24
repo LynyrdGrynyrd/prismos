@@ -45,7 +45,7 @@ beforeEach(() => {
   session.userId = 'director-1';
 });
 
-// D-19: a director sees who has joined, changes a member's role and removes a member.
+// A director sees who has joined, changes a member's role and removes a member.
 describe('/api/dal/members', () => {
   it('lists every member, oldest first, with role and whether two-factor is on', async () => {
     expect(await list()).toEqual([

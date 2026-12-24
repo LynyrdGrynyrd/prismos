@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as schema from '@/db/schema';
 import { claimInvite, createInvite, findOpenInvite, listOpenInvites, recordInviteUser, revokeInvite } from '../invites';
 
-// X-05: a director's invite is a link with a role that works once, for 7 days, until revoked.
+// A director's invite is a link with a role that works once, for 7 days, until revoked.
 const dir = mkdtempSync(path.join(tmpdir(), 'prismos-invites-'));
 const client = createClient({ url: `file:${path.join(dir, 'invites.db')}` });
 const db = drizzle(client, { schema });

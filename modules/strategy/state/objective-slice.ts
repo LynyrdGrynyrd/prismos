@@ -1,5 +1,5 @@
 /**
- * Objectives and their key results (S-04). Loads and saves through the DAL only
+ * Objectives and their key results. Loads and saves through the DAL only
  * (modules/projects/state/shared-records.ts);
  * deleting an objective unlinks it from every project through the project write path.
  */

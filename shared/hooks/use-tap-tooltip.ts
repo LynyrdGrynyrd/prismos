@@ -3,7 +3,7 @@
 import { useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 
 /**
- * A Radix tooltip that a tap or a click opens as well as hover and focus (U-09). Radix closes a
+ * A Radix tooltip that a tap or a click opens as well as hover and focus. Radix closes a
  * tooltip on a trigger click and ignores touch, so the tooltip is controlled: a click or tap opens
  * it and keeps it open, a second tap closes it, and a keyboard click always opens it.
  * Spread `root` on `Tooltip` and `trigger` on the button inside `TooltipTrigger asChild`.

@@ -152,7 +152,7 @@ describe('exportProjectsToCsv', () => {
     expect(csv).not.toContain('30');
   });
 
-  it('exports no PRISM score or Ps for an AI-adoption project, even one keeping an evaluation (S-11)', () => {
+  it('exports no PRISM score or Ps for an AI-adoption project, even one keeping an evaluation', () => {
     const project = makeProject({
       trackType: 'ai-adoption',
       processVariant: 'rapid',

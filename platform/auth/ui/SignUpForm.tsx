@@ -32,13 +32,13 @@ const signUpSchema = z.object({
 type SignUpFormData = z.infer<typeof signUpSchema>;
 
 /**
- * Sign-up: the owner's first account, or an account through a director's invite link (X-05), whose
- * role the title names (D-25).
+ * Sign-up: the owner's first account, or an account through a director's invite link, whose
+ * role the title names.
  */
 export function SignUpForm({ invite }: { invite?: { token: string; role: UserRole } }) {
   const router = useRouter();
   const { pending: isLoading, run } = usePending();
-  // A refused sign-up stays on the form, announced, until the next try (D-08).
+  // A refused sign-up stays on the form, announced, until the next try.
   const [formError, setFormError] = useState<string | null>(null);
 
   const {

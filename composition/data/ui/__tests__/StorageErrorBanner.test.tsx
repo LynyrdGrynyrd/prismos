@@ -57,7 +57,7 @@ describe('StorageErrorBanner', () => {
     expect(window.localStorage.getItem(KEY)).toBe('[]');
   });
 
-  // C-02: one press deleted data the user might have repaired.
+  // One press deleted data the user might have repaired.
   it('asks before resetting, keeps the data on Cancel, and focuses the page heading after', async () => {
     const user = userEvent.setup();
     render(
@@ -117,7 +117,7 @@ describe('StorageErrorBanner', () => {
     expect((await localStorageDAL.ideas.list()).map((idea) => idea.title)).toContain('Typed after');
   });
 
-  // C-34: with two keys unreadable, both banners had a "Download raw data" and a "Reset this data".
+  // With two keys unreadable, both banners had a "Download raw data" and a "Reset this data".
   it('names each banner\'s buttons after the data they act on', async () => {
     render(<StorageErrorBanner />);
     window.localStorage.setItem(KEY, RAW);

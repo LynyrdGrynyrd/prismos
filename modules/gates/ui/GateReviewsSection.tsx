@@ -23,7 +23,7 @@ export function GateReviewsSection({
   /** While the project form is in edit mode: its save would overwrite a decision's effect. */
   disabled?: boolean;
 }) {
-  // A decision moves the project: only a role with edit:projects records or undoes one (D-02, D-03).
+  // A decision moves the project: only a role with edit:projects records or undoes one.
   const canDecide = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const title = useRef<HTMLDivElement>(null);
   // A Kill or a last Go takes New Review away, an undo its own button: focus the title, not <body>.

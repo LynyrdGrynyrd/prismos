@@ -94,7 +94,7 @@ describe('calculateHitRate', () => {
   });
 });
 
-describe('calculateOnTimeGateRate (G-08)', () => {
+describe('calculateOnTimeGateRate', () => {
   const TODAY = '2026-12-09';
   const demo = (id: string): PrismProject => MATERIALS_PROJECTS.find((p) => p.id === id)!;
   const review = (

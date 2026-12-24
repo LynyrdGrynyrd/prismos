@@ -40,7 +40,7 @@ export interface PrismScoringFormProps {
    * Key = criterionId, value = array of criterion scores (0-10).
    */
   portfolioScores?: Record<string, number[]>;
-  /** When the scores answer the sub-factor wording before Cooper's (P-14): the evaluation's last change. */
+  /** When the scores answer the sub-factor wording before Cooper's: the evaluation's last change. */
   earlierWordingUpdatedAt?: string;
 }
 

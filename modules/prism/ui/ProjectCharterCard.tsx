@@ -121,7 +121,7 @@ export function ProjectCharterCard({ projectId, defaultOpen }: Props) {
           <AutosaveNotice card="charter" clashing={clashing} retrying={retrying} />
           <Form {...form}>
             <form>
-              {/* Read-only to a role without edit:projects (D-02); Download stays open. */}
+              {/* Read-only to a role without edit:projects; Download stays open. */}
               <fieldset disabled={!canEdit} className="min-w-0 space-y-4">
                 {FIELDS.map((field) => (
                   <FormField

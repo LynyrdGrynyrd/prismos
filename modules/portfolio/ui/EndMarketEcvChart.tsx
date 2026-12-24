@@ -73,7 +73,7 @@ function MarketBar({ y, height, payload }: { y: number; height: number; payload:
   );
 }
 
-/** `compact` rows fit the review pack on two printed pages (A-24). */
+/** `compact` rows fit the review pack on two printed pages. */
 export function EndMarketEcvChart({ projects, compact = false }: { projects: PrismProject[]; compact?: boolean }) {
   const { markets, excluded } = calculateEcvByEndMarket(projects);
   const aiNote = aiAdoptionNote(activeAiAdoptionCount(projects));

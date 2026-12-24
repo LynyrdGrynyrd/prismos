@@ -15,7 +15,7 @@ import { Textarea } from '@/shared/ui/textarea';
 const EMPTY_FINDING: Stage1Finding = { pasted: '', reviewed: '', reviewedAt: null };
 
 /**
- * Cooper and Brem's Stage 1 tasks as steps (P-06): copy a step's prompt, paste the AI's answer,
+ * Cooper and Brem's Stage 1 tasks as steps: copy a step's prompt, paste the AI's answer,
  * edit it into the team's findings and tick them reviewed. A step's prompt unlocks only when every
  * earlier step is reviewed, as their agent "pauses and awaits the team's review".
  *

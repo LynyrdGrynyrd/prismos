@@ -32,7 +32,7 @@ interface PrismIdeaCardProps {
   onReopen: (id: string) => void;
 }
 
-/** The idea's status in the shared badge's tones, which define a dark theme too (C-26). */
+/** The idea's status in the shared badge's tones, which define a dark theme too. */
 function IdeaStatusBadge({ status }: { status: IdeaStatus }) {
   switch (status) {
     case 'submitted':
@@ -73,10 +73,10 @@ export function PrismIdeaCard({
     day: 'numeric',
   });
 
-  // Reviews are a director's (manage:ideas), as the API has it (D-02).
+  // Reviews are a director's (manage:ideas), as the API has it.
   const canManage = useStore((s) => allows(s.viewerRole, 'manage:ideas'));
   const isUnderReview = canManage && idea.status === 'under-review';
-  // A decision's record: the reason the decline required, the notes and who decided (C-09).
+  // A decision's record: the reason the decline required, the notes and who decided.
   const isDecided = idea.status === 'promoted' || idea.status === 'declined';
   const reviewed = [idea.reviewedBy && `by ${idea.reviewedBy}`, idea.reviewedAt && formatDate(idea.reviewedAt)]
     .filter(Boolean)
@@ -86,7 +86,7 @@ export function PrismIdeaCard({
     <Card
       id={ideaCardId(idea.id)}
       className={[
-        // A long word in a title, tag or reason wraps instead of widening the page (C-08).
+        // A long word in a title, tag or reason wraps instead of widening the page.
         'flex min-w-0 flex-col [overflow-wrap:anywhere]',
         isUnderReview ? 'cursor-pointer transition-shadow hover:shadow-md' : '',
       ].join(' ')}

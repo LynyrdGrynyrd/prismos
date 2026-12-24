@@ -12,7 +12,7 @@ interface FilterChipProps {
   count?: number;
 }
 
-/** A filter toggle in a role="group" row: no tab panel follows, so no tab roles (C-07). */
+/** A filter toggle in a role="group" row: no tab panel follows, so no tab roles. */
 export function FilterChip({ active, onClick, children, count }: FilterChipProps) {
   return (
     <button

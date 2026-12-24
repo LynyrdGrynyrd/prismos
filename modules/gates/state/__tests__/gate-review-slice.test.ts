@@ -155,7 +155,7 @@ describe('gate-review-slice', () => {
       expect(project().financials.ecv).toBe(atGate4.ecv);
     });
 
-    it('freezes the criterion scores and the Ps model in force with the decision (handoff block 5)', () => {
+    it('freezes the criterion scores and the Ps model in force with the decision', () => {
       const flagship = MATERIALS_PROJECTS.find((p) => p.id === 'proj-hffr-pa6')!;
       lsMock.setItem(PROJECTS_KEY, JSON.stringify([flagship]));
       // A model other than the default, so the test tells the portfolio's from the code's.
@@ -173,7 +173,7 @@ describe('gate-review-slice', () => {
       useStore.setState({ portfolioSettings: settings });
     });
 
-    it('Go keeps the Monte Carlo summary run at the gate it leaves, and Undo makes it current again (G-09)', () => {
+    it('Go keeps the Monte Carlo summary run at the gate it leaves, and Undo makes it current again', () => {
       const summary = {
         config: {
           iterations: 10_000,
@@ -217,7 +217,7 @@ describe('gate-review-slice', () => {
       expect(review.conditions).toEqual(conditions);
     });
 
-    it.each(['go', 'hold'] as const)('a %s clears a requested gate review (G-11)', (decision) => {
+    it.each(['go', 'hold'] as const)('a %s clears a requested gate review', (decision) => {
       useStore.setState({ prismProjects: [{ ...PROJECT, gateReviewRequestedAt: '2026-12-01' }] });
       const review = useStore.getState().recordGateDecision(makeReviewInput({ decision }))!;
       expect('gateReviewRequestedAt' in project()).toBe(false);
@@ -355,7 +355,7 @@ describe('gate-review-slice', () => {
     });
 
     it('restores the gate the project held, even one the map would not give its stage', () => {
-      // Saved before G-02: business-case at Gate 3 (the map gives business-case Gate 2).
+      // Saved by an older version: business-case at Gate 3 (the map gives business-case Gate 2).
       useStore.setState({ prismProjects: [{ ...PROJECT, stage: 'business-case', gateNumber: 3 }] });
       const review = useStore.getState().recordGateDecision(makeReviewInput())!;
       expect(project()).toMatchObject({ stage: 'development', gateNumber: 3 });
@@ -393,7 +393,7 @@ describe('gate-review-slice', () => {
       expect(project().gateReviewRequestedAt).toBe('2026-12-01');
     });
 
-    it('puts back the LCA status the review changed, or clears one it added (G-13)', () => {
+    it('puts back the LCA status the review changed, or clears one it added', () => {
       useStore.setState({ prismProjects: [{ ...PROJECT, lcaStatus: 'preliminary' }] });
       const go = useStore.getState().recordGateDecision(makeReviewInput({ lcaStatus: 'full' }))!;
       expect(project().lcaStatus).toBe('full');

@@ -19,7 +19,7 @@ const FULL_RUN = {
   recommendation: 'Go, with the pilot batch as a condition.',
 };
 
-describe('parseAiRunOutput (P-04)', () => {
+describe('parseAiRunOutput', () => {
   it('keeps every section of a full run', () => {
     const { output, dropped, ignored } = parseAiRunOutput(FULL_RUN);
     expect(dropped).toEqual([]);
@@ -83,7 +83,7 @@ describe('parseAiRunOutput (P-04)', () => {
   });
 });
 
-describe('parseAiScoresPaste (B-23)', () => {
+describe('parseAiScoresPaste', () => {
   const error = (text: string) => {
     const result = parseAiScoresPaste(text);
     return result.kind === 'error' ? result.message : null;

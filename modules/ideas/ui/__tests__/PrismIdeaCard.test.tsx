@@ -23,7 +23,7 @@ function renderCard(idea: IdeaModel) {
 }
 
 describe('PrismIdeaCard', () => {
-  it('shows a declined idea’s reason, notes and reviewer (C-09)', async () => {
+  it('shows a declined idea’s reason, notes and reviewer', async () => {
     const { container } = renderCard({
       ...IDEA,
       status: 'declined',
@@ -39,7 +39,7 @@ describe('PrismIdeaCard', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('shows a promoted idea’s notes and reviewer, and no decline reason (C-09)', () => {
+  it('shows a promoted idea’s notes and reviewer, and no decline reason', () => {
     renderCard({ ...IDEA, status: 'promoted', declineReason: 'Old reason', reviewNotes: 'Strong fit', reviewedAt: '2026-12-02T12:00:00.000Z' });
 
     expect(screen.getByText('Review notes:').parentElement).toHaveTextContent('Review notes: Strong fit');
@@ -55,7 +55,7 @@ describe('PrismIdeaCard', () => {
   });
 });
 
-describe('PrismIdeaCard long words (C-08)', () => {
+describe('PrismIdeaCard long words', () => {
   it('wraps a long title or tag inside the card and keeps the badge whole', () => {
     const word = 'Polyamide'.repeat(12);
     const { container } = renderCard({ ...IDEA, title: `Test ${word}`, tags: [word] });
@@ -68,7 +68,7 @@ describe('PrismIdeaCard long words (C-08)', () => {
   });
 });
 
-describe('PrismIdeaCard in the dark theme (C-26)', () => {
+describe('PrismIdeaCard in the dark theme', () => {
   it.each([
     ['under-review', 'Under Review', 'bg-warning/10'],
     ['promoted', 'Promoted', 'bg-success/10'],
@@ -86,7 +86,7 @@ describe('PrismIdeaCard in the dark theme (C-26)', () => {
   });
 
   it.each(['submitted', 'under-review', 'declined'] as const)(
-    'gives a role without manage:ideas no review action on a %s idea (D-02)',
+    'gives a role without manage:ideas no review action on a %s idea',
     (status) => {
       useStore.setState({ viewerRole: 'evaluator' });
       onTestFinished(() => useStore.setState({ viewerRole: null }));

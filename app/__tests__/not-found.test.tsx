@@ -4,7 +4,7 @@ import 'vitest-axe/extend-expect';
 import NotFound, { metadata } from '../not-found';
 
 describe('NotFound', () => {
-  it('names the page in a level-1 heading and its title, with a way to the dashboard (U-13)', async () => {
+  it('names the page in a level-1 heading and its title, with a way to the dashboard', async () => {
     const { container } = render(<NotFound />);
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Return to dashboard' })).toHaveAttribute('href', '/dashboard');
@@ -12,7 +12,7 @@ describe('NotFound', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('gives the skip link its main, and the brand a way home (C-24)', () => {
+  it('gives the skip link its main, and the brand a way home', () => {
     render(<NotFound />);
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
     expect(screen.getByRole('banner')).toBeInTheDocument();

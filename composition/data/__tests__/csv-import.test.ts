@@ -63,7 +63,7 @@ describe('importProjectsFromCsv', () => {
     expect(result.projects.map((project) => project.financials.discountRate)).toEqual([0.08, 0.08]);
   });
 
-  it('cuts a name longer than PROJECT_NAME_MAX (B-32)', () => {
+  it('cuts a name longer than PROJECT_NAME_MAX', () => {
     const [header = '', row = ''] = TEMPLATE.split(/\r?\n/);
     const values = row.split(',');
     values[header.split(',').indexOf('name')] = 'n'.repeat(200);

@@ -2,7 +2,7 @@
  * PrismOS Prism Portfolio Slice — portfolio-level settings for the PrismOS data model.
  *
  * Settings are stored on the portfolio record and saved through the DAL, revenue and the
- * gridlock threshold with the rest, so every browser on a shared portfolio reads the same (D-20).
+ * gridlock threshold with the rest, so every browser on a shared portfolio reads the same.
  */
 
 import { produce } from 'immer';

@@ -22,7 +22,7 @@ interface PasswordStepProps {
   onSubmit: () => void;
 }
 
-/** A two-factor change starts with the account's password, which Better Auth asks for (X-05, D-14). A form, so Enter submits it (D-15). */
+/** A two-factor change starts with the account's password, which Better Auth asks for. A form, so Enter submits it. */
 export function PasswordStep({ title, password, onPasswordChange, pending, submitLabel, destructive, onCancel, onSubmit }: PasswordStepProps) {
   const inputId = useId();
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -71,7 +71,7 @@ interface BackupCodesStepProps {
   onDone: () => void;
 }
 
-/** Backup codes, shown once, to copy or write down; the dialog stays open until Done (D-26). */
+/** Backup codes, shown once, to copy or write down; the dialog stays open until Done. */
 export function BackupCodesStep({ title, description, codes, empty, onDone }: BackupCodesStepProps) {
   async function copyCodes() {
     if (await copyToClipboard(codes.join('\n'))) toast.success('Backup codes copied to clipboard');

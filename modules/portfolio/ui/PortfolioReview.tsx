@@ -17,10 +17,10 @@ import { PageHeader } from '@/shared/components/PageHeader';
 
 /** Never wider than the printed page: a chart keeps the width it has on screen when it prints. */
 const SECTION = 'break-inside-avoid min-w-0 max-w-[7.5in]';
-/** A ranking column after the name: a gap so neighbouring values never run together (A-19). */
+/** A ranking column after the name: a gap so neighbouring values never run together. */
 const COL = 'whitespace-nowrap py-1.5 pl-3 xl:pl-6';
 
-/** A true minus sign: in tabular figures a hyphen keeps a digit's width and reads "- 0.31" (A-23). */
+/** A true minus sign: in tabular figures a hyphen keeps a digit's width and reads "- 0.31". */
 const minus = (text: string) => text.replace(/^-/, '\u2212');
 
 /**
@@ -42,14 +42,14 @@ export function PortfolioReview() {
   );
 
   const active = projects.filter(isActiveProject);
-  // Each objective's key results, in the objectives' order, under the coverage card (S-08).
+  // Each objective's key results, in the objectives' order, under the coverage card.
   const keyResults = objectives.flatMap((objective) => objective.keyResults.map((kr) => ({ objective, kr })));
   const byId = new Map(projects.map((p) => [p.id, p]));
   const ranked = rankByProductivityIndex(projects).flatMap((r) => {
     const project = byId.get(r.projectId);
     return project ? [{ ...r, project }] : [];
   });
-  // An AI-adoption project never gets an ECV: its cell says so through a footnote (A-25).
+  // An AI-adoption project never gets an ECV: its cell says so through a footnote.
   const anyAiAdoption = ranked.some(({ project }) => !isProductProject(project));
   const numbers = [
     { term: 'Active projects', value: String(active.length) },
@@ -159,7 +159,7 @@ export function PortfolioReview() {
       <div className="grid gap-x-10 gap-y-6 xl:grid-cols-2 print:gap-3">
         <section aria-labelledby="review-buckets" className={SECTION}>
           <SectionHeader id="review-buckets" title="Strategic Buckets" />
-          {/* Compact rows: the pack prints on two Letter pages (A-24). */}
+          {/* Compact rows: the pack prints on two Letter pages. */}
           <StrategicBucketsChart compact />
         </section>
 

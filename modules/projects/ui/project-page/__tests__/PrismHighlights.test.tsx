@@ -61,7 +61,7 @@ describe('PrismHighlights', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("shows the AI jury's consensus beside the team's profile (P-03)", () => {
+  it("shows the AI jury's consensus beside the team's profile", () => {
     const team: PrismRater = { id: 'team', name: 'Team', type: 'human' };
     const run = (id: string, model: string): PrismRater => ({ id, name: `${model} run 1`, type: 'ai-generated', model });
     const uniform = (raterId: string, score: number) => ({
@@ -91,7 +91,7 @@ describe('PrismHighlights', () => {
     expect(screen.queryByText('AI consensus')).not.toBeInTheDocument();
   });
 
-  it('shows nothing for an AI-adoption project, even one carrying an evaluation (S-11)', () => {
+  it('shows nothing for an AI-adoption project, even one carrying an evaluation', () => {
     const tool = makeProject({ trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2, prismEvaluations: [evaluation('eval-1', COMPLETE)] });
     const { container } = render(<PrismHighlights psModel={DEFAULT_PS_MODEL} project={tool} />);
     expect(container).toBeEmptyDOMElement();

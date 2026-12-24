@@ -28,7 +28,7 @@ function respond(url: string, init?: RequestInit) {
   return Response.json(members);
 }
 
-// D-19: a director sees who has joined, changes a member's role and removes a member, never themselves.
+// A director sees who has joined, changes a member's role and removes a member, never themselves.
 describe('TeamMembers', () => {
   beforeAll(() => {
     // Radix Select calls these, and jsdom lacks them.

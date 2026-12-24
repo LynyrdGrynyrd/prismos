@@ -3,7 +3,7 @@ import { closingGate, stagesFor, type ProcessVariant } from '@/modules/projects/
 import { checklistSchema, type ChecklistItem } from './checklist';
 
 /**
- * The eco-design questions (G-13), by the stage whose work they check; 'post-launch' covers the
+ * The eco-design questions, by the stage whose work they check; 'post-launch' covers the
  * launch and after. A gate asks the questions of every stage it closes, and the post-launch review
  * asks the 'post-launch' set (PrismOS convention). The questions are PrismOS's wording of Cooper's
  * stage items, with no score; an answer informs the decision without blocking it. The UI says
@@ -79,7 +79,7 @@ export const POST_LAUNCH_ECO_CHECK_ITEMS: readonly EcoCheckItem[] = ECO_CHECK_SE
  * The questions a review at this gate asks: those of every stage the gate closes since the gate
  * before it. In the full process that is one stage; Lite's Gate 3 closes Scoping and Business Case,
  * its Gate 5 Development and Testing. A stage no gate closes (XPress development and testing) is
- * asked nowhere. RAPID asks nothing: its stages adopt an AI tool, not design a product (S-12).
+ * asked nowhere. RAPID asks nothing: its stages adopt an AI tool, not design a product.
  */
 export function ecoCheckItems(variant: ProcessVariant, gate: number): readonly EcoCheckItem[] {
   if (variant === 'rapid') return [];

@@ -333,7 +333,7 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     },
 
     // -----------------------------------------------------------------------
-    // Objectives (S-04), each with its keyResults rows in order
+    // Objectives, each with its keyResults rows in order
     // -----------------------------------------------------------------------
     objectives: {
       async list() {
@@ -377,7 +377,7 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     },
 
     // -----------------------------------------------------------------------
-    // Scorecards (S-09), each with its raters and their scores
+    // Scorecards, each with its raters and their scores
     // -----------------------------------------------------------------------
     scorecards: {
       async list() {

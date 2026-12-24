@@ -49,7 +49,7 @@ export const MARKET_NEWNESS_CHOICES: Record<MarketNewness, string> = {
   new: 'New to us',
 };
 
-/** RAPID (AI adoption, S-12) and TD (technology development) are acronyms; the other names read as words. */
+/** RAPID (AI adoption) and TD (technology development) are acronyms; the other names read as words. */
 export const PROCESS_VARIANT_LABELS: Record<ProcessVariant, string> = {
   full: 'Full',
   lite: 'Lite',
@@ -64,7 +64,7 @@ export const TRACK_TYPE_LABELS: Record<TrackType, string> = {
   'ai-adoption': 'AI Adoption',
 };
 
-/** A lane per innovation type, and one for AI-adoption projects, which have none (S-12). */
+/** A lane per innovation type, and one for AI-adoption projects, which have none. */
 export type ProjectLane = InnovationType | 'ai-adoption';
 
 export const PROJECT_LANES: readonly ProjectLane[] = ['incremental', 'adjacent', 'transformational', 'radical', 'ai-adoption'];

@@ -6,7 +6,7 @@ import { Button } from '@/shared/ui/button';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { useDocumentTitle } from './ProjectHeader';
 
-/** What every project page shows for an id with no project: one heading and the way back (U-13). */
+/** What every project page shows for an id with no project: one heading and the way back. */
 export function ProjectNotFound() {
   useDocumentTitle('Project not found');
   return (

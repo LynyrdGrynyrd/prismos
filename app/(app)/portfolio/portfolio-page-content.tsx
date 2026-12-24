@@ -25,7 +25,7 @@ function PortfolioPanelSkeleton({ heightClass }: { heightClass: string }) {
 
 function PortfolioPanel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    // A printed card stays whole on its page (A-22). One chart that fails takes its own card down, not the page.
+    // A printed card stays whole on its page. One chart that fails takes its own card down, not the page.
     <div className="min-w-0 rounded-lg border bg-card p-4 break-inside-avoid">
       <SectionHeader title={title} className="mb-4" />
       <SectionErrorBoundary fallbackLabel={title}>{children}</SectionErrorBoundary>
@@ -92,7 +92,7 @@ export function PortfolioPageContent() {
   const kpis = useMemo(() => generatePortfolioKpis(prismProjects, prismIdeas), [prismProjects, prismIdeas]);
 
   const [typeFilter, setTypeFilter] = useState<InnovationType | null>(null);
-  // An AI-adoption project has no innovation type, only a hidden stored default (S-12).
+  // An AI-adoption project has no innovation type, only a hidden stored default.
   const spread = useMemo(
     () => (typeFilter ? prismProjects.filter((p) => isProductProject(p) && p.innovationType === typeFilter) : prismProjects),
     [prismProjects, typeFilter],

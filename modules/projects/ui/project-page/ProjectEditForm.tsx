@@ -160,7 +160,7 @@ export function ProjectEditForm({
     });
   const set: UseFormReturn<EditFormValues>['setValue'] = (name, value) => form.setValue(name, value, { shouldDirty: true });
 
-  // The track picks the variant (AI adoption runs on RAPID, S-12); an AI tool has no innovation type, newness or readiness levels.
+  // The track picks the variant (AI adoption runs on RAPID); an AI tool has no innovation type, newness or readiness levels.
   const product = isProductProject({ trackType });
   const active = isActiveProject({ status });
   const gates = active ? gatesAhead(processVariant, stage) : [];

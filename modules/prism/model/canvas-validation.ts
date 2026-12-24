@@ -60,7 +60,7 @@ export const CANVAS_GATE_REQUIREMENTS: Readonly<Record<1 | 2 | 3 | 4 | 5, readon
 };
 
 // ---------------------------------------------------------------------------
-// Variant-specific gate requirements (B-1.5)
+// Variant-specific gate requirements
 // ---------------------------------------------------------------------------
 
 /**
@@ -125,7 +125,7 @@ type VariantTable = Readonly<Record<number, readonly RequiredField[]>>;
  * - commercial + lite → gates 1, 3, 5
  * - commercial + xpress → gates 1, 3
  * - technology-development + td → gates 1-4 (TD1-TD4)
- * - ai-adoption → none: the brief describes a product, and RAPID gates read SPARK (S-11)
+ * - ai-adoption → none: the brief describes a product, and RAPID gates read SPARK
  * - any other combo → absent (`scopeFor` reports it unsupported)
  */
 const VARIANT_REQUIREMENTS: Readonly<Record<TrackType, Partial<Record<ProcessVariant, VariantTable>>>> = {
@@ -210,7 +210,7 @@ const UNSUPPORTED_STATUS: CanvasCompletionStatus = {
 
 /**
  * Whether the status comes from a requirements table, so the brief's status line, its
- * Complete markers and the Gate Reviews badges apply (U-36): every variant, not only full.
+ * Complete markers and the Gate Reviews badges apply: every variant, not only full.
  */
 export function hasBriefRequirements(status: CanvasCompletionStatus): boolean {
   return status.scope !== 'unsupported' && status.scope !== 'undefined-canvas';

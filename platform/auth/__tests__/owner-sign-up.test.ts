@@ -24,7 +24,7 @@ afterAll(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-// D-16: the pages offer sign-up without an invite exactly while the user-create hook would accept it.
+// The pages offer sign-up without an invite exactly while the user-create hook would accept it.
 describe('isOwnerSignUpOpen', () => {
   it("is open until the owner's account exists, then closed", async () => {
     const { isOwnerSignUpOpen } = await import('../owner-sign-up');

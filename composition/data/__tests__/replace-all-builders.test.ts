@@ -41,7 +41,7 @@ describe('replace-all snapshot builders', () => {
     expect(jsonSnapshot({ ...data, portfolio: demo.portfolio }, settings).portfolio).toBe(demo.portfolio);
   });
 
-  it("folds an older file's analytics into the portfolio settings it brings (D-20)", () => {
+  it("folds an older file's analytics into the portfolio settings it brings", () => {
     const data = { projects: [], ideas: [], portfolio: demo.portfolio, gateReviews: [], postLaunchReviews: [], scenarios: [], objectives: [], scorecards: [] };
     const analytics = { portfolioRevenue: 40_000_000, gridlockThreshold: 12 };
     expect(jsonSnapshot({ ...data, analytics }, settings).portfolio.settings).toMatchObject(analytics);

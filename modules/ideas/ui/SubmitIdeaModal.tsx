@@ -31,7 +31,7 @@ const FIELD_IDS: Record<Field, string> = {
   submittedBy: 'idea-submitted-by',
 };
 
-/** Ties a field to its error (C-06): announced with the field, and marked invalid. */
+/** Ties a field to its error: announced with the field, and marked invalid. */
 function errorProps(field: Field, errors: FieldErrors) {
   return errors[field]
     ? { 'aria-invalid': true, 'aria-describedby': `${FIELD_IDS[field]}-error` }
@@ -47,7 +47,7 @@ export function SubmitIdeaModal(props: SubmitIdeaModalProps) {
   return isAuthEnabled() ? <SignedInSubmitIdeaModal {...props} /> : <SubmitIdeaDialog {...props} signedInName={null} />;
 }
 
-/** In DB mode the signed-in member submits under their own name, not a typed one (D-27). */
+/** In DB mode the signed-in member submits under their own name, not a typed one. */
 function SignedInSubmitIdeaModal(props: SubmitIdeaModalProps) {
   const { data: session } = authClient.useSession();
   const name = session?.user ? session.user.name || session.user.email : null;
@@ -125,7 +125,7 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
       <DialogContent
         className="sm:max-w-lg"
         aria-describedby={undefined}
-        // The dialog has no trigger, so Radix has nothing to return focus to (C-04).
+        // The dialog has no trigger, so Radix has nothing to return focus to.
         {...openerFocus}
       >
         <DialogHeader>
@@ -200,7 +200,7 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
 
           <div className="grid gap-1.5">
             <p className="text-sm font-medium">Initial Score 0–10 (optional)</p>
-            {/* The 0-10 buttons Review Idea scores with (C-10); pressing the score again clears it. */}
+            {/* The 0-10 buttons Review Idea scores with; pressing the score again clears it. */}
             <ScoreButtonGroup
               min={0}
               label="Initial Score 0–10 (optional)"

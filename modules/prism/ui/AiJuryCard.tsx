@@ -66,8 +66,8 @@ function juryTitle(jury: AiJury, teamTotal: number | null, scoredCriteria: numbe
 const warningIcon = <AlertTriangle role="img" aria-label="Warning" className="h-3.5 w-3.5 shrink-0 text-warning" />;
 
 /**
- * The AI jury (P-03): one vote per model, the consensus of the models that agree, and the
- * team's gap from it, on a total-score axis with Cooper's 65-point gate cut-off (P-07).
+ * The AI jury: one vote per model, the consensus of the models that agree, and the
+ * team's gap from it, on a total-score axis with Cooper's 65-point gate cut-off.
  * AI runs never enter the team's score.
  *
  * @see Cooper, R.G. (2026). "Finding the CORE: How an AI Meta-Construct Sharpens
@@ -192,7 +192,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
           <option key={m} value={m} />
         ))}
       </datalist>
-      {/* The scroller on a phone, focusable so the keyboard can scroll it (B-11); the Table's own wrapper stays still. */}
+      {/* The scroller on a phone, focusable so the keyboard can scroll it; the Table's own wrapper stays still. */}
       <div
         role="region"
         aria-label="AI jury runs"
@@ -325,7 +325,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
 
 /**
  * One AI run's row: its name, the cells between, its stated SD and when it was pasted. A run that
- * kept its AI-PRISM output (P-04) opens a row below with it.
+ * kept its AI-PRISM output opens a row below with it.
  */
 function RunRows({
   projectId,
@@ -392,7 +392,7 @@ const LEVEL_TEXT: Record<RiskLevel, string> = { low: 'Low', medium: 'Medium', hi
 const NO_RISKS: readonly ProjectRisk[] = [];
 
 /**
- * What an AI run said beyond its scores (P-04): each criterion score with the model's stated SD,
+ * What an AI run said beyond its scores: each criterion score with the model's stated SD,
  * its reasoning, strengths, weaknesses, bear case, risk register, next steps and recommendation.
  *
  * @see Cooper, R.G. & Brem, A. (2026). "Stage-Gate Agentic." Table 1, tools 13 and 15.
@@ -401,11 +401,11 @@ function AiRunDetails({ projectId, rater, raterScores, output }: { projectId: st
   const { register, updatePrismProject } = useStore(
     useShallow((s) => ({ register: s.prismProjects.find((p) => p.id === projectId)?.risks ?? NO_RISKS, updatePrismProject: s.updatePrismProject })),
   );
-  // Adding saves the project, which takes edit:projects, as the API has it (D-02).
+  // Adding saves the project, which takes edit:projects, as the API has it.
   const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const registered = new Set(register.map((risk) => risk.title));
   const InRegisterIcon = STATUS_TONE.success.Icon;
-  // Add swaps its button for the status; focus follows it there, not to <body> (B-09).
+  // Add swaps its button for the status; focus follows it there, not to <body>.
   const [justAdded, setJustAdded] = useState<string | null>(null);
   const scored = scoredCriteria(raterScores.filter((rs) => rs.raterId === rater.id));
   const reasoning = output.reasoning;
@@ -563,7 +563,7 @@ function SetModelForm({ raterName, listId, onSet }: { raterName: string; listId:
 
 /**
  * When an AI run was pasted, with read-only views of the prompt it answered and the output as
- * pasted (P-05). A run saved before the audit trail shows a dash.
+ * pasted. A run saved before the audit trail shows a dash.
  */
 function PastedCell({
   rater,

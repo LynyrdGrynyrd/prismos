@@ -32,8 +32,8 @@ import { ObjectiveSchema, ScorecardRecordSchema, objectivesFromLegacyOkrs } from
 // ---------------------------------------------------------------------------
 
 /**
- * Version 1.4.0: 1.2.0 added objectives (S-04), 1.3.0 the projects' key-result links (S-07), 1.4.0
- * the projects' scorecards (S-09).
+ * Version 1.4.0: 1.2.0 added objectives, 1.3.0 the projects' key-result links, 1.4.0
+ * the projects' scorecards.
  * Older files parse too: the parts added
  * since default to empty, a 1.0.0 file's analytics are absent, and OKRs a file keeps in
  * its portfolio settings become objectives on import.
@@ -54,7 +54,7 @@ const ExportEnvelopeSchema = z.object({
   objectives: z.array(ObjectiveSchema).default([]),
   scorecards: z.array(ScorecardRecordSchema).default([]),
   /**
-   * Revenue and the gridlock threshold, which files exported before D-20 kept beside the portfolio.
+   * Revenue and the gridlock threshold, which older files keep beside the portfolio.
    * Read on import only: newer files carry them in `portfolio.settings`.
    */
   analytics: z.object({ portfolioRevenue: z.number(), gridlockThreshold: z.number() }).exactOptional(),
@@ -77,7 +77,7 @@ const EXPORT_VERSION = '1.4.0';
  * Serialise the full portfolio state to a JSON string. Every part is required, so
  * an export cannot leave one out. PRISM evaluations are embedded inside each
  * `PrismProject`; gate decisions are the `gateReviews`; revenue and the gridlock
- * threshold are in `portfolio.settings` (D-20), so the file writes no `analytics`.
+ * threshold are in `portfolio.settings`, so the file writes no `analytics`.
  * The JSON is compact, as storage is: indenting doubles the file, and a backup too
  * large to import again is no backup.
  */
@@ -155,9 +155,9 @@ function findBadDate(value: unknown, path: readonly (string | number)[] = [], da
 }
 
 /**
- * Parse and validate a PrismOS JSON export string (1.4.0 down to 1.0.0). A file saved
- * before G-01 keeps gate decisions inside its projects (`gateDecisions`); they come
- * back as gate reviews. A post-launch review saved before G-06 gets its review type
+ * Parse and validate a PrismOS JSON export string (1.4.0 down to 1.0.0). An older
+ * file keeps gate decisions inside its projects (`gateDecisions`); they come
+ * back as gate reviews. An older post-launch review gets its review type
  * (`withReviewType`).
  *
  * Returns the validated payload, or why the file cannot be imported, to follow
@@ -193,7 +193,7 @@ export function importFromJson(json: string): { data: ImportedData } | { error: 
 
   const { _type, _version, exportedAt, ...data } = result.data;
   const completed = new Set(data.projects.filter((p) => p.status === 'completed').map((p) => p.id));
-  // A file from before S-04 keeps its OKRs in the portfolio settings: they become objectives, ids kept.
+  // An older file keeps its OKRs in the portfolio settings: they become objectives, ids kept.
   let { portfolio, objectives } = data;
   if (portfolio?.settings.okrs) {
     const { okrs, ...settings } = portfolio.settings;

@@ -88,7 +88,7 @@ describe('demo sets', () => {
     expect(calculateAllPrism(flagship, DEFAULT_PS_MODEL)).toMatchObject({ totalScore: expect.closeTo(74.4, 1), ps: expect.closeTo(68.5, 1) });
   });
 
-  it("scores every demo evaluation on Cooper's sub-factor wording, spread where its notes say (P-14)", () => {
+  it("scores every demo evaluation on Cooper's sub-factor wording, spread where its notes say", () => {
     const evaluations = DEMO_SETS.flatMap((set) => set.projects.flatMap((p) => p.prismEvaluations));
     expect(evaluations.every((evaluation) => evaluation.criteriaVersion === 2)).toBe(true);
     // The flagship: a written sourcing rule makes the need clear (CNL2), but few makers have it (CNL3).
@@ -106,7 +106,7 @@ describe('demo sets', () => {
     expect(groupStats!.debateZones).toEqual(['LMS']);
   });
 
-  it('gives the flagship a sample AI jury of 3 models that leaves its team score alone (P-03)', () => {
+  it('gives the flagship a sample AI jury of 3 models that leaves its team score alone', () => {
     const flagship = materials.projects.find((p) => p.id === 'proj-hffr-pa6')!.prismEvaluations[0]!;
     const runs = flagship.raters.filter((r) => r.type === 'ai-generated');
     expect(runs.map((r) => [r.name, r.model])).toEqual([
@@ -139,7 +139,7 @@ describe('demo sets', () => {
   });
 
   it.each([materials, cooper].flatMap((set) => (['2', '3'] as const).map((gate) => [set.id, gate, set] as const)))(
-    "%s asks Gate %s for Cooper's 65-point PRISM score, as the defaults do (P-07)",
+    "%s asks Gate %s for Cooper's 65-point PRISM score, as the defaults do",
     (_id, gate, set) => {
       const shouldMeet = set.portfolio.settings.gateTemplates[gate]?.shouldMeet ?? [];
       expect(shouldMeet).toContain('PRISM score ≥ 65');
@@ -155,7 +155,7 @@ describe('demo sets', () => {
     }
   });
 
-  it.each(DEMO_SETS)('$label puts every project at a gate its process variant has (A-16)', ({ projects }) => {
+  it.each(DEMO_SETS)('$label puts every project at a gate its process variant has', ({ projects }) => {
     for (const project of projects) {
       expect(gatesFor(project.processVariant), `${project.id} (${project.processVariant})`).toContain(project.gateNumber);
     }
@@ -171,7 +171,7 @@ describe('specialty-materials demo', () => {
 
   const { projects, portfolio } = materials;
   const active = projects.filter((p) => p.status !== 'killed' && p.status !== 'completed');
-  // The AI Formulation Assistant (S-12) has no newness, readiness, markets or PRISM: SPARK scores it.
+  // The AI Formulation Assistant has no newness, readiness, markets or PRISM: SPARK scores it.
   const activeProducts = active.filter(isProductProject);
 
   it('carries two Conditional Gos, each waiting on a customer stage: HFFR open, chemically recycled PE overdue', () => {
@@ -222,7 +222,7 @@ describe('specialty-materials demo', () => {
     }
   });
 
-  /** Stored before the per-variant map (G-02); the owner kept stored demo gates as they are. */
+  /** Stored before the per-variant map; the owner kept stored demo gates as they are. */
   const GATES_BEFORE_THE_MAP = new Set([
     'proj-bio-tpe',
     'proj-long-glass-pp',
@@ -262,13 +262,13 @@ describe('specialty-materials demo', () => {
     expect(portfolio.settings).not.toHaveProperty('okrs');
     for (const project of projects) {
       for (const id of project.okrIds ?? []) expect(okrIds, `${project.id} -> ${id}`).toContain(id);
-      // A key result belongs to an objective the project names (S-07).
+      // A key result belongs to an objective the project names.
       const named = materials.objectives.filter((objective) => project.okrIds?.includes(objective.id));
       for (const id of project.keyResultIds ?? []) {
         expect(named.flatMap((o) => o.keyResults.map((kr) => kr.id)), `${project.id} -> ${id}`).toContain(id);
       }
     }
-    // The S-05 links: six projects serve a key result, and okr-speed stays uncovered.
+    // Six projects serve a key result, and okr-speed stays uncovered.
     expect(projects.filter((p) => (p.keyResultIds?.length ?? 0) > 0)).toHaveLength(6);
     expect(projects.some((p) => p.okrIds?.includes('okr-speed'))).toBe(false);
     expect(projects.some((p) => p.customerQualifications?.some((q) => q.trials.length > 0))).toBe(true);
@@ -278,7 +278,7 @@ describe('specialty-materials demo', () => {
     }
   });
 
-  it('gives every project at Gate 2 or later the brief its gate and variant require (U-16)', () => {
+  it('gives every project at Gate 2 or later the brief its gate and variant require', () => {
     const atGate2 = materials.projects.filter((p) => p.gateNumber >= 2 && isProductProject(p));
     expect(atGate2).toHaveLength(9);
     for (const project of atGate2) {
@@ -287,7 +287,7 @@ describe('specialty-materials demo', () => {
     }
   });
 
-  it("records the flagship's Gate 3 and Gate 4 reviews with its team, that gate's deliverables done and a rationale (U-16)", () => {
+  it("records the flagship's Gate 3 and Gate 4 reviews with its team, that gate's deliverables done and a rationale", () => {
     const flagship = materials.projects.find((p) => p.id === 'proj-hffr-pa6')!;
     const reviews = materials.gateReviews.filter((r) => r.projectId === flagship.id).map((r) => GateReviewRecordSchema.parse(r));
     expect(reviews.map((r) => r.gateNumber)).toEqual([3, 4]);
@@ -307,7 +307,7 @@ describe('specialty-materials demo', () => {
     expect(targets).toBe(100);
   });
 
-  it("scores HFFR PA6's Value-Based Scorecard for the gate its review decides, with NPV the one disagreement (S-09)", () => {
+  it("scores HFFR PA6's Value-Based Scorecard for the gate its review decides, with NPV the one disagreement", () => {
     expect(materials.scorecards.map((s) => s.kind)).toEqual(['vbs-2023', 'spark-2025']);
     const record = materials.scorecards.find((s) => s.kind === 'vbs-2023');
     expect(ScorecardRecordSchema.safeParse(record).success).toBe(true);
@@ -319,7 +319,7 @@ describe('specialty-materials demo', () => {
     expect(vbsDisagreements(record!.raters)).toEqual(['R1']);
   });
 
-  it('scores the AI Formulation Assistant with SPARK for the gate its review decides, positive, split on data (S-11, S-12)', () => {
+  it('scores the AI Formulation Assistant with SPARK for the gate its review decides, positive, split on data', () => {
     const tool = projects.find((p) => p.trackType === 'ai-adoption')!;
     expect(projects.filter((p) => p.trackType === 'ai-adoption')).toEqual([tool]);
     expect([tool.processVariant, tool.stage, tool.gateNumber, tool.financials.ecv]).toEqual(['rapid', 'development', 2, null]);

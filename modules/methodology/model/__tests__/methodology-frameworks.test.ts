@@ -3,7 +3,7 @@ import { GATE_2_PAYOFF_NOTE } from '@/modules/financials/model';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
 import { getFrameworkById, METHODOLOGY_FRAMEWORKS } from '../methodology-frameworks';
 
-describe('the PRISM methodology entry (P-09)', () => {
+describe('the PRISM methodology entry', () => {
   const theory = getFrameworkById('prism')!.theory;
 
   it('scores each criterion 1-10', () => {
@@ -29,7 +29,7 @@ describe('the PRISM methodology entry (P-09)', () => {
   });
 });
 
-describe('the Ps disclaimer in framework texts (C-36)', () => {
+describe('the Ps disclaimer in framework texts', () => {
   it('gives the PRISM formula notes PS_DISCLAIMER, not a hand-typed wording', () => {
     expect(getFrameworkById('prism')!.formula.notes).toContain(PS_DISCLAIMER);
   });
@@ -40,7 +40,7 @@ describe('the Ps disclaimer in framework texts (C-36)', () => {
   });
 });
 
-describe('the ECV Standard entry (C-23)', () => {
+describe('the ECV Standard entry', () => {
   it('defines Pts as the overall probability of success, as calculateEcvStandard does', () => {
     const pts = getFrameworkById('ecv-standard')!.formula.variables!.find((v) => v.symbol === 'Pts');
     expect(pts?.description).toBe('Overall probability of success (technical and commercial)');
@@ -73,7 +73,7 @@ describe('the ECV entries, against the registry', () => {
   });
 });
 
-describe('the frameworks\' calls to action (C-30)', () => {
+describe('the frameworks\' calls to action', () => {
   it.each(METHODOLOGY_FRAMEWORKS.map((f) => [f.id, f] as const))('%s leads to an app page, not back to its own page', (id, framework) => {
     expect(framework.tryItHref.startsWith(`/methodology/${id}`)).toBe(false);
   });

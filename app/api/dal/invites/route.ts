@@ -6,7 +6,7 @@ import { requirePermission } from '@/app/api/dal/_helpers';
 import { createInvite, listOpenInvites } from '@/platform/auth/invites';
 import { RoleRequestSchema } from '@/platform/auth/auth-user';
 
-/** The open invites (X-05), for a director; never their tokens. */
+/** The open invites, for a director; never their tokens. */
 export const GET = answer(async (req: Request) => {
   const { error } = await requirePermission(req, 'manage:users');
   if (error) return error;

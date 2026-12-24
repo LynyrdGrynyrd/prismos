@@ -5,7 +5,7 @@ import { useStore } from '@/composition/store/index';
 import { portfolioAnalytics, type Portfolio } from '@/modules/portfolio/model/prism-portfolio';
 
 describe('default portfolio settings', () => {
-  it("asks Gate 3 for Cooper's 65-point PRISM score, not a Ps percentage (P-07)", () => {
+  it("asks Gate 3 for Cooper's 65-point PRISM score, not a Ps percentage", () => {
     const gate3 = useStore.getState().portfolioSettings.gateTemplates['3'];
     expect(gate3?.shouldMeet).toContain('PRISM score ≥ 65');
     expect(gate3?.shouldMeet.some((criterion) => criterion.includes('Ps'))).toBe(false);
@@ -23,7 +23,7 @@ describe('default portfolio settings', () => {
   });
 });
 
-describe('settings saves say whether they were stored (C-17)', () => {
+describe('settings saves say whether they were stored', () => {
   const upsert = vi.fn<(portfolio: Portfolio) => Promise<void>>();
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -54,7 +54,7 @@ describe('settings saves say whether they were stored (C-17)', () => {
   });
 });
 
-describe('revenue and the gridlock threshold are shared portfolio settings (D-20)', () => {
+describe('revenue and the gridlock threshold are shared portfolio settings', () => {
   const upsert = vi.fn<(portfolio: Portfolio) => Promise<void>>();
   const stored = (settings: Partial<Portfolio['settings']>): Portfolio => ({
     id: 'p',

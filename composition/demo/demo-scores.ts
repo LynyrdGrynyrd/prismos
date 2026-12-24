@@ -6,7 +6,7 @@ export type Scores = readonly [number, number, number, number, number, number, n
 
 /**
  * How far each sub-factor sits from its criterion score, for the criteria whose sub-factors took
- * Cooper's wording with a new meaning (P-14): LMS and CNL in sub-factor order, EF as [EF1, EF2].
+ * Cooper's wording with a new meaning: LMS and CNL in sub-factor order, EF as [EF1, EF2].
  * Each set keeps the criterion's weighted mean, so every total and Ps stays as it was. LTS keeps
  * one score per criterion: its old guidance already described Cooper's three sub-factors (plant,
  * engineering and R&D, know-how), so only the names changed.

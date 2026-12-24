@@ -42,7 +42,7 @@ vi.mock('@/platform/auth/invites', async (importOriginal) => ({
   revokeInvite: vi.fn().mockResolvedValue(true),
 }));
 
-// Members too (D-19).
+// Members too.
 vi.mock('@/platform/auth/members', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/platform/auth/members')>()),
   listMembers: vi.fn().mockResolvedValue([]),
@@ -222,7 +222,7 @@ const SCORECARD = {
   createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z',
 };
 
-// Records the other write routes accept (X-06 parses every body), so a call that has the permission reaches the DAL.
+// Records the other write routes accept (every body is parsed), so a call that has the permission reaches the DAL.
 const PROJECT = makeProject();
 const IDEA = DEMO_IDEAS[0]!;
 const GATE_REVIEW = DEMO_GATE_REVIEWS[0]!;
@@ -340,7 +340,7 @@ const MATRIX: RouteCase[] = [
     expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
   },
   {
-    // A gate review is a decision that moves the project (D-03): only edit:projects records one.
+    // A gate review is a decision that moves the project: only edit:projects records one.
     label: 'POST /gate-reviews  (requires edit:projects)',
     handler: gateReviewsPOST,
     buildReq: () =>
@@ -594,7 +594,7 @@ const MATRIX: RouteCase[] = [
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
   },
 
-  // ── members (D-19) ────────────────────────────────────────────────────────
+  // ── members ────────────────────────────────────────────────────────
   {
     label: 'GET /members  (director only)',
     handler: membersGET,

@@ -173,7 +173,7 @@ describe('prism-project-write', () => {
     expect(error).toHaveBeenCalled();
   });
 
-  it('refuses a track its process variant does not serve, and moves both together (S-12)', () => {
+  it('refuses a track its process variant does not serve, and moves both together', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     useStore.setState({ prismProjects: [makeProject('proj-1')] });
 
@@ -288,7 +288,7 @@ describe('prism-project-write', () => {
     expect(update).toHaveBeenCalledWith('proj-2', expect.objectContaining({ name: 'Draft C' }));
   });
 
-  // D-04, D-09, D-05: a refused save said "Project updated", kept the unsaved value on screen,
+  // A refused save said "Project updated", kept the unsaved value on screen,
   // and lost it on reload.
   describe('a refused save', () => {
     function refuseWith(error: unknown): void {

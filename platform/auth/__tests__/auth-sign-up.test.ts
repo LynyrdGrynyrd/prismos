@@ -48,7 +48,7 @@ afterAll(async () => {
 const body = (email: string) => ({ name: email, email, password: 'correct-horse-battery-9' });
 
 describe('sign-up in DB mode', () => {
-  // X-06 (D1): while no account exists, only the owner's email can create the first one.
+  // While no account exists, only the owner's email can create the first one.
   it("refuses a first account that is not the owner's", async () => {
     await expect(auth.api.signUpEmail({ body: body('intruder@example.test') })).rejects.toMatchObject({ statusCode: 403 });
   });
@@ -64,7 +64,7 @@ describe('sign-up in DB mode', () => {
     });
   });
 
-  // X-05: after the owner, an account comes only through a director's invite link.
+  // After the owner, an account comes only through a director's invite link.
   describe('through an invite', () => {
     const withInvite = (token: string) => new Headers({ 'x-prismos-invite': token });
 

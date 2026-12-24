@@ -40,7 +40,7 @@ describe('PsDisplay', () => {
     expect(screen.getByText('Lookup table model')).toBeInTheDocument();
   });
 
-  it('renders the Ps as a whole percent, as every screen does (U-38)', () => {
+  it('renders the Ps as a whole percent, as every screen does', () => {
     render(<PsDisplay calculations={makeCalcs(68.5)} />);
     expect(screen.getByText('69%')).toBeInTheDocument();
   });

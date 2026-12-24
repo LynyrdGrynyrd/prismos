@@ -13,7 +13,7 @@ import { useFinancialModelingSession } from './use-financial-modeling-session';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
 import { AI_ADOPTION_NO_ECV, ecvGate, isProductProject } from '@/modules/projects/model';
-// Static: its chunk is 4 KiB, and a dynamic import kept a skeleton up for ~300 ms (U-32).
+// Static: its chunk is 4 KiB, and a dynamic import kept a skeleton up for ~300 ms.
 import { MonteCarloTab } from './MonteCarloTab';
 import { allows } from '@/platform/auth/permissions';
 import { useStore } from '@/composition/store';
@@ -95,7 +95,7 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
 
         <TabsContent value="ecv" className="mt-6">
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            {/* Read-only to a role the API refuses project changes from (D-02). */}
+            {/* Read-only to a role the API refuses project changes from. */}
             <fieldset disabled={!canEdit} className="min-w-0">
               <FinancialsForm financials={financials} gate={gate} onUpdate={handleUpdate} onEditCashFlows={handleEditCashFlows} />
             </fieldset>

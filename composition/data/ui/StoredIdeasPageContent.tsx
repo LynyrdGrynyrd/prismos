@@ -9,7 +9,7 @@ const NO_FAILURES: ReturnType<typeof getStorageFailures> = [];
 
 /**
  * The Ideas page, told whether the saved ideas could be read. Module UI cannot read the DAL's
- * failures, so the page passes them in (C-34).
+ * failures, so the page passes them in.
  */
 export function StoredIdeasPageContent() {
   const failures = useSyncExternalStore(subscribeStorageFailures, getStorageFailures, () => NO_FAILURES);

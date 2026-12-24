@@ -235,10 +235,10 @@ describe('prism-evaluation-slice — addPrismRaterWithScores', () => {
 });
 
 // ---------------------------------------------------------------------------
-// AI audit trail (P-05)
+// AI audit trail
 // ---------------------------------------------------------------------------
 
-describe('prism-evaluation-slice — AI audit trail (P-05)', () => {
+describe('prism-evaluation-slice — AI audit trail', () => {
   beforeEach(() => {
     setupProjectInStore(true);
   });
@@ -270,14 +270,14 @@ describe('prism-evaluation-slice — AI audit trail (P-05)', () => {
     useStore.getState().addPrismRaterWithScores('proj-eval-1', 'eval-1', rater, { raterId: 'ai-1', criterionScores: [] });
     useStore.getState().recordPrismPrompt('proj-eval-1', 'eval-1', 'a later prompt');
 
-    // The DAL parses what it loads; before P-05 the parse dropped aiRun.
+    // The DAL parses what it loads; once the parse dropped aiRun.
     const reloaded = PrismProjectSchema.parse(storedProject()).prismEvaluations[0]!;
     expect(reloaded.raters[0]!.aiRun).toEqual(rater.aiRun);
     expect(reloaded.prompts!.map((p) => p.text)).toEqual(['the prompt', 'a later prompt']);
   });
 });
 
-describe('prism-evaluation-slice — Stage 1 research (P-06)', () => {
+describe('prism-evaluation-slice — Stage 1 research', () => {
   beforeEach(() => setupProjectInStore(true));
 
   const storedProject = () => useStore.getState().prismProjects.find((p) => p.id === 'proj-eval-1')!;
@@ -486,7 +486,7 @@ describe('prism-evaluation-slice — updatePrismRaterScoresBatch', () => {
 });
 
 // ---------------------------------------------------------------------------
-// setPrismRaterModel (P-03)
+// setPrismRaterModel
 // ---------------------------------------------------------------------------
 
 describe('prism-evaluation-slice — setPrismRaterModel', () => {

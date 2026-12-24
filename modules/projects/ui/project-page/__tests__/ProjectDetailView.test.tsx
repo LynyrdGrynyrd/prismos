@@ -140,7 +140,7 @@ describe('ProjectDetailView', () => {
     expect(updatePrismProject).toHaveBeenCalledWith('proj-1', { status: 'on-hold' });
   });
 
-  // B-04: an emptied name saved, leaving a blank heading and a Delete that needed no typing.
+  // An emptied name saved, leaving a blank heading and a Delete that needed no typing.
   it.each([
     ['Project Name', 'Name is required'],
     ['Sponsor', 'Sponsor is required'],
@@ -161,7 +161,7 @@ describe('ProjectDetailView', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
   });
 
-  // D-04: "Project updated" showed before the save had gone through, also when it was refused.
+  // "Project updated" showed before the save had gone through, also when it was refused.
   it('says "Project updated" only once the save has gone through', async () => {
     toast.success.mockClear();
     const user = userEvent.setup();
@@ -190,7 +190,7 @@ describe('ProjectDetailView', () => {
     expect(useStore.getState().updatePrismProject).toHaveBeenCalledWith('proj-1', expect.objectContaining({ name: 'Renamed' }));
   });
 
-  it('edits a stored name longer than PROJECT_NAME_MAX as the cut name it saves (B-32)', async () => {
+  it('edits a stored name longer than PROJECT_NAME_MAX as the cut name it saves', async () => {
     useStore.setState({ prismProjects: [{ ...BASE_PROJECT, name: 'L'.repeat(200) }] });
     const user = userEvent.setup();
     render(<ProjectDetailView projectId="proj-1" />);
@@ -200,7 +200,7 @@ describe('ProjectDetailView', () => {
     expect(screen.getByLabelText('Project Name')).toHaveValue('L'.repeat(PROJECT_NAME_MAX));
   });
 
-  // B-05: the project tabs and the sidebar left unsaved edits behind without a word.
+  // The project tabs and the sidebar left unsaved edits behind without a word.
   it('asks before an in-app link leaves unsaved edits', async () => {
     const user = userEvent.setup();
     router.push.mockClear();
@@ -231,7 +231,7 @@ describe('ProjectDetailView', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
-  it('shows Edit and the review controls only to a role that may change the project (D-02)', () => {
+  it('shows Edit and the review controls only to a role that may change the project', () => {
     useStore.setState({ viewerRole: 'evaluator', prismProjects: [{ ...BASE_PROJECT, stage: 'post-launch' }] });
     onTestFinished(() => useStore.setState({ viewerRole: null }));
     render(<ProjectDetailView projectId="proj-1" />);
@@ -240,7 +240,7 @@ describe('ProjectDetailView', () => {
     expect(screen.queryByRole('button', { name: 'Complete Post-Launch Review' })).toBeNull();
   });
 
-  describe('edit mode focus (U-04)', () => {
+  describe('edit mode focus', () => {
     it('puts the caret in the project name when editing starts', async () => {
       render(<ProjectDetailView projectId="proj-1" />);
 
@@ -269,7 +269,7 @@ describe('ProjectDetailView', () => {
     });
   });
 
-  it('names a missing project in a level-1 heading, with a way back (U-13)', () => {
+  it('names a missing project in a level-1 heading, with a way back', () => {
     render(<ProjectDetailView projectId="proj-missing" />);
     expect(screen.getByRole('heading', { level: 1, name: 'Project not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Pipeline' })).toHaveAttribute('href', '/pipeline');
@@ -390,7 +390,7 @@ describe('ProjectDetailView', () => {
       expect(screen.queryByText('Recycle to...')).toBeNull();
     });
 
-    it('shows an AI-adoption project on RAPID, with no innovation type, readiness or product markets (S-12)', async () => {
+    it('shows an AI-adoption project on RAPID, with no innovation type, readiness or product markets', async () => {
       useStore.setState({ prismProjects: [{ ...BASE_PROJECT, trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2 }] });
       const user = userEvent.setup();
       const { container } = render(<ProjectDetailView projectId="proj-1" />);
@@ -410,7 +410,7 @@ describe('ProjectDetailView', () => {
       expect(await axe(container)).toHaveNoViolations();
     });
 
-    it('locks the variant to RAPID when the track becomes AI adoption, and saves both (S-12)', async () => {
+    it('locks the variant to RAPID when the track becomes AI adoption, and saves both', async () => {
       const user = userEvent.setup();
       render(<ProjectDetailView projectId="proj-1" />);
 
@@ -425,7 +425,7 @@ describe('ProjectDetailView', () => {
       expect(savedProject()).toMatchObject({ trackType: 'ai-adoption', processVariant: 'rapid', stage: 'development' });
     });
 
-    it('offers no stage RAPID lacks once the track becomes AI adoption (S-12)', async () => {
+    it('offers no stage RAPID lacks once the track becomes AI adoption', async () => {
       // Lite scoping may move on to business-case without a gate; RAPID has no scoping to go back to.
       useStore.setState({ prismProjects: [{ ...BASE_PROJECT, processVariant: 'lite', stage: 'scoping', gateNumber: 1 }] });
       const user = userEvent.setup();
@@ -529,7 +529,7 @@ describe('ProjectDetailView', () => {
       const { container } = render(<ProjectDetailView projectId={chemPe.id} />);
 
       expect(screen.getByText('TRL 6 · MRL 4')).toBeInTheDocument();
-      // On the Readiness card, and as a signal in the gate monitor once the reviews load (G-11).
+      // On the Readiness card, and as a signal in the gate monitor once the reviews load.
       await waitFor(() => expect(screen.getAllByText('MRL lags TRL by 2')).toHaveLength(2));
       for (const flag of screen.getAllByText('MRL lags TRL by 2')) expect(flag.querySelector('svg')).not.toBeNull();
       expect(await axe(container)).toHaveNoViolations();
@@ -639,7 +639,7 @@ describe('ProjectDetailView', () => {
       expect(savedProject()).toHaveProperty('endMarkets', ['packaging', 'electrical-electronics']);
     });
 
-    it('shows the LCA status, or — when it is not set (G-13, B-29)', () => {
+    it('shows the LCA status, or — when it is not set', () => {
       useStore.setState({ prismProjects: [{ ...TAGGED, lcaStatus: 'preliminary' }] });
       const { unmount } = render(<ProjectDetailView projectId="proj-1" />);
       expect(screen.getByText('LCA status', { selector: 'dt' }).nextElementSibling).toHaveTextContent('Preliminary');
@@ -649,7 +649,7 @@ describe('ProjectDetailView', () => {
       expect(screen.getByText('LCA status', { selector: 'dt' }).nextElementSibling).toHaveTextContent(/^—$/);
     });
 
-    it('saves one LCA status, and clears it when clicked again (G-13)', async () => {
+    it('saves one LCA status, and clears it when clicked again', async () => {
       const user = userEvent.setup();
       useStore.setState({ prismProjects: [{ ...TAGGED, lcaStatus: 'preliminary' }] });
       render(<ProjectDetailView projectId="proj-1" />);
@@ -666,7 +666,7 @@ describe('ProjectDetailView', () => {
       expect(savedProject()).toHaveProperty('lcaStatus', 'full');
     });
 
-    it('saves a cleared LCA status as not set (G-13)', async () => {
+    it('saves a cleared LCA status as not set', async () => {
       const user = userEvent.setup();
       useStore.setState({ prismProjects: [{ ...TAGGED, lcaStatus: 'full' }] });
       render(<ProjectDetailView projectId="proj-1" />);
@@ -676,7 +676,7 @@ describe('ProjectDetailView', () => {
       expect(savedProject()).toHaveProperty('lcaStatus', undefined);
     });
 
-    it('moves the LCA status with the arrow keys (G-13)', async () => {
+    it('moves the LCA status with the arrow keys', async () => {
       const user = userEvent.setup();
       useStore.setState({ prismProjects: [TAGGED] });
       render(<ProjectDetailView projectId="proj-1" />);
@@ -706,7 +706,7 @@ describe('ProjectDetailView', () => {
       expect(within(field).queryByRole('link')).toBeNull();
     });
 
-    it('shows an objective served through a key result alone as selected, with its row, and lets it be cleared (S-07)', async () => {
+    it('shows an objective served through a key result alone as selected, with its row, and lets it be cleared', async () => {
       const user = userEvent.setup();
       useStore.setState({ prismProjects: [{ ...BASE_PROJECT, keyResultIds: ['a-kr-1'] }] });
       render(<ProjectDetailView projectId="proj-1" />);
@@ -722,7 +722,7 @@ describe('ProjectDetailView', () => {
       expect([savedProject().okrIds, savedProject().keyResultIds]).toEqual([undefined, undefined]);
     });
 
-    it("shows a selected objective's key results under it and saves the one picked (S-07)", async () => {
+    it("shows a selected objective's key results under it and saves the one picked", async () => {
       const user = userEvent.setup();
       const { container } = render(<ProjectDetailView projectId="proj-1" />);
 
@@ -737,7 +737,7 @@ describe('ProjectDetailView', () => {
       expect(savedProject()).toMatchObject({ okrIds: ['okr-a'], keyResultIds: ['a-kr-2'] });
     });
 
-    it("clears an objective's key results when the objective is deselected (S-07)", async () => {
+    it("clears an objective's key results when the objective is deselected", async () => {
       const user = userEvent.setup();
       useStore.setState({ prismProjects: [{ ...TAGGED, okrIds: ['okr-a', 'okr-b'], keyResultIds: ['a-kr-1', 'kr-gone'] }] });
       render(<ProjectDetailView projectId="proj-1" />);
@@ -751,7 +751,7 @@ describe('ProjectDetailView', () => {
       expect(savedProject()).toMatchObject({ okrIds: ['okr-b'], keyResultIds: ['kr-gone'] });
     });
 
-    it('lists each objective with the key results the project serves (S-07)', () => {
+    it('lists each objective with the key results the project serves', () => {
       useStore.setState({ prismProjects: [{ ...TAGGED, okrIds: ['okr-a', 'okr-b'], keyResultIds: ['a-kr-1'] }] });
       render(<ProjectDetailView projectId="proj-1" />);
       expect(screen.getByText('OKRs', { selector: 'dt' }).nextElementSibling).toHaveTextContent(
@@ -760,7 +760,7 @@ describe('ProjectDetailView', () => {
     });
   });
 
-  // B-19, B-29: card titles were styled divs, and an unset date read "Not set".
+  // Card titles were styled divs, and an unset date read "Not set".
   it('titles its cards as sections, and shows — for an unset date', () => {
     render(<ProjectDetailView projectId="proj-1" />);
 
@@ -923,7 +923,7 @@ describe('ProjectDetailView', () => {
   });
 
   // -------------------------------------------------------------------------
-  // B-1: Canvas-incomplete badge surfaces near GateReviewsSection
+  // Canvas-incomplete badge surfaces near GateReviewsSection
   // -------------------------------------------------------------------------
 
   it('shows "Brief incomplete" badge near Gate Reviews when canvas missing required fields at current gate', () => {

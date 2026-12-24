@@ -250,7 +250,7 @@ describe('prism-project-slice — addPrismProject', () => {
     expect(stored.financials.pv).toBeGreaterThan(0);
   });
 
-  it('cuts a name longer than PROJECT_NAME_MAX, as from an idea title (B-32)', async () => {
+  it('cuts a name longer than PROJECT_NAME_MAX, as from an idea title', async () => {
     await useStore.getState().addPrismProject({ ...BASE_PROJECT, name: 'x'.repeat(200) });
 
     expect(useStore.getState().prismProjects[0]!.name).toBe('x'.repeat(PROJECT_NAME_MAX));

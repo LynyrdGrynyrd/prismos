@@ -35,7 +35,7 @@ export function hasPermission(role: UserRole, permission: Permission): boolean {
 
 /**
  * Whether the signed-in role may do something, for showing a control. null is localStorage mode,
- * where the one user may do everything. The API checks the same table on every write (D-02).
+ * where the one user may do everything. The API checks the same table on every write.
  */
 export function allows(role: UserRole | null, permission: Permission): boolean {
   return role === null || hasPermission(role, permission);

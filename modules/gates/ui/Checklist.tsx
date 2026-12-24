@@ -31,7 +31,7 @@ export function answeredCount(items: readonly ChecklistItem[], draft: ChecklistD
 }
 
 /**
- * A gate checklist (supply and vulnerability, G-12; eco-design, G-13): each question Yes, No or Not
+ * A gate checklist (supply and vulnerability, or eco-design): each question Yes, No or Not
  * applicable; a note field opens once a question is answered, and clicking the answer again clears
  * it. Unanswered questions are fine; it never blocks the decision. `children` follow the questions
  * inside the group.

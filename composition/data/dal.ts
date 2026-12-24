@@ -63,7 +63,7 @@ export interface DataAccessLayer {
     update(id: string, objective: Objective): Promise<void>;
     delete(id: string): Promise<void>;
   };
-  /** One scorecard per project, kind and gate (S-09); a second for the same three is refused. */
+  /** One scorecard per project, kind and gate; a second for the same three is refused. */
   scorecards: {
     list(): Promise<ScorecardRecord[]>;
     listByProject(projectId: string): Promise<ScorecardRecord[]>;

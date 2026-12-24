@@ -22,7 +22,7 @@ vi.mock('sonner', () => ({ toast: { error: mockToastError } }));
 
 import { TwoFactorForm } from '../TwoFactorForm';
 
-// X-05: a two-factor account finishes signing in here, then goes where it was going.
+// A two-factor account finishes signing in here, then goes where it was going.
 describe('TwoFactorForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();

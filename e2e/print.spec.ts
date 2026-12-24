@@ -11,7 +11,7 @@ test.describe('Print views', () => {
     await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
   });
 
-  // U-22: a section title's rule is a border, which prints; a background rule would be dropped.
+  // A section title's rule is a border, which prints; a background rule would be dropped.
   test("the one-pager's section titles print their rule", async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6/one-pager');
     const title = page.getByRole('heading', { level: 2, name: 'Decision' });
@@ -30,7 +30,7 @@ test.describe('Print views', () => {
     await expect(page).toHaveURL(/\/pipeline\/proj-hffr-pa6\/one-pager$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Halogen-Free Flame-Retardant PA6' })).toBeVisible();
     const value = (term: string) => page.getByText(term, { exact: true }).locator('xpath=following-sibling::dd[1]');
-    // The flagship is in Testing, so its next review is Gate 5, with Gate 5's ECV (G-16).
+    // The flagship is in Testing, so its next review is Gate 5, with Gate 5's ECV.
     await expect(page.getByText(/^Gate 5 Review · Testing · /)).toBeVisible();
     await expect(value('ECV (Gate 5)')).toHaveText(/^\$\d+(\.\d)?[KM]$/);
     await expect(page.getByText('ECV (Gate 4)', { exact: true })).toHaveCount(0);
@@ -85,7 +85,7 @@ test.describe('Print views', () => {
     for (const format of ['Letter', 'A4'] as const) expect(await pages(format), format).toBe(1);
   });
 
-  test('the one-pager lists a project\'s overdue condition and its next review date (G-16)', async ({ page }) => {
+  test('the one-pager lists a project\'s overdue condition and its next review date', async ({ page }) => {
     await page.goto('/pipeline/proj-chem-recycled-pe/one-pager');
     const conditions = page.getByText('Conditions', { exact: true }).locator('xpath=following-sibling::dd[1]');
     await expect(conditions).toContainText('Plant trial at flexible-packaging converter');
@@ -126,7 +126,7 @@ test.describe('Print views', () => {
   const pages = async (page: Page) => ((await page.pdf({ format: 'Letter' })).toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
 
   for (const theme of ['light', 'dark']) {
-    test(`the dashboard prints on 2 pages or fewer from the ${theme} theme (U-17)`, async ({ page }) => {
+    test(`the dashboard prints on 2 pages or fewer from the ${theme} theme`, async ({ page }) => {
       await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto('/dashboard');

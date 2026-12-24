@@ -25,7 +25,7 @@ export type AppStore = PrismPortfolioSlice &
     isHydrated: boolean;
     /** The kinds of data whose last read failed (`loadShared`). What the store holds of them is empty or old, not fact. */
     loadFailures: readonly SharedData[];
-    /** The signed-in member's role in DB mode, loaded with the data; null in localStorage mode (D-02). */
+    /** The signed-in member's role in DB mode, loaded with the data; null in localStorage mode. */
     viewerRole: UserRole | null;
     /** The signed-in member, whose scores are their own, in DB mode; null in localStorage mode. */
     viewer: { id: string; name: string } | null;

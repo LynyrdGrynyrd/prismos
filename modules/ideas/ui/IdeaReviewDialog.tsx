@@ -35,7 +35,7 @@ const REVIEW_FIELD_IDS: Record<ReviewField, string> = {
   declineReason: 'decline-reason',
 };
 
-/** Ties a field to its error (C-06): announced with the field, and marked invalid. */
+/** Ties a field to its error: announced with the field, and marked invalid. */
 function errorProps(field: ReviewField, errors: ReviewErrors) {
   return errors[field]
     ? { 'aria-invalid': true, 'aria-describedby': `${REVIEW_FIELD_IDS[field]}-error` }
@@ -192,7 +192,7 @@ function ReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus, signedInName
   function handleDeclineConfirm() {
     if (focusInvalid(validateFields(true))) return;
     const now = new Date().toISOString();
-    // The reviewer's edits are part of the decision, as in Save Draft and Promote (C-09).
+    // The reviewer's edits are part of the decision, as in Save Draft and Promote.
     void saveAndClose(
       () => updatePrismIdea(idea.id, { ...reviewedFields(), status: 'declined', declineReason: declineReason.trim(), reviewedAt: now }),
       () => toast.success('Idea declined'),
@@ -278,7 +278,7 @@ function ReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus, signedInName
             />
           </div>}
 
-          {/* Score: 0-10 discrete button group, the shared one (C-10) */}
+          {/* Score: 0-10 discrete button group, the shared one */}
           <div className="space-y-1.5">
             <p className="text-sm font-medium">Score (0–10)</p>
             <ScoreButtonGroup

@@ -30,9 +30,9 @@ export interface CalculatorFieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  /** Shown under the field and tied to it; the calculator shows NO_VALUE while any field has one (C-13). */
+  /** Shown under the field and tied to it; the calculator shows NO_VALUE while any field has one. */
   error: string | null;
-  /** A dollar amount: shown after a $ and grouped as "8,000,000", as in the project forms (C-32). */
+  /** A dollar amount: shown after a $ and grouped as "8,000,000", as in the project forms. */
   money?: boolean;
   min?: number | undefined;
   max?: number | undefined;

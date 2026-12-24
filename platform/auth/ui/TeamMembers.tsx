@@ -40,7 +40,7 @@ async function fetchMembers(): Promise<Member[] | null> {
 }
 
 /**
- * Settings › Team › Members (D-19): who has joined, with their role and whether two-factor is on.
+ * Settings › Team › Members: who has joined, with their role and whether two-factor is on.
  * A director changes another member's role or removes them; never their own, so a director remains.
  */
 export function TeamMembers() {

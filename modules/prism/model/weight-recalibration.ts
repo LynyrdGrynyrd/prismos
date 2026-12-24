@@ -19,7 +19,7 @@
  *      cleaner. This is a PrismOS UX choice.)
  *   3. Only with at least MIN_BUCKET projects in each bucket: predictive accuracy =
  *      highHitRate − lowHitRate, range [-1, 1]. Below that a difference is noise: at 10 a
- *      bucket its 95% interval is still about ±0.44 (handoff block 5 analysis).
+ *      bucket its 95% interval is still about ±0.44.
  *   4. Raw suggested weight = currentWeight × (1 + predictiveAccuracy × 0.5),
  *      clamped to [0.1, 5.0]. The 0.5 adjustment factor is a conservative
  *      smoothing parameter (full adjustment would be too aggressive given

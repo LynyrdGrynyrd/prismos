@@ -110,7 +110,7 @@ describe('register', () => {
     await expectExit('BETTER_AUTH_URL is required when PRISMOS_DB is set');
   });
 
-  it('exits in DB mode with an auth URL that is not https outside localhost (X-06)', async () => {
+  it('exits in DB mode with an auth URL that is not https outside localhost', async () => {
     vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'unused.db')}`);
     vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
     vi.stubEnv('BETTER_AUTH_URL', 'http://prismos.example.com');
@@ -155,7 +155,7 @@ describe('register', () => {
     expect(tables?.rows).toHaveLength(1);
   });
 
-  it('exits on a database with no account and no owner email, after migrating it (X-06)', async () => {
+  it('exits on a database with no account and no owner email, after migrating it', async () => {
     (await import('@/db/client')).getDbClient()?.close();
     vi.resetModules();
     vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'ownerless.db')}`);

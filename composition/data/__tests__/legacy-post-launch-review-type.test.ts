@@ -6,7 +6,7 @@ import { getStorageFailures, localStorageDAL, resetStorageFailuresForTests } fro
 const PROJECTS_KEY = 'prismos-prism-projects';
 const POST_LAUNCH_REVIEWS_KEY = 'prismos-post-launch-reviews';
 
-/** A review as stored before G-06: no reviewType. */
+/** A review as stored by an older version: no reviewType. */
 const legacyReview = (id: string, projectId: string) => ({
   id,
   projectId,
@@ -20,7 +20,7 @@ const legacyReview = (id: string, projectId: string) => ({
 const storedReviews = (): Record<string, unknown>[] =>
   JSON.parse(window.localStorage.getItem(POST_LAUNCH_REVIEWS_KEY) ?? '[]');
 
-describe('localStorage: post-launch reviews saved before G-06', () => {
+describe('localStorage: post-launch reviews saved by an older version', () => {
   beforeEach(() => {
     resetStorageFailuresForTests();
     window.localStorage.clear();

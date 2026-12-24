@@ -96,7 +96,7 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
       </>
     ) : undefined;
 
-  // Too few to map: the frame and its title say so, with no empty grid or table (A-28).
+  // Too few to map: the frame and its title say so, with no empty grid or table.
   if (classified.length < 2) {
     const title =
       classified.length === 0 ? 'No Project Has Both Newness Ratings' : 'Only 1 Project Has Both Newness Ratings';

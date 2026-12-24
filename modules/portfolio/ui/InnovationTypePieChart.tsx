@@ -48,7 +48,7 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
   const leaders = bars.filter((b) => b.value === most).map((b) => b.name);
   let title = `${leaders[0]} Leads: ${most} of ${totalProjects} Projects`;
   if (totalProjects === 0) title = 'No Active Projects by Type';
-  // One type has them all: it does not lead "1 of 1 Projects" (A-38).
+  // One type has them all: it does not lead "1 of 1 Projects".
   else if (bars.length === 1) title = totalProjects === 1 ? `The One Project Is ${leaders[0]}` : `All ${totalProjects} Projects Are ${leaders[0]}`;
   else if (leaders.length > 1) title = `${AND.format(leaders)} Tie at ${most} ${most === 1 ? 'Project' : 'Projects'} Each`;
 

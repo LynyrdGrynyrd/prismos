@@ -14,7 +14,7 @@ import { allows } from '@/platform/auth/permissions';
 import { useStore } from '@/composition/store';
 
 export function SettingsTabs() {
-  // A signed-in role that manages users gets the Team tab (X-05); the API refuses everyone else
+  // A signed-in role that manages users gets the Team tab; the API refuses everyone else
   // too. localStorage mode has no role and no team.
   const team = useStore((s) => s.viewerRole !== null && allows(s.viewerRole, 'manage:users'));
   const labels = team ? [...tabLabels, ['team', 'Team'] as const] : tabLabels;
@@ -34,7 +34,7 @@ export function SettingsTabs() {
           ))}
         </TabsList>
 
-        {/* Kept mounted while hidden, so an unsaved edit survives a tab switch (C-18). */}
+        {/* Kept mounted while hidden, so an unsaved edit survives a tab switch. */}
         <TabsContent value="portfolio" forceMount hidden={tab !== 'portfolio'} className="mt-6">
           <PortfolioSettingsTab />
         </TabsContent>

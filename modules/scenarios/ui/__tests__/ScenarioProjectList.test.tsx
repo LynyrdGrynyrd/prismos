@@ -19,14 +19,14 @@ describe('ScenarioProjectList', () => {
     expect(screen.getByText('$8.1M ECV')).toBeInTheDocument();
   });
 
-  it('prints each tick: the checked box keeps its fill on paper (A-18)', () => {
+  it('prints each tick: the checked box keeps its fill on paper', () => {
     render(<ScenarioProjectList activeProjects={[makeProject({ id: 'a', name: 'A' })]} includedIds={['a']} onToggle={vi.fn()} onSetAll={vi.fn()} />);
     const box = screen.getByRole('checkbox', { name: /^A/ });
     expect(box).toBeChecked();
     expect(box).toHaveClass('[print-color-adjust:exact]');
   });
 
-  it('lists an AI-adoption project under AI Adoption, not under its hidden innovation type (S-12)', () => {
+  it('lists an AI-adoption project under AI Adoption, not under its hidden innovation type', () => {
     const tool = { ...makeProject({ id: 'ai', name: 'Copilot' }), trackType: 'ai-adoption' as const, processVariant: 'rapid' as const };
     render(<ScenarioProjectList activeProjects={[makeProject({ name: 'Pigment' }), tool]} includedIds={[]} onToggle={vi.fn()} onSetAll={vi.fn()} />);
     const heading = screen.getByText('AI Adoption');

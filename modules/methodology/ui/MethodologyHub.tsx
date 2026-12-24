@@ -23,7 +23,7 @@ function FrameworkCard({ framework }: { framework: MethodologyFramework }) {
       <Card className="h-full transition-shadow hover:shadow-md flex flex-col">
         <CardHeader className="pb-2">
           <div className="flex items-start justify-between gap-2">
-            {/* Each card heads its framework under the section's h2 (C-16). */}
+            {/* Each card heads its framework under the section's h2. */}
             <CardTitle className="text-base">
               <h3>{framework.shortName}</h3>
             </CardTitle>

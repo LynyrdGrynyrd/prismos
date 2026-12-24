@@ -131,7 +131,7 @@ export function ProjectCanvas({ projectId, defaultOpen }: ProjectCanvasProps) {
 
   const complete = completionStatus !== null && isBriefComplete(completionStatus);
   const missing = briefApplies ? completionStatus.missing.map((field) => FIELD_LABELS[field.key]).join(', ') : '';
-  // A status line only where a gate asks for the brief; no line of helper text elsewhere (B-28).
+  // A status line only where a gate asks for the brief; no line of helper text elsewhere.
   const statusLine = complete ? `Brief complete for Gate ${gate}` : missing && `Gate ${gate} needs: ${missing}.`;
 
   if (!project) return null;
@@ -176,7 +176,7 @@ export function ProjectCanvas({ projectId, defaultOpen }: ProjectCanvasProps) {
           <AutosaveNotice card="brief" clashing={clashing} retrying={retrying} />
           <Form {...form}>
             <form>
-              {/* Read-only to a role without edit:projects (D-02). */}
+              {/* Read-only to a role without edit:projects. */}
               <fieldset disabled={!canEdit} className="min-w-0">
                 {CANVAS_FIELDS.map((field, index) => (
                   <div key={field.name}>

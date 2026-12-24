@@ -48,13 +48,13 @@ async function scoreWholeCard(page: Page, score: number) {
 
 async function averagePs(page: Page): Promise<string> {
   await page.goto('/portfolio');
-  // The value follows the KPI card's label row (U-21).
+  // The value follows the KPI card's label row.
   const value = page.getByText('Average Ps').locator('xpath=../following-sibling::p[1]');
   await expect(value).toBeVisible();
   return value.innerText();
 }
 
-/** An AI-PRISM answer scoring every sub-factor the same, with any other sections (P-04). */
+/** An AI-PRISM answer scoring every sub-factor the same, with any other sections. */
 function aiAnswer(score: number, sections: object = {}): string {
   const ids = PRISM_CRITERIA.flatMap((c) => c.subFactors.map((sf) => sf.id));
   return JSON.stringify({ scores: Object.fromEntries(ids.map((id) => [id, score])), ...sections });
@@ -249,7 +249,7 @@ test.describe('PRISM scoring', () => {
     await expect(page.getByText('Ps (PRISM estimate)')).toHaveCount(0);
   });
 
-  test("the AI jury's consensus sits beside the team's score and never moves it (P-03)", async ({ page }) => {
+  test("the AI jury's consensus sits beside the team's score and never moves it", async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6/prism');
     await page.getByRole('tab', { name: 'Group' }).click();
     await expect(page.getByRole('heading', { name: 'AI Consensus 66.4, 8.0 Below the Team' })).toBeVisible();
@@ -276,7 +276,7 @@ test.describe('PRISM scoring', () => {
     await expect(psCard(page)).toContainText('69%');
   });
 
-  // P-14: scores saved before Cooper's wording keep their numbers and say so.
+  // Scores saved before Cooper's wording keep their numbers and say so.
   test('an evaluation saved on the earlier wording keeps its score and is marked', async ({ page }) => {
     await page.evaluate(() => {
       const projects = JSON.parse(localStorage.getItem('prismos-prism-projects') ?? '[]') as Array<{ id: string; prismEvaluations: Array<{ criteriaVersion?: number }> }>;
@@ -294,7 +294,7 @@ test.describe('PRISM scoring', () => {
   });
 });
 
-// P-05: a run keeps the prompt it answered and the output as pasted, read-only, across a reload.
+// A run keeps the prompt it answered and the output as pasted, read-only, across a reload.
 test.describe('AI audit trail', () => {
   test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
@@ -324,7 +324,7 @@ test.describe('AI audit trail', () => {
     await expect(page.getByRole('dialog', { name: 'Output pasted from Mistral' })).toContainText('"scores"');
   });
 
-  // P-04: the AI-PRISM sections survive a reload and open by keyboard; a stated Ps changes nothing.
+  // The AI-PRISM sections survive a reload and open by keyboard; a stated Ps changes nothing.
   test('a run keeps its bear case and risk register, and its stated Ps is ignored', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6/prism');
     await page.getByRole('tab', { name: 'Group' }).click();

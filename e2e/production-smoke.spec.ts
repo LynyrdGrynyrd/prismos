@@ -59,7 +59,7 @@ test.describe('Production smoke', () => {
     await expect(page.locator('.katex-error')).toHaveCount(0);
   });
 
-  // A server and browser that format a number differently fail hydration (React #418): C-03 on Fuzzy Pay-Off.
+  // A server and browser that format a number differently fail hydration (React #418), as Fuzzy Pay-Off once did.
   test('every methodology page hydrates without a page error', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(`${page.url()}: ${error.message}`));

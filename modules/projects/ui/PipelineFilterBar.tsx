@@ -64,7 +64,7 @@ function FilterDropdown<T extends string>({
             onCheckedChange={() =>
               onChange(selected.includes(option.value) ? selected.filter((v) => v !== option.value) : [...selected, option.value])
             }
-            // Stays open, so several values take one opening (B-15).
+            // Stays open, so several values take one opening.
             onSelect={(event) => event.preventDefault()}
           >
             {option.label}

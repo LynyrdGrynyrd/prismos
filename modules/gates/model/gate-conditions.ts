@@ -14,7 +14,7 @@ export function linkedCustomer(
 
 /**
  * Met once marked met, or, when linked, once the customer has reached the stage (reached, not
- * skipped: G-15). Otherwise overdue after its due date, open until then. A link to a customer the
+ * skipped). Otherwise overdue after its due date, open until then. A link to a customer the
  * project no longer has goes by the due date.
  *
  * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. (the risk "that the condition is never

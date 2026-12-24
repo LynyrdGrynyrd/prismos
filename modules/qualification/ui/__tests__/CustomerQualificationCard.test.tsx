@@ -42,7 +42,7 @@ describe('CustomerQualificationCard', () => {
     const rows = within(screen.getByRole('table', { name: 'Pouch Converter trials' })).getAllByRole('row');
     expect(rows[1]).toHaveTextContent(/May 12, 2026.*FG-218.*Pass/);
     expect(rows[2]).toHaveTextContent(/Mar 3, 2026.*FG-210.*Fail.*Odor above spec/);
-    // A trial with no note shows — in its Note cell, not a blank (B-29).
+    // A trial with no note shows — in its Note cell, not a blank.
     expect(within(rows[1]!).getAllByRole('cell')[3]).toHaveTextContent(/^—$/);
     expect(screen.queryByRole('table', { name: 'Brand Owner trials' })).not.toBeInTheDocument();
   });
@@ -179,13 +179,13 @@ describe('CustomerQualificationCard', () => {
     await user.click(screen.getByRole('button', { name: 'Remove FG-210 trial of Mar 3, 2026' }));
     expect(update()).not.toHaveBeenCalled();
     const remove = within(screen.getByRole('alertdialog', { name: 'Remove the FG-210 trial of Mar 3, 2026?' })).getByRole('button', { name: 'Remove' });
-    // A delete confirms in the destructive style, as every other delete does (A-37).
+    // A delete confirms in the destructive style, as every other delete does.
     expect(remove).toHaveClass('bg-destructive');
     await user.click(remove);
     expect(lastPatch().customerQualifications![0]!.trials.map((t) => t.id)).toEqual(['lt-2']);
   });
 
-  describe('stage state and confirms (B-21)', () => {
+  describe('stage state and confirms', () => {
     it('names each reached stage as reached, for a screen reader too', () => {
       render(<CustomerQualificationCard projectId="proj-1" />);
       const steps = screen.getByRole('list', { name: 'Pouch Converter qualification stage' });
@@ -252,7 +252,7 @@ describe('CustomerQualificationCard', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  describe('focus after an action (B-09)', () => {
+  describe('focus after an action', () => {
     // Saves land in the store, so the card re-renders as it does on the page.
     beforeEach(() => {
       useStore.setState({
@@ -310,7 +310,7 @@ describe('CustomerQualificationCard', () => {
     });
   });
 
-  it('shows a role without edit:projects the customers and stages, with no way to change them (D-02)', () => {
+  it('shows a role without edit:projects the customers and stages, with no way to change them', () => {
     useStore.setState({ viewerRole: 'evaluator' });
     onTestFinished(() => useStore.setState({ viewerRole: null }));
     render(<CustomerQualificationCard projectId="proj-1" />);

@@ -25,7 +25,7 @@ export const PS_DISCLAIMER =
 /** The name for Ps read off a PRISM score, so it never reads as the ECV's Ps (Pc × Pt). */
 export const PS_PRISM_LABEL = 'Ps (PRISM estimate)';
 
-/** A PRISM Ps as every screen shows it: a whole percent, as fits an approximation (U-38). */
+/** A PRISM Ps as every screen shows it: a whole percent, as fits an approximation. */
 export function formatPs(ps: number): string {
   return formatPercent(ps, 0);
 }
@@ -37,7 +37,7 @@ export function formatPs(ps: number): string {
 /**
  * The project as a prompt sees it. It leaves out the team's own judgments: Pc, Pt, the ECV and PI
  * built from them, and the PRISM score and Ps, so the AI scores on its own and the AI jury compares
- * two independent views (roadmap P-03).
+ * two independent views.
  */
 export function formatProjectContext(project: PrismProject): string {
   const f = project.financials;
@@ -96,7 +96,7 @@ ${financialBlock}
 
 /**
  * The Stage 1 findings the team has reviewed on the current evaluation, in step order, or null
- * when there are none; with `before`, only the steps that run before it (P-06). A step counts only
+ * when there are none; with `before`, only the steps that run before it. A step counts only
  * while every step before it is reviewed, as the panel locks the steps after an unticked one.
  * Customer voice keeps its simulated mark: Cooper and Brem say VoC "must be verified by humans".
  */
@@ -149,7 +149,7 @@ function formatPrismCriteriaReference(): string {
 // ---------------------------------------------------------------------------
 
 /**
- * The scoring prompt's version, printed in its header and stored with every copy and run (P-05).
+ * The scoring prompt's version, printed in its header and stored with every copy and run.
  * Bump it when the prompt's instructions or output format change.
  */
 export const PRISM_PROMPT_VERSION = 'prism-score/6';
@@ -164,7 +164,7 @@ export const PRISM_PROMPT_VERSION = 'prism-score/6';
  * @see Cooper, R.G. (2025). "AI-PRISM: Using AI to Score New-Product Projects." PDMA kHUB.
  * @see docs/research/05-ai-in-npd.md — 10-run reliability method.
  * @see Cooper, R.G. & Brem, A.M. (2026). "Stage-Gate Agentic." Product Development Institute, Table 1: AI-PRISM
- * "Integrates all prior tasks", so the team's reviewed Stage 1 findings go in as evidence (P-06).
+ * "Integrates all prior tasks", so the team's reviewed Stage 1 findings go in as evidence.
  */
 export function generatePrismPrompt(project: PrismProject): string {
   const criteriaRef = formatPrismCriteriaReference();

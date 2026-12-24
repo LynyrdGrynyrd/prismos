@@ -87,7 +87,7 @@ describe('PortfolioReview', () => {
     expect(tabular).toEqual([true, false, false, false, true, true, true]);
   });
 
-  it('spaces every ranking column after the name, so values never run together (A-19)', () => {
+  it('spaces every ranking column after the name, so values never run together', () => {
     render(<PortfolioReview />);
     const table = screen.getByRole('table');
     const [header, row] = within(table).getAllByRole('row');
@@ -97,7 +97,7 @@ describe('PortfolioReview', () => {
     }
   });
 
-  it('writes a negative ECV and PI with a true minus sign, which tabular figures keep tight (A-23)', () => {
+  it('writes a negative ECV and PI with a true minus sign, which tabular figures keep tight', () => {
     render(<PortfolioReview />);
     const hold = screen.getByRole('cell', { name: 'Project hold' }).closest('tr')!;
     const cells = within(hold).getAllByRole('cell').map((c) => c.textContent);
@@ -105,7 +105,7 @@ describe('PortfolioReview', () => {
     expect(cells[6]).toBe('\u22120.25');
   });
 
-  it('says an AI-adoption project has no ECV by design, not "yet" (A-25)', () => {
+  it('says an AI-adoption project has no ECV by design, not "yet"', () => {
     const tool: PrismProject = { ...project('tool', 'active', null), trackType: 'ai-adoption', processVariant: 'rapid' };
     useStore.setState({ prismProjects: [...PROJECTS, tool] });
     render(<PortfolioReview />);
@@ -122,7 +122,7 @@ describe('PortfolioReview', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('lists every key result of the demo under the coverage card, with its range, current value and progress (S-08)', async () => {
+  it('lists every key result of the demo under the coverage card, with its range, current value and progress', async () => {
     const materials = DEMO_SETS.find((set) => set.id === 'materials')!;
     useStore.setState({ prismProjects: materials.projects, objectives: materials.objectives });
     const { container } = render(<PortfolioReview />);

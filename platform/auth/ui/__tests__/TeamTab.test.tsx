@@ -30,7 +30,7 @@ function respond(url: string, init?: RequestInit) {
   return Response.json(open);
 }
 
-// X-05: a director invites people by link, sees the open invites and revokes them.
+// A director invites people by link, sees the open invites and revokes them.
 describe('TeamTab', () => {
   beforeEach(() => {
     open = [{ id: 'inv-1', role: 'viewer', expiresAt: Date.parse('2026-12-18T12:00:00Z'), createdAt: 1 }];
@@ -49,7 +49,7 @@ describe('TeamTab', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('shows the members above the invites (D-19)', async () => {
+  it('shows the members above the invites', async () => {
     render(<TeamTab />);
     expect(await screen.findByRole('table', { name: 'Members' })).toHaveTextContent('Dana Director (you)');
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Members', 'Invite someone', 'Open invites']);
@@ -116,7 +116,7 @@ describe('TeamTab', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
-  // D-11: `disabled` while busy dropped keyboard focus to <body>.
+  // `disabled` while busy dropped keyboard focus to <body>.
   it('keeps Create invite focused while it runs', async () => {
     let release = () => {};
     const held = new Promise<void>((resolve) => {
@@ -156,7 +156,7 @@ describe('TeamTab', () => {
     expect(screen.getByText('None')).toBeVisible();
   });
 
-  // D-12: creating and revoking an invite are announced (sonner is a polite live region).
+  // Creating and revoking an invite are announced (sonner is a polite live region).
   it('announces a created invite and focuses its link, and announces a revoke', async () => {
     const user = userEvent.setup();
     render(<TeamTab />);
@@ -171,7 +171,7 @@ describe('TeamTab', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Invite revoked'));
   });
 
-  // D-19: the one-time link says which role it grants, whatever the role radio says now.
+  // The one-time link says which role it grants, whatever the role radio says now.
   it('labels the link with the role it was created for', async () => {
     const user = userEvent.setup();
     render(<TeamTab />);

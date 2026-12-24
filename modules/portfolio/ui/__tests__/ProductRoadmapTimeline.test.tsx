@@ -25,14 +25,14 @@ function timeline() {
 }
 
 describe('ProductRoadmapTimeline', () => {
-  it('with no launch dates, keeps its frame and says so in the title, with no instructions (A-28)', () => {
+  it('with no launch dates, keeps its frame and says so in the title, with no instructions', () => {
     render(<ProductRoadmapTimeline projects={[withDates('a', 'incremental', '2024-01-01T00:00:00Z')]} />);
     expect(screen.getByRole('figure', { name: 'No Projects With a Launch Date' })).toBeInTheDocument();
     expect(screen.queryByText(/Set a Target Launch Date/i)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Table' })).toBeNull();
   });
 
-  // A-10: projected bars at 55% fill measured 1.5-2.5:1 against the card; marks need 3:1.
+  // Projected bars at 55% fill measured 1.5-2.5:1 against the card; marks need 3:1.
   it('draws a projected bar as a full-strength dashed outline, a launched one solid', () => {
     render(
       <ProductRoadmapTimeline
@@ -77,7 +77,7 @@ describe('ProductRoadmapTimeline', () => {
     expect(screen.getByText('Transformational')).toBeInTheDocument();
   });
 
-  it('pins lane and project names to the left edge of the scrolling timeline, so they stay in view (A-01)', () => {
+  it('pins lane and project names to the left edge of the scrolling timeline, so they stay in view', () => {
     render(
       <ProductRoadmapTimeline
         projects={[
@@ -158,12 +158,12 @@ describe('ProductRoadmapTimeline', () => {
       expect(barEnd).toBeLessThan(lineX("Q2 '27"));
     });
 
-    it('names its SVG with the chart title (A-27)', () => {
+    it('names its SVG with the chart title', () => {
       render(<ProductRoadmapTimeline projects={[withDates('sooner', 'incremental', '2025-01-01T00:00:00Z', '2027-02-15')]} />);
       expect(screen.getByRole('img', { name: "Next Launch: sooner, Q1 '27" })).toBe(timeline());
     });
 
-    it('dates each bar as the table does, on the calendar day stored, west of UTC too (A-26)', () => {
+    it('dates each bar as the table does, on the calendar day stored, west of UTC too', () => {
       vi.stubEnv('TZ', 'America/Los_Angeles');
       try {
         render(
@@ -227,7 +227,7 @@ describe('ProductRoadmapTimeline', () => {
     expect(screen.getByText(/project-with-a-really-…|…/)).toBeInTheDocument();
   });
 
-  it('on a phone cuts names to 12 characters, keeping the full name as a title (U-27)', () => {
+  it('on a phone cuts names to 12 characters, keeping the full name as a title', () => {
     const wide = window.innerWidth;
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 });
     try {

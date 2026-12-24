@@ -25,7 +25,7 @@ import { copyToClipboard } from '@/shared/lib/clipboard';
 import { getPsTone } from '@/modules/prism/ui/PsDisplay';
 import { isPrismComplete } from '@/modules/projects/model';
 
-/** Every sub-factor starts at 5: a what-if tool that is always 7 of 7 scored, so P-02 does not apply. */
+/** Every sub-factor starts at 5: a what-if tool that is always 7 of 7 scored, so it always has a total. */
 const DEFAULT_SCORE = 5;
 const WHAT_IF = 'what-if';
 
@@ -89,7 +89,7 @@ export function PrismCalculator() {
     <div className="flex flex-col gap-6">
       {/* Summary */}
       <div className="flex flex-col gap-1">
-        {/* Announced as it changes with a score (C-32). */}
+        {/* Announced as it changes with a score. */}
         <div aria-live="polite" className="flex flex-col gap-1">
           <p className="text-3xl font-bold text-foreground">
             Total PRISM Score: {total.toFixed(1)} / 100

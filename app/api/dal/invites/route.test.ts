@@ -34,7 +34,7 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-// X-05: a director creates, lists and revokes invites; the token is shown once.
+// A director creates, lists and revokes invites; the token is shown once.
 describe('/api/dal/invites', () => {
   it('creates an invite whose token only the response carries, lists it and revokes it', async () => {
     const created = await post({ role: 'viewer' });

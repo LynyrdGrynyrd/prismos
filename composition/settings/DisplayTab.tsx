@@ -16,7 +16,7 @@ export function DisplayTab() {
         <SectionHeader id="display-theme" title="Theme" className="mb-0" />
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Toggle buttons: the theme in use is pressed, not only filled (C-14). */}
+        {/* Toggle buttons: the theme in use is pressed, not only filled. */}
         <div role="group" aria-labelledby="display-theme" className="flex items-center gap-4">
           <Button
             variant={isDark ? 'outline' : 'default'}

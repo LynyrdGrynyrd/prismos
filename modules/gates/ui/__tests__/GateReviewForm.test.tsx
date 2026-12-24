@@ -21,7 +21,7 @@ const fill = (field: HTMLElement, value: string) => fireEvent.change(field, { ta
 /** Every must-meet at Yes, as a Go needs. */
 const allMet = () => userEvent.click(screen.getByRole('button', { name: 'All met' }));
 
-describe('GateReviewForm — canvas warning surface (B-1)', () => {
+describe('GateReviewForm — canvas warning surface', () => {
   beforeEach(() => {
     useStore.setState({
       recordGateDecision: vi.fn(),
@@ -42,7 +42,7 @@ describe('GateReviewForm — canvas warning surface (B-1)', () => {
     // Two of three Gate-3-only canvas fields missing in PARTIAL fixture
     expect(screen.getByText(/Technical approach/)).toBeInTheDocument();
     expect(screen.getByText(/Competitive landscape/)).toBeInTheDocument();
-    // What is missing, and no helper text after it (B-28).
+    // What is missing, and no helper text after it.
     expect(screen.queryByText(/recommended|informs PRISM/)).toBeNull();
   });
 
@@ -60,7 +60,7 @@ describe('GateReviewForm — canvas warning surface (B-1)', () => {
     expect(screen.queryByText(/Project brief incomplete/)).toBeNull();
   });
 
-  it('warns for an XPress project too, against its own Gate 3 fields (U-36)', () => {
+  it('warns for an XPress project too, against its own Gate 3 fields', () => {
     setProject({ gate: 3, canvasCompleteness: 'empty', processVariant: 'xpress' });
     render(<GateReviewForm projectId="p1" gateNumber={3} />);
 
@@ -111,7 +111,7 @@ describe('GateReviewForm decision', () => {
     expect(useStore.getState().gateReviews).toEqual([]);
   });
 
-  it('shows its errors in the destructive token, readable in dark (U-06)', async () => {
+  it('shows its errors in the destructive token, readable in dark', async () => {
     render(<GateReviewForm projectId="p1" gateNumber={3} />);
     await submit();
 
@@ -134,7 +134,7 @@ describe('GateReviewForm decision', () => {
     expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toContain('Date is required');
   });
 
-  it('gives the decision one tab stop, and the arrows move it (B-08)', async () => {
+  it('gives the decision one tab stop, and the arrows move it', async () => {
     render(<GateReviewForm projectId="p1" gateNumber={3} />);
     const radios = within(screen.getByRole('radiogroup', { name: 'Gate decision' })).getAllByRole('radio');
     expect(radios.map((r) => r.tabIndex)).toEqual([0, -1, -1, -1, -1]);
@@ -239,7 +239,7 @@ describe('GateReviewForm decision', () => {
       expect(within(list).getByText(/Second toll compounder qualified/)).toBeInTheDocument();
     });
 
-    it('focuses the Condition field after Add condition, as the button disables (B-09)', async () => {
+    it('focuses the Condition field after Add condition, as the button disables', async () => {
       render(<GateReviewForm projectId="p1" gateNumber={3} />);
       await pickConditionalGo();
       fill(screen.getByLabelText(/^Condition( \*)?$/), 'Feedstock contract signed');
@@ -379,7 +379,7 @@ describe('GateReviewForm decision', () => {
   });
 });
 
-describe('GateReviewForm supply and vulnerability check (G-12)', () => {
+describe('GateReviewForm supply and vulnerability check', () => {
   beforeEach(() => {
     useStore.setState({ recordGateDecision, gateReviews: [], prismProjects: [{ ...makeProject({ gate: 2 }), id: 'p1' }] });
   });
@@ -454,7 +454,7 @@ describe('GateReviewForm supply and vulnerability check (G-12)', () => {
   });
 });
 
-describe('GateReviewForm eco-design check (G-13)', () => {
+describe('GateReviewForm eco-design check', () => {
   beforeEach(() => {
     useStore.setState({ recordGateDecision, gateReviews: [], prismProjects: [{ ...makeProject({ gate: 3 }), id: 'p1' }] });
   });

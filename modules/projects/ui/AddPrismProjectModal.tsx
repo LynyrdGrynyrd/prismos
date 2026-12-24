@@ -113,7 +113,7 @@ export function AddPrismProjectModal({
 
   const [trackType, processVariant] = useWatch({ control: form.control, name: ['trackType', 'processVariant'] });
   const aiAdoption = trackType === 'ai-adoption';
-  // The track picks the variant (AI adoption runs on RAPID, S-12) and the variant the stages.
+  // The track picks the variant (AI adoption runs on RAPID) and the variant the stages.
   const variants = ProcessVariantSchema.options.filter((v) => trackFitsVariant({ trackType, processVariant: v }));
   // Radix Select reports '' when its options change under it; only a real variant moves the stage.
   function setVariant(value: string) {

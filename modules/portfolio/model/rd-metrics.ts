@@ -31,7 +31,7 @@ export function sharePercent({ count, of }: Share): number | null {
  * - inDevelopment: projects killed in Development or later, of the projects that reached it
  *   (in Development or a later stage, or launched).
  * Read from the stage: a kill keeps the stage, so a kill at the gate into Development counts as
- * early. A stored gate number can predate the per-variant map (owner decision SM-08).
+ * early. A stored gate number can predate the per-variant map.
  *
  * @see Edgett, S.J. (2011). New Product Development: Process Benchmarks and Performance Metrics. PDI / APQC. (The average business kills 20.3% of the projects that enter Development; the top quartile 5.0%.)
  * @see docs/research/03-stage-gate-process.md §"Kill Rates and Portfolio Health"
@@ -55,7 +55,7 @@ export const LATE_KILL_MARK = 10;
 /**
  * Hit rate: the launched projects whose post-launch review says they met their target, of those reviewed.
  *
- * @see Cooper, R.G. (2024). "Winning at New Products." 5th ed. §Performance Metrics.
+ * @see Cooper, R.G. (2017). "Winning at New Products." 5th ed. §Performance Metrics.
  */
 export function calculateHitRate(projects: PrismProject[]): Share {
   const reviewed = projects.filter((p) => p.postLaunchReviewComplete === true);
@@ -73,10 +73,10 @@ export const AVERAGE_HIT_RATE = 61;
 /**
  * On-time gate rate: the share of gate arrivals on or before their projected date.
  * Arrival at Gate G is the review date of the project's latest Go or Conditional Go at G
- * (PrismOS convention, G-08). A gate the project has not reached counts late once its
+ * (PrismOS convention). A gate the project has not reached counts late once its
  * projected date is before `today`, unless the project is killed or completed; any other
  * gate is skipped. Whether it has reached a gate is read from its stage, like the kill split:
- * a stored gate number can predate the per-variant map (owner decision SM-08). Dates are
+ * a stored gate number can predate the per-variant map. Dates are
  * YYYY-MM-DD.
  *
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. §Schedule Discipline.
@@ -129,7 +129,7 @@ export function spentShareOfRevenue(projects: readonly PrismProject[], annualRev
  * across all completed projects with an actualLaunchDate.
  * Returns null when no qualifying projects exist.
  *
- * @see Cooper, R.G. (2024). "Winning at New Products." 5th ed. §Cycle Time Metrics.
+ * @see Cooper, R.G. (2017). "Winning at New Products." 5th ed. §Cycle Time Metrics.
  */
 export function calculateMedianCycleTime(projects: PrismProject[]): number | null {
   const durations = projects

@@ -26,7 +26,7 @@ describe('calculateOkrCoverage', () => {
     ]);
   });
 
-  it('counts a project that serves an objective through a key result alone, and ignores ids that match nothing (S-07)', () => {
+  it('counts a project that serves an objective through a key result alone, and ignores ids that match nothing', () => {
     const withResult = makeObjective('okr-r', 'Through a result', 0, {
       keyResults: [{ id: 'okr-r-kr-1', title: 'A result', unit: '', baseline: null, target: null, current: null, dueDate: null }],
     });
@@ -38,7 +38,7 @@ describe('calculateOkrCoverage', () => {
   });
 });
 
-describe('servesObjective and okrLabels (S-07)', () => {
+describe('servesObjective and okrLabels', () => {
   const circular = makeObjective('okr-circular', 'Grow circular sales', 0, {
     keyResults: [
       { id: 'c1', title: 'Recycled-content sales', unit: '%', baseline: 8, target: 25, current: 14, dueDate: null },

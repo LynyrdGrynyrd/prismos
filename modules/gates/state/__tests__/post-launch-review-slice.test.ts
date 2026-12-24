@@ -194,7 +194,7 @@ describe('post-launch-review-slice', () => {
     });
   });
 
-  it('writes the launch date to the project; an Initial review leaves it open (G-06)', async () => {
+  it('writes the launch date to the project; an Initial review leaves it open', async () => {
     const { dal, spies } = makeMockDal();
     setDAL(dal);
     const project = { ...BASE_PROJECT, stage: 'post-launch' as const, status: 'active' as const };
@@ -216,7 +216,7 @@ describe('post-launch-review-slice', () => {
     expect(spies.projectsUpdate).toHaveBeenCalledWith(project.id, expect.objectContaining({ actualLaunchDate: '2026-02-03' }));
   });
 
-  it('completes the project on a Final review, and records when (G-06)', async () => {
+  it('completes the project on a Final review, and records when', async () => {
     const { dal, spies } = makeMockDal();
     setDAL(dal);
     const project = { ...BASE_PROJECT, stage: 'post-launch' as const, status: 'active' as const };
@@ -302,7 +302,7 @@ describe('post-launch-review-slice', () => {
     expect(useStore.getState().prismProjects[0]).toMatchObject({ hitRateMet: false, status: 'active', postLaunchReviewComplete: true });
   });
 
-  it('reopens the project when its last Final review is deleted (G-06)', async () => {
+  it('reopens the project when its last Final review is deleted', async () => {
     const { dal, spies } = makeMockDal();
     setDAL(dal);
     const final: PostLaunchReview = { ...EXISTING_REVIEW, id: 'plr-final', reviewType: 'final' };

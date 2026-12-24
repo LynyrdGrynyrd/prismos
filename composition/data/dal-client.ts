@@ -142,7 +142,7 @@ function assertWritable(...keys: string[]): void {
 
 let persistRequested = false;
 
-/** Asks the browser once, after the first save, not to evict this site's storage (pre-launch F12). */
+/** Asks the browser once, after the first save, not to evict this site's storage. */
 function requestPersistentStorage(): void {
   if (persistRequested || !('storage' in navigator) || navigator.storage === undefined) return;
   persistRequested = true;
@@ -271,7 +271,7 @@ const LegacyAnalyticsSchema = z.object({
 });
 
 /**
- * The revenue and gridlock threshold this browser kept before D-20, which settings that hold
+ * The revenue and gridlock threshold this browser once kept under a key of its own, which settings that hold
  * neither take (`withLegacyAnalytics`); the next settings save writes them to the record. An
  * unreadable old value is skipped.
  */
@@ -289,11 +289,11 @@ function readLegacyAnalytics(): LegacyAnalytics | undefined {
 }
 
 // ---------------------------------------------------------------------------
-// Legacy gate decisions (G-01)
+// Legacy gate decisions
 // ---------------------------------------------------------------------------
 
 /**
- * A project saved before G-01 carries its gate decisions in `gateDecisions`. Before projects or
+ * An older project carries its gate decisions in `gateDecisions`. Before projects or
  * gate reviews are read, those decisions become gate reviews and the key is dropped, so a project
  * write (which keeps only schema keys) cannot lose them. Review ids are derived from the decision,
  * so a review already stored is not added twice. Decisions that cannot be read, or reviews that
@@ -343,11 +343,11 @@ export function upgradeLegacyGateDecisions(): void {
 }
 
 // ---------------------------------------------------------------------------
-// Legacy post-launch reviews (G-06)
+// Legacy post-launch reviews
 // ---------------------------------------------------------------------------
 
 /**
- * A post-launch review saved before G-06 has no `reviewType`; `withReviewType` reads it from the
+ * An older post-launch review has no `reviewType`; `withReviewType` reads it from the
  * project's status. The first read stores the answer, so reopening the project later does not
  * change it. Without every project the answer is a guess, so the key is then kept from being
  * saved over, like any unreadable data.

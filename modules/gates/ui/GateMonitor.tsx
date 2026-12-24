@@ -77,7 +77,7 @@ function SignalList({ signals, label }: { signals: GateSignal[]; label: string }
   );
 }
 
-/** "Review requested" with its date: a gate review asked for between gates (G-11). */
+/** "Review requested" with its date: a gate review asked for between gates. */
 export function ReviewRequested({ date }: { date: string }) {
   return (
     <span role="status" className="inline-flex shrink-0 items-center gap-1 text-xs font-medium">
@@ -89,7 +89,7 @@ export function ReviewRequested({ date }: { date: string }) {
 
 /**
  * Asks for a gate review, dated today; the next recorded decision clears the request. The button
- * gives way to the request's status, which takes focus, and a toast offers Undo (A-07).
+ * gives way to the request's status, which takes focus, and a toast offers Undo.
  */
 function RequestGateReview({ project }: { project: PrismProject }) {
   const updatePrismProject = useStore((s) => s.updatePrismProject);
@@ -107,7 +107,7 @@ function RequestGateReview({ project }: { project: PrismProject }) {
       </span>
     );
   }
-  // The request is a change to the project, which the API takes from edit:projects only (D-02).
+  // The request is a change to the project, which the API takes from edit:projects only.
   if (!canEdit) return null;
   return (
     <Button
@@ -264,7 +264,7 @@ export function GateMonitorPanel({ project }: { project: PrismProject }) {
   const scorecards = useStore((s) => s.scorecards);
   const reading = useMemo(() => monitorProject(project, reviews, todayIso(), scorecards), [project, reviews, scorecards]);
   const requested = project.gateReviewRequestedAt !== undefined;
-  // An AI-adoption project's plan holds no ECV, PI or Ps to compare (S-12).
+  // An AI-adoption project's plan holds no ECV, PI or Ps to compare.
   const plan = reading && isProductProject(project) ? reading.plan : null;
   if (!hydrated || !reading || (!plan && reading.signals.length === 0 && !requested)) return null;
 

@@ -103,7 +103,7 @@ export function QualificationRow({
                 size="sm"
                 variant={i === current ? 'default' : status === 'reached' ? 'secondary' : 'outline'}
                 aria-current={i === current ? 'step' : undefined}
-                // A reached stage says so in words, not only with its check icon and fill (B-21).
+                // A reached stage says so in words, not only with its check icon and fill.
                 aria-label={`${labelize(stage)}${status === 'not-reached' ? '' : ` (${status})`}`}
                 className="h-7 rounded-full px-3 text-xs"
                 disabled={!canEdit}
@@ -181,7 +181,7 @@ function TrialLog({
               </TableCell>
               <TableCell className="text-muted-foreground">{trial.note ?? NO_VALUE}</TableCell>
               <TableCell className="w-10 text-right">
-                {/* Asks first, as removing a customer does (B-21). */}
+                {/* Asks first, as removing a customer does. */}
                 {canEdit && (
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
@@ -198,7 +198,7 @@ function TrialLog({
                     <AlertDialogContent
                       onCloseAutoFocus={(event) => {
                         // Back to the trial, or once it is gone to Log trial (the customer's
-                        // Remove while its trial form is open), not <body> (B-09).
+                        // Remove while its trial form is open), not <body>.
                         event.preventDefault();
                         if (!focusControl(`trial:${trial.id}`) && !focusControl(`log:${q.id}`)) focusControl(`remove:${q.id}`);
                       }}

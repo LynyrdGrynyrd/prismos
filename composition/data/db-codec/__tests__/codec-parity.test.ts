@@ -40,7 +40,7 @@ describe.each(CODECS)('$entity codec', (codec) => {
     );
   });
 
-  // Every key has a column since X-04: a new field ships with its column, migration and codec entry.
+  // Every key has a column: a new field ships with its column, migration and codec entry.
   it('has no column only for fields stored outside its row', () => {
     expect(Object.keys(codec.noColumn).sort()).toEqual([...(STORED_ELSEWHERE[codec.entity] ?? [])].sort());
   });

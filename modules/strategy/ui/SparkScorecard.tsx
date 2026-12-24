@@ -25,7 +25,7 @@ const SPARK: ScorecardDefinition = {
 };
 
 /**
- * The SPARK scorecard for the gate an AI-adoption project's review decides (S-11), in place of
+ * The SPARK scorecard for the gate an AI-adoption project's review decides, in place of
  * PRISM: raters score seven criteria 0-10, and the result reads the gatekeepers' mean.
  *
  * @see Cooper, R.G. (2025). "Making Go/Kill Decisions for AI in NPD: The SPARK Model." IEEE EMR 53(5), Table 1.

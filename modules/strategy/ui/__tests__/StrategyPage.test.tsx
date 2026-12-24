@@ -33,7 +33,7 @@ async function fill(dialog: HTMLElement, label: string | RegExp, value: string) 
   await userEvent.type(input, value);
 }
 
-describe('StrategyPage (S-06)', () => {
+describe('StrategyPage', () => {
   beforeEach(() => {
     window.localStorage.clear();
     resetPrismProjectWriteQueueForTests();
@@ -67,7 +67,7 @@ describe('StrategyPage (S-06)', () => {
     expect(within(electrify).getByRole('link', { name: 'HFFR PA6' })).toHaveAttribute('href', '/pipeline/p-hffr');
     expect(within(electrify).getByRole('link', { name: 'Long-Glass PP' })).toBeInTheDocument();
 
-    // The coverage card's links land on each card (S-08).
+    // The coverage card's links land on each card.
     expect(electrify.id).toBe('objective-okr-electrify');
 
     const speed = card('Qualify faster');
@@ -122,7 +122,7 @@ describe('StrategyPage (S-06)', () => {
     expect(within(unmeasured).getAllByText('Not measured')).toHaveLength(2);
   });
 
-  it('scrolls to the card a coverage link names once the cards are there, as after a reload (S-08)', () => {
+  it('scrolls to the card a coverage link names once the cards are there, as after a reload', () => {
     const scrolled: Element[] = [];
     const original = Element.prototype.scrollIntoView;
     Element.prototype.scrollIntoView = function (this: Element) {
@@ -212,7 +212,7 @@ describe('StrategyPage (S-06)', () => {
     expect(useStore.getState().objectives.find((o) => o.id === 'okr-speed')?.owner).toBe('Sam Ortiz');
   });
 
-  it('asks before Escape or Cancel throws away a filled objective form (A-33)', async () => {
+  it('asks before Escape or Cancel throws away a filled objective form', async () => {
     const user = userEvent.setup();
     render(<StrategyPage />);
 
@@ -231,7 +231,7 @@ describe('StrategyPage (S-06)', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     const discard = within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Discard' });
-    // A confirm that throws work away looks like it (A-37).
+    // A confirm that throws work away looks like it.
     expect(discard).toHaveClass('bg-destructive');
     await user.click(discard);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -239,7 +239,7 @@ describe('StrategyPage (S-06)', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add Objective' })).toHaveFocus());
   });
 
-  it('lets Edit and Delete wrap under a long objective title instead of squeezing it (A-32)', () => {
+  it('lets Edit and Delete wrap under a long objective title instead of squeezing it', () => {
     render(<StrategyPage />);
     const title = within(card('Win in vehicle electrification')).getByRole('heading', { name: 'Win in vehicle electrification' });
     // The title claims 12rem before the buttons may share its row.
@@ -346,7 +346,7 @@ describe('StrategyPage (S-06)', () => {
     expect(screen.getByRole('button', { name: 'Add Objective' })).toHaveFocus();
   });
 
-  it('gives a role without edit:portfolio-config no Add, Edit or Delete (D-02)', () => {
+  it('gives a role without edit:portfolio-config no Add, Edit or Delete', () => {
     useStore.setState({ viewerRole: 'evaluator' });
     onTestFinished(() => useStore.setState({ viewerRole: null }));
     render(<StrategyPage />);

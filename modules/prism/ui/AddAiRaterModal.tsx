@@ -4,7 +4,7 @@
  * AddAiRaterModal — lets users paste structured AI output as a new PRISM rater.
  *
  * Two tabs:
- *   1. "Paste JSON"   — parse AiScoresJsonSchema, validate 20 sub-factor IDs, keep the AI-PRISM sections (P-04)
+ *   1. "Paste JSON"   — parse AiScoresJsonSchema, validate 20 sub-factor IDs, keep the AI-PRISM sections
  *   2. "Manual Entry" — 7 accordion sections, ScoreButtonGroup per sub-factor
  *
  * On save: calls addPrismRaterWithScores from prism-evaluation-slice.
@@ -111,7 +111,7 @@ export function AddAiRaterModal({
       addPrismRaterWithScores: s.addPrismRaterWithScores,
     })),
   );
-  // Opened from a plain button: Radix would return focus to <body> when it closes (B-10).
+  // Opened from a plain button: Radix would return focus to <body> when it closes.
   const { focusHandlers: openerFocus } = useOpenerFocus();
 
   const evaluation = useMemo(
@@ -119,7 +119,7 @@ export function AddAiRaterModal({
     [prismProjects, projectId, evaluationId],
   );
   const raters = evaluation?.raters ?? [];
-  // The prompt this run answers (P-05): the newest copy for a paste, none for manual entry,
+  // The prompt this run answers: the newest copy for a paste, none for manual entry,
   // until the user picks one.
   const prompts = (evaluation?.prompts ?? []).toSorted((a, b) => b.copiedAt.localeCompare(a.copiedAt));
   const [promptChoice, setPromptChoice] = useState<string | null>(null);
@@ -202,7 +202,7 @@ export function AddAiRaterModal({
       ...(viewer && { userId: viewer.id }),
       model: modelName,
       scoredAt: now,
-      // The audit record: what this run answered and what it said, read-only once saved (P-05).
+      // The audit record: what this run answered and what it said, read-only once saved.
       aiRun: {
         source: activeTab,
         promptId: answered?.id ?? null,
@@ -325,7 +325,7 @@ export function AddAiRaterModal({
                 <Label htmlFor="ai-json-paste">Paste AI JSON response</Label>
                 <Textarea
                   id="ai-json-paste"
-                  // The stored copy keeps at most AI_RUN_PASTE_MAX characters (P-05).
+                  // The stored copy keeps at most AI_RUN_PASTE_MAX characters.
                   maxLength={AI_RUN_PASTE_MAX}
                   value={jsonText}
                   onChange={(e) => handleJsonChange(e.target.value)}

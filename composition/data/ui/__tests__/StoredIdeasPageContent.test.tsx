@@ -7,7 +7,7 @@ import { StoredIdeasPageContent } from '../StoredIdeasPageContent';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-/** Unreadable saved ideas are not shown as no ideas, and the page takes no new one it cannot save (C-34). */
+/** Unreadable saved ideas are not shown as no ideas, and the page takes no new one it cannot save. */
 describe('StoredIdeasPageContent', () => {
   beforeEach(() => {
     resetStorageFailuresForTests();

@@ -16,7 +16,7 @@ function value(term: string) {
   return screen.getByText(term, { selector: 'dt' }).nextElementSibling?.textContent;
 }
 
-describe('CaseStudy (U-33)', () => {
+describe('CaseStudy', () => {
   it('works the flagship at Gate 4, the gate its formula and labels are written for', () => {
     expect(flagship.gateNumber).toBe(4);
   });

@@ -12,7 +12,7 @@ const MEMBERS: PrismTeamMember[] = [
 ];
 
 describe('TeamMemberEditor', () => {
-  it('names every control in each row, with the row it belongs to (U-05)', async () => {
+  it('names every control in each row, with the row it belongs to', async () => {
     const { container } = render(<TeamMemberEditor members={MEMBERS} onChange={vi.fn()} />);
 
     for (const row of [1, 2]) {
@@ -36,7 +36,7 @@ describe('TeamMemberEditor', () => {
     expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ allocationPercent: 100 })]);
   });
 
-  it('draws its inputs on the theme input surface, not a light-only fill (B-06)', () => {
+  it('draws its inputs on the theme input surface, not a light-only fill', () => {
     render(<TeamMemberEditor members={MEMBERS} onChange={vi.fn()} />);
 
     const inputs = [
@@ -52,7 +52,7 @@ describe('TeamMemberEditor', () => {
     }
   });
 
-  it('removes the member its button names (U-05)', async () => {
+  it('removes the member its button names', async () => {
     const onChange = vi.fn();
     render(<TeamMemberEditor members={MEMBERS} onChange={onChange} />);
 

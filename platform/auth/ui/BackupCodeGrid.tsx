@@ -1,4 +1,4 @@
-/** Backup codes in two columns, to copy or write down; each works once (D-26). */
+/** Backup codes in two columns, to copy or write down; each works once. */
 export function BackupCodeGrid({ codes }: { codes: string[] }) {
   return (
     <div className="grid grid-cols-2 gap-1 rounded-md bg-muted p-3">

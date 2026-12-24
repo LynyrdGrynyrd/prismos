@@ -42,16 +42,16 @@ export function ScenarioPageContent() {
   const createScenario = useStore((s) => s.createScenario);
   const updateScenario = useStore((s) => s.updateScenario);
   const deleteScenario = useStore((s) => s.deleteScenario);
-  // Any role may try a scenario; saving one takes edit:projects, as the API has it (D-02).
+  // Any role may try a scenario; saving one takes edit:projects, as the API has it.
   const canSave = useStore((s) => allows(s.viewerRole, 'edit:projects'));
-  // Set by the confirm button: the delete runs once its dialog has closed (A-13).
+  // Set by the confirm button: the delete runs once its dialog has closed.
   const deleting = useRef(false);
 
   const [scenarioName, setScenarioName] = useState('My Scenario');
   const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
   /** The loaded scenario's `updatedAt` when its values came on screen. */
   const [loadedVersion, setLoadedVersion] = useState<string | null>(null);
-  // The selection is a draft, a loaded scenario's too: it is stored only on Save or Update (A-12).
+  // The selection is a draft, a loaded scenario's too: it is stored only on Save or Update.
   const [includedIds, setIncludedIds] = useState<string[]>(() =>
     prismProjects.filter(isActiveProject).map((p) => p.id),
   );

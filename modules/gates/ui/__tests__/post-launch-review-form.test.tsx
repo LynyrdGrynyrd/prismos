@@ -432,7 +432,7 @@ describe('PostLaunchReviewForm', () => {
   });
 });
 
-describe('PostLaunchReviewForm eco-design check (G-13)', () => {
+describe('PostLaunchReviewForm eco-design check', () => {
   beforeEach(() => {
     mockAddPostLaunchReview.mockReset().mockResolvedValue(true);
     mockProject = { ...BASE_PROJECT };
@@ -474,7 +474,7 @@ describe('PostLaunchReviewForm eco-design check (G-13)', () => {
     expect(within(group('Environmental impact tracked')).getByRole('radio', { name: 'Yes' })).toHaveAttribute('aria-checked', 'false');
   });
 
-  it('returns focus to the button that opened it when it closes (B-09)', async () => {
+  it('returns focus to the button that opened it when it closes', async () => {
     const user = userEvent.setup();
     function Opener() {
       const [open, setOpen] = useState(false);
@@ -495,7 +495,7 @@ describe('PostLaunchReviewForm eco-design check (G-13)', () => {
     await waitFor(() => expect(opener).toHaveFocus());
   });
 
-  // B-09: a Final review removes the banner that opened the form, and focus fell to <body>.
+  // A Final review removes the banner that opened the form, and focus fell to <body>.
   it('focuses the page heading when the button that opened it is gone', async () => {
     const user = userEvent.setup();
     function Opener() {
@@ -525,7 +525,7 @@ describe('PostLaunchReviewForm eco-design check (G-13)', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Robo-Picker' })).toHaveFocus());
   });
 
-  describe('a draft is not lost by accident (B-18)', () => {
+  describe('a draft is not lost by accident', () => {
     // Radix listens once the dialog has mounted, and dismisses on the click that follows.
     const clickOutside = async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -573,7 +573,7 @@ describe('PostLaunchReviewForm eco-design check (G-13)', () => {
     });
   });
 
-  it('chooses the review type on the first arrow from the radio focused as it opens (B-31)', async () => {
+  it('chooses the review type on the first arrow from the radio focused as it opens', async () => {
     const user = userEvent.setup();
     render(<PostLaunchReviewForm projectId="proj-pl" open onOpenChange={vi.fn()} />);
     const initial = screen.getByRole('radio', { name: 'Initial' });

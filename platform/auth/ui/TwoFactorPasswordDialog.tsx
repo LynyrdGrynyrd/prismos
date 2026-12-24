@@ -15,15 +15,15 @@ interface TwoFactorPasswordDialogProps {
   confirmLabel: string;
   /** Styles the confirm as destructive: turning two-factor off weakens the account. */
   destructive?: boolean;
-  /** Runs the change with the account's password, which Better Auth asks for (D-14). */
+  /** Runs the change with the account's password, which Better Auth asks for. */
   change: (password: string) => Promise<TwoFactorChangeResult>;
   /** After a change without codes, or once its codes are closed. */
   onDone: () => void;
 }
 
 /**
- * A two-factor change behind the account's password (D-14): turning it off, or new backup codes,
- * which are then shown once and stay open until Done, as when two-factor is set up (D-26).
+ * A two-factor change behind the account's password: turning it off, or new backup codes,
+ * which are then shown once and stay open until Done, as when two-factor is set up.
  */
 export function TwoFactorPasswordDialog({ trigger, title, confirmLabel, destructive, change, onDone }: TwoFactorPasswordDialogProps) {
   const [open, setOpen] = useState(false);
@@ -60,7 +60,7 @@ export function TwoFactorPasswordDialog({ trigger, title, confirmLabel, destruct
       <DialogContent
         className="sm:max-w-md"
         {...(codes === null ? { 'aria-describedby': undefined } : {})}
-        // New codes are shown once: a stray Escape or click outside must not lose them (D-26).
+        // New codes are shown once: a stray Escape or click outside must not lose them.
         onEscapeKeyDown={(event) => codes !== null && event.preventDefault()}
         onInteractOutside={(event) => codes !== null && event.preventDefault()}
       >

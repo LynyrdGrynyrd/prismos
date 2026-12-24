@@ -24,7 +24,7 @@ export interface ScoreButtonGroupProps {
  * (0-10). A 1-10 row takes its column count from its own width, not the screen's, so a narrow
  * form column on a wide screen still gets rows of 5. Each button is exactly as wide as its column,
  * so buttons never overlap: about 37 x 44px at 320px, the narrowest (32px is the floor for small
- * controls in the touch-target spec, U-09).
+ * controls in the touch-target spec).
  *
  * A toolbar with one tab stop: on the button last focused while focus is inside, otherwise on
  * the score or else on the lowest. The arrows wrap and Home and End jump

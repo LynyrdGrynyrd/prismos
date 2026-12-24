@@ -128,7 +128,7 @@ export function DataManagementTab() {
         </CardContent>
       </Card>
 
-      {/* Replacing the data is a director's: the API refuses everyone else (D-02). */}
+      {/* Replacing the data is a director's: the API refuses everyone else. */}
       {canReplace && (
         <>
           <PreviousDataCard onPutBack={setRequest} />

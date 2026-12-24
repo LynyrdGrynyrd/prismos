@@ -287,7 +287,7 @@ describe('replace-all actions', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
-  // In DB mode every replace rewrites the whole team's data on the server (D-07).
+  // In DB mode every replace rewrites the whole team's data on the server.
   it.each([
     { name: 'Import JSON', title: "Replace the team's data with portfolio.json?" },
     { name: 'Load Demo', title: "Replace the team's data with Cooper Case Studies?" },
@@ -308,7 +308,7 @@ describe('replace-all actions', () => {
     expect(replaceAll).not.toHaveBeenCalled();
   });
 
-  it('shows a member who is not a director the export only (D-02)', () => {
+  it('shows a member who is not a director the export only', () => {
     useStore.setState({ viewerRole: 'evaluator' });
     onTestFinished(() => useStore.setState({ viewerRole: null }));
     render(<DataManagementTab />);
@@ -318,7 +318,7 @@ describe('replace-all actions', () => {
     }
   });
 
-  it('in DB mode the Danger Zone says Clear All deletes the team\'s data on the server (D-07)', () => {
+  it('in DB mode the Danger Zone says Clear All deletes the team\'s data on the server', () => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
     onTestFinished(() => {
       vi.unstubAllEnvs();
@@ -330,7 +330,7 @@ describe('replace-all actions', () => {
     expect(screen.queryByText(/from this browser/)).not.toBeInTheDocument();
   });
 
-  it('Escape hands focus back to the button that opened the dialog (C-05)', async () => {
+  it('Escape hands focus back to the button that opened the dialog', async () => {
     const user = userEvent.setup();
     render(<DataManagementTab />);
     const opener = screen.getByRole('button', { name: 'Load Cooper Case Studies' });
@@ -343,7 +343,7 @@ describe('replace-all actions', () => {
     expect(opener).toHaveFocus();
   });
 
-  it('Clear All confirms with a destructive button, then hands focus back to Clear All (C-05, C-35)', async () => {
+  it('Clear All confirms with a destructive button, then hands focus back to Clear All', async () => {
     const user = userEvent.setup();
     render(<DataManagementTab />);
     const opener = screen.getByTestId('clear-all-btn');
@@ -357,7 +357,7 @@ describe('replace-all actions', () => {
     expect(opener).toHaveFocus();
   });
 
-  it('a replace that removes its opener hands focus to the page heading (C-05); Start fresh confirms as destructive (A-37)', async () => {
+  it('a replace that removes its opener hands focus to the page heading; Start fresh confirms as destructive', async () => {
     const user = userEvent.setup();
     render(
       <>
@@ -374,7 +374,7 @@ describe('replace-all actions', () => {
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
   });
 
-  it("names the export files with today in the user's time zone: 8:30pm on Dec 14 in Los Angeles is Dec 14 (C-29)", async () => {
+  it("names the export files with today in the user's time zone: 8:30pm on Dec 14 in Los Angeles is Dec 14", async () => {
     vi.stubEnv('TZ', 'America/Los_Angeles');
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-15T04:30:00Z'));
@@ -451,7 +451,7 @@ describe('replace-all actions', () => {
   it.each(FILE_INPUTS.filter(({ name }) => name !== 'Import CSV'))(
     "$name brings in a 1.1.0 file's reviews, scenarios and analytics",
     async ({ input }) => {
-      // Files exported before D-20 kept revenue and the gridlock threshold beside the portfolio.
+      // Files exported by an older version kept revenue and the gridlock threshold beside the portfolio.
       const exported: object = JSON.parse(
         exportToJson({ projects: materials.projects, ideas: materials.ideas, portfolio: materials.portfolio, ...EVERY_OTHER_ENTITY }),
       );
@@ -533,13 +533,13 @@ describe('replace-all actions', () => {
     await user.click(screen.getByTestId('export-json-btn'));
     await waitFor(() => expect(blobs).toHaveLength(1));
     const backup = new File([await blobs[0]!.text()], 'backup.json', { type: 'application/json' });
-    // Revenue and the gridlock threshold travel in the portfolio settings, not beside them (D-20).
+    // Revenue and the gridlock threshold travel in the portfolio settings, not beside them.
     expect(JSON.parse(await backup.text())).not.toHaveProperty('analytics');
 
     await user.click(screen.getByTestId('clear-all-btn'));
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Yes, clear everything' }));
     await waitFor(() => expect(useStore.getState().prismProjects).toHaveLength(0));
-    // Revenue is a portfolio setting (D-20): Clear All keeps it, as it keeps the buckets.
+    // Revenue is a portfolio setting: Clear All keeps it, as it keeps the buckets.
     expect(portfolioAnalytics(useStore.getState().portfolioSettings).portfolioRevenue).toBe(250_000_000);
     // A change after the backup, so the import has to bring the file's back.
     await useStore.getState().setPortfolioRevenue(1);
@@ -621,7 +621,7 @@ describe('replace-all actions', () => {
     expect(new Set(prismProjects.map((project) => project.portfolioId))).toEqual(new Set([prismPortfolio?.id]));
   });
 
-  it('after Start Fresh the strip offers sample data and a first project (U-18)', async () => {
+  it('after Start Fresh the strip offers sample data and a first project', async () => {
     const user = userEvent.setup();
     await ACTIONS.find((action) => action.name === 'Start Fresh')!.open(user);
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Start fresh' }));

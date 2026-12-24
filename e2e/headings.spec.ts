@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// U-22: one page header. Every app page's h1 has the same size; /scenarios had a smaller one.
+// One page header. Every app page's h1 has the same size; /scenarios had a smaller one.
 async function h1FontSize(page: Page, route: string) {
   await page.goto(route);
   const h1 = page.getByRole('heading', { level: 1 });

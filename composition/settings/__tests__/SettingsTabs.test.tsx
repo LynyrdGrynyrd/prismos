@@ -99,14 +99,14 @@ describe('SettingsTabs', () => {
     [true, 'viewer', false],
     [true, null, false],
     [true, 'director', true],
-  ])('with auth %s and role %s, shows the Team tab: %s (X-05)', (enabled, role, shown) => {
+  ])('with auth %s and role %s, shows the Team tab: %s', (enabled, role, shown) => {
     auth.enabled = enabled;
     auth.role = role;
     render(<SettingsTabs />);
     expect(screen.queryByRole('tab', { name: 'Team' }) !== null).toBe(shown);
   });
 
-  it('opens the invite controls on the Team tab for a director (X-05)', async () => {
+  it('opens the invite controls on the Team tab for a director', async () => {
     auth.enabled = true;
     auth.role = 'director';
     vi.stubGlobal('fetch', vi.fn(async () => new Response('[]')));
@@ -129,7 +129,7 @@ describe('SettingsTabs', () => {
     expect(screen.getByText('About')).toBeInTheDocument();
   });
 
-  it('fills the selected tab, so it is not marked by text color alone (U-07)', async () => {
+  it('fills the selected tab, so it is not marked by text color alone', async () => {
     const user = userEvent.setup();
     render(<SettingsTabs />);
     const fill = ['data-[state=active]:bg-primary', 'data-[state=active]:text-primary-foreground'];
@@ -141,7 +141,7 @@ describe('SettingsTabs', () => {
     expect(screen.getByRole('tab', { name: 'Portfolio' })).toHaveAttribute('data-state', 'inactive');
   });
 
-  // C-18: Radix unmounts a hidden tab, so an unsaved edit in Portfolio was lost on a switch.
+  // Radix unmounts a hidden tab, so an unsaved edit in Portfolio was lost on a switch.
   it('keeps an unsaved Portfolio edit across a tab switch', async () => {
     const user = userEvent.setup();
     render(<SettingsTabs />);
@@ -161,7 +161,7 @@ describe('SettingsTabs', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('has no strategic bucket inputs in the default Portfolio tab: they are on /strategy (S-06)', () => {
+  it('has no strategic bucket inputs in the default Portfolio tab: they are on /strategy', () => {
     render(<SettingsTabs />);
     expect(screen.getByLabelText('Risk-free discount rate for new projects (%)')).toBeInTheDocument();
     expect(screen.queryByLabelText('Incremental (%)')).toBeNull();
@@ -196,7 +196,7 @@ describe('SettingsTabs', () => {
     ['Data Management', ['Export', 'Import', 'Demo Data', 'Danger Zone']],
     ['Display', ['Theme']],
     ['About', ['About PrismOS']],
-  ])('gives the %s tab a heading per section (C-16)', async (tab, headings) => {
+  ])('gives the %s tab a heading per section', async (tab, headings) => {
     const user = userEvent.setup();
     render(<SettingsTabs />);
 

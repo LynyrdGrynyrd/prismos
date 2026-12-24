@@ -178,7 +178,7 @@ describe('envelope 1.4.0', () => {
     expect(imported(json)).toEqual(data);
   });
 
-  it('still reads the analytics a file exported before D-20 kept beside the portfolio', () => {
+  it('still reads the analytics a file exported by an older version kept beside the portfolio', () => {
     const analytics = { portfolioRevenue: 250_000_000, gridlockThreshold: 12 };
     const exported: object = JSON.parse(exportToJson({ projects: [], ideas: [], portfolio: makePortfolio(), ...NOTHING_ELSE }));
 
@@ -387,7 +387,7 @@ describe('exportToJson / importFromJson', () => {
     expect(imported(json)!.projects[0]!.customerQualifications).toEqual(customerQualifications);
   });
 
-  it('turns gate decisions saved inside projects (before G-01) into gate reviews, once', () => {
+  it('turns gate decisions saved inside projects (in an older version) into gate reviews, once', () => {
     const legacyDecision = {
       id: 'gate-1',
       projectId: 'proj-1',
@@ -422,13 +422,13 @@ describe('exportToJson / importFromJson', () => {
     expect(imported(JSON.stringify(envelope))!.gateReviews).toHaveLength(1);
   });
 
-  it('keeps a requested gate review (G-11)', () => {
+  it('keeps a requested gate review', () => {
     const projects = [makeProject({ gateReviewRequestedAt: '2026-12-10' })];
     const json = exportToJson({ projects, ideas: [], portfolio: null, ...NOTHING_ELSE });
     expect(imported(json)!.projects[0]?.gateReviewRequestedAt).toBe('2026-12-10');
   });
 
-  it('takes a killed project\'s kill date from archivedAt (before G-05), and drops archivedAt', () => {
+  it('takes a killed project\'s kill date from archivedAt (in an older version), and drops archivedAt', () => {
     const projects = [
       makeProject({ id: 'killed-legacy', status: 'killed' }),
       makeProject({ id: 'killed-dated', status: 'killed', killedAt: '2025-03-01T00:00:00Z' }),
@@ -445,7 +445,7 @@ describe('exportToJson / importFromJson', () => {
     for (const project of [killedLegacy, killedDated, completedLegacy]) expect(project).not.toHaveProperty('archivedAt');
   });
 
-  it('reads a post-launch review saved before G-06 as Final when its project is completed, else Initial', () => {
+  it('reads a post-launch review saved by an older version as Final when its project is completed, else Initial', () => {
     const projects = [makeProject({ id: 'done', status: 'completed' }), makeProject({ id: 'open' })];
     const envelope = JSON.parse(exportToJson({ projects, ideas: [], portfolio: null, ...NOTHING_ELSE }));
     envelope.postLaunchReviews = ['done', 'open'].map((projectId) => ({
@@ -461,7 +461,7 @@ describe('exportToJson / importFromJson', () => {
     expect(imported(JSON.stringify(envelope))!.postLaunchReviews.map((r) => r.reviewType)).toEqual(['final', 'initial']);
   });
 
-  it('imports buckets saved with a color (before S-03) and drops the color', () => {
+  it('imports buckets saved with a color (in an older version) and drops the color', () => {
     const envelope = JSON.parse(exportToJson({ projects: [], ideas: [], portfolio: makePortfolio(), ...NOTHING_ELSE }));
     envelope.portfolio.strategicBuckets[0].color = '#6B7280';
     envelope.portfolio.settings.strategicBuckets = [

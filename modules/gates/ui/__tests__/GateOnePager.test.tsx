@@ -181,7 +181,7 @@ describe('GateOnePager', () => {
     expect(screen.queryByText('$0')).not.toBeInTheDocument();
   });
 
-  it('reviews an AI-adoption project on RAPID: no ECV or PI, RAPID criteria, no product rows (S-12)', async () => {
+  it('reviews an AI-adoption project on RAPID: no ECV or PI, RAPID criteria, no product rows', async () => {
     // RAPID Stage 2 (development), closed by Gate 3, Go to Pilots.
     setStore(project({ trackType: 'ai-adoption', processVariant: 'rapid', stage: 'development', gateNumber: 2 }));
     const { container } = render(<GateOnePager projectId="proj-1" />);
@@ -203,7 +203,7 @@ describe('GateOnePager', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('shows SPARK for the gate under review in place of PRISM, Ps and the VBS (S-11)', () => {
+  it('shows SPARK for the gate under review in place of PRISM, Ps and the VBS', () => {
     const tool = project({ trackType: 'ai-adoption', processVariant: 'rapid', stage: 'development', gateNumber: 2 });
     setStore(tool);
     const sparkAt = (gateNumber: number, scores: Record<string, number>) => ({
@@ -258,7 +258,7 @@ describe('GateOnePager', () => {
     expect(screen.queryByText(/^Ps approximation/)).not.toBeInTheDocument();
   });
 
-  it('reviews the gate that closes the stage, with that gate’s ECV and PI (G-16)', () => {
+  it('reviews the gate that closes the stage, with that gate’s ECV and PI', () => {
     setStore(project({ stage: 'testing', gateNumber: 4, financials: { ...project().financials, cashFlows: NO_EARNINGS } }));
     render(<GateOnePager projectId="proj-1" />);
     expect(screen.getByText(/^Gate 5 Review · Testing · /)).toBeInTheDocument();
@@ -268,7 +268,7 @@ describe('GateOnePager', () => {
     expect(screen.queryByText('ECV (Gate 4)')).not.toBeInTheDocument();
   });
 
-  it('ticks a decision recorded at the review gate, with its date (G-16)', async () => {
+  it('ticks a decision recorded at the review gate, with its date', async () => {
     setStore(project(), [review({ decision: 'hold', gateNumber: 3, reviewDate: '2026-11-20' })]);
     const { container } = render(<GateOnePager projectId="proj-1" />);
     const decision = screen.getByRole('heading', { name: 'Decision' }).parentElement!;
@@ -279,7 +279,7 @@ describe('GateOnePager', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('leaves every box blank when the latest decision was at another gate (G-16)', () => {
+  it('leaves every box blank when the latest decision was at another gate', () => {
     setStore(project(), [review({ decision: 'go', gateNumber: 2 })]);
     render(<GateOnePager projectId="proj-1" />);
     const decision = screen.getByRole('heading', { name: 'Decision' }).parentElement!;
@@ -287,7 +287,7 @@ describe('GateOnePager', () => {
     expect(within(decision).queryByText(/Recorded/)).not.toBeInTheDocument();
   });
 
-  it('lists the open conditions with owner, due date and status, and the next review date (G-16)', () => {
+  it('lists the open conditions with owner, due date and status, and the next review date', () => {
     const conditions = [
       { id: 'c-late', text: 'Plant trial at the converter', owner: 'Priya', dueDate: '2020-01-31' },
       { id: 'c-done', text: 'Food-contact letter', owner: 'Sam', dueDate: '2020-01-31', metAt: '2020-01-15T00:00:00Z' },
@@ -302,13 +302,13 @@ describe('GateOnePager', () => {
     expect(value('Next review')).toBe('Mar 15, 2099');
   });
 
-  it('leaves Next review blank when the stored date has passed (G-16)', () => {
+  it('leaves Next review blank when the stored date has passed', () => {
     setStore(project({ nextGateDate: '2020-03-15' }));
     render(<GateOnePager projectId="proj-1" />);
     expect(value('Next review')).toBe('');
   });
 
-  it('lists no conditions for a killed project (G-16)', () => {
+  it('lists no conditions for a killed project', () => {
     const conditions = [{ id: 'c-late', text: 'Plant trial at the converter', owner: 'Priya', dueDate: '2020-01-31' }];
     setStore(project({ status: 'killed' }), [
       review({ id: 'r0', decision: 'conditional-go', gateNumber: 2, conditions, createdAt: '2026-01-01T00:00:00Z' }),
@@ -319,7 +319,7 @@ describe('GateOnePager', () => {
     expect(screen.getByText('Kill · Recorded Nov 20, 2026')).toBeInTheDocument();
   });
 
-  it('holds the decision back until the gate reviews have loaded (G-16)', () => {
+  it('holds the decision back until the gate reviews have loaded', () => {
     setStore(project(), [review({ decision: 'hold', gateNumber: 3 })]);
     useStore.setState({ isGateReviewsHydrated: false, loadGateReviews: async () => {} });
     render(<GateOnePager projectId="proj-1" />);
@@ -328,20 +328,20 @@ describe('GateOnePager', () => {
     expect(decision).toHaveAttribute('aria-busy', 'true');
   });
 
-  it('uses the gate the app reviews next: none past XPress Gate 3 leaves the last gate passed (G-16)', () => {
+  it('uses the gate the app reviews next: none past XPress Gate 3 leaves the last gate passed', () => {
     setStore(project({ processVariant: 'xpress', stage: 'scoping', gateNumber: 1 }));
     render(<GateOnePager projectId="proj-1" />);
     // XPress closes no gate at Scoping; reviewGate is null, so the page stays at the gate passed.
     expect(screen.getByText(/^Gate 1 Review · /)).toBeInTheDocument();
   });
 
-  it('keeps blank lines for paper when there are no conditions or next review date (G-16)', () => {
+  it('keeps blank lines for paper when there are no conditions or next review date', () => {
     render(<GateOnePager projectId="proj-1" />);
     expect(value('Conditions')).toBe('');
     expect(value('Next review')).toBe('');
   });
 
-  it('prints the latest supply and vulnerability answers, each with an icon and its text (G-12)', async () => {
+  it('prints the latest supply and vulnerability answers, each with an icon and its text', async () => {
     const supplyCheck = [
       { item: 'material-availability' as const, answer: 'yes' as const },
       { item: 'sourcing-options' as const, answer: 'yes' as const },
@@ -387,7 +387,7 @@ describe('GateOnePager', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('shows the VBS for the gate under review beside the PRISM score: the total, the count while partial, or Not scored (S-09)', () => {
+  it('shows the VBS for the gate under review beside the PRISM score: the total, the count while partial, or Not scored', () => {
     // In development after Gate 3, the review decides Gate 4: the page and its VBS are for Gate 4.
     const inDevelopment = project({ stage: 'development', gateNumber: 3 });
     setStore(inDevelopment);
@@ -424,7 +424,7 @@ describe('GateOnePager', () => {
     expect(show()).toBe('80.0 of 100');
   });
 
-  it('names the key results a project serves beside their objectives (S-07)', () => {
+  it('names the key results a project serves beside their objectives', () => {
     setStore(project({ okrIds: ['okr-a', 'okr-b'], keyResultIds: ['a-kr-2'] }));
     useStore.setState({
       objectives: [
@@ -441,7 +441,7 @@ describe('GateOnePager', () => {
     expect(value('OKRs')).toBe('Grow circular sales (Certified grades) · Qualify faster');
   });
 
-  it('prints the LCA status beside end markets and OKRs (G-13)', () => {
+  it('prints the LCA status beside end markets and OKRs', () => {
     setStore(project({ lcaStatus: 'updated-with-test-data' }));
     render(<GateOnePager projectId="proj-1" />);
     expect(value('LCA status')).toBe('Updated with test data');

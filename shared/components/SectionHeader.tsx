@@ -1,7 +1,7 @@
 import { cn } from '@/shared/lib/utils';
 
 /**
- * The one section title (U-22): an h2 in the display serif (app/globals.css), small and spaced, with
+ * The one section title: an h2 in the display serif (app/globals.css), small and spaced, with
  * a rule to its right, drawn as a border so it prints; smaller in print. It never shrinks below its
  * longest word. In a row with controls, pass `className="mb-0 flex-1"` and let the row wrap
  * (`flex-wrap`), so the controls move under the title when space runs out.

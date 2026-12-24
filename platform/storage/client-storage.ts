@@ -16,7 +16,7 @@ export const SHARED_DATA_KEYS = Object.values(STORAGE_KEYS);
 
 /**
  * Revenue and the gridlock threshold as a browser kept them before they joined the portfolio
- * settings (D-20); the localStorage DAL still reads it for settings that have neither.
+ * settings; the localStorage DAL still reads it for settings that have neither.
  */
 export const LEGACY_ANALYTICS_KEY = 'prismos-portfolio-analytics';
 

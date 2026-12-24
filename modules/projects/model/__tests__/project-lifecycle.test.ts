@@ -121,7 +121,7 @@ describe('settleProject', () => {
     expect(settled.name).toBe('Renamed');
   });
 
-  it('cuts a name longer than PROJECT_NAME_MAX, without splitting an emoji (B-32)', () => {
+  it('cuts a name longer than PROJECT_NAME_MAX, without splitting an emoji', () => {
     const head = 'a'.repeat(PROJECT_NAME_MAX - 1);
 
     expect(settleProject({ ...before, name: `${head}🧪${'b'.repeat(50)}` }, before, NOW).name).toBe(`${head}🧪`);
@@ -143,7 +143,7 @@ describe('settleProject', () => {
     expect(settled.stageChangedAt).toBe(NOW);
   });
 
-  it('keeps a gate the edit set on purpose, even one equal to before (SM-15)', () => {
+  it('keeps a gate the edit set on purpose, even one equal to before', () => {
     expect(settleProject({ ...before, stage: 'testing', gateNumber: 5 }, before, NOW, { gateEdited: true }).gateNumber).toBe(5);
     expect(settleProject({ ...before, stage: 'testing' }, before, NOW, { gateEdited: true }).gateNumber).toBe(3);
   });
@@ -161,7 +161,7 @@ describe('settleProject', () => {
     expect(settleProject({ ...before, stage: 'testing', gateNumber: 5 }, before, NOW).gateNumber).toBe(4);
   });
 
-  it('moves the gate when the process variant changes (SM-08)', () => {
+  it('moves the gate when the process variant changes', () => {
     const lite = { ...before, processVariant: 'lite' as const, stage: 'business-case' as const, gateNumber: 1 };
     const settled = settleProject({ ...lite, processVariant: 'full' }, lite, NOW);
 
@@ -186,7 +186,7 @@ describe('settleProject', () => {
     expect(reopened.completedAt).toBeUndefined();
   });
 
-  it('clears the post-launch review flags when the stage leaves post-launch (G-06)', () => {
+  it('clears the post-launch review flags when the stage leaves post-launch', () => {
     const reviewed: PrismProject = { ...before, stage: 'post-launch', postLaunchReviewComplete: true, hitRateMet: true };
 
     expect(settleProject({ ...reviewed, name: 'Renamed' }, reviewed, NOW)).toMatchObject({
@@ -230,7 +230,7 @@ describe('settleProject', () => {
     expect(currentMonteCarlo(undone.financials, 3)).toBeDefined();
   });
 
-  it('tags a summary saved before it carried a gate with the gate the project leaves (G-09)', () => {
+  it('tags a summary saved before it carried a gate with the gate the project leaves', () => {
     const { gateNumber: _gate, ...legacySummary } = before.financials.monteCarlo!;
     const legacy = { ...before, financials: { ...before.financials, monteCarlo: legacySummary } };
 
@@ -239,13 +239,13 @@ describe('settleProject', () => {
     expect(settled.financials.monteCarlo).toEqual({ ...legacySummary, gateNumber: 3, ecv: before.financials.ecv });
   });
 
-  it('keeps the Monte Carlo summary while the gate stays (G-09)', () => {
+  it('keeps the Monte Carlo summary while the gate stays', () => {
     const settled = settleProject({ ...before, description: 'new' }, before, NOW);
 
     expect(currentMonteCarlo(settled.financials, 3)).toMatchObject(before.financials.monteCarlo!);
   });
 
-  it('keeps a Monte Carlo summary saved before it carried a gate while the gate stays (G-09)', () => {
+  it('keeps a Monte Carlo summary saved before it carried a gate while the gate stays', () => {
     const { gateNumber: _gate, ...legacySummary } = before.financials.monteCarlo!;
     const legacy = { ...before, financials: { ...before.financials, monteCarlo: legacySummary } };
     const settled = settleProject({ ...legacy, description: 'new' }, legacy, NOW);
@@ -253,7 +253,7 @@ describe('settleProject', () => {
     expect(currentMonteCarlo(settled.financials, 3)).toMatchObject(legacySummary);
   });
 
-  it('keeps a Monte Carlo summary run at another gate; it counts only there (G-09)', () => {
+  it('keeps a Monte Carlo summary run at another gate; it counts only there', () => {
     const stale = { ...before, financials: { ...before.financials, monteCarlo: { ...before.financials.monteCarlo!, gateNumber: 2 } } };
     const settled = settleProject({ ...stale, description: 'new' }, stale, NOW);
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /**
- * The one page header (U-22): the page's h1, a `label` beside it that describes it (outside the
+ * The one page header: the page's h1, a `label` beside it that describes it (outside the
  * heading), and the page's actions in a row that wraps under it when narrow.
  */
 export function PageHeader({ title, label, actions }: { title: string; label?: ReactNode; actions?: ReactNode }) {

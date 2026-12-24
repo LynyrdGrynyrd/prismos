@@ -5,7 +5,7 @@ import { FieldError } from '@/shared/components/FieldError';
 import { MoneyInput } from '@/shared/components/MoneyInput';
 import { Label } from '@/shared/ui/label';
 
-/** A field holds its text until it reads as a number, so "-" and "12." survive typing (B-03, C-01). */
+/** A field holds its text until it reads as a number, so "-" and "12." survive typing. */
 export type NpvField = number | string;
 export type NpvFields = Record<keyof FuzzyPayoffInputs, NpvField>;
 

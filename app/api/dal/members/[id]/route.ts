@@ -31,7 +31,7 @@ export const PATCH = answer(async (req: Request, { params }: { params: Promise<{
   return answerChange(await setMemberRole(db, user.userId, id, body.data.role));
 });
 
-/** Removes a member (D-19), for a director; never themselves. Their sessions end with the account. */
+/** Removes a member, for a director; never themselves. Their sessions end with the account. */
 export const DELETE = answer(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const { user, error } = await requirePermission(req, 'manage:users');
   if (error) return error;

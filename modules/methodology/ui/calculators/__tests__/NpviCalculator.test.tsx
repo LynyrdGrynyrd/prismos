@@ -38,7 +38,7 @@ describe('NpviCalculator', () => {
     expect(band()).toHaveTextContent('Average');
   });
 
-  it('exposes the selected lookback period as pressed, in a named group (C-14)', async () => {
+  it('exposes the selected lookback period as pressed, in a named group', async () => {
     const user = userEvent.setup();
     render(<NpviCalculator />);
     const group = screen.getByRole('group', { name: 'Lookback Period' });

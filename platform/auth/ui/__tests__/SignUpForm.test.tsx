@@ -42,7 +42,7 @@ describe('SignUpForm', () => {
     mockToastError.mockReset();
   });
 
-  it('lands on the dashboard after sign-up (X-05)', async () => {
+  it('lands on the dashboard after sign-up', async () => {
     mockSignUpEmail.mockResolvedValue({ data: { user: {} }, error: null });
     render(<SignUpForm />);
 
@@ -54,7 +54,7 @@ describe('SignUpForm', () => {
     expect(mockToastError).not.toHaveBeenCalled();
   });
 
-  // X-05: the token comes only from the invite link, and travels in a header the server hook reads.
+  // The token comes only from the invite link, and travels in a header the server hook reads.
   it('has no invite token field', () => {
     render(<SignUpForm />);
     expect(screen.queryByLabelText(/invite|token/i)).not.toBeInTheDocument();
@@ -83,14 +83,14 @@ describe('SignUpForm', () => {
 
     await fillAndSubmit();
 
-    // D-08: on the form, announced, not in a toast that goes away.
+    // On the form, announced, not in a toast that goes away.
     expect(await screen.findByRole('alert')).toHaveTextContent('Sign-up is closed.');
     expect(mockToastError).not.toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: /create account/i })).not.toBeDisabled();
   });
 
-  // D-25: an invitee learns the role the link grants before signing up.
+  // An invitee learns the role the link grants before signing up.
   it.each([
     [undefined, 'Create an account'],
     [{ token: 'link-token', role: 'evaluator' as const }, 'Join as Evaluator'],
@@ -100,7 +100,7 @@ describe('SignUpForm', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title);
   });
 
-  // D-08: each message is tied to its field, so a screen reader reads it with the field.
+  // Each message is tied to its field, so a screen reader reads it with the field.
   it('marks each empty field invalid and describes it by its message', async () => {
     const { container } = render(<main><SignUpForm /></main>);
     await userEvent.setup().click(screen.getByRole('button', { name: /create account/i }));
@@ -114,7 +114,7 @@ describe('SignUpForm', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  // D-11: `disabled` while busy dropped keyboard focus to <body>.
+  // `disabled` while busy dropped keyboard focus to <body>.
   it('keeps Create Account focused while it runs, and ignores a second press', async () => {
     let release = () => {};
     mockSignUpEmail.mockImplementation(

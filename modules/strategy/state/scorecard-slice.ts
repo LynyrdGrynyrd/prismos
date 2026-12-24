@@ -1,5 +1,5 @@
 /**
- * Projects' scorecards beside PRISM (S-09). Loads and saves through the DAL only. A save writes one
+ * Projects' scorecards beside PRISM. Loads and saves through the DAL only. A save writes one
  * rater into the scorecard for its project, kind and gate, creating the scorecard on its first rater.
  */
 

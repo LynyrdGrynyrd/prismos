@@ -68,7 +68,7 @@ describe('StoreProvider', () => {
     });
   });
 
-  it("moves a returning visitor's settings OKRs into objectives, once (S-04)", async () => {
+  it("moves a returning visitor's settings OKRs into objectives, once", async () => {
     window.localStorage.setItem('prismos-app-settings', JSON.stringify({ 'prismos-demo-seeded': true }));
     const okrs = ['circular', 'electrify', 'healthcare', 'speed'].map((id) => ({ id: `okr-${id}`, objective: `Objective ${id}`, keyResults: ['A result'] }));
     window.localStorage.setItem(

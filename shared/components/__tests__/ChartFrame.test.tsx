@@ -52,7 +52,7 @@ describe('ChartFrame', () => {
     expect(cells).toEqual(['Scoping', '3', 'Development', '5']);
   });
 
-  // A-08: at 375 px the table scrolls sideways, and its scroll area took no keyboard focus.
+  // At 375 px the table scrolls sideways, and its scroll area took no keyboard focus.
   it('puts the table in a named scroll area that takes keyboard focus', async () => {
     const user = userEvent.setup();
     renderFrame();
@@ -63,7 +63,7 @@ describe('ChartFrame', () => {
     expect(region).toContainElement(screen.getByRole('table'));
   });
 
-  // A-09: in the dark theme a pressed toggle lost its label on hover (1.21:1).
+  // In the dark theme a pressed toggle lost its label on hover (1.21:1).
   it('keeps the pressed toggle on the secondary colors on hover', () => {
     renderFrame();
     expect(screen.getByRole('button', { name: 'Table' })).toHaveClass(

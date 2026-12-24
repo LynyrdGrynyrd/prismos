@@ -29,13 +29,13 @@ describe('PrismStageFunnelChart', () => {
     expect(screen.getByRole('heading', { name: '3 Active, Most in Discovery' })).toBeInTheDocument();
   });
 
-  it('names the chart surface after its title (U-08)', () => {
+  it('names the chart surface after its title', () => {
     render(<PrismStageFunnelChart projects={projects as never} />);
 
     expect(screen.getByRole('list', { name: '3 Active, Most in Discovery' })).toBeInTheDocument();
   });
 
-  it('shows only its title when no project is active (U-12)', () => {
+  it('shows only its title when no project is active', () => {
     render(<PrismStageFunnelChart projects={[projects[3]] as never} />);
 
     expect(screen.getByRole('heading', { name: 'No Active Projects' })).toBeInTheDocument();
@@ -43,12 +43,12 @@ describe('PrismStageFunnelChart', () => {
     expect(screen.queryByRole('button', { name: 'Table' })).not.toBeInTheDocument();
   });
 
-  it('puts a single project in its stage, not "most" in it (A-38)', () => {
+  it('puts a single project in its stage, not "most" in it', () => {
     render(<PrismStageFunnelChart projects={projects.slice(2) as never} />);
     expect(screen.getByRole('heading', { name: '1 Active, in Development' })).toBeInTheDocument();
   });
 
-  it('says "one each" when every stage with a project holds one, not "most" (A-38)', () => {
+  it('says "one each" when every stage with a project holds one, not "most"', () => {
     const spread = [
       { id: 'a', name: 'A', status: 'active', stage: 'discovery' },
       { id: 'b', name: 'B', status: 'active', stage: 'development' },

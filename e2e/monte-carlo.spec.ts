@@ -13,7 +13,7 @@ async function goToMonteCarlo(page: import('@playwright/test').Page) {
 }
 
 test.describe('Monte Carlo tab', () => {
-  // U-32: the tab is imported statically, so no loading skeleton ever shows.
+  // The tab is imported statically, so no loading skeleton ever shows.
   test('the tab opens with no loading state', async ({ page }) => {
     await loadCooperCaseStudies(page);
     await page.goto(FINANCIALS_URL);

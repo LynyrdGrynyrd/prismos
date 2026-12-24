@@ -30,7 +30,7 @@ import { DEFAULT_PORTFOLIO_SETTINGS, DEMO_PORTFOLIO_ID } from '@/modules/portfol
 // Each sub-factor score is 0-10 (discrete button input, no sliders), and
 //   criterionScore = sum(subScore_j × subWeight_j) / 10  ← criterion-level weighted mean.
 // Every sub-factor starts at its criterion score; a project's spread (./demo-scores.ts) moves
-// LMS, CNL and EF sub-factors around it without moving the criterion score (P-14).
+// LMS, CNL and EF sub-factors around it without moving the criterion score.
 
 // ---------------------------------------------------------------------------
 // Helper: build a PRISM rater score set for one rater
@@ -130,7 +130,7 @@ function lookupPs(score: number): number {
 const ROBO_CROP_ID = 'proj-robo-crop';
 const ROBO_CROP_EVAL_ID = 'eval-robo-crop-g3';
 
-// Sub-factor scores (P-14): Cooper (2025, RTM) publishes each evaluator's criterion scores only, so every
+// Sub-factor scores: Cooper (2025, RTM) publishes each evaluator's criterion scores only, so every
 // sub-factor carries its criterion score.
 const roboCropTamScores = buildRaterScores('rater-tam', 9, 9, 7, 8, 9, 8, 10);
 const roboCropRobScores = buildRaterScores('rater-rob', 8, 9, 4, 4, 9, 7, 8);
@@ -293,7 +293,7 @@ export const roboPickerProject: PrismProject = {
         { id: 'rater-mw-picker', name: 'Marcus Webb', type: 'human', scoredAt: '2025-06-10T10:00:00Z' },
       ],
       raterScores: [
-        // Sub-factor scores (P-14). LMS: warehouse operators need a direct sales force the business lacks
+        // Sub-factor scores. LMS: warehouse operators need a direct sales force the business lacks
         // (LMS2 -1); a mid-market alternative fits the strategy (LMS3 +1). CNL: the pilot's throughput data
         // makes the need plain (CNL2 +1); mid-market fulfillment centers are a limited base (CNL3 -1). EF:
         // no product regulation beyond machine safety (EF1 +1); safety certification for robots working
@@ -391,7 +391,7 @@ export const thermalShieldProject: PrismProject = {
   innovationType: 'incremental',
   status: 'active',
   trl: 8,
-  // Full process: its Gate 4 decision opened Testing. Lite has no Gate 4 (A-16).
+  // Full process: its Gate 4 decision opened Testing. Lite has no Gate 4.
   processVariant: 'full',
   trackType: 'commercial',
   sponsor: 'VP Product Management',
@@ -413,7 +413,7 @@ export const thermalShieldProject: PrismProject = {
       raters: [
         { id: 'rater-ev-th', name: 'Dr. Elena Vasquez', type: 'human', scoredAt: '2025-11-05T10:00:00Z' },
       ],
-      // Sub-factor scores (P-14). LMS: the same industrial coatings customers, channel and strategy (all at
+      // Sub-factor scores. LMS: the same industrial coatings customers, channel and strategy (all at
       // the criterion score). CNL: exhaust makers write service life into contracts (CNL2 +1); only
       // high-temperature exhaust users need double the life (CNL3 -1). EF: the same chemistry family as the
       // current coating, already cleared (both at the criterion score).
@@ -506,7 +506,7 @@ export const novabindProject: PrismProject = {
         { id: 'rater-clb', name: 'Chris Lennon', type: 'human', scoredAt: '2025-07-12T09:30:00Z' },
       ],
       raterScores: [
-        // Sub-factor scores (P-14). LMS: packaging adhesives are new ground for the sales force (LMS2 -1);
+        // Sub-factor scores. LMS: packaging adhesives are new ground for the sales force (LMS2 -1);
         // sustainable packaging is a strategic arena (LMS3 +1). CNL: CPG recyclability pledges name the need
         // (CNL2 +1); the first buyers are a few global CPGs (CNL3 -1). EF: a new bio-based chemistry needs
         // food-contact clearance (EF1 -1); compostability certification is routine (EF2 +1).
@@ -609,7 +609,7 @@ export const flexsealProject: PrismProject = {
       raters: [
         { id: 'rater-df-fs', name: 'Dan Foster', type: 'human', scoredAt: '2025-05-20T10:00:00Z' },
       ],
-      // Sub-factor scores (P-14). LMS: sold through the existing MRO distribution (LMS1); maintenance
+      // Sub-factor scores. LMS: sold through the existing MRO distribution (LMS1); maintenance
       // products are a sales strength (LMS2 +1); a one-product kit departs from the catalog strategy
       // (LMS3 -1). CNL: a fragmented toolkit is a known, widespread pain (all at the criterion score). EF:
       // pressure ratings as for the current repair products (both at the criterion score).
@@ -693,7 +693,7 @@ export const synflowProject: PrismProject = {
       raters: [
         { id: 'rater-kp-sf', name: 'Kim Park', type: 'human', scoredAt: '2025-09-08T09:00:00Z' },
       ],
-      // Sub-factor scores (P-14). LMS: valve buyers already know the brand (LMS2 +1); connected services sit
+      // Sub-factor scores. LMS: valve buyers already know the brand (LMS2 +1); connected services sit
       // outside the marketing strategy, the fit that killed it (LMS3 -1). CNL: predictive-maintenance demand
       // was vague in interviews (CNL2 -1); many fluid-system operators could use it (CNL3 +1). EF:
       // hazardous-area certification for a connected valve (both at the criterion score).
@@ -780,7 +780,7 @@ export const cleanburnProject: PrismProject = {
       raters: [
         { id: 'rater-fah-cb', name: 'Dr. Fatima Al-Hassan', type: 'human', scoredAt: '2024-03-15T10:00:00Z' },
       ],
-      // Sub-factor scores (P-14). LMS: the same boiler-service channel (LMS1); combustion engineering is a
+      // Sub-factor scores. LMS: the same boiler-service channel (LMS1); combustion engineering is a
       // strength (LMS2 +1); selling on emissions compliance was a newer message (LMS3 -1). CNL: NOx limits
       // make the need explicit (CNL2 +1); only boilers under tight limits need it (CNL3 -1). EF: it cuts
       // emissions and needs no approval (both 10).
@@ -881,7 +881,7 @@ export const quietflowProject: PrismProject = {
       raters: [
         { id: 'rater-nb-qf', name: 'Natalie Brooks', type: 'human', scoredAt: '2025-04-18T10:00:00Z' },
       ],
-      // Sub-factor scores (P-14). LMS: the same HVAC insulation channel (LMS1); selling on acoustics is a new
+      // Sub-factor scores. LMS: the same HVAC insulation channel (LMS1); selling on acoustics is a new
       // skill (LMS2 -1); an adjacent extension fits the strategy (LMS3 +1). CNL: noise limits in commercial
       // buildings are written (CNL2 +1); acoustic-critical HVAC jobs are a subset (CNL3 -1). EF: building-
       // code fire ratings as for the current panels (both at the criterion score).

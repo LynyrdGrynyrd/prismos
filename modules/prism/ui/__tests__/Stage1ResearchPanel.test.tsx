@@ -38,7 +38,7 @@ function project(stage1?: Stage1Research): PrismProject {
 const step = (name: string) => within(screen.getAllByRole('listitem').find((item) => item.textContent?.includes(name))!);
 const drafted = { pasted: 'AI: big market', reviewed: 'Served market about $300M', reviewedAt: null };
 
-describe('Stage1ResearchPanel (P-06)', () => {
+describe('Stage1ResearchPanel', () => {
   afterEach(() => {
     store.saveStage1Finding.mockClear();
     toast.error.mockClear();

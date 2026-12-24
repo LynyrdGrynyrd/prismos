@@ -11,7 +11,7 @@ import { BucketTargetsCard } from './BucketTargetsCard';
 import { ObjectiveCard } from './ObjectiveCard';
 import { ObjectiveDialog } from './ObjectiveDialog';
 
-/** The strategy page (S-06): the portfolio's objectives and key results, and its bucket targets. */
+/** The strategy page: the portfolio's objectives and key results, and its bucket targets. */
 export function StrategyPage() {
   const { objectives, projects } = useStore(
     useShallow((s) => ({ objectives: s.objectives, projects: s.prismProjects })),
@@ -19,7 +19,7 @@ export function StrategyPage() {
   const canEdit = useStore((s) => allows(s.viewerRole, 'edit:portfolio-config'));
   const addButton = useRef<HTMLButtonElement>(null);
   // A link to /strategy#objective-… opened in a new tab or reloaded arrives before the cards do,
-  // after the browser's own fragment scroll: scroll once they are there (S-08).
+  // after the browser's own fragment scroll: scroll once they are there.
   const scrolled = useRef(false);
   const hasObjectives = objectives.length > 0;
   useEffect(() => {

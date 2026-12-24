@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// U-12: an empty portfolio says so and offers the next step; no tile or chart
+// An empty portfolio says so and offers the next step; no tile or chart
 // shows a number it has no input for.
 test.describe('An empty portfolio', () => {
   test.beforeEach(async ({ page }) => {

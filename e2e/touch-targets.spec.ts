@@ -1,6 +1,6 @@
 import { test, expect, type Locator } from '@playwright/test';
 
-// U-09: controls are big enough to hit with a finger (WCAG 2.5.8 and the 44 px advice), without
+// Controls are big enough to hit with a finger (WCAG 2.5.8 and the 44 px advice), without
 // changing how they look. Icon buttons keep their icon and grow an invisible hit area, so the
 // check hit-tests points around the control instead of reading its box.
 const FLAGSHIP = '/pipeline/proj-hffr-pa6';

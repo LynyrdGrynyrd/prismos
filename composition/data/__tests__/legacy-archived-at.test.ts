@@ -6,7 +6,7 @@ import { getStorageFailures, localStorageDAL, resetStorageFailuresForTests } fro
 const PROJECTS_KEY = 'prismos-prism-projects';
 const ARCHIVED_AT = '2025-09-08T12:00:00Z';
 
-describe('localStorage: projects that kept their kill date in archivedAt before G-05', () => {
+describe('localStorage: projects that kept their kill date in archivedAt in an older version', () => {
   beforeEach(() => {
     resetStorageFailuresForTests();
     window.localStorage.clear();

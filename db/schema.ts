@@ -81,7 +81,7 @@ export const passkey = sqliteTable('passkey', {
   createdAt: integer('createdAt', { mode: 'timestamp_ms' }),
 });
 
-/** Better Auth's rate-limit counters (rateLimit storage 'database'), shared by every instance (X-06). */
+/** Better Auth's rate-limit counters (rateLimit storage 'database'), shared by every instance. */
 export const rateLimit = sqliteTable('rateLimit', {
   id: text('id').primaryKey(),
   key: text('key').unique().notNull(),
@@ -128,17 +128,17 @@ export const projects = sqliteTable('projects', {
   team: text('team'),
   /** JSON: string[] */
   tags: text('tags'),
-  /** YYYY-MM-DD, a gate review requested between gates (G-11) */
+  /** YYYY-MM-DD, a gate review requested between gates */
   gateReviewRequestedAt: text('gateReviewRequestedAt'),
-  /** LcaStatus, the life-cycle assessment's status (G-13) */
+  /** LcaStatus, the life-cycle assessment's status */
   lcaStatus: text('lcaStatus'),
-  /** JSON: string[], the objectives the project serves (S-04) */
+  /** JSON: string[], the objectives the project serves */
   okrIds: text('okrIds'),
-  /** JSON: string[], the key results the project serves (S-07) */
+  /** JSON: string[], the key results the project serves */
   keyResultIds: text('keyResultIds'),
-  /** ISO 8601, when the project was killed (G-05) */
+  /** ISO 8601, when the project was killed */
   killedAt: text('killedAt'),
-  /** ISO 8601, when the project was completed (G-05) */
+  /** ISO 8601, when the project was completed */
   completedAt: text('completedAt'),
   sponsor: text('sponsor'),
   lead: text('lead'),
@@ -226,11 +226,11 @@ export const gateReviews = sqliteTable('gateReviews', {
   attendees: text('attendees'),
   /** JSON: GateDeliverable[] */
   deliverables: text('deliverables'),
-  /** JSON: GateCondition[], a Conditional Go's conditions (G-10) */
+  /** JSON: GateCondition[], a Conditional Go's conditions */
   conditions: text('conditions'),
-  /** JSON: SupplyCheckEntry[], the supply and vulnerability answers (G-12) */
+  /** JSON: SupplyCheckEntry[], the supply and vulnerability answers */
   supplyCheck: text('supplyCheck'),
-  /** JSON: EcoCheckEntry[], the eco-design answers (G-13) */
+  /** JSON: EcoCheckEntry[], the eco-design answers */
   ecoCheck: text('ecoCheck'),
   minutesSummary: text('minutesSummary'),
   /** JSON: MustMeetCriterion[] */
@@ -277,7 +277,7 @@ export const scenarioProjects = sqliteTable(
   }),
 );
 
-/** Portfolio objectives (S-04); their key results are rows of keyResults. */
+/** Portfolio objectives; their key results are rows of keyResults. */
 export const objectives = sqliteTable('objectives', {
   id: text('id').primaryKey(),
   portfolioId: text('portfolioId').notNull(),
@@ -311,7 +311,7 @@ export const keyResults = sqliteTable(
   }),
 );
 
-/** A project's scorecard at one gate (S-09): one per project, kind and gate. */
+/** A project's scorecard at one gate: one per project, kind and gate. */
 export const scorecards = sqliteTable(
   'scorecards',
   {
@@ -372,7 +372,7 @@ export const postLaunchReviews = sqliteTable('postLaunchReviews', {
   projectId: text('projectId')
     .notNull()
     .references(() => projects.id, { onDelete: 'cascade' }),
-  /** 'initial' | 'final' (G-06). */
+  /** 'initial' | 'final'. */
   reviewType: text('reviewType'),
   actualRevenue12m: real('actualRevenue12m'),
   projectedRevenue12m: real('projectedRevenue12m'),
@@ -385,7 +385,7 @@ export const postLaunchReviews = sqliteTable('postLaunchReviews', {
   lessonsLearned: text('lessonsLearned'),
   /** JSON: string[] */
   lessonTags: text('lessonTags'),
-  /** JSON: EcoCheckEntry[], the eco-design answers (G-13) */
+  /** JSON: EcoCheckEntry[], the eco-design answers */
   ecoCheck: text('ecoCheck'),
   reviewDate: text('reviewDate'),
   createdAt: integer('createdAt'),
@@ -407,15 +407,15 @@ export const settings = sqliteTable('settings', {
 
 export const inviteTokens = sqliteTable('inviteTokens', {
   id: text('id').primaryKey(),
-  /** SHA-256 (hex) of the invite token; the token itself is shown once and never stored (X-05). */
+  /** SHA-256 (hex) of the invite token; the token itself is shown once and never stored. */
   token: text('token').unique().notNull(),
   role: text('role').notNull().default('evaluator'),
   createdBy: text('createdBy').references(() => user.id),
   usedBy: text('usedBy').references(() => user.id),
   expiresAt: integer('expiresAt'),
-  /** Epoch ms, when the invite was redeemed; claimed before usedBy exists (X-05) */
+  /** Epoch ms, when the invite was redeemed; claimed before usedBy exists */
   usedAt: integer('usedAt'),
-  /** Epoch ms, when a director revoked it (X-05) */
+  /** Epoch ms, when a director revoked it */
   revokedAt: integer('revokedAt'),
   createdAt: integer('createdAt'),
 });

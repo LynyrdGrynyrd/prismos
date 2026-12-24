@@ -44,7 +44,7 @@ describe('PATCH /api/dal/projects/[id]', () => {
     expect(await dal.projects.get('p1')).toEqual(STORED);
   });
 
-  // D-05: the second of two saves made from the same copy overwrote the first.
+  // The second of two saves made from the same copy overwrote the first.
   it('answers 409 with the stored record when it changed since the copy the save was made from', async () => {
     const response = await patch({ ...STORED, name: 'Renamed' }, base('2026-11-30T00:00:00.000Z'));
     expect(response.status).toBe(409);

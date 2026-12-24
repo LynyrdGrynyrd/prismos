@@ -40,7 +40,7 @@ function renderPage() {
   );
 }
 
-/** Focus never falls to <body> after an Ideas dialog closes or an action replaces its button (C-04). */
+/** Focus never falls to <body> after an Ideas dialog closes or an action replaces its button. */
 describe('IdeasPageContent focus', () => {
   beforeEach(() => {
     window.localStorage.clear();

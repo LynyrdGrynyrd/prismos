@@ -19,7 +19,7 @@ import type { StatusTone } from '@/shared/components/StatusBadge';
 import { hitsCircle, LABEL_CHAR_PX, placeBubbleLabels } from './place-bubble-labels';
 
 /**
- * Portfolio risk-reward bubble chart, drawn in SVG with the page (U-31).
+ * Portfolio risk-reward bubble chart, drawn in SVG with the page.
  *   X = Ps (%), from the latest PRISM evaluation
  *   Y = what the project is worth if it succeeds: its payoff less the costs still ahead, not weighed by risk
  *   Bubble area = resourcesRemaining
