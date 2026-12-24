@@ -8,9 +8,9 @@ interface StoredProject {
   id: string;
   name: string;
   prismEvaluations: Array<{
-    raters: unknown[];
+    raters: Array<{ id: string; name: string }>;
     calculations: { totalScore: number | null };
-    raterScores: Array<{ criterionScores: Array<{ subFactorScores: Array<{ score: number }> }> }>;
+    raterScores: Array<{ raterId: string; criterionScores: Array<{ subFactorScores: Array<{ score: number }> }> }>;
   }>;
 }
 
@@ -33,6 +33,17 @@ async function storedProjects(page: Page): Promise<StoredProject[]> {
   return page.evaluate(
     () => JSON.parse(localStorage.getItem('prismos-prism-projects') ?? '[]') as StoredProject[],
   );
+}
+
+/** Opens every criterion of the card on screen and gives all 20 sub-factors one score. */
+async function scoreWholeCard(page: Page, score: number) {
+  // count() does not wait: let the form render before counting closed criteria.
+  await expect(page.getByText('0 of 7 scored')).toBeVisible();
+  const closed = page.getByRole('button', { name: /Weight \d+%/, expanded: false });
+  while ((await closed.count()) > 0) await closed.first().click();
+  const groups = page.getByRole('toolbar', { name: / score$/ });
+  await expect(groups).toHaveCount(20);
+  for (const group of await groups.all()) await group.getByRole('button', { name: `Score ${score} of 10` }).click();
 }
 
 async function averagePs(page: Page): Promise<string> {
@@ -106,15 +117,7 @@ test.describe('PRISM scoring', () => {
     const id = await addProject(page, 'E2E Full PRISM');
 
     await page.goto(`/pipeline/${id}/prism`);
-    // count() does not wait: let the form render before counting closed criteria.
-    await expect(page.getByText('0 of 7 scored')).toBeVisible();
-    const closed = page.getByRole('button', { name: /Weight \d+%/, expanded: false });
-    while ((await closed.count()) > 0) await closed.first().click();
-    const groups = page.getByRole('toolbar', { name: / score$/ });
-    await expect(groups).toHaveCount(20);
-    for (const group of await groups.all()) {
-      await group.getByRole('button', { name: 'Score 6 of 10' }).click();
-    }
+    await scoreWholeCard(page, 6);
     await expect(page.getByText('60.0', { exact: true })).toBeVisible();
     await expect(page.getByText('49%', { exact: true })).toBeVisible();
 
@@ -129,6 +132,79 @@ test.describe('PRISM scoring', () => {
     await page.goto(`/pipeline/${id}`);
     await expect(page.getByText('60.0', { exact: true })).toBeVisible();
     await expect(psCard(page)).toContainText('49%');
+  });
+
+  test("two people score one project on one laptop: the team's score is their mean, and each card is its own", async ({ page }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(message.text());
+    });
+    const id = await addProject(page, 'E2E Team PRISM');
+    const evaluation = async () => (await storedProjects(page)).find((p) => p.id === id)?.prismEvaluations.at(-1);
+    const cardOf = async (name: string) => {
+      const stored = await evaluation();
+      const rater = stored?.raters.find((r) => r.name === name);
+      return stored?.raterScores.find((rs) => rs.raterId === rater?.id)?.criterionScores.flatMap((c) => c.subFactorScores.map((sf) => sf.score));
+    };
+
+    await page.goto(`/pipeline/${id}/prism`);
+    await page.getByLabel('Whose card is this?').fill('Ana');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('region', { name: 'Ana’s PRISM card' })).toBeVisible();
+    await scoreWholeCard(page, 8);
+    await expect(page.getByText('80.0', { exact: true })).toBeVisible();
+
+    // One person's score is not the team's yet.
+    await page.getByRole('tab', { name: 'Group' }).click();
+    const team = page.getByRole('region', { name: 'Team Score' });
+    await expect(team.getByText('Needs a second rater')).toBeVisible();
+    await team.getByRole('button', { name: 'Add Rater' }).click();
+    await team.getByLabel('New rater’s name').fill('Ben');
+    await page.keyboard.press('Enter');
+    await expect(team.getByRole('listitem')).toContainText('Ben');
+    await team.getByRole('button', { name: 'Open Ben’s card' }).click();
+
+    // Ben scores without seeing Ana's.
+    const ben = page.getByRole('region', { name: 'Ben’s PRISM card' });
+    await expect(ben.getByText('Team score hidden until this card is complete')).toBeVisible();
+    await expect(page.getByText('80.0', { exact: true })).toHaveCount(0);
+    await scoreWholeCard(page, 5);
+    await expect(ben.getByText('50.0', { exact: true })).toBeVisible();
+    await expect(ben.getByText('65.0', { exact: true })).toBeVisible();
+    await expect.poll(async () => (await evaluation())?.calculations.totalScore).toBeCloseTo(65, 5);
+    expect(await cardOf('Ana')).toEqual(Array<number>(20).fill(8));
+
+    await page.reload();
+    await page.getByRole('tab', { name: 'Group' }).click();
+    await expect(team.getByText('65.0', { exact: true })).toBeVisible();
+    await expect(team.getByText('Mean of 2 raters')).toBeVisible();
+    await expect(page.getByText('σ=2.12')).toHaveCount(7);
+    expect(await cardOf('Ana')).toEqual(Array<number>(20).fill(8));
+    expect(await cardOf('Ben')).toEqual(Array<number>(20).fill(5));
+
+    await page.goto(`/pipeline/${id}`);
+    await expect(page.getByText('65.0', { exact: true })).toBeVisible();
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('on a sample project a score goes on the card named on screen, and removing a rater can be undone', async ({ page }) => {
+    const raters = async () =>
+      (await storedProjects(page)).find((p) => p.id === 'proj-hffr-pa6')!.prismEvaluations.at(-1)!;
+    await page.goto('/pipeline/proj-hffr-pa6/prism');
+    const before = await raters();
+    await page.getByRole('group', { name: 'PRISM raters' }).getByRole('button', { name: /^Kenji Watanabe/ }).click();
+    await expect(page.getByRole('region', { name: 'Kenji Watanabe’s PRISM card' })).toBeVisible();
+    await page.getByRole('toolbar', { name: / score$/ }).first().getByRole('button', { name: 'Score 1 of 10' }).click();
+    const kenji = before.raters.find((r) => r.name === 'Kenji Watanabe')!.id;
+    const others = (evaluation: Awaited<ReturnType<typeof raters>>) => evaluation.raterScores.filter((rs) => rs.raterId !== kenji);
+    await expect.poll(async () => (await raters()).raterScores.find((rs) => rs.raterId === kenji)!.criterionScores[0]!.subFactorScores[0]!.score).toBe(1);
+    expect(others(await raters())).toEqual(others(before));
+
+    await page.getByRole('button', { name: 'Remove Kenji Watanabe' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Rater' }).click();
+    await expect.poll(async () => (await raters()).raters.length).toBe(before.raters.length - 1);
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect.poll(async () => (await raters()).raters.map((r) => r.id)).toEqual(before.raters.map((r) => r.id));
   });
 
   // UX review 2026-12-15: a tap saved at once, with no way back.

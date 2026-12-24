@@ -38,10 +38,10 @@ export function RaterNameForm({ label, submitLabel, initialName = '', onSubmit, 
       onKeyDown={(event) => {
         if (event.key === 'Escape') onCancel?.();
       }}
-      className="flex flex-wrap items-end gap-2"
+      className="flex flex-col gap-1.5"
     >
-      <div className="flex min-w-48 flex-1 flex-col gap-1.5 sm:max-w-72">
-        <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id}>{label}</Label>
+      <div className="flex flex-wrap gap-2">
         <Input
           id={id}
           value={name}
@@ -51,17 +51,18 @@ export function RaterNameForm({ label, submitLabel, initialName = '', onSubmit, 
           onChange={(event) => setName(event.target.value)}
           aria-invalid={error !== null}
           aria-describedby={error ? `${id}-error` : undefined}
+          className="w-auto min-w-36 flex-1 sm:max-w-72"
         />
-        {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
-      </div>
-      <Button type="submit" variant="outline">
-        {submitLabel}
-      </Button>
-      {onCancel && (
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          Cancel
+        <Button type="submit" variant="outline">
+          {submitLabel}
         </Button>
-      )}
+        {onCancel && (
+          <Button type="button" variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+      </div>
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </form>
   );
 }

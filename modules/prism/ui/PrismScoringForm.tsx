@@ -76,10 +76,10 @@ export function PrismScoringForm({
   const { totalScore, scoredCriteria } = calculations;
 
   return (
-    // Focus scrolls clear of the header and the sticky total.
-    <section aria-label={`${raterName}’s PRISM card`} className="flex flex-col gap-3 [&_button]:scroll-mt-40">
-      {/* Whose card it is and its total stay under the page header, on a screen tall enough to spare the room. */}
-      <Card className="z-10 border-primary/20 bg-[color-mix(in_oklab,var(--color-primary)_5%,var(--color-card))] [@media(min-height:560px)]:sticky [@media(min-height:560px)]:top-16 print:static">
+    // Focus scrolls clear of the sticky total.
+    <section aria-label={`${raterName}’s PRISM card`} className="flex flex-col gap-3 [&_button]:scroll-mt-32">
+      {/* Whose card it is and its total stay in view, on a screen tall enough to spare the room. */}
+      <Card className="z-10 border-primary/20 bg-[color-mix(in_oklab,var(--color-primary)_5%,var(--color-card))] [@media(min-height:560px)]:sticky [@media(min-height:560px)]:top-0 print:static">
         <CardContent className="flex flex-col gap-1 p-3 sm:p-4">
           <div className="flex items-center justify-between gap-x-4">
             <div className="min-w-0">

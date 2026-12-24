@@ -251,6 +251,37 @@ test.describe('DB mode', () => {
     await context.close();
   });
 
+  test('two people edit one brief: the second is shown both texts, and neither is lost until they choose', async ({ browser }) => {
+    if (!ownerSession) throw new Error('runs after the invite test, which keeps the session');
+    const [first, second] = await Promise.all([browser.newContext({ storageState: ownerSession }), browser.newContext({ storageState: ownerSession })]);
+    const [mine, theirs] = await Promise.all([second.newPage(), first.newPage()]);
+    const projects: { id: string; name: string }[] = await (await mine.request.get('/api/dal/projects')).json();
+    const id = projects.find((project) => project.name === 'E2E Low-Haze Film')?.id;
+    const storedBrief = async () => {
+      const project: { canvas?: { productDescription?: string; targetMarket?: string } } = await (await mine.request.get(`/api/dal/projects/${id}`)).json();
+      return [project.canvas?.productDescription, project.canvas?.targetMarket];
+    };
+    for (const page of [mine, theirs]) {
+      await page.goto(`/pipeline/${id}`);
+      await page.getByRole('button', { name: 'Toggle project brief' }).click();
+    }
+    await theirs.getByLabel('Product Description').fill('Their film');
+    await theirs.getByLabel('Target Market').fill('Their market');
+    await expect.poll(storedBrief).toEqual(['Their film', 'Their market']);
+
+    await mine.getByLabel('Product Description').fill('My film');
+    await expect(mine.getByRole('alert').filter({ hasText: 'Someone else changed this brief' })).toBeVisible();
+    await expect(mine.getByRole('group', { name: 'Their version: Product Description' })).toContainText('Their film');
+    await expect(mine.getByLabel('Product Description')).toHaveValue('My film');
+    // Longer than the autosave rests, so a second try would have landed.
+    await mine.waitForTimeout(3_500);
+    expect(await storedBrief()).toEqual(['Their film', 'Their market']);
+
+    await mine.getByRole('button', { name: 'Keep mine: Product Description' }).click();
+    await expect.poll(storedBrief).toEqual(['My film', 'Their market']);
+    await Promise.all([first.close(), second.close()]);
+  });
+
   test("a director's portfolio revenue and gridlock threshold reach every member's browser (D-20)", async ({ browser }) => {
     if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
     const director = await browser.newContext({ storageState: ownerSession });
