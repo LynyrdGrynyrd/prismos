@@ -19,7 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="print:hidden">
             <Header />
           </div>
-          <main id="main-content" className="min-h-[calc(100dvh-3.5rem)] p-4 md:p-6 print:ml-0! max-w-(--breakpoint-xl) mx-auto w-full">
+          <main id="main-content" className="min-h-[calc(100dvh-3.5rem)] p-4 md:p-6 print:ml-0! max-w-(--breakpoint-xl) has-data-wide:max-w-none mx-auto w-full">
             <RouteFocusManager />
             <StorageErrorBanner />
             {children}

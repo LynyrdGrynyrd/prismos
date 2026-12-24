@@ -6,6 +6,8 @@ import { Phase2KpiCards } from '../Phase2KpiCards';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { RdMetrics } from '@/modules/portfolio/model/rd-metrics';
 
+const NONE = { count: 0, of: 0 };
+
 const rd = vi.hoisted(() => ({ current: null as RdMetrics | null }));
 vi.mock('@/modules/portfolio/model/rd-metrics', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/modules/portfolio/model/rd-metrics')>();
@@ -27,19 +29,16 @@ beforeEach(() => {
 
 function metrics(overrides: Partial<RdMetrics> = {}): RdMetrics {
   return {
-    killRates: { beforeDevelopment: 0.35, inDevelopment: 0.05 },
-    hitRate: 0.6,
-    onTimeGateRate: 0.7,
-    activeCount: 1,
-    killedCount: 0,
-    launchedCount: 0,
+    killRates: { beforeDevelopment: { count: 7, of: 20 }, inDevelopment: { count: 1, of: 20 } },
+    hitRate: { count: 6, of: 10 },
+    onTimeGateRate: { count: 7, of: 10 },
     ...overrides,
   };
 }
 
 describe('Phase2KpiCards', () => {
   it('leaves both kill rates out when there is no project to count (U-12)', () => {
-    setMetrics(metrics({ killRates: { beforeDevelopment: 0, inDevelopment: null }, activeCount: 0 }));
+    setMetrics(metrics({ killRates: { beforeDevelopment: NONE, inDevelopment: NONE } }));
     render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
 
     expect(screen.queryByText('Killed Before Development')).not.toBeInTheDocument();
@@ -96,6 +95,7 @@ describe('Phase2KpiCards', () => {
       />,
     );
     expect(screen.getByText('365d')).toBeInTheDocument();
+    expect(screen.getByText('1 launch')).toBeInTheDocument();
   });
 
   it('leaves out Pipeline Balance when no buckets are configured', () => {
@@ -158,7 +158,7 @@ describe('Phase2KpiCards', () => {
   });
 
   it('renders kill rate as percentage rounded to integer', () => {
-    setMetrics(metrics({ killRates: { beforeDevelopment: 0.336, inDevelopment: 0.05 } }));
+    setMetrics(metrics({ killRates: { beforeDevelopment: { count: 42, of: 125 }, inDevelopment: NONE } }));
     render(
       <Phase2KpiCards
         projects={[]}
@@ -170,8 +170,8 @@ describe('Phase2KpiCards', () => {
     expect(screen.getByText('34%')).toBeInTheDocument();
   });
 
-  it('leaves out Hit Rate when it is null (no post-launch reviews)', () => {
-    setMetrics(metrics({ hitRate: null }));
+  it('leaves out Hit Rate with no post-launch review', () => {
+    setMetrics(metrics({ hitRate: NONE }));
     render(
       <Phase2KpiCards
         projects={[]}
@@ -183,8 +183,8 @@ describe('Phase2KpiCards', () => {
     expect(screen.queryByText('Hit Rate')).not.toBeInTheDocument();
   });
 
-  it('leaves out On-Time Gate Rate when it is null (insufficient gate-date data)', () => {
-    setMetrics(metrics({ onTimeGateRate: null }));
+  it('leaves out On-Time Gate Rate with no gate to count', () => {
+    setMetrics(metrics({ onTimeGateRate: NONE }));
     render(
       <Phase2KpiCards
         projects={[]}
@@ -246,7 +246,7 @@ describe('Kill rates split where Development starts', () => {
   const early = () => screen.getByText('Killed Before Development').closest('.border-l-4')!;
 
   it('flags late kills above 10% in its icon and its hint alike', () => {
-    setMetrics(metrics({ killRates: { beforeDevelopment: 0, inDevelopment: 0.13 } }));
+    setMetrics(metrics({ killRates: { beforeDevelopment: NONE, inDevelopment: { count: 13, of: 100 } } }));
     render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
     expect(late()).toHaveTextContent('13%');
     expect(late()).toHaveTextContent('Needs attention');
@@ -254,8 +254,8 @@ describe('Kill rates split where Development starts', () => {
     expect(late()).toHaveClass('border-l-warning');
   });
 
-  it('reads the whole percent shown: 10.4% shows 10% and is on track', () => {
-    setMetrics(metrics({ killRates: { beforeDevelopment: 0, inDevelopment: 0.104 } }));
+  it('reads the whole percent shown: 5 of 48, 10.4%, shows 10% and is on track', () => {
+    setMetrics(metrics({ killRates: { beforeDevelopment: NONE, inDevelopment: { count: 5, of: 48 } } }));
     render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
     expect(late()).toHaveTextContent('10%');
     expect(late()).toHaveTextContent('On track');
@@ -263,7 +263,7 @@ describe('Kill rates split where Development starts', () => {
   });
 
   it('gives early kills no status, and leaves the late tile out until a project reaches Development', () => {
-    setMetrics(metrics({ killRates: { beforeDevelopment: 0.4, inDevelopment: null } }));
+    setMetrics(metrics({ killRates: { beforeDevelopment: { count: 4, of: 10 }, inDevelopment: NONE } }));
     render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
     expect(early()).toHaveTextContent('40%');
     expect(early()).not.toHaveTextContent(/On track|Needs attention/);
@@ -282,13 +282,62 @@ describe('each tile says what it measures in its sources popover (UX review 2026
   });
 });
 
-describe('every tile bands the whole percent it shows (U-21)', () => {
-  it('reads a 49.6% hit rate, shown as 50%, as strong', () => {
-    setMetrics(metrics({ hitRate: 0.496 }));
-    render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
-    const tile = screen.getByText('Hit Rate').closest('.border-l-4')!;
-    expect(tile).toHaveTextContent('50%');
-    expect(tile).toHaveTextContent('On track');
+describe('every tile shows what it rests on, and gives no verdict on fewer than 5 cases', () => {
+  const tile = (title: string) => screen.getByText(title, { exact: true }).closest('.border-l-4')!;
+  const show = (overrides: Partial<RdMetrics>) => {
+    setMetrics(metrics(overrides));
+    render(<Phase2KpiCards projects={[]} portfolioRevenue={0} strategicBuckets={[]} npviLookbackYears={5} />);
+  };
+
+  it('counts the cases under each rate', () => {
+    show({});
+    expect(tile('Killed Before Development')).toHaveTextContent('7 of 20 projects');
+    expect(tile('Killed in Development or Later')).toHaveTextContent('1 of 20 projects that reached it');
+    expect(tile('Hit Rate')).toHaveTextContent('6 of 10 launches');
+    expect(tile('On-Time Gate Rate')).toHaveTextContent('7 of 10 gates');
+  });
+
+  it('gives a hit rate of 1 of 1, or 4 of 4, no color, icon or mark', () => {
+    show({ hitRate: { count: 1, of: 1 }, killRates: { beforeDevelopment: NONE, inDevelopment: { count: 4, of: 4 } } });
+    expect(tile('Hit Rate')).toHaveTextContent(/100%1 of 1 launch$/);
+    for (const title of ['Hit Rate', 'Killed in Development or Later']) {
+      expect(tile(title)).toHaveClass('border-l-muted-foreground/40');
+      expect(tile(title)).not.toHaveTextContent(/On track|Needs attention|Off track|mark|average/);
+    }
+  });
+
+  it('reads a hit rate from 5 launches on against the 61% average, on the whole percent it shows', () => {
+    // 14 of 23 is 60.87%, shown as 61%.
+    show({ hitRate: { count: 14, of: 23 } });
+    expect(tile('Hit Rate')).toHaveTextContent('On track');
+    expect(tile('Hit Rate')).toHaveTextContent('14 of 23 launches. At or above the 61% average');
+  });
+
+  it('flags a hit rate below the average', () => {
+    show({ hitRate: { count: 3, of: 5 } });
+    expect(tile('Hit Rate')).toHaveTextContent('Needs attention');
+    expect(tile('Hit Rate')).toHaveTextContent('3 of 5 launches. Below the 61% average');
+  });
+
+  it('marks nothing against a benchmark no research note holds: on-time gates and pipeline balance carry no verdict', () => {
+    setMetrics(metrics({ onTimeGateRate: { count: 30, of: 100 } }));
+    const projects = Array.from({ length: 6 }, (_, i) => ({ ...makeProject({ gate: 3 }), id: `p${i}` }));
+    render(
+      <Phase2KpiCards
+        projects={projects}
+        portfolioRevenue={0}
+        strategicBuckets={[
+          { id: 'b1', name: 'Incremental', targetAllocationPercent: 0 },
+          { id: 'b2', name: 'Radical', targetAllocationPercent: 100 },
+        ]}
+        npviLookbackYears={5}
+      />,
+    );
+    expect(tile('Pipeline Balance')).toHaveTextContent('6 projects against 2 targets');
+    for (const title of ['On-Time Gate Rate', 'Pipeline Balance']) {
+      expect(tile(title)).toHaveClass('border-l-muted-foreground/40');
+      expect(tile(title)).not.toHaveTextContent(/PrismOS convention|floor|mark/);
+    }
   });
 });
 
@@ -301,70 +350,46 @@ describe('NPVI tile: the shared band, on the whole percent it shows', () => {
     vi.useRealTimers();
   });
 
-  function launchedEarning(amount: number) {
+  /** `launches` launches that earn `amount` a year between them. */
+  function launchedEarning(amount: number, launches = 5) {
     const base = makeProject({ gate: 5 });
-    return {
+    return Array.from({ length: launches }, (_, i) => ({
       ...base,
-      id: `launched-${amount}`,
+      id: `launched-${i}`,
       status: 'completed' as const,
       actualLaunchDate: '2025-06-30',
-      financials: { ...base.financials, cashFlows: [{ year: 1, amount }] },
-    };
+      financials: { ...base.financials, cashFlows: [{ year: 1, amount: amount / launches }] },
+    }));
   }
   const tile = () => screen.getByText('NPVI', { exact: true }).closest('.border-l-4')!;
 
   it('reads 24.6%, shown as 25%, as best-in-class, and names the 25-32% band', () => {
-    render(<Phase2KpiCards projects={[launchedEarning(246_000)]} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
+    render(<Phase2KpiCards projects={launchedEarning(246_000)} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
     expect(tile()).toHaveTextContent('25%');
     expect(tile()).toHaveClass('border-l-success');
-    expect(tile()).toHaveTextContent('best-in-class: 25-32%');
+    expect(tile()).toHaveTextContent('Best in class: 25-32%');
+  });
+
+  it('says its sales come from forecasts, and gives 4 launches no verdict', () => {
+    render(<Phase2KpiCards projects={launchedEarning(246_000, 4)} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
+    expect(tile()).toHaveTextContent(/25%4 launches in the last 5 years\. Sales read from forecast cash flow$/);
+    expect(tile()).toHaveClass('border-l-muted-foreground/40');
+  });
+
+  it('says the projected NPVI weighs each planned launch by its chance', () => {
+    const base = makeProject({ gate: 3 });
+    const planned = { ...base, targetLaunchDate: '2027-06-01', financials: { ...base.financials, cashFlows: [{ year: 1, amount: 500_000 }] } };
+    render(<Phase2KpiCards projects={[planned]} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
+    expect(screen.getByText('Projected NPVI').closest('.border-l-4')).toHaveTextContent(
+      '1 launch planned in the next 5 years, each weighed by its chance. Sales read from forecast cash flow',
+    );
   });
 
   it('reads 22% as average and 15% as under-performing', () => {
-    const { unmount } = render(<Phase2KpiCards projects={[launchedEarning(220_000)]} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
+    const { unmount } = render(<Phase2KpiCards projects={launchedEarning(220_000)} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
     expect(tile()).toHaveClass('border-l-warning');
     unmount();
-    render(<Phase2KpiCards projects={[launchedEarning(150_000)]} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
+    render(<Phase2KpiCards projects={launchedEarning(150_000)} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
     expect(tile()).toHaveClass('border-l-destructive');
-  });
-});
-
-describe('On-Time Gate Rate and Pipeline Balance say what mark they missed (A-29)', () => {
-  const tile = (title: string) => screen.getByText(title).closest('.border-l-4')!;
-
-  it('reads a 44% on-time rate as at or below the 60% mark, and 70% as above it', () => {
-    setMetrics(metrics({ onTimeGateRate: 0.44 }));
-    const { unmount } = render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
-    expect(tile('On-Time Gate Rate')).toHaveTextContent('Needs attention');
-    expect(tile('On-Time Gate Rate')).toHaveTextContent('At or below the 60% mark (PrismOS convention)');
-    unmount();
-
-    setMetrics(metrics({ onTimeGateRate: 0.7 }));
-    render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
-    expect(tile('On-Time Gate Rate')).toHaveTextContent('Above the 60% mark (PrismOS convention)');
-  });
-
-  it('reads a perfect balance as at the 80% mark, and a missed bucket as below the floor', () => {
-    setMetrics(metrics());
-    const project = makeProject({ gate: 3 });
-    const { unmount } = render(
-      <Phase2KpiCards projects={[project]} portfolioRevenue={1_000_000} strategicBuckets={[{ id: 'b1', name: 'Incremental', targetAllocationPercent: 100 }]} npviLookbackYears={5} />,
-    );
-    expect(tile('Pipeline Balance')).toHaveTextContent('At or above the 80% mark (PrismOS convention)');
-    unmount();
-
-    render(
-      <Phase2KpiCards
-        projects={[project]}
-        portfolioRevenue={1_000_000}
-        strategicBuckets={[
-          { id: 'b1', name: 'Incremental', targetAllocationPercent: 0 },
-          { id: 'b2', name: 'Radical', targetAllocationPercent: 100 },
-        ]}
-        npviLookbackYears={5}
-      />,
-    );
-    expect(tile('Pipeline Balance')).toHaveTextContent('Off track');
-    expect(tile('Pipeline Balance')).toHaveTextContent('Below the 50% floor (PrismOS convention)');
   });
 });

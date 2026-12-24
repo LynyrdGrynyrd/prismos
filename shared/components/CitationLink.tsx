@@ -143,7 +143,7 @@ export const CITATIONS = {
   strategicBuckets: [
     {
       source: 'Cooper, Edgett & Kleinschmidt (2001) "Portfolio Management for New Products" Ch. 3, Basic Books, 2nd ed.',
-      note: 'Shares of resources remaining; the balance score and its 50/80 bands are a PrismOS convention',
+      note: 'Shares of resources remaining; the balance score is a PrismOS convention',
     },
   ],
   killRate: [

@@ -15,6 +15,7 @@ import { useStore } from '@/composition/store';
 import { calculateBucketAllocation } from '@/modules/strategy/model/bucket-allocation';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { formatResources, NO_VALUE } from '@/shared/lib/format-utils';
+import { wholePercents } from '@/shared/lib/whole-percents';
 import type { PrismProject } from '@/modules/projects/model';
 import { aiAdoptionNote } from '@/modules/projects/ui/product-scope';
 import type { StrategicBucket } from '@/modules/strategy/model/strategic-buckets';
@@ -188,10 +189,11 @@ export function StrategicBucketsChart({ projects, buckets, compact = false }: St
     );
   }
 
-  const data: ChartRow[] = allocation.buckets.map((bucket) => ({
+  const shares = wholePercents(allocation.buckets.map((bucket) => bucket.resources));
+  const data: ChartRow[] = allocation.buckets.map((bucket, i) => ({
     name: bucket.bucketName,
     target: bucket.targetPercent,
-    actual: Math.round(bucket.actualPercent ?? 0),
+    actual: shares[i]!,
     resources: bucket.resources,
   }));
 

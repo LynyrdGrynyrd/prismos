@@ -11,9 +11,10 @@ export interface BubbleLabelRequest {
   cx: number;
   cy: number;
   r: number;
+  /** The project's name, with what sets it apart when something does: "PCR Compound · On Hold". */
   text: string;
-  /** A status the bubble's color shows, such as "On Hold"; the label must carry it. */
-  status?: string;
+  /** Its label carries more than the name, such as the status its color shows: placed first. */
+  flagged: boolean;
 }
 
 export interface PlacedBubbleLabel {
@@ -23,6 +24,13 @@ export interface PlacedBubbleLabel {
   x: number;
   y: number;
   anchor: 'start' | 'middle' | 'end';
+}
+
+export interface BubbleLabels {
+  /** What to write on the map: a bubble's name, or its number in `key` where the name has no room. */
+  placed: PlacedBubbleLabel[];
+  /** The names the map had no room for, numbered from 1 in this order. */
+  key: { id: string; text: string }[];
 }
 
 /** Average glyph width of 11px Inter at weight 500, to size a label without measuring it. */
@@ -40,45 +48,47 @@ function hitsCircle(box: Box, { cx, cy, r }: BubbleLabelRequest): boolean {
   return dx * dx + dy * dy < r * r;
 }
 
+/** The label's spots around its bubble, `reach` from its center: right, left, above, below, then the corners. */
+function spotsAround({ cx, cy }: BubbleLabelRequest, width: number, reach: number) {
+  const half = LABEL_HEIGHT / 2;
+  const corner = reach * Math.SQRT1_2;
+  return [
+    { x: cx + reach, y: cy, anchor: 'start' },
+    { x: cx - reach, y: cy, anchor: 'end' },
+    { x: cx, y: cy - reach - half, anchor: 'middle' },
+    { x: cx, y: cy + reach + half, anchor: 'middle' },
+    { x: cx + corner, y: cy - corner - half, anchor: 'start' },
+    { x: cx + corner, y: cy + corner + half, anchor: 'start' },
+    { x: cx - corner, y: cy - corner - half, anchor: 'end' },
+    { x: cx - corner, y: cy + corner + half, anchor: 'end' },
+  ].map((spot) => {
+    const left = { start: spot.x, middle: spot.x - width / 2, end: spot.x - width }[spot.anchor] ?? spot.x;
+    return {
+      x: spot.x,
+      y: spot.y,
+      anchor: spot.anchor as PlacedBubbleLabel['anchor'],
+      box: { left, right: left + width, top: spot.y - half, bottom: spot.y + half },
+    };
+  });
+}
+
 /**
- * Greedy labels for the Portfolio Map. Status bubbles first (their color needs its
- * label), then biggest first, each label tries the right of its bubble, then the
- * left, above and below, and takes the first spot that stays inside the plot and
- * clears every placed label, every bubble and every obstacle (the quadrant names).
- * A status label that fits nowhere tries the status alone. A bubble with no free
- * spot gets no label; its tooltip and the table still name it.
+ * Labels for the Portfolio Map, so that every bubble has its name. Flagged bubbles first, then biggest first, each takes the first spot beside it that stays inside the plot
+ * and clears every placed label, every bubble and every obstacle (the quadrant names, the reward line's
+ * label). A name with no free spot moves to the key and the bubble takes its number, beside it or, in
+ * the thickest crowd, on it.
  */
 export function placeBubbleLabels(
   bubbles: readonly BubbleLabelRequest[],
   plot: Box,
   obstacles: readonly Box[],
-): PlacedBubbleLabel[] {
+): BubbleLabels {
   const taken: Box[] = [...obstacles];
   const placed: PlacedBubbleLabel[] = [];
-  const order = [...bubbles].sort(
-    (a, b) => Number(b.status !== undefined) - Number(a.status !== undefined) || b.r - a.r,
-  );
-  for (const bubble of order) {
-    const { status } = bubble;
-    const texts = status === undefined ? [bubble.text] : [`${bubble.text} · ${status}`, status];
-    const fit = texts.map((text) => ({ text, spot: findSpot(bubble, text) })).find(({ spot }) => spot);
-    if (!fit?.spot) continue;
-    taken.push(fit.spot.box);
-    placed.push({ id: bubble.id, text: fit.text, x: fit.spot.x, y: fit.spot.y, anchor: fit.spot.anchor });
-  }
-  return placed;
+  const noRoom = new Set<string>();
 
-  function findSpot({ cx, cy, r }: BubbleLabelRequest, text: string) {
-    const w = text.length * LABEL_CHAR_PX;
-    const half = LABEL_HEIGHT / 2;
-    const reach = r + GAP;
-    const spots = [
-      { x: cx + reach, y: cy, anchor: 'start', box: { left: cx + reach, right: cx + reach + w, top: cy - half, bottom: cy + half } },
-      { x: cx - reach, y: cy, anchor: 'end', box: { left: cx - reach - w, right: cx - reach, top: cy - half, bottom: cy + half } },
-      { x: cx, y: cy - reach - half, anchor: 'middle', box: { left: cx - w / 2, right: cx + w / 2, top: cy - reach - LABEL_HEIGHT, bottom: cy - reach } },
-      { x: cx, y: cy + reach + half, anchor: 'middle', box: { left: cx - w / 2, right: cx + w / 2, top: cy + reach, bottom: cy + reach + LABEL_HEIGHT } },
-    ] as const;
-    return spots.find(
+  function place(bubble: BubbleLabelRequest, text: string): boolean {
+    const spot = spotsAround(bubble, text.length * LABEL_CHAR_PX, bubble.r + GAP).find(
       ({ box }) =>
         box.left >= plot.left &&
         box.right <= plot.right &&
@@ -87,5 +97,20 @@ export function placeBubbleLabels(
         !taken.some((t) => overlaps(box, t)) &&
         !bubbles.some((b) => hitsCircle(box, b)),
     );
+    if (!spot) return false;
+    taken.push(spot.box);
+    placed.push({ id: bubble.id, text, x: spot.x, y: spot.y, anchor: spot.anchor });
+    return true;
   }
+
+  for (const bubble of bubbles.toSorted((a, b) => Number(b.flagged) - Number(a.flagged) || b.r - a.r)) {
+    if (!place(bubble, bubble.text)) noRoom.add(bubble.id);
+  }
+  // Numbered from left to right, as the eye meets them.
+  const numbered = bubbles.filter((b) => noRoom.has(b.id)).toSorted((a, b) => a.cx - b.cx || a.cy - b.cy);
+  numbered.forEach((bubble, i) => {
+    const text = String(i + 1);
+    if (!place(bubble, text)) placed.push({ id: bubble.id, text, x: bubble.cx, y: bubble.cy, anchor: 'middle' });
+  });
+  return { placed, key: numbered.map(({ id, text }) => ({ id, text })) };
 }

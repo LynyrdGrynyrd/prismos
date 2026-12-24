@@ -87,7 +87,7 @@ function KilledProjectRow({ project }: { readonly project: PrismProject }) {
     <TableRow className="relative cursor-pointer hover:bg-muted/50 transition-colors">
       <ProjectHeader project={project}>
         <span className="inline-flex items-center gap-1">
-          <XCircle className="h-3 w-3 text-destructive shrink-0" aria-label="discontinued" />
+          <XCircle className="h-3 w-3 text-destructive shrink-0" aria-label="killed" />
           {project.name}
         </span>
       </ProjectHeader>
@@ -140,7 +140,7 @@ export function PortfolioOnAPageView({ projects }: PortfolioOnAPageViewProps) {
                   colSpan={STAGE_ORDER.length + 1}
                   className="py-1 text-xs text-muted-foreground bg-muted/40 font-medium"
                 >
-                  Discontinued
+                  Killed
                 </TableCell>
               </TableRow>
               {killed.map((project) => (

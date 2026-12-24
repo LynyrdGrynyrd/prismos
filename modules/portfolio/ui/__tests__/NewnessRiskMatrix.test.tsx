@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { axe } from 'vitest-axe';
 import { describe, expect, it } from 'vitest';
 import { NewnessRiskMatrix } from '../NewnessRiskMatrix';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
@@ -33,43 +34,30 @@ describe('NewnessRiskMatrix', () => {
     );
   });
 
-  // A-10: context bubbles at 85% fill measured 2.6:1 against the card; marks need 3:1.
-  it('draws its project bubbles at full strength', () => {
-    const { container } = render(<NewnessRiskMatrix projects={[withNewness('a', 'base', 'base'), withNewness('b', 'new', 'new')]} />);
-    expect(container.querySelectorAll('circle[fill-opacity]')).toHaveLength(0);
+  /** Each bubble's project, in the order of the cells, with its mark. */
+  const bubbles = () =>
+    screen.getAllByRole('link').map((link) => {
+      const mark = link.querySelector<HTMLElement>('[style*="background"]')!;
+      return { name: link.textContent, href: link.getAttribute('href'), fill: mark.style.background, size: parseFloat(mark.style.width) };
+    });
+
+  it('names every bubble, each a link to its project, however crowded its cell', () => {
+    const crowd = Array.from({ length: 15 }, (_, i) => withNewness(`Crowded Project With a Long Name ${i}`, 'new', 'familiar'));
+    render(<NewnessRiskMatrix projects={[...crowd, withNewness('alone', 'base', 'base')]} />);
+    const cell = screen.getByRole('list', { name: 'High Risk: new technology, familiar market' });
+    expect(within(cell).getAllByRole('link').map((link) => link.textContent)).toEqual(crowd.map((p) => p.name));
+    expect(bubbles().find(({ name }) => name === 'alone')?.href).toBe('/pipeline/alone');
   });
 
-  it('names its SVG with the chart title (A-27)', () => {
+  it('names the matrix after its chart title', () => {
     render(<NewnessRiskMatrix projects={[withNewness('a', 'base', 'base'), withNewness('b', 'new', 'new')]} />);
-    expect(screen.getByRole('img', { name: '1 of 2 Projects Sits in a High-Risk Zone' }).tagName).toBe('svg');
-  });
-
-  it('fits all three market columns on a phone (A-27)', () => {
-    const wide = window.innerWidth;
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 });
-    try {
-      render(<NewnessRiskMatrix projects={[withNewness('a', 'base', 'base'), withNewness('b', 'new', 'new')]} />);
-      const svg = screen.getByRole('img', { name: '1 of 2 Projects Sits in a High-Risk Zone' });
-      // A 375px screen leaves the card 311px: the rotated title and its gap take 24.
-      expect(Number(svg.getAttribute('width')) + 24).toBeLessThanOrEqual(311);
-      const newColumn = within(svg).getByText('New', { selector: 'text[text-anchor="middle"]' });
-      expect(Number(newColumn.getAttribute('x'))).toBeLessThan(Number(svg.getAttribute('width')));
-    } finally {
-      Object.defineProperty(window, 'innerWidth', { configurable: true, value: wide });
-    }
-  });
-
-  it('renders the 3x3 matrix SVG when ≥2 projects are classified', () => {
-    render(
-      <NewnessRiskMatrix
-        projects={[
-          withNewness('low-risk', 'base', 'base'),
-          withNewness('high-risk', 'new', 'new'),
-        ]}
-      />,
-    );
-    expect(screen.getByRole('img', { name: '1 of 2 Projects Sits in a High-Risk Zone' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '1 of 2 Projects Is High Risk by Newness' })).toBeInTheDocument();
     expect(screen.getByText('Bubble area: resources remaining')).toBeInTheDocument();
+  });
+
+  it('has no axe violations', async () => {
+    const { container } = render(<NewnessRiskMatrix projects={[withNewness('a', 'base', 'base'), withNewness('b', 'new', 'new')]} />);
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it('titles the matrix with the projects in high-risk zones', () => {
@@ -82,7 +70,7 @@ describe('NewnessRiskMatrix', () => {
         ]}
       />,
     );
-    expect(screen.getByRole('heading', { name: '1 of 3 Projects Sits in a High-Risk Zone' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1 of 3 Projects Is High Risk by Newness' })).toBeInTheDocument();
     unmount();
 
     render(
@@ -94,7 +82,7 @@ describe('NewnessRiskMatrix', () => {
         ]}
       />,
     );
-    expect(screen.getByRole('heading', { name: '2 of 3 Projects Sit in High-Risk Zones' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '2 of 3 Projects Are High Risk by Newness' })).toBeInTheDocument();
   });
 
   it('colors only the bubbles in high-risk zones', () => {
@@ -108,11 +96,12 @@ describe('NewnessRiskMatrix', () => {
         ]}
       />,
     );
-    const fill = (name: RegExp) => screen.getByRole('img', { name }).getAttribute('fill');
-    expect(fill(/^low:/)).toBe('var(--viz-context)');
-    expect(fill(/^medium:/)).toBe('var(--viz-context)');
-    expect(fill(/^high:/)).toBe('var(--viz-emphasis)');
-    expect(fill(/^very-high:/)).toBe('var(--viz-emphasis)');
+    expect(Object.fromEntries(bubbles().map(({ name, fill }) => [name, fill]))).toEqual({
+      low: 'var(--viz-context)',
+      medium: 'var(--viz-context)',
+      high: 'var(--viz-emphasis)',
+      'very-high': 'var(--viz-emphasis)',
+    });
   });
 
   it('notes the projects it cannot place', () => {
@@ -160,30 +149,7 @@ describe('NewnessRiskMatrix', () => {
         ]}
       />,
     );
-    expect(screen.getByRole('img', { name: /^live-a:/ })).toBeInTheDocument();
-    expect(screen.queryByRole('img', { name: /^killed:/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('img', { name: /^done:/ })).not.toBeInTheDocument();
-  });
-
-  it('keeps crowded bubbles inside their cell and below its zone label', () => {
-    render(
-      <NewnessRiskMatrix
-        projects={['a', 'b', 'c'].map((id) => withNewness(id, 'new', 'familiar'))}
-      />,
-    );
-
-    const num = (el: Element, attr: string) => Number(el.getAttribute(attr));
-    for (const id of ['a', 'b', 'c']) {
-      const circle = screen.getByRole('img', { name: new RegExp(`^${id}:`) });
-      const cell = circle.parentElement!.querySelector('rect')!;
-      const label = circle.parentElement!.querySelector('text')!;
-      const r = num(circle, 'r');
-      expect(num(circle, 'cx') - r).toBeGreaterThanOrEqual(num(cell, 'x'));
-      expect(num(circle, 'cx') + r).toBeLessThanOrEqual(num(cell, 'x') + num(cell, 'width'));
-      expect(num(circle, 'cy') + r).toBeLessThanOrEqual(num(cell, 'y') + num(cell, 'height'));
-      // 10px type: clear the label's descenders, 4px under its baseline.
-      expect(num(circle, 'cy') - r).toBeGreaterThanOrEqual(num(label, 'y') + 4);
-    }
+    expect(bubbles().map(({ name }) => name)).toEqual(['live-b', 'live-a']);
   });
 
   it('sizes bubble area, not radius, by resources remaining', () => {
@@ -193,8 +159,8 @@ describe('NewnessRiskMatrix', () => {
     };
     render(<NewnessRiskMatrix projects={[sized('big', 400_000), sized('quarter', 100_000)]} />);
 
-    const radius = (name: RegExp) => Number(screen.getByRole('img', { name }).getAttribute('r'));
-    // A quarter of the resources is a quarter of the area: half the radius.
-    expect(radius(/^quarter:/) / radius(/^big:/)).toBeCloseTo(0.5, 2);
+    const [big, quarter] = bubbles().map(({ size }) => size);
+    // A quarter of the resources is a quarter of the area: half the diameter.
+    expect(quarter! / big!).toBeCloseTo(0.5, 2);
   });
 });

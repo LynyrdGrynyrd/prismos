@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import { allows } from '@/platform/auth/permissions';
-import { calculateRdIntensity } from '@/modules/portfolio/model/rd-metrics';
+import { spentShareOfRevenue } from '@/modules/portfolio/model/rd-metrics';
 import { portfolioAnalytics } from '@/modules/portfolio/model/prism-portfolio';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -48,12 +48,7 @@ export function PortfolioSettingsTab() {
     'aria-describedby': errors[field] === undefined ? undefined : `${field}-error`,
   });
 
-  const totalRdSpend = prismProjects.reduce((acc, p) => {
-    const actual = p.financials.actualCostByStage;
-    if (actual == null) return acc;
-    return acc + Object.values(actual).reduce((sum, value) => sum + value, 0);
-  }, 0);
-  const rdIntensity = calculateRdIntensity(totalRdSpend, portfolioRevenue);
+  const spentShare = spentShareOfRevenue(prismProjects, portfolioRevenue);
 
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -133,7 +128,7 @@ export function PortfolioSettingsTab() {
 
         <Card>
           <CardHeader>
-            <SectionHeader title="Portfolio Benchmarks" className="mb-0" />
+            <SectionHeader title="Portfolio Size" className="mb-0" />
           </CardHeader>
           <CardContent className="grid gap-5 sm:grid-cols-3">
             <div className="space-y-1.5">
@@ -162,9 +157,15 @@ export function PortfolioSettingsTab() {
               {errors['pipeline-capacity'] && <FieldError id="pipeline-capacity-error">{errors['pipeline-capacity']}</FieldError>}
             </div>
             <div className="space-y-1.5">
-              <p className="text-sm font-medium">R&amp;D intensity (specialty chemicals: 2–5%)</p>
-              <p className="text-2xl font-bold tabular-nums">
-                {rdIntensity !== null ? formatPercent(rdIntensity * 100) : NO_VALUE}
+              <p className="text-sm font-medium">Spent to date, all projects</p>
+              <p className="text-sm">
+                {spentShare === null ? (
+                  NO_VALUE
+                ) : (
+                  <>
+                    <span className="text-2xl font-bold tabular-nums">{formatPercent(spentShare * 100, 0)}</span> of a year&rsquo;s revenue
+                  </>
+                )}
               </p>
             </div>
           </CardContent>

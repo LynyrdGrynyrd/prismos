@@ -41,7 +41,7 @@ const METHODS = [
   },
   {
     name: 'Portfolio map',
-    text: 'Ps across, ECV up, in four quadrants: Pearls, Oysters, Bread & Butter and White Elephants.',
+    text: 'Ps across, the value if it succeeds up, in four quadrants: Pearls, Oysters, Bread & Butter and White Elephants.',
     citation: 'Cooper, R.G., Edgett, S.J., & Kleinschmidt, E.J. (2001). Portfolio Management for New Products. Basic Books, 2nd ed.',
   },
   {
