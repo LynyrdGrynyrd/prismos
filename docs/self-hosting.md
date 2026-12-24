@@ -1,9 +1,11 @@
 # Self-Hosting PrismOS
 
+**DB mode, the one with accounts and shared data, is an experimental preview.** Keep your own backups (section 8). The sign-in pages, Security and Settings say so too.
+
 PrismOS ships in two modes:
 
 - **localStorage mode** (default): no infrastructure, works offline, no auth. This is the supported mode.
-- **DB mode** (experimental): a SQLite file or Turso database, with sign-in, passkeys and TOTP.
+- **DB mode** (experimental preview): a SQLite file or Turso database, with sign-in, passkeys and TOTP.
 
 ## DB mode status
 
@@ -13,7 +15,7 @@ PrismOS ships in two modes:
 - Sign-in, sign-up and password changes are limited to 3 tries in 10 seconds per client address (session reads are not limited: every page checks the session), counted in the database so every instance shares the count. The address comes from `PRISMOS_TRUSTED_IP_HEADER` when it is set (Caddy in `docker-compose.yml` sets `x-forwarded-for`), otherwise from a single-address `X-Forwarded-For`. Put the server behind a proxy that replaces that header: one exposed directly would let a client name any address.
 - Every DAL write checks its body: one that is not JSON, a record that does not parse, an empty id, a date that is not one, a project that is not stored, or a PATCH whose record id differs from its URL gets a 400 naming the problem, and a write to a record that is not stored a 404. A body over 2 MB gets a 413 (30 MB for a replace-all, 64 KB for sign-in and the other auth requests). Sign-in returns only to a page of the app.
 - Two server processes may share one database file on one machine: a write waits up to 5 seconds for the other's.
-- The first DB-mode boot copies this browser's data record by record. A record the server refuses stays in the browser with an error message, the rest are copied, and the next boot tries again.
+- A director's first DB-mode boot copies their browser's data record by record. A record the server refuses stays in the browser with an error message, the rest are copied, and the next boot tries again.
 - Two-factor sign-in: turn it on from the user menu's Security page (it asks for the account password, then shows a QR code and the secret to add to an authenticator app), then sign-in asks for a code from the app, or one of the backup codes shown once at setup, and returns to the page you were going to. The Security page says whether it is on; with the password it makes new backup codes (the old ones stop working) or turns it off.
 - Passkeys have not been tested since the Better Auth 1.7 upgrade.
 - Every field of a project, idea, gate review, post-launch review and scenario has its own column (X-04: migrations 0017 to 0051 in `drizzle/`), so a record reads back as it was saved. Portfolio settings are kept, revenue and the gridlock threshold among them, and objectives with their key results are stored as their own records; the migrations move OKRs an older version kept in the settings into them (`drizzle/0012_move_legacy_okrs.sql`). Value-Based Scorecards are stored in their own tables (migrations 0014 to 0016).
@@ -100,7 +102,7 @@ WebAuthn/passkeys only work on secure origins. `BETTER_AUTH_URL` must be `https:
 
 ## 5. localStorage to DB Migration
 
-When DB mode is first enabled, PrismOS automatically migrates existing localStorage data to the database on the first authenticated session. This happens transparently via `composition/data/migrate-localstorage.ts` — no manual steps required.
+When DB mode is first enabled, PrismOS automatically migrates existing localStorage data to the database on a director's first authenticated session. This happens transparently via `composition/data/migrate-localstorage.ts` — no manual steps required.
 
 ---
 
