@@ -27,7 +27,7 @@ test.describe('Touch targets at 375px', () => {
   test.use({ viewport: { width: 375, height: 800 }, hasTouch: true });
 
   test('a citation is a 44px button that opens its sources on tap', async ({ page }) => {
-    await page.goto('/dashboard');
+    await page.goto('/portfolio');
     const citation = page.getByRole('button', { name: /^Show \d+ (source|sources)$/ }).first();
     await citation.scrollIntoViewIfNeeded();
     await expect(citation).toBeVisible();
@@ -62,7 +62,7 @@ test.describe('Touch targets at 375px', () => {
   });
 
   test('filter chips and the edit selects are at least 32px tall', async ({ page }) => {
-    await page.goto('/dashboard');
+    await page.goto('/portfolio');
     const chips = page.getByRole('group', { name: 'Filter by innovation type' }).getByRole('button');
     await expect(chips.first()).toBeVisible();
     for (const chip of await chips.all()) expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(32);
@@ -81,7 +81,7 @@ test.describe('Citation hit areas at 375px', () => {
   test.use({ viewport: { width: 375, height: 800 }, hasTouch: true });
 
   test('a second tap closes an open citation', async ({ page }) => {
-    await page.goto('/dashboard');
+    await page.goto('/portfolio');
     const citation = page.getByRole('button', { name: /^Show \d+ (source|sources)$/ }).first();
     await citation.scrollIntoViewIfNeeded();
     await citation.tap();
@@ -92,7 +92,7 @@ test.describe('Citation hit areas at 375px', () => {
 
   test("a citation's hit area does not cover the control below it", async ({ page }) => {
     await page.goto('/scenarios');
-    const select = page.locator('#optimizer-algorithm');
+    const select = page.locator('#optimizer-method');
     await select.scrollIntoViewIfNeeded();
     const covered = await select.evaluate((el) => {
       const box = el.getBoundingClientRect();
@@ -108,7 +108,7 @@ test.describe('Citation hit areas at 375px', () => {
 });
 
 test('Enter on a citation shows its sources', async ({ page }) => {
-  await page.goto('/dashboard');
+  await page.goto('/portfolio');
   const citation = page.getByRole('button', { name: /^Show \d+ (source|sources)$/ }).first();
   await citation.focus();
   await page.keyboard.press('Enter');

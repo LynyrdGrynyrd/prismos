@@ -1,9 +1,10 @@
 import { isActiveProject, isProductProject } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
-import type { ScenarioResult, ScenarioDelta } from './scenario';
+import type { ScenarioDecision, ScenarioResult, ScenarioDelta } from './scenario';
 
 /**
- * Compute aggregate portfolio metrics for a subset of projects.
+ * Compute aggregate portfolio metrics for a subset of the active projects: a project killed or
+ * completed since a scenario was saved counts for nothing in it.
  *
  * Portfolio PI = total ECV / total resourcesRemaining, both over the included projects that have an
  * ECV and count their resources in dollars. A Gate 1 or AI-adoption project has no ECV, so no PI: it
@@ -19,7 +20,7 @@ export function calculateScenarioResult(
   includedIds: string[],
 ): ScenarioResult {
   const includedSet = new Set(includedIds);
-  const included = projects.filter((p) => includedSet.has(p.id));
+  const included = projects.filter((p) => isActiveProject(p) && includedSet.has(p.id));
 
   const totalEcv = included.reduce((sum, p) => sum + (p.financials.ecv ?? 0), 0);
   const inDollars = included.filter(countsDollars);
@@ -37,11 +38,6 @@ export function calculateScenarioResult(
     innovationBalance[p.innovationType] =
       (innovationBalance[p.innovationType] ?? 0) + 1;
   }
-
-  // Excluded = all active project IDs not in includedIds
-  const excludedProjectIds = projects
-    .filter((p) => isActiveProject(p) && !includedSet.has(p.id))
-    .map((p) => p.id);
 
   // Over the projects whose stored pay-off has both.
   const fpom = included.flatMap((p) => {
@@ -61,7 +57,7 @@ export function calculateScenarioResult(
     projectCount: included.length,
     projectsWithoutEcv: included.length - withEcv.length,
     projectsInPersonDays: included.length - inDollars.length,
-    excludedProjectIds,
+    projectsWithPayoff: fpom.length,
     aggregateRov,
     meanSuccessFactor,
   };
@@ -89,6 +85,32 @@ export function isFundable(p: PrismProject): p is FundableProject {
   );
 }
 
+/** Why the optimizers leave a project out. */
+export type LeftOutReason = 'person-days' | 'no-ecv' | 'no-gain' | 'budget';
+
+/** The reason a project was not funded: what rules it out at any budget first, then the budget. */
+export function leftOutReason({ financials }: Pick<PrismProject, 'financials'>): LeftOutReason {
+  if (!countsDollars({ financials })) return 'person-days';
+  if (financials.ecv === null) return 'no-ecv';
+  return financials.ecv > 0 ? 'budget' : 'no-gain';
+}
+
+/**
+ * The decisions a selection asks for, project by project: fund the ones in it, hold the rest. The
+ * ones that change where a project stands come first.
+ */
+export function scenarioDecisions(projects: readonly PrismProject[], includedIds: readonly string[]): ScenarioDecision[] {
+  const included = new Set(includedIds);
+  return projects
+    .filter(isActiveProject)
+    .map((project): ScenarioDecision => {
+      const decision = included.has(project.id) ? 'fund' : 'hold';
+      const onHold = project.status === 'on-hold';
+      return { project, decision, changes: decision === 'fund' ? onHold : !onHold };
+    })
+    .toSorted((a, b) => Number(b.changes) - Number(a.changes));
+}
+
 /**
  * Greedy PI-ranked portfolio optimizer.
  *
@@ -101,7 +123,6 @@ export function isFundable(p: PrismProject): p is FundableProject {
  * Cooper explicitly recommends PI-ranked greedy as the practical portfolio method.
  *
  * @see Cooper, R.G. & Sommer, A.F. (2023). "Dynamic Portfolio Management for New Product Development." Research-Technology Management, 66(3), 19–31 (rank by PI until resources run out).
- * @see Cooper, R.G. (2025). "Predicting New-Product Success." Research-Technology Management.
  */
 export function optimizePortfolio(
   projects: PrismProject[],

@@ -138,7 +138,7 @@ This standard form is the one-stage version: one success probability for the who
       },
     ],
     year: 2019,
-    tryItHref: '/dashboard',
+    tryItHref: '/portfolio',
     tryItLabel: 'View portfolio ECV',
   },
   {
@@ -172,7 +172,7 @@ By modeling Pts and Pcs independently, portfolio managers can identify which pro
       },
     ],
     year: 2001,
-    tryItHref: '/dashboard',
+    tryItHref: '/portfolio',
     tryItLabel: 'View portfolio ECV',
   },
   {
@@ -220,7 +220,7 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
       },
     ],
     year: 2023,
-    tryItHref: '/dashboard',
+    tryItHref: '/portfolio',
     tryItLabel: 'View gate-specific ECV',
   },
   {
@@ -470,7 +470,7 @@ The industry benchmark for top performers is 25-32% of annual sales from new pro
       },
     ],
     year: 2024,
-    tryItHref: '/dashboard',
+    tryItHref: '/portfolio',
     tryItLabel: 'View portfolio KPIs',
   },
 ];

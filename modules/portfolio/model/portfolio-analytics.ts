@@ -12,8 +12,9 @@
  */
 
 import type { EndMarket, PrismProject } from '@/modules/projects/model';
-import { currentEvaluation, isActiveProject, isPrismComplete, isProductProject } from '@/modules/projects/model';
+import { currentEvaluation, ecvGate, isActiveProject, isPrismComplete, isProductProject } from '@/modules/projects/model';
 import { psBand } from '@/modules/prism/model';
+import { costsAhead } from '@/modules/financials/model';
 import type { IdeaModel } from '@/modules/ideas/model';
 import type { GateReviewRecord } from '@/modules/gates/model';
 
@@ -87,7 +88,10 @@ export function buildEcvTimeSeries(
  * Produces data points for the portfolio risk-reward bubble chart.
  *
  *   x     = Ps (%), probability of success from the latest PRISM evaluation
- *   y     = ECV ($)
+ *   y     = the reward: what the project is worth if it succeeds, its payoff (PV) less the costs still
+ *           ahead. Not the ECV, which already weighs the payoff by its chance: that would put the risk
+ *           on both axes
+ *   ecv   = the ECV, for the tooltip and to tell a project that loses value on average
  *   size  = resourcesRemaining (proxy for bubble radius; use sqrt in chart layer)
  *   status (the chart colors a status that needs attention)
  *   prismScore = PRISM total score (0-100), for the tooltip
@@ -97,7 +101,7 @@ export function buildEcvTimeSeries(
  * place it among the White Elephants.
  *
  * @see Cooper, R.G., Edgett, S.J., Kleinschmidt, E.J. (2001). "Portfolio Management for New Products." Basic Books, 2nd ed. (Risk-Reward bubble diagram, Ch. 5)
- * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
+ * @see Cooper, R.G. (2000). "Winning With New Products: Doing It Right." Ivey Business Journal, Jul-Aug 2000, p. 60 (project value on one axis, probability of success on the other).
  */
 export function generateBubbleChartData(
   projects: PrismProject[],
@@ -106,6 +110,7 @@ export function generateBubbleChartData(
   name: string;
   x: number;
   y: number;
+  ecv: number;
   prismScore: number;
   size: number;
   resourcesUnit: PrismProject['financials']['resourcesRemainingUnit'];
@@ -124,7 +129,8 @@ export function generateBubbleChartData(
         id: p.id,
         name: p.name,
         x: calculations.ps,
-        y: ecv,
+        y: p.financials.pv - costsAhead(p.financials, ecvGate(p)).total,
+        ecv,
         prismScore: calculations.totalScore,
         size: p.financials.resourcesRemaining,
         resourcesUnit: p.financials.resourcesRemainingUnit,
@@ -133,6 +139,38 @@ export function generateBubbleChartData(
         innovationType: p.innovationType,
       }];
     });
+}
+
+/**
+ * The line between low and high reward on the risk-reward diagram: the median of the projects on it,
+ * never below $0; null for fewer than two, which have nothing to compare. A PrismOS convention:
+ * Cooper's diagram names the quadrants but prints no boundary.
+ */
+export function rewardLine(rewards: readonly number[]): number | null {
+  if (rewards.length < 2) return null;
+  const sorted = rewards.toSorted((a, b) => a - b);
+  const middle = sorted.length / 2;
+  const median = Number.isInteger(middle) ? (sorted[middle - 1]! + sorted[middle]!) / 2 : sorted[Math.floor(middle)]!;
+  return Math.max(0, median);
+}
+
+export type Quadrant = 'Pearl' | 'Oyster' | 'Bread & Butter' | 'White Elephant';
+
+/** Ps from this whole percent up is the likely half of the diagram. A PrismOS convention. */
+export const LIKELY_PS = 50;
+
+/**
+ * A project's quadrant: likely or not on the Ps the screen shows (49.6 shows 50% and is likely), and
+ * high or low reward against `line`, the line itself being high. Null for a project that loses value
+ * on average: none of the four names fits one, least of all Pearl or Bread & Butter.
+ *
+ * @see Cooper, R.G., Edgett, S.J., Kleinschmidt, E.J. (2001). "Portfolio Management for New Products." Basic Books, 2nd ed. (Risk-Reward bubble diagram, Ch. 5)
+ */
+export function quadrantOf({ x: ps, y: reward, ecv }: { x: number; y: number; ecv: number }, line: number): Quadrant | null {
+  if (ecv < 0) return null;
+  const high = reward > 0 && reward >= line;
+  if (Math.round(ps) >= LIKELY_PS) return high ? 'Pearl' : 'Bread & Butter';
+  return high ? 'Oyster' : 'White Elephant';
 }
 
 // ---------------------------------------------------------------------------
@@ -145,7 +183,10 @@ export function generateBubbleChartData(
  *   activeProjects     — count of active projects (isActiveProject)
  *   totalPipelineValue — sum of ECV across active projects
  *   avgPs              — mean Ps (%) across active product projects (not AI adoption, S-12) with a complete (7 of 7) PRISM evaluation; null when none
- *   highRiskCount      — of those, Ps < 40 (i.e. < 40%) — PrismOS UX threshold, not Cooper-published
+ *   scoredProjects     — how many projects that mean rests on
+ *   lowPsCount         — of those, Ps < 40 (i.e. < 40%) — PrismOS UX threshold, not Cooper-published
+ *   valuedProjects     — the active projects with an ECV, which totalPipelineValue adds
+ *   redFlags, onHold   — active projects with that status
  *   pendingIdeas       — ideas with status 'submitted' or 'under-review'
  *   aiAdoptionProjects — active AI-adoption projects, counted in activeProjects but left out of the Ps figures
  *
@@ -159,10 +200,12 @@ export function generatePortfolioKpis(
   activeProjects: number;
   totalPipelineValue: number;
   avgPs: number | null;
-  highRiskCount: number;
+  scoredProjects: number;
+  lowPsCount: number;
+  valuedProjects: number;
+  redFlags: number;
+  onHold: number;
   pendingIdeas: number;
-  aboveThreshold: number;
-  belowThreshold: number;
   aiAdoptionProjects: number;
 } {
   const allActive = projects.filter(isActiveProject);
@@ -183,18 +226,25 @@ export function generatePortfolioKpis(
       ? null
       : psValues.reduce((s, v) => s + v, 0) / psValues.length;
 
-  // High risk: the low Ps band, read as shown (a whole percent): 39.6 reads 40% and is not.
-  const highRiskCount = psValues.filter((ps) => psBand(ps) === 'low').length;
-
-  // Threshold breakdown: Ps >= 50% = above, < 50% = below (PrismOS convention, Ps scale, not Cooper's)
-  const aboveThreshold = psValues.filter((ps) => ps >= 50).length;
-  const belowThreshold = psValues.filter((ps) => ps < 50).length;
+  // The low Ps band, read as shown (a whole percent): 39.6 reads 40% and is not in it.
+  const lowPsCount = psValues.filter((ps) => psBand(ps) === 'low').length;
 
   const pendingIdeas = ideas.filter(
     (i) => i.status === 'submitted' || i.status === 'under-review',
   ).length;
 
-  return { activeProjects, totalPipelineValue, avgPs, highRiskCount, pendingIdeas, aboveThreshold, belowThreshold, aiAdoptionProjects };
+  return {
+    activeProjects,
+    totalPipelineValue,
+    avgPs,
+    scoredProjects: psValues.length,
+    lowPsCount,
+    valuedProjects: allActive.filter((p) => p.financials.ecv !== null).length,
+    redFlags: allActive.filter((p) => p.status === 'red-flag').length,
+    onHold: allActive.filter((p) => p.status === 'on-hold').length,
+    pendingIdeas,
+    aiAdoptionProjects,
+  };
 }
 
 /**

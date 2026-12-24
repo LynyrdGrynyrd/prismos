@@ -19,14 +19,36 @@ import { chanceOfSuccess } from '@/modules/financials/model';
 import { forecastCashFlowOn } from './npvi';
 
 /**
+ * The active projects planned to launch within `lookbackYears` of `referenceDate`, each with its launch
+ * date (`targetLaunchDate`, else `projectedGateDates['5']`) and a forecast to read sales from. A date
+ * already missed counts as launching now, since the project has not launched.
+ */
+export function plannedLaunches(
+  projects: readonly PrismProject[],
+  lookbackYears: number,
+  referenceDate: Date = new Date(),
+): { project: PrismProject; launch: string }[] {
+  const horizon = yearsAfter(referenceDate, lookbackYears);
+  const today = referenceDate.toISOString();
+  return projects.filter(isActiveProject).flatMap((project) => {
+    const planned = project.targetLaunchDate ?? project.projectedGateDates?.['5'];
+    if (planned === undefined || project.financials.cashFlows.length === 0) return [];
+    const launch = planned < today ? today : planned;
+    return new Date(launch) <= horizon ? [{ project, launch }] : [];
+  });
+}
+
+function yearsAfter(date: Date, years: number): Date {
+  const later = new Date(date);
+  later.setFullYear(later.getFullYear() + years);
+  return later;
+}
+
+/**
  * The share of sales that new products are expected to bring `lookbackYears` from now: the forecast
- * sales, at that date, of the active projects that plan to launch before it, each times its chance of
- * getting there and succeeding (the ECV's own probabilities for the stages ahead). They add to today's
- * sales, so the share never passes 100%.
- *
- * A project counts when it is active and has a planned launch date (`targetLaunchDate` or
- * `projectedGateDates['5']`) between `referenceDate` and the horizon; a date already missed counts as
- * launching now, since the project has not launched.
+ * sales, at that date, of the planned launches (`plannedLaunches`), each times its chance of getting
+ * there and succeeding (the ECV's own probabilities for the stages ahead). They add to today's sales,
+ * so the share never passes 100%.
  *
  * @returns Projected NPVI as decimal 0–1, or null when totalAnnualSales is 0.
  */
@@ -37,17 +59,11 @@ export function calculateProjectedPortfolioNpvi(
   referenceDate: Date = new Date(),
 ): number | null {
   if (totalAnnualSales === 0) return null;
-  const horizon = new Date(referenceDate);
-  horizon.setFullYear(horizon.getFullYear() + lookbackYears);
-  const today = referenceDate.toISOString();
-
-  const expected = projects.filter(isActiveProject).reduce((sum, project) => {
-    const planned = project.targetLaunchDate ?? project.projectedGateDates?.['5'];
-    if (planned === undefined || project.financials.cashFlows.length === 0) return sum;
-    const launch = planned < today ? today : planned;
-    if (!(new Date(launch) <= horizon)) return sum;
-    const sales = forecastCashFlowOn(project.financials.cashFlows, launch, horizon);
-    return sum + sales * chanceOfSuccess(project.financials, ecvGate(project));
-  }, 0);
+  const horizon = yearsAfter(referenceDate, lookbackYears);
+  const expected = plannedLaunches(projects, lookbackYears, referenceDate).reduce(
+    (sum, { project, launch }) =>
+      sum + forecastCashFlowOn(project.financials.cashFlows, launch, horizon) * chanceOfSuccess(project.financials, ecvGate(project)),
+    0,
+  );
   return expected / (totalAnnualSales + expected);
 }

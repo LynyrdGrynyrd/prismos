@@ -12,6 +12,8 @@ import {
   rankByProductivityIndex,
   buildEcvTimeSeries,
   generateBubbleChartData,
+  quadrantOf,
+  rewardLine,
   generatePortfolioKpis,
   calculateEcvByEndMarket,
 } from '../portfolio-analytics';
@@ -318,10 +320,15 @@ describe('generateBubbleChartData', () => {
     expect(result.map((r) => r.id)).toEqual(['p2']);
   });
 
-  it('y = ECV from project financials', () => {
+  it('y = what the project is worth if it succeeds: the payoff less the costs still ahead, not weighed by risk', () => {
+    // At Gate 3 the $5,000 payoff has development, testing and launch ahead of it; feasibility is behind.
     const project = scored('p1', { ecv: 1791 });
-    const result = generateBubbleChartData([project]);
-    expect(result[0]!.y).toBe(1791);
+    expect(generateBubbleChartData([project])[0]).toMatchObject({ y: 5000 - (500 + 300 + 200), ecv: 1791 });
+    const spent = { ...project, financials: { ...project.financials, actualCostByStage: { development: 400 } } };
+    expect(generateBubbleChartData([spent])[0]?.y).toBe(5000 - (100 + 300 + 200));
+    // A lower chance of success moves the project left, never down.
+    const risky = { ...project, financials: { ...project.financials, probabilityCommercialSuccess: 0.1 } };
+    expect(generateBubbleChartData([risky])[0]?.y).toBe(4000);
   });
 
   it('size = resourcesRemaining', () => {
@@ -338,6 +345,48 @@ describe('generateBubbleChartData', () => {
   });
 });
 
+describe('rewardLine', () => {
+  it('is the median of the projects on the diagram', () => {
+    expect(rewardLine([9, 1, 5])).toBe(5);
+    expect(rewardLine([10, 2, 4, 100])).toBe(7);
+  });
+
+  it('is never below $0, and needs two projects to compare', () => {
+    expect(rewardLine([-8, -4, 3])).toBe(0);
+    expect(rewardLine([5])).toBeNull();
+    expect(rewardLine([])).toBeNull();
+  });
+});
+
+describe('quadrantOf', () => {
+  const at = (ps: number, reward: number, ecv = 1) => quadrantOf({ x: ps, y: reward, ecv }, 10);
+
+  it('names the four quadrants', () => {
+    expect(at(80, 20)).toBe('Pearl');
+    expect(at(20, 20)).toBe('Oyster');
+    expect(at(80, 5)).toBe('Bread & Butter');
+    expect(at(20, 5)).toBe('White Elephant');
+  });
+
+  it('reads Ps as the screen shows it: exactly 50 and 49.6 are likely, 49.4 is not', () => {
+    expect(at(50, 20)).toBe('Pearl');
+    expect(at(49.6, 20)).toBe('Pearl');
+    expect(at(49.4, 20)).toBe('Oyster');
+  });
+
+  it('counts a reward on the line as high, but none of $0 or less', () => {
+    expect(at(80, 10)).toBe('Pearl');
+    expect(at(80, 9.99)).toBe('Bread & Butter');
+    expect(quadrantOf({ x: 80, y: 0, ecv: 0 }, 0)).toBe('Bread & Butter');
+    expect(quadrantOf({ x: 20, y: 0, ecv: 0 }, 0)).toBe('White Elephant');
+  });
+
+  it('gives a project that loses value on average no quadrant, however likely or rich', () => {
+    for (const [ps, reward] of [[80, 20], [80, 5], [20, 20], [20, 5]] as const) expect(at(ps, reward, -1)).toBeNull();
+    expect(at(80, 20, 0)).toBe('Pearl');
+  });
+});
+
 // ---------------------------------------------------------------------------
 // 7. generatePortfolioKpis
 // ---------------------------------------------------------------------------
@@ -348,7 +397,7 @@ describe('generatePortfolioKpis', () => {
     expect(result.activeProjects).toBe(0);
     expect(result.totalPipelineValue).toBe(0);
     expect(result.avgPs).toBeNull();
-    expect(result.highRiskCount).toBe(0);
+    expect(result.lowPsCount).toBe(0);
     expect(result.pendingIdeas).toBe(0);
   });
 
@@ -362,7 +411,7 @@ describe('generatePortfolioKpis', () => {
       makeProject('p6', { status: 'completed' }),
     ];
     const result = generatePortfolioKpis(projects, []);
-    expect(result.activeProjects).toBe(4);
+    expect(result).toMatchObject({ activeProjects: 4, onHold: 1, redFlags: 1 });
   });
 
   it('totalPipelineValue = sum of ECV across all active (not killed/completed) projects', () => {
@@ -394,6 +443,7 @@ describe('generatePortfolioKpis', () => {
     ];
     const result = generatePortfolioKpis(projects, []);
     expect(result.avgPs).toBeCloseTo(70, 3);
+    expect(result.scoredProjects).toBe(2);
   });
 
   it('avgPs is null when no projects have PRISM evaluations', () => {
@@ -417,10 +467,10 @@ describe('generatePortfolioKpis', () => {
       }],
     });
     const result = generatePortfolioKpis([partial], []);
-    expect(result).toMatchObject({ avgPs: null, highRiskCount: 0, aboveThreshold: 0, belowThreshold: 0 });
+    expect(result).toMatchObject({ avgPs: null, scoredProjects: 0, lowPsCount: 0 });
   });
 
-  it('highRiskCount = active projects with Ps < 40', () => {
+  it('lowPsCount = active projects with Ps < 40', () => {
     const makeEval = (ps: number) => ({
       id: `eval-${ps}`,
       projectId: 'p',
@@ -433,15 +483,15 @@ describe('generatePortfolioKpis', () => {
       updatedAt: '2025-01-01T00:00:00Z',
     });
     const projects = [
-      makeProject('p1', { status: 'active', prismEvaluations: [makeEval(35)] }),   // high risk
-      makeProject('p2', { status: 'active', prismEvaluations: [makeEval(39)] }),   // high risk
-      makeProject('p3', { status: 'active', prismEvaluations: [makeEval(40)] }),   // NOT high risk (=40, not <40)
-      makeProject('p4', { status: 'active', prismEvaluations: [makeEval(68)] }),   // not high risk
-      makeProject('p5', { status: 'active', prismEvaluations: [makeEval(39.6)] }), // NOT high risk: shown as 40% (U-38)
-      makeProject('p6', { status: 'active', prismEvaluations: [makeEval(39.4)] }), // high risk: shown as 39%
+      makeProject('p1', { status: 'active', prismEvaluations: [makeEval(35)] }),   // low
+      makeProject('p2', { status: 'active', prismEvaluations: [makeEval(39)] }),   // low
+      makeProject('p3', { status: 'active', prismEvaluations: [makeEval(40)] }),   // not low (=40, not <40)
+      makeProject('p4', { status: 'active', prismEvaluations: [makeEval(68)] }),   // not low
+      makeProject('p5', { status: 'active', prismEvaluations: [makeEval(39.6)] }), // not low: shown as 40%
+      makeProject('p6', { status: 'active', prismEvaluations: [makeEval(39.4)] }), // low: shown as 39%
     ];
     const result = generatePortfolioKpis(projects, []);
-    expect(result.highRiskCount).toBe(3);
+    expect(result.lowPsCount).toBe(3);
   });
 
   it('pendingIdeas = count of ideas with status submitted or under-review', () => {
@@ -502,7 +552,7 @@ describe('projects without an ECV (Gate 1)', () => {
 
   it('generatePortfolioKpis sums only real ECVs into pipeline value', () => {
     const kpis = generatePortfolioKpis([makeProject('a', { ecv: 500 }), gateOne('g1')], []);
-    expect(kpis.totalPipelineValue).toBe(500);
+    expect(kpis).toMatchObject({ totalPipelineValue: 500, valuedProjects: 1 });
   });
 
   it('rankByProductivityIndex gives them no PI', () => {

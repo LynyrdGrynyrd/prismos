@@ -117,3 +117,7 @@ The owner's research agent sent builder packet v2.2 with its verification of the
 ## [2026-12-15] add | Launched-product rates beside Table 1, and the Success Screen calculator (report 32)
 
 The Estimate Pc dialog and the Success Probabilities calculator now list published success rates of launched products above Table 1's choices: PDMA 2012, 61% across industries, 56% in chemicals and 61% in other materials (the sector rows quoted from Rutkowski 2022). This portfolio's own count, from Final post-launch reviews, comes first. They set no Pc, and Pt gets no published row. A new Success Screen (Cooper 1992) calculator takes each of nine factors' percentile through Cooper's 1992 equation and his 1981 conversion to a probability. Tests pin the printed A.C. motor and Ceram cases; guards keep it off financial screens and keep the NewProd name to citations and one method sentence.
+
+## [2026-12-24] correct | The risk-reward diagram's axes and quadrants (report 04)
+
+Report 04's build note put ECV on the reward axis and named the quadrants Stars and Pearls. Cooper's diagram (registry row 56) sets project value against probability, with Pearls, Oysters, Bread and Butter and White Elephants. The note now carries the correction, and the Portfolio Map and the portfolio-optimization wiki follow it.

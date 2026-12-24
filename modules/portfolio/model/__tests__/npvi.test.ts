@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculatePortfolioNpvi, forecastCashFlowOn, npviBand, NPVI_AVERAGE_LOW, NPVI_BENCHMARK_LOW } from '../npvi';
+import { calculatePortfolioNpvi, forecastCashFlowOn, launchesWithin, npviBand, NPVI_AVERAGE_LOW, NPVI_BENCHMARK_LOW } from '../npvi';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { PrismProject } from '@/modules/projects/model';
 
@@ -83,5 +83,15 @@ describe('forecastCashFlowOn', () => {
     expect(forecastCashFlowOn([{ year: 1, amount: -50 }], '2025-06-02', new Date('2026-12-10'))).toBe(0);
     expect(forecastCashFlowOn([{ year: 0, amount: 9_000_000 }], '2025-06-02', new Date('2026-12-10'))).toBe(0);
     expect(forecastCashFlowOn([], '2025-06-02', new Date('2026-12-10'))).toBe(0);
+  });
+});
+
+describe('launchesWithin', () => {
+  it('counts completed projects launched in the lookback, the ones the NPVI rests on', () => {
+    const today = new Date('2026-12-24T00:00:00Z');
+    const launched = (id: string, actualLaunchDate: string, status: 'completed' | 'active' = 'completed') => ({ ...makeProject({ gate: 5 }), id, status, actualLaunchDate });
+    const projects = [launched('recent', '2025-06-01'), launched('old', '2020-06-01'), launched('not-completed', '2025-06-01', 'active')];
+    expect(launchesWithin(projects, 5, today).map((p) => p.id)).toEqual(['recent']);
+    expect(launchesWithin(projects, 10, today).map((p) => p.id)).toEqual(['recent', 'old']);
   });
 });

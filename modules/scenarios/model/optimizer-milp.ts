@@ -1,9 +1,7 @@
 /**
- * Tier 1 portfolio optimizer — exact MILP via YALPS.
- *
- * Greedy-by-PI (`modules/scenarios/model/scenario-engine.ts`) remains the Cooper-recommended
- * default; this module is opt-in for the optimality gap: the best set within the budget, which
- * greedy can miss.
+ * The exact portfolio optimizer: the set of projects worth the most within the budget, solved as a
+ * 0-1 knapsack with YALPS. Ranking by PI (`optimizePortfolio` in scenario-engine.ts) is Cooper's method
+ * and the default; it can miss this set, since a project is funded whole or not at all.
  *
  * @see Lorie & Savage (1955). "Three Problems in Rationing Capital." *Journal of Business* 28(4): 229–239.
  * @see Land & Doig (1960). "An Automatic Method of Solving Discrete Programming Problems." *Econometrica* 28: 497–520.
@@ -11,184 +9,27 @@
 
 // glpk.js (GPL-3.0) was rejected for MIT-bundle compatibility — see
 // docs/architecture/dependency-audit.md.
-import { solve, type Model, type Constraint as YalpsConstraint } from 'yalps';
+import { solve } from 'yalps';
 
-import { currentMonteCarlo } from '@/modules/financials/model';
-import { ecvGate, type PrismProject } from '@/modules/projects/model';
-import { isFundable, type FundableProject } from './scenario-engine';
-import type { MilpResult, OptimizationConstraint } from './optimizer-types';
-
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-const ECV_OBJECTIVE = 'ecv';
-const BUDGET_CONSTRAINT = 'budget';
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function findBudgetConstraint(constraints: readonly OptimizationConstraint[]): OptimizationConstraint | undefined {
-  return constraints.find((c) => c.type === 'budget');
-}
-
-function emptyResult(status: MilpResult['status'], runtimeMs: number, bindingConstraint?: OptimizationConstraint): MilpResult {
-  return {
-    status,
-    selectedProjectIds: [],
-    totalEcv: 0,
-    totalCost: 0,
-    diagnostics: { runtimeMs, gapVsLpRelaxation: null },
-    ...(bindingConstraint ? { bindingConstraint } : {}),
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Model translation
-// ---------------------------------------------------------------------------
-
-function buildModel(projects: FundableProject[], constraints: readonly OptimizationConstraint[]): Model {
-  const variables: Record<string, Record<string, number>> = {};
-  const yalpsConstraints: Record<string, YalpsConstraint> = {};
-
-  for (const project of projects) {
-    variables[project.id] = {
-      [ECV_OBJECTIVE]: project.financials.ecv,
-      [BUDGET_CONSTRAINT]: project.financials.resourcesRemaining,
-    };
-  }
-
-  const budget = findBudgetConstraint(constraints);
-  yalpsConstraints[BUDGET_CONSTRAINT] = {
-    max: budget?.type === 'budget' ? budget.max : Number.MAX_SAFE_INTEGER,
-  };
-
-  return {
-    direction: 'maximize',
-    objective: ECV_OBJECTIVE,
-    constraints: yalpsConstraints,
-    variables,
-    binaries: projects.map((p) => p.id),
-  };
-}
+import type { PrismProject } from '@/modules/projects/model';
+import { isFundable } from './scenario-engine';
 
 /**
- * LP-relaxation upper bound for the optimality-gap diagnostic. YALPS without
- * `binaries` leaves variables unbounded above 0, so we must explicitly add
- * per-variable [0, 1] upper-bound rows for the 0-1 knapsack relaxation to be
- * well-defined.
+ * The ids of the fundable projects whose ECVs add to the most within `budget`; empty when none fits,
+ * null when the solver stopped without an answer. A project with nothing left to spend costs the
+ * budget nothing.
  */
-function lpRelaxationBound(model: Model): number | null {
-  try {
-    const variables = { ...(model.variables as Record<string, Record<string, number>>) };
-    const constraints = { ...(model.constraints as Record<string, { min?: number; max?: number; equal?: number }>) };
-    const upperBoundKey = '_lp_relax_upper_';
-    // `binaries: true` would mean every variable, but buildModel always lists the project ids.
-    const binaryIds = model.binaries === undefined || typeof model.binaries === 'boolean' ? [] : Array.from(model.binaries);
-    for (const id of binaryIds) {
-      const v = variables[id];
-      if (!v) continue;
-      const constraintKey = `${upperBoundKey}${id}`;
-      variables[id] = { ...v, [constraintKey]: 1 };
-      constraints[constraintKey] = { max: 1 };
-    }
-    const { binaries: _binaries, ...integerModel } = model;
-    const relaxed: Model = { ...integerModel, variables, constraints };
-    const result = solve(relaxed);
-    if (result.status === 'optimal') return result.result;
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Public API
-// ---------------------------------------------------------------------------
-
-/**
- * Optimize a portfolio via MILP. Pure: same input → same output.
- *
- * Cascade states: `no-projects` (zero fundable after killed/completed filter),
- * `infeasible` (with `bindingConstraint` heuristic — usually budget too
- * tight), `timeout` (YALPS timed out or cycled; nothing is selected),
- * `optimal`.
- */
-export function optimizePortfolioMilp(
-  projects: PrismProject[],
-  constraints: readonly OptimizationConstraint[],
-): MilpResult {
-  const start = performance.now();
+export function optimizePortfolioExact(projects: readonly PrismProject[], budget: number): string[] | null {
   const fundable = projects.filter(isFundable);
-
-  if (fundable.length === 0) {
-    return emptyResult('no-projects', performance.now() - start);
-  }
-
-  const model = buildModel(fundable, constraints);
-  const result = solve(model);
-  const runtimeMs = performance.now() - start;
-
-  if (result.status === 'infeasible' || result.status === 'unbounded') {
-    return emptyResult('infeasible', runtimeMs, findBudgetConstraint(constraints));
-  }
-  if (result.status === 'timedout' || result.status === 'cycled') {
-    return emptyResult('timeout', runtimeMs);
-  }
-
-  const selectedPairs = result.variables as [string, number][];
-  const selectedIds = selectedPairs.filter(([, v]) => v > 0.5).map(([id]) => id);
-
-  // YALPS can return status='optimal' with empty selection (e.g. every
-  // project's cost > budget). Treat as infeasible for UX clarity.
-  if (selectedIds.length === 0) {
-    return emptyResult('infeasible', runtimeMs, findBudgetConstraint(constraints));
-  }
-
-  const selectedSet = new Set(selectedIds);
-  const selectedProjects = fundable.filter((p) => selectedSet.has(p.id));
-  const totalEcv = selectedProjects.reduce((sum, p) => sum + p.financials.ecv, 0);
-  const totalCost = selectedProjects.reduce((sum, p) => sum + p.financials.resourcesRemaining, 0);
-  const lpBound = lpRelaxationBound(model);
-  const gapVsLpRelaxation = lpBound === null ? null : Math.max(0, lpBound - totalEcv);
-
-  return {
-    status: 'optimal',
-    selectedProjectIds: selectedIds,
-    totalEcv,
-    totalCost,
-    diagnostics: { runtimeMs, gapVsLpRelaxation },
-  };
-}
-
-/**
- * Run MILP three times on P10 / P50 / P90 ECV vectors derived from each
- * project's `financials.monteCarlo` distribution (point ECV when absent or run on other numbers).
- *
- * Deterministic 3-shot sweep — NOT a stochastic program (that's Tier 3).
- * Bridges the per-project Monte Carlo simulator (`modules/financials/model/monte-carlo.ts`) to
- * portfolio-level uncertainty.
- */
-export function optimizePortfolioMilpScenarioMean(
-  projects: PrismProject[],
-  constraints: readonly OptimizationConstraint[],
-): { p10: MilpResult; p50: MilpResult; p90: MilpResult } {
-  const project = (overrideEcv: (p: PrismProject) => number | null) =>
-    projects.map((p) => ({
-      ...p,
-      financials: { ...p.financials, ecv: overrideEcv(p) },
-    }));
-
-  const ecvAt = (p: PrismProject, percentile: 'p10' | 'p50' | 'p90'): number | null => {
-    const mc = currentMonteCarlo(p.financials, ecvGate(p));
-    if (mc === undefined || p.financials.ecv === null) return p.financials.ecv;
-    return mc[percentile];
-  };
-
-  return {
-    p10: optimizePortfolioMilp(project((p) => ecvAt(p, 'p10')), constraints),
-    p50: optimizePortfolioMilp(project((p) => ecvAt(p, 'p50')), constraints),
-    p90: optimizePortfolioMilp(project((p) => ecvAt(p, 'p90')), constraints),
-  };
+  const result = solve({
+    direction: 'maximize',
+    objective: 'ecv',
+    constraints: { cost: { max: budget } },
+    variables: Object.fromEntries(
+      fundable.map((p) => [p.id, { ecv: p.financials.ecv, cost: p.financials.resourcesRemaining }]),
+    ),
+    binaries: true,
+  });
+  if (result.status !== 'optimal') return null;
+  return result.variables.filter(([, value]) => value > 0.5).map(([id]) => id);
 }

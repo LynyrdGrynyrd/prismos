@@ -7,6 +7,7 @@ import { activeAiAdoptionCount, aiAdoptionNote } from '@/modules/projects/ui/pro
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { BarList } from '@/shared/components/charts/BarList';
+import { wholePercents } from '@/shared/lib/whole-percents';
 
 const AND = new Intl.ListFormat('en', { type: 'conjunction' });
 
@@ -32,13 +33,13 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
   // projects vanished.
   const bars = useMemo((): BarEntry[] => {
     const active = projects.filter((p) => isActiveProject(p) && isProductProject(p));
-    const total = active.length || 1;
-    return InnovationTypeSchema.options.flatMap((type) => {
-      const count = active.filter((p) => p.innovationType === type).length;
+    const counts = InnovationTypeSchema.options.map((type) => active.filter((p) => p.innovationType === type).length);
+    const shares = wholePercents(counts);
+    return InnovationTypeSchema.options.flatMap((type, i) => {
+      const count = counts[i]!;
       if (count === 0) return [];
       const name = type.charAt(0).toUpperCase() + type.slice(1);
-      const pct = Math.round((count / total) * 100);
-      return [{ type, name, value: count, label: `${pct}%`, fill: INNOVATION_TYPE_COLOR[type].fill }];
+      return [{ type, name, value: count, label: `${shares[i]}%`, fill: INNOVATION_TYPE_COLOR[type].fill }];
     });
   }, [projects]);
 

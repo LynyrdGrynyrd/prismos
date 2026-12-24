@@ -48,11 +48,43 @@ describe('ScenarioMetrics', () => {
     expect(screen.getByText('Portfolio PI excludes 1 project without an ECV.')).toBeInTheDocument();
   });
 
-  it('shows no resource utilization when no active project has resources to use (A-31)', () => {
-    render(<ScenarioMetrics includedProjectIds={[]} allProjects={[]} />);
-    const card = screen.getByText('Resource Utilization').closest('div')!.parentElement!;
-    expect(card).toHaveTextContent('—');
-    expect(card).not.toHaveTextContent('0%');
+  const costCard = () => screen.getByText('Cost Still Ahead').closest('div')!.parentElement!;
+  const costing = (id: string, resourcesRemaining: number, extra: Partial<PrismProject> = {}): PrismProject => {
+    const project = withEcv(id, 100_000);
+    return { ...project, ...extra, financials: { ...project.financials, resourcesRemaining } };
+  };
+
+  it('reads the cost against the budget that was entered, whatever the rest of the portfolio costs', () => {
+    const projects = [costing('a', 4_700_000), costing('left-out', 9_000_000), costing('dead', 50_000_000, { status: 'killed' })];
+    const { rerender } = render(<ScenarioMetrics includedProjectIds={['a', 'dead']} allProjects={projects} budget={5_000_000} />);
+    expect(costCard()).toHaveTextContent('$4.7M');
+    expect(costCard()).toHaveTextContent('94% of the $5.0M budget');
+    rerender(<ScenarioMetrics includedProjectIds={['a']} allProjects={projects} />);
+    expect(costCard()).not.toHaveTextContent(/budget|%/);
+  });
+
+  it('warns in words when the selection costs more than the budget', () => {
+    render(<ScenarioMetrics includedProjectIds={['a']} allProjects={[costing('a', 6_000_000)]} budget={5_000_000} />);
+    expect(costCard()).toHaveTextContent('$1.0M over the $5.0M budget');
+    expect(costCard()).toHaveTextContent('Needs attention');
+  });
+
+  it('names the projects counted in person-days, which the cost and the PI leave out', () => {
+    const days = costing('a', 1_000);
+    const projects = [{ ...days, name: 'Lab Work', financials: { ...days.financials, resourcesRemainingUnit: 'person-days' as const } }, costing('b', 2_000_000)];
+    render(<ScenarioMetrics includedProjectIds={['a', 'b']} allProjects={projects} />);
+    expect(costCard()).toHaveTextContent('$2.0M');
+    expect(screen.getByText('PI and cost exclude projects counted in person-days: Lab Work.')).toBeInTheDocument();
+  });
+
+  it('gives the innovation shares as whole percents that add to 100', async () => {
+    const user = userEvent.setup();
+    const eight = ['incremental', 'incremental', 'adjacent', 'adjacent', 'adjacent', 'adjacent', 'transformational', 'radical'] as const;
+    const projects = eight.map((type, i) => ofType(`p${i}`, type));
+    render(<ScenarioMetrics includedProjectIds={projects.map((p) => p.id)} allProjects={projects} />);
+    await user.click(screen.getByRole('button', { name: 'Table' }));
+    const shares = within(screen.getByRole('table')).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').at(-1)?.textContent);
+    expect(shares).toEqual(['25%', '50%', '13%', '12%']);
   });
 
   it('says one type has every project instead of saying it leads (A-38)', () => {

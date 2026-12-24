@@ -114,7 +114,7 @@ Only future costs count -- sunk costs excluded. Projects force-ranked 1 to N by 
 
 PI should be tracked dynamically. A declining PI mid-stage is a red flag warranting an emergency gate review.
 
-Ranking by PI is optimal only when projects can be funded in part and one resource binds (Lorie & Savage 1955). With whole projects or several limits it is a shortcut; the Scenarios optimizer's MILP gives the exact answer (report 31).
+Ranking by PI is optimal only when projects can be funded in part and one resource binds (Lorie & Savage 1955). With whole projects or several limits it is a shortcut; the Scenarios optimizer's exact method gives the best set (report 31).
 
 ### NPVI (New Product Vitality Index)
 
