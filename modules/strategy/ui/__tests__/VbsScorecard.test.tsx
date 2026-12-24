@@ -58,7 +58,10 @@ describe('VbsScorecard (S-09)', () => {
   // The server takes an evaluator's own row and nothing else.
   it('lets an evaluator add, score and take off their own row only', async () => {
     const user = userEvent.setup();
-    useStore.setState({ scorecards: [scorecard([rater('g1', 'gatekeeper', all(7))])], viewerRole: 'evaluator', viewer: { id: 'eve', name: 'Eve Evaluator' } });
+    const stored = scorecard([rater('g1', 'gatekeeper', all(7))]);
+    await localStorageDAL.projects.create(PROJECT);
+    await localStorageDAL.scorecards.create(stored);
+    useStore.setState({ scorecards: [stored], viewerRole: 'evaluator', viewer: { id: 'eve', name: 'Eve Evaluator' } });
     onTestFinished(() => useStore.setState({ viewerRole: null, viewer: null }));
     render(<VbsScorecard project={PROJECT} />);
 
