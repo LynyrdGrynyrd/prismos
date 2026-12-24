@@ -111,9 +111,10 @@ function getSortValue(
   }
 }
 
-// A phone shows the name with its stage and status, the ECV and the PI; a tablet adds the scores.
-const FROM_TABLET = 'hidden md:table-cell';
-const FROM_DESKTOP = 'hidden xl:table-cell';
+// By the table's own width in rem, so enlarged text counts as a narrower screen: a phone shows the
+// name with its stage and status, the ECV and the PI; a tablet adds the scores; a laptop has it all.
+const FROM_TABLET = 'hidden @min-[30rem]:table-cell';
+const FROM_DESKTOP = 'hidden @min-[62.5rem]:table-cell';
 
 const COLUMNS: { key: SortField; label: string; numeric?: true; className?: string }[] = [
   { key: 'name', label: 'Name' },
@@ -141,12 +142,13 @@ function prismScoreLabel(calc: PrismCalculations | undefined): string {
 
 /** The ECV; one below $0 says so with an icon and a word. */
 function EcvValue({ ecv }: { ecv: number }) {
-  if (ecv >= 0) return formatCurrencyShort(ecv);
+  const value = <span className="tabular-nums">{formatCurrencyShort(ecv)}</span>;
+  if (ecv >= 0) return value;
   return (
     <span className="inline-flex flex-col items-end text-destructive">
       <span className="inline-flex items-center gap-1">
         <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" />
-        {formatCurrencyShort(ecv)}
+        {value}
       </span>
       <span className="text-xs">Negative</span>
     </span>
@@ -187,7 +189,7 @@ export function ProjectGridView({ projects, sort, direction, onSort }: ProjectGr
   return (
     <TooltipProvider>
       {/* No scroll area of its own, so the header stays in view as the page scrolls. */}
-      <Table wrapperClassName="overflow-visible rounded-xl border border-border/60 bg-card shadow-sm">
+      <Table wrapperClassName="@container overflow-visible rounded-xl border border-border/60 bg-card shadow-sm">
         <TableHeader className="sticky top-0 z-20 shadow-[0_2px_0_var(--color-border)] print:static">
           <TableRow className="border-0 hover:bg-transparent">
             {COLUMNS.map(({ key, label, numeric, className }) => {
@@ -235,7 +237,7 @@ export function ProjectGridView({ projects, sort, direction, onSort }: ProjectGr
               <TableRow key={project.id} className="cursor-pointer even:bg-muted/30" onClick={(event) => openRow(event, href)}>
                 {/* w-full: the name takes what the other columns leave. */}
                 <TableCell className={cn(CELL, 'w-full')}>
-                  <div className="flex flex-col items-start gap-1 xl:min-w-65">
+                  <div className="flex flex-col items-start gap-1 @min-[62.5rem]:min-w-65">
                     <Link
                       href={href}
                       title={project.name}
@@ -243,7 +245,7 @@ export function ProjectGridView({ projects, sort, direction, onSort }: ProjectGr
                     >
                       {project.name}
                     </Link>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground xl:hidden">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground @min-[62.5rem]:hidden">
                       <span>{stage}</span>
                       <ProjectStatusBadge status={project.status} />
                     </div>
@@ -268,7 +270,7 @@ export function ProjectGridView({ projects, sort, direction, onSort }: ProjectGr
                 <TableCell className={cn(CELL, NUMBER, FROM_DESKTOP)}>{(isProductProject(project) ? project.trl : undefined) ?? NO_VALUE}</TableCell>
                 <TableCell className={cn(CELL, NUMBER, FROM_TABLET)}>{prismScoreLabel(calc)}</TableCell>
                 <TableCell className={cn(CELL, NUMBER, FROM_TABLET)}>{!calc || calc.ps === null ? NO_VALUE : formatPs(calc.ps)}</TableCell>
-                <TableCell className={cn(CELL, NUMBER)}>{ecv === null ? NO_VALUE : <EcvValue ecv={ecv} />}</TableCell>
+                <TableCell className={cn(CELL, 'whitespace-nowrap text-right')}>{ecv === null ? NO_VALUE : <EcvValue ecv={ecv} />}</TableCell>
                 <TableCell className={cn(CELL, NUMBER)}>{pi != null ? pi.toFixed(2) : NO_VALUE}</TableCell>
               </TableRow>
             );

@@ -30,6 +30,7 @@ import { allows } from '@/platform/auth/permissions';
 import { formatCurrencyShort, formatDate, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+import { Card } from '@/shared/ui/card';
 
 /** Where the page keeps its gate reviews; the band's next step links there. */
 export const GATE_REVIEWS_ID = 'gate-reviews';
@@ -136,7 +137,7 @@ export function ProjectBand({
   const nextGateDate = project.nextGateDate ?? (gate === null ? undefined : project.projectedGateDates?.[String(gate)]);
 
   return (
-    <section aria-label="Summary" className="flex flex-col gap-4 rounded-lg border bg-card p-4 shadow-sm">
+    <Card role="region" aria-label="Summary" className="flex flex-col gap-4 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">{getStageLabel(project.stage, project.processVariant)}</Badge>
         <ProjectStatusBadge status={project.status} />
@@ -187,7 +188,7 @@ export function ProjectBand({
             <Figure
               label="PRISM score"
               value={prism ? prism.totalScore.toFixed(1) : NO_VALUE}
-              note={prism ? 'of 100' : `${calculations?.scoredCriteria ?? 0} of 7 criteria scored`}
+              note={prism ? 'of 100' : `${calculations?.scoredCriteria ?? 0} of 7 scored`}
             />
             <Figure label={PS_PRISM_LABEL} value={prism ? formatPs(prism.ps) : NO_VALUE} />
           </>
@@ -211,6 +212,6 @@ export function ProjectBand({
       </dl>
 
       {prism && <p className="text-xs text-muted-foreground">{PS_DISCLAIMER}</p>}
-    </section>
+    </Card>
   );
 }

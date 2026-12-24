@@ -73,7 +73,7 @@ describe('ProjectBand', () => {
       ECV: '— | Needs a cash flow',
       'Chance of a gain': '—',
       PI: '—',
-      'PRISM score': '— | 4 of 7 criteria scored',
+      'PRISM score': '— | 4 of 7 scored',
       'Ps (PRISM estimate)': '—',
     });
     expect(screen.queryByText(PS_DISCLAIMER)).toBeNull();
