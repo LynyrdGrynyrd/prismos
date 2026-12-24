@@ -29,7 +29,7 @@ describe('Success Screen guards', () => {
       .sort();
     expect(users).toEqual([
       'modules/methodology/model/methodology-frameworks.ts',
-      'modules/methodology/ui/calculators/CalculatorSection.tsx',
+      'modules/methodology/ui/calculators/CalculatorWidget.tsx',
       'modules/methodology/ui/calculators/SuccessScreenCalculator.tsx',
       'modules/strategy/model/index.ts',
       'modules/strategy/model/success-screen.ts',

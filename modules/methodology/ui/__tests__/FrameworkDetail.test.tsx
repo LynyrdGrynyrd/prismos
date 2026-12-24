@@ -80,7 +80,7 @@ describe('FrameworkDetail', () => {
 
       // Back link exists
       expect(
-        screen.getByText('Back to Methodology Hub'),
+        screen.getByText('Back to Methodology'),
       ).toBeInTheDocument();
     },
   );
@@ -141,7 +141,7 @@ describe('FrameworkDetail print (C-31)', () => {
   it('keeps the back link and the call to action off the printed page', () => {
     const framework = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'prism')!;
     render(<FrameworkDetail framework={framework} />);
-    expect(screen.getByRole('link', { name: 'Back to Methodology Hub' })).toHaveClass('print:hidden');
+    expect(screen.getByRole('link', { name: 'Back to Methodology' })).toHaveClass('print:hidden');
     expect(screen.getByRole('link', { name: framework.tryItLabel }).closest('.print\\:hidden')).not.toBeNull();
   });
 });

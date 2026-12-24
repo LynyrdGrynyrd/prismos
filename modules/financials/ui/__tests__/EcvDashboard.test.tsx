@@ -1,101 +1,100 @@
 import { render, screen } from '@testing-library/react';
 import { axe } from 'vitest-axe';
-import 'vitest-axe/extend-expect';
 import { describe, expect, it } from 'vitest';
+import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+import type { ProjectFinancials } from '@/modules/financials/model';
+import { deriveFinancials, type PrismProject } from '@/modules/projects/model';
 import { EcvDashboard } from '../EcvDashboard';
-import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
 
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
+/** Robo-Picker (ECV $1,112,500 at Gate 3) with some fields changed, its financials derived as the store does. */
+function project({ financials, ...overrides }: Omit<Partial<PrismProject>, 'financials'> & { financials?: Partial<ProjectFinancials> } = {}): PrismProject {
+  const changed = makeProject({ ...overrides, financials: { ...makeProject().financials, ...financials } });
+  return { ...changed, financials: deriveFinancials(changed) };
+}
 
-const baseFinancials: ProjectFinancials = {
-  devCost: 500,
-  commercializationCost: 300,
-  validationCost: 200,
-  feasibilityCost: 100,
-  discountRate: 0.05,
-  cashFlows: [{ year: 1, amount: 2000 }],
-  probabilityFeasibilitySuccess: 0.8,
-  probabilityDevelopmentSuccess: 0.7,
-  probabilityValidationSuccess: 0.8,
-  probabilityCommercialSuccess: 0.6,
-  probabilityTechnicalSuccess: 0.56,
-  probabilityOverallSuccess: 0.336,
-  resourcesRemaining: 400,
-  resourcesRemainingUnit: 'dollars',
-  pv: 1904.76,
-  ecv: 200,
-  riskReturnRatio: 0.25,
-  productivityIndex: 0.5,
-};
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
+const figure = (term: string) => screen.getByText(term).closest('div')!;
 
 describe('EcvDashboard', () => {
-  it('shows "Too early for ECV" at Gate 1 with scorecard guidance', () => {
-    render(<EcvDashboard financials={baseFinancials} gateNumber={1} />);
-    expect(screen.getByText('Too early for ECV')).toBeInTheDocument();
-    expect(screen.getByText(/PRISM scorecard only/)).toBeInTheDocument();
+  it('reads the ECV and the chance of a gain in words, then the exact figures', () => {
+    render(<EcvDashboard project={project()} />);
+    expect(screen.getByText('$1.1M on average. 30% chance of a gain.')).toBeInTheDocument();
+    expect(figure('ECV')).toHaveTextContent('ECV$1,112,500Gate 3 formula');
+    expect(figure('Productivity index (PI)')).toHaveTextContent('0.62ECV ÷ $1,800,000 still ahead');
   });
 
-  it('shows gate-specific ECV card at Gate 3', () => {
-    render(<EcvDashboard financials={baseFinancials} gateNumber={3} />);
-    expect(screen.getByText(/Gate-Specific ECV/)).toBeInTheDocument();
-    expect(screen.getAllByText(/Gate 3/).length).toBeGreaterThanOrEqual(1);
+  it('counts only the money still ahead: half of D spent raises both', () => {
+    render(<EcvDashboard project={project({ financials: { actualCostByStage: { development: 300_000 } } })} />);
+    expect(figure('ECV')).toHaveTextContent('$1,412,500');
+    expect(figure('Productivity index (PI)')).toHaveTextContent('0.94ECV ÷ $1,500,000 still ahead');
   });
 
-  it('shows the gate ECV, risk-return and PI cards at Gate 3, and no ECV Two-Factor (U-25)', () => {
-    render(<EcvDashboard financials={baseFinancials} gateNumber={3} />);
-    expect(screen.getByText(/Gate-Specific ECV/)).toBeInTheDocument();
-    expect(screen.queryByText(/Two-Factor/)).not.toBeInTheDocument();
-    expect(screen.getByText('Risk-Return Ratio')).toBeInTheDocument();
-    expect(screen.getByText(/Productivity Index/)).toBeInTheDocument();
+  it('names the formula of the stage the project is in, not of its last gate', () => {
+    // XPress holds no gate after 3, but in Launch only C is ahead.
+    render(<EcvDashboard project={project({ processVariant: 'xpress', stage: 'launch' })} />);
+    expect(figure('ECV')).toHaveTextContent('$4,300,000Gate 5 formula');
   });
 
-  // The ratio is Cooper's (P × R − C) / C taken on D + C (calculateAllFinancials), so the card says so.
-  it('names the cost basis of the Risk-Return Ratio', () => {
-    render(<EcvDashboard financials={baseFinancials} gateNumber={3} />);
-    expect(screen.getByText('(Ps × S − (D + C)) / (D + C)')).toBeInTheDocument();
+  it('marks a negative ECV with an icon and its sign, and a positive one with no green check', () => {
+    const { container, rerender } = render(<EcvDashboard project={project({ financials: { devCost: 3_000_000 } })} />);
+    const headline = screen.getByText(/^-\$1\.3M on average\. 30% chance of a gain\.$/);
+    expect(headline).toHaveClass('text-destructive');
+    expect(headline.querySelector('svg')).not.toBeNull();
+
+    rerender(<EcvDashboard project={project()} />);
+    expect(container.querySelector('.text-success')).toBeNull();
   });
 
-  it('PI card explicitly mentions "resources remaining"', () => {
-    render(<EcvDashboard financials={baseFinancials} gateNumber={3} />);
-    expect(screen.getByText(/resources remaining/)).toBeInTheDocument();
+  it.each([
+    ['without a cash flow', { financials: { cashFlows: [] } }, 'Needs a cash flow'],
+    ['at Gate 1', { gateNumber: 1, stage: 'discovery' }, 'Too early at Gate 1'],
+    ['for an AI-adoption project', { trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2 }, 'Not computed for AI-adoption projects'],
+  ] as const)('says why there is no ECV %s, never $0', (_when, overrides, reason) => {
+    const { container } = render(<EcvDashboard project={project(overrides as Parameters<typeof project>[0])} />);
+    expect(screen.getByText(reason)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/\$|%|PI/);
+    expect(container.querySelector('.text-success')).toBeNull();
   });
 
-  it('shows — for undefined metrics', () => {
-    const { riskReturnRatio: _riskReturnRatio, productivityIndex: _productivityIndex, ...fin } = baseFinancials;
-    render(<EcvDashboard financials={{ ...fin, ecv: null }} gateNumber={3} />);
-    expect(screen.getAllByText('—')).toHaveLength(3);
-    expect(screen.queryByText('N/A')).not.toBeInTheDocument();
+  describe('the PI', () => {
+    it('divides by person-days for a team that ranks by people', () => {
+      render(<EcvDashboard project={project({ financials: { resourcesRemainingUnit: 'person-days', resourcesRemaining: 1_250 } })} />);
+      expect(figure('Productivity index (PI)')).toHaveTextContent('890.00ECV ÷ 1,250 person-days still ahead');
+    });
+
+    it('says what is missing when it cannot divide', () => {
+      const { unmount } = render(<EcvDashboard project={project({ financials: { resourcesRemainingUnit: 'person-days', resourcesRemaining: 0 } })} />);
+      expect(figure('Productivity index (PI)')).toHaveTextContent('—Needs the person-days still ahead');
+      unmount();
+      render(<EcvDashboard project={project({ gateNumber: 5, stage: 'launch', financials: { actualCostByStage: { launch: 500_000 } } })} />);
+      expect(figure('Productivity index (PI)')).toHaveTextContent('—Nothing left to spend');
+    });
   });
 
-  it('uses color + icon (never color-only) for each metric card', () => {
-    const { container } = render(
-      <EcvDashboard financials={baseFinancials} gateNumber={3} />,
-    );
-    // Each card should have an SVG icon
-    const svgs = container.querySelectorAll('svg[aria-hidden="true"]');
-    // One icon per card: gate ECV, risk-return, PI
-    expect(svgs.length).toBeGreaterThanOrEqual(3);
+  describe('chances nobody entered', () => {
+    const even = {
+      probabilityFeasibilitySuccess: 0.5,
+      probabilityDevelopmentSuccess: 0.5,
+      probabilityValidationSuccess: 0.5,
+      probabilityCommercialSuccess: 0.5,
+    };
+    const warning = 'The chances of success are still the 50% a new project starts with.';
+
+    it('are said to be the starting 50%', () => {
+      render(<EcvDashboard project={project({ financials: even })} />);
+      expect(screen.getByText(warning)).toBeInTheDocument();
+    });
+
+    it('are not, once someone has entered one', () => {
+      const { unmount } = render(<EcvDashboard project={project({ financials: { ...even, probabilitiesSetAt: '2026-12-01T00:00:00Z' } })} />);
+      expect(screen.queryByText(warning)).toBeNull();
+      unmount();
+      render(<EcvDashboard project={project()} />);
+      expect(screen.queryByText(warning)).toBeNull();
+    });
   });
 
-  it('passes vitest-axe accessibility check', async () => {
-    const { container } = render(
-      <EcvDashboard financials={baseFinancials} gateNumber={3} />,
-    );
-    const results = await axe(container);
-    expect(results).toHaveNoViolations();
-  });
-
-  it('passes vitest-axe for Gate 1 state', async () => {
-    const { container } = render(
-      <EcvDashboard financials={baseFinancials} gateNumber={1} />,
-    );
-    const results = await axe(container);
-    expect(results).toHaveNoViolations();
+  it.each([['with an ECV', {}], ['without one', { financials: { cashFlows: [] } }]])('passes vitest-axe %s', async (_when, overrides) => {
+    const { container } = render(<EcvDashboard project={project(overrides)} />);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

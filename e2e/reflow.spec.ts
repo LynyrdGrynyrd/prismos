@@ -158,12 +158,10 @@ for (const width of [320, 768, 1280]) {
   });
 }
 
-test('the landing header keeps Launch App at 375px, with GitHub as a named icon', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 900 });
+test('the landing page shows its one button without scrolling at 375px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/');
-  const launch = page.getByRole('banner').getByRole('link', { name: 'Launch App' });
-  await expect(launch).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole('banner').getByRole('link', { name: 'GitHub' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('link', { name: 'Open the sample portfolio' })).toBeInViewport({ ratio: 1 });
 });
 
 test('the PRISM formula scrolls in its own named region at 390px', async ({ page }) => {
@@ -225,7 +223,7 @@ for (const route of ['/pipeline', FLAGSHIP, `${FLAGSHIP}/prism`, '/methodology/p
 
 test('the financials show the gate ECV and no ECV Two-Factor (U-25)', async ({ page }) => {
   await page.goto(`${FLAGSHIP}/financials`);
-  await expect(page.getByText(/Gate-Specific ECV/)).toBeVisible();
+  await expect(page.getByText('Gate 4 formula')).toBeVisible();
   await expect(page.getByText('ECV Two-Factor')).toHaveCount(0);
 });
 

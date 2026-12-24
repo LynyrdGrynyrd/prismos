@@ -8,6 +8,7 @@ import 'vitest-axe/extend-expect';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import type { GateReviewRecord } from '@/modules/gates/model';
 import { calculateAllFinancials } from '@/modules/financials/model';
+import { TERMS } from '@/shared/lib/terms';
 
 // Mock next/navigation
 const push = vi.hoisted(() => vi.fn());
@@ -420,7 +421,7 @@ describe('ProjectGridView', () => {
     const about = screen.getByRole('button', { name: 'About PRISM Score' });
 
     await user.pointer({ keys: '[TouchA]', target: about });
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(/Cooper's 7 PRISM criteria/);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(TERMS.PRISM);
 
     await user.pointer({ keys: '[TouchA]', target: about });
     expect(about).toHaveAttribute('data-state', 'closed');

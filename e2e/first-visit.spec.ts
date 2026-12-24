@@ -45,7 +45,7 @@ test.describe('First-visit strip', () => {
     const strip = page.getByRole('status').filter({ hasText: 'Sample data: Specialty Materials.' });
     await strip.getByRole('button', { name: 'Dismiss' }).click();
     await expect(strip).toHaveCount(0);
-    await expect(page.getByRole('heading', { level: 1, name: 'Portfolio Dashboard' })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeFocused();
     await page.reload();
     await expect(page.locator('#tour-kpi-cards')).toBeVisible();
     await expect(page.getByText('Sample data: Specialty Materials.')).toHaveCount(0);

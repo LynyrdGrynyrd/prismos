@@ -1,8 +1,8 @@
 {
   "name": "PrismOS",
   "short_name": "PrismOS",
-  "description": "Open-source innovation portfolio management",
-  "start_url": "/",
+  "description": "Score new-product projects, compare their value and record gate decisions",
+  "start_url": "/dashboard",
   "display": "standalone",
   "theme_color": "#1e3a5f",
   "background_color": "#f8fafc",

@@ -2,20 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useId } from 'react';
 import dynamic from 'next/dynamic';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
-import {
-  BookOpen,
-  Calculator,
-  Compass,
-  FlaskConical,
-  FolderKanban,
-  LayoutDashboard,
-  Lightbulb,
-  PieChart,
-  Settings,
-  Target,
-} from 'lucide-react';
+import { Compass } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -31,30 +21,16 @@ import {
   useSidebar,
 } from '@/shared/ui/sidebar';
 import { BrandMark } from '@/shared/components/BrandMark';
-
-type NavItem = {
-  title: string;
-  href: string;
-  icon: typeof LayoutDashboard;
-};
-
-const navItems: NavItem[] = [
-  { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { title: 'Pipeline', href: '/pipeline', icon: FolderKanban },
-  { title: 'Ideas', href: '/ideas', icon: Lightbulb },
-  { title: 'Portfolio', href: '/portfolio', icon: PieChart },
-  { title: 'Strategy', href: '/strategy', icon: Target },
-  { title: 'Scenarios', href: '/scenarios', icon: FlaskConical },
-  { title: 'Calculators', href: '/calculators', icon: Calculator },
-  { title: 'Methodology', href: '/methodology', icon: BookOpen },
-  { title: 'Settings', href: '/settings', icon: Settings },
-];
+import { APP_VERSION } from '@/shared/lib/app-version';
+import { activeHref, NAV_GROUPS } from './nav';
 
 // Its auth client sets up plugins when imported, so it loads only when auth is on and it renders.
 const UserMenu = dynamic(() => import('@/platform/auth/ui/UserMenu').then((mod) => mod.UserMenu), { ssr: false });
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const current = activeHref(pathname);
+  const groupId = useId();
   const { isMobile, setOpenMobile } = useSidebar();
   // On a phone the sidebar is a sheet over the page: choosing a page closes it (A-03).
   const closeSheet = () => setOpenMobile(false);
@@ -78,36 +54,31 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <nav aria-label="Main navigation">
-          <SidebarGroup>
-            <SidebarGroupLabel>Portfolio</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive =
-                    pathname === item.href ||
-                    pathname.startsWith(item.href + '/');
-
-                  return (
-                    <SidebarMenuItem key={item.href}>
+          {NAV_GROUPS.map((group, i) => (
+            <SidebarGroup key={group.label ?? 'app'} className="py-1">
+              {group.label && <SidebarGroupLabel id={`${groupId}-${i}`}>{group.label}</SidebarGroupLabel>}
+              <SidebarGroupContent>
+                <SidebarMenu {...(group.label && { 'aria-labelledby': `${groupId}-${i}` })}>
+                  {group.items.map(({ title, href, icon: Icon }) => (
+                    <SidebarMenuItem key={href}>
                       <SidebarMenuButton
                         asChild
-                        isActive={isActive}
+                        isActive={href === current}
                         // The sheet always shows names; a hidden tooltip there would take the first Escape (A-04).
-                        {...(isMobile ? {} : { tooltip: item.title })}
-                        aria-label={item.title}
+                        {...(isMobile ? {} : { tooltip: title })}
+                        aria-label={title}
                       >
-                        <Link href={item.href} onClick={closeSheet}>
+                        <Link href={href} onClick={closeSheet} {...(href === current && { 'aria-current': pathname === href ? ('page' as const) : true })}>
                           <Icon />
-                          <span>{item.title}</span>
+                          <span>{title}</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ))}
         </nav>
       </SidebarContent>
       <SidebarFooter>
@@ -141,7 +112,7 @@ export function AppSidebar() {
               GitHub
             </a>
             <span>&middot;</span>
-            <span>v0.4.0</span>
+            <span>v{APP_VERSION}</span>
           </div>
         </div>
       </SidebarFooter>

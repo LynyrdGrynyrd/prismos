@@ -42,9 +42,10 @@ test.describe('Gate decisions', () => {
   // passive effect could report it, closed the review without asking.
   test('Escape right after typing asks before the draft goes; right after clearing, it does not', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6');
-    for (const field of [/^Name$/, /Custom deliverable label/, /Rationale/]) {
+    for (const [section, field] of [['Attendees and Sign-Off', /^Name$/], ['Deliverables', /Custom deliverable label/], [null, /Rationale/]] as const) {
       await page.getByRole('button', { name: 'New Review' }).click();
       const dialog = page.getByRole('dialog', { name: 'Gate 5 Review' });
+      if (section) await dialog.getByText(section, { exact: true }).click();
       await dialog.getByLabel(field).fill('A');
       await page.keyboard.press('Escape');
       const confirm = page.getByRole('alertdialog', { name: 'Discard this gate review?' });
@@ -64,6 +65,7 @@ test.describe('Gate decisions', () => {
     await page.goto('/pipeline/proj-hffr-pa6');
     await page.getByRole('button', { name: 'New Review' }).click();
     const dialog = page.getByRole('dialog', { name: 'Gate 5 Review' });
+    await dialog.getByText('Attendees and Sign-Off').click();
     await dialog.getByLabel('Name', { exact: true }).fill('B. Gatekeeper');
     await dialog.getByLabel('Role', { exact: true }).fill('Sponsor');
     await dialog.getByRole('button', { name: 'Add attendee' }).dblclick();
@@ -109,6 +111,7 @@ test.describe('Gate decisions', () => {
     await page.goto('/pipeline/proj-chem-recycled-pe');
     await page.getByRole('button', { name: 'New Review' }).click();
     const dialog = page.getByRole('dialog', { name: 'Gate 4 Review' });
+    await dialog.getByText('Supply and Vulnerability').click();
     const supply = dialog.getByRole('group', { name: 'Supply and Vulnerability' });
     await supply.getByRole('radiogroup', { name: 'Material availability' }).getByRole('radio', { name: 'Yes' }).click();
     await supply.getByRole('radiogroup', { name: 'Regional sourcing' }).getByRole('radio', { name: 'No', exact: true }).click();
@@ -121,14 +124,14 @@ test.describe('Gate decisions', () => {
     await page.goto('/pipeline/proj-chem-recycled-pe/one-pager');
     await page.reload();
     const section = page.getByRole('heading', { name: 'Supply and Vulnerability' }).locator('..');
-    await expect(section.getByRole('row', { name: /Material availability\s*Yes/ })).toBeVisible();
-    await expect(section.getByRole('row', { name: /Regional sourcing\s*No\s*Pyrolysis oil from one EU plant/ })).toBeVisible();
+    await expect(section.getByRole('definition')).toHaveText(['Regional sourcing (Pyrolysis oil from one EU plant)', 'Material availability']);
   });
 
   test('eco-design answers and the LCA status at Gate 4 reach the one-pager (G-13)', async ({ page }) => {
     await page.goto('/pipeline/proj-chem-recycled-pe');
     await page.getByRole('button', { name: 'New Review' }).click();
     const dialog = page.getByRole('dialog', { name: 'Gate 4 Review' });
+    await dialog.getByText('Eco-design', { exact: true }).click();
     const eco = dialog.getByRole('group', { name: 'Eco-design' });
     await eco.getByRole('radiogroup', { name: 'Life cycle assessment done' }).getByRole('radio', { name: 'Yes' }).click();
     await eco.getByRole('radiogroup', { name: 'Lower-impact materials chosen' }).getByRole('radio', { name: 'No', exact: true }).click();
@@ -143,8 +146,7 @@ test.describe('Gate decisions', () => {
     await page.goto('/pipeline/proj-chem-recycled-pe/one-pager');
     await page.reload();
     const section = page.getByRole('heading', { name: 'Eco-design' }).locator('..');
-    await expect(section.getByRole('row', { name: /Lower-impact materials chosen\s*No\s*Recycled grade fails the seal test/ })).toBeVisible();
-    await expect(section.getByRole('row', { name: /Life cycle assessment done\s*Yes/ })).toBeVisible();
+    await expect(section.getByRole('definition')).toHaveText(['Lower-impact materials chosen (Recycled grade fails the seal test)', 'Life cycle assessment done']);
     await expect(page.getByText('LCA status', { exact: true }).locator('xpath=following-sibling::dd[1]')).toHaveText('Full');
   });
 
@@ -178,6 +180,7 @@ test.describe('Gate decisions', () => {
     await expect(stages.locator('[aria-current="step"]')).toHaveText('Spec Approval');
     await page.getByRole('button', { name: 'New Review' }).click();
     const dialog = page.getByRole('dialog', { name: 'Gate 5 Review' });
+    await dialog.getByRole('button', { name: 'All met' }).click();
     await dialog.getByRole('radio', { name: 'Go', exact: true }).click();
     await dialog.getByLabel(/Rationale/).fill('Recorded against the wrong project.');
     await dialog.getByRole('button', { name: 'Record Review' }).click();

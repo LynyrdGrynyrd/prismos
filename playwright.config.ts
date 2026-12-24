@@ -14,6 +14,8 @@ export default defineConfig({
   use: {
     baseURL: deployed ?? 'http://localhost:3015',
     trace: 'on-first-retry',
+    // A service worker's requests bypass page.route; only the offline spec wants it.
+    serviceWorkers: 'block',
     // Give the app time to seed localStorage on first load
     actionTimeout: 10_000,
   },

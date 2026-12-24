@@ -11,13 +11,14 @@ import { ProjectCharterCard } from '@/modules/prism/ui/ProjectCharterCard';
 import { GateReviewsSection } from '@/modules/gates/ui/GateReviewsSection';
 import { GateMonitorPanel } from '@/modules/gates/ui/GateMonitor';
 import { PostLaunchReviewForm } from '@/modules/gates/ui/PostLaunchReviewForm';
+import { PostLaunchReviews } from '@/modules/gates/ui/PostLaunchReviews';
 import { CustomerQualificationCard } from '@/modules/qualification/ui/CustomerQualificationCard';
 import { RiskRegisterCard } from '@/modules/projects/ui/risks/RiskRegisterCard';
 import { BudgetVarianceCard } from '@/modules/projects/ui/BudgetVarianceCard';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
-import { GATE_REVIEWS_ID, ProjectBand } from './ProjectBand';
+import { ProjectBand } from './ProjectBand';
 import { PrismHighlights } from './PrismHighlights';
 import { ProjectEditForm } from './ProjectEditForm';
 import { ProjectFacts } from './ProjectFacts';
@@ -81,9 +82,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
           <div className="grid items-start gap-4 @min-[60rem]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col gap-4">
               <GateMonitorPanel project={project} />
-              <section id={GATE_REVIEWS_ID} aria-label="Gate reviews" className="scroll-mt-20">
-                <GateReviewsSection projectId={project.id} gateNumber={project.gateNumber} />
-              </section>
+              <PostLaunchReviews projectId={project.id} />
+              <GateReviewsSection projectId={project.id} gateNumber={project.gateNumber} />
               <RiskRegisterCard projectId={project.id} />
               <CustomerQualificationCard projectId={project.id} />
               <BudgetVarianceCard project={project} />

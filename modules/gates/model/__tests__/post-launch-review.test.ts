@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GateReviewRecord } from '../gate-review';
-import { approvedBaseline, finalReviewVerdicts, launchedOutcomeCounts, withReviewType, type PostLaunchReview, type StoredPostLaunchReview } from '../post-launch-review';
+import { approvedBaseline, finalReviewVerdicts, hasLessons, launchedOutcomeCounts, standingReview, withReviewType, type PostLaunchReview, type StoredPostLaunchReview } from '../post-launch-review';
 
 function review(id: string, gateNumber: number, decision: GateReviewRecord['decision'], reviewDate: string, ecv: number | null): GateReviewRecord {
   return {
@@ -63,6 +63,11 @@ describe('approvedBaseline', () => {
   it('takes the ECV a Conditional Go approved', () => {
     const reviews = [review('g2', 2, 'go', '2025-03-01', 900_000), review('g3', 3, 'conditional-go', '2025-09-01', 1_500_000)];
     expect(approvedBaseline(reviews)).toEqual({ ecv: 1_500_000, gate: 3 });
+  });
+
+  it('takes the latest Gate 3 Go when a recycled project passed the gate twice', () => {
+    const reviews = [review('again', 3, 'go', '2026-05-01', 1_800_000), review('first', 3, 'go', '2025-09-01', 1_500_000)];
+    expect(approvedBaseline(reviews)).toEqual({ ecv: 1_800_000, gate: 3 });
   });
 
   it('gives nothing without a Go that carries an ECV', () => {
@@ -146,5 +151,27 @@ describe('launchedOutcomeCounts', () => {
   it('counts nothing without a verdict, and no verdict for a project not in the list', () => {
     expect(launchedOutcomeCounts([project('a')], new Map())).toEqual({ succeeded: 0, resolved: 0 });
     expect(launchedOutcomeCounts([], new Map([['gone', true]]))).toEqual({ succeeded: 0, resolved: 0 });
+  });
+});
+
+describe('standingReview', () => {
+  const own = (id: string, reviewType: 'initial' | 'final', reviewedAt: string, projectId = 'p') =>
+    ({ id, projectId, reviewType, metFinancialObjectives: true, reviewedBy: 'R', reviewedAt, createdAt: reviewedAt, updatedAt: reviewedAt }) satisfies PostLaunchReview;
+
+  it("is the project's latest Final review, whatever was entered after it", () => {
+    const reviews = [own('f1', 'final', '2026-05-01'), own('i', 'initial', '2026-09-01'), own('f2', 'final', '2026-06-01'), own('other', 'final', '2026-12-01', 'q')];
+    expect(standingReview(reviews, 'p')?.id).toBe('f2');
+  });
+
+  it('is the latest Initial one until there is a Final, and none without a review', () => {
+    expect(standingReview([own('i2', 'initial', '2026-09-01'), own('i1', 'initial', '2026-05-01')], 'p')?.id).toBe('i2');
+    expect(standingReview([], 'p')).toBeNull();
+  });
+
+  it('has lessons once any is written', () => {
+    const bare = own('i', 'initial', '2026-09-01');
+    expect(hasLessons({ ...bare, lessonTags: [] })).toBe(false);
+    expect(hasLessons({ ...bare, retrospectiveNotes: 'Sample earlier.' })).toBe(true);
+    expect(hasLessons({ ...bare, lessonTags: ['timeline'] })).toBe(true);
   });
 });

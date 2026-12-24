@@ -1,8 +1,29 @@
+import { execSync } from 'node:child_process';
 import type { NextConfig } from 'next';
+import packageJson from './package.json';
 
 // Next compiles this file to CommonJS, which provides __dirname (import.meta would make Node load it as ESM).
 
+/** The commit being built: the host's variable, else git's. A build outside a repository has none. */
+function commit(): string | undefined {
+  const given = process.env.NEXT_PUBLIC_GIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || process.env.GIT_SHA;
+  if (given) return given;
+  try {
+    return execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    return undefined;
+  }
+}
+const sha = commit();
+// One id per build, which the service worker's address carries. The build's workers inherit it, so all agree.
+const buildId = (process.env.NEXT_PUBLIC_BUILD_ID ??= Date.now().toString(36));
+
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_APP_VERSION: packageJson.version,
+    NEXT_PUBLIC_BUILD_ID: buildId,
+    ...(sha && { NEXT_PUBLIC_GIT_SHA: sha }),
+  },
   output: 'standalone',
   poweredByHeader: false,
   headers: async () => [

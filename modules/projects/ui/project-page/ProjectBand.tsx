@@ -1,10 +1,11 @@
 'use client';
 
-import type { MouseEvent, ReactNode } from 'react';
+import { useRef, type MouseEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight, TrendingDown } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { chanceOfGain, ecvOutcomes, formatChance } from '@/modules/financials/model';
+import { GateReviewDialog } from '@/modules/gates/ui/GateReviewDialog';
 import { PostLaunchBanner } from '@/modules/gates/ui/PostLaunchBanner';
 import { usePostLaunchReviews } from '@/modules/gates/ui/use-post-launch-reviews';
 import { formatPs, PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
@@ -32,9 +33,6 @@ import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 
-/** Where the page keeps its gate reviews; the band's next step links there. */
-export const GATE_REVIEWS_ID = 'gate-reviews';
-
 function Figure({ label, value, note, tour }: { label: string; value: ReactNode; note?: ReactNode; tour?: string }) {
   return (
     <div className="flex min-w-0 flex-col" {...(tour && { 'data-tour': tour })}>
@@ -55,18 +53,23 @@ function EditLink({ projectId, field, onEdit, ...props }: { projectId: string; f
   return <Link {...props} href={editHref(projectId, field)} onClick={onClick} />;
 }
 
-/** The next step as a button-like link to where it is done. A post-launch review has its own banner. */
-function NextStepLink({
+/** The next step: a gate decision opens here, the rest link to where they are done. A post-launch review has its own banner. */
+function NextStepAction({
   step,
   project,
   scoredCriteria,
   onEdit,
+  onFocusLost,
 }: {
   step: Exclude<NextStep, { kind: 'post-launch-review' }>;
   project: PrismProject;
   scoredCriteria: number;
   onEdit: (field: string) => void;
+  /** Where focus goes when the decision takes its button away. */
+  onFocusLost: () => void;
 }) {
+  // The review takes the open conditions to carry when it opens, so it waits for the reviews.
+  const reviewsLoaded = useStore((s) => s.isGateReviewsHydrated);
   const page = `/pipeline/${project.id}`;
   const scorecard = isProductProject(project) ? 'PRISM' : 'SPARK';
   const arrow = <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" />;
@@ -92,7 +95,19 @@ function NextStepLink({
     case 'score':
       return to(`${page}/prism`, scoredCriteria > 0 ? `Finish ${scorecard}` : `Score ${scorecard}`);
     case 'decision':
-      return to(`${page}#${GATE_REVIEWS_ID}`, `Record the Gate ${step.gate} decision`);
+      return (
+        <GateReviewDialog
+          projectId={project.id}
+          gate={step.gate}
+          onFocusLost={onFocusLost}
+          trigger={
+            <Button size="sm" disabled={!reviewsLoaded}>
+              Record the Gate {step.gate} decision
+              {arrow}
+            </Button>
+          }
+        />
+      );
     case 'move':
       return edit('stage', `Move to ${getStageLabel(step.stage, project.processVariant)}`);
     case 'complete':
@@ -116,6 +131,7 @@ export function ProjectBand({
 }) {
   const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const canScore = useStore((s) => allows(s.viewerRole, 'run:prism'));
+  const card = useRef<HTMLDivElement>(null);
   const { reviews } = usePostLaunchReviews();
   const finalReviewDone = reviews.some((review) => review.projectId === project.id && review.reviewType === 'final');
   const gate = isActiveProject(project) ? closingGate(project.processVariant, project.stage) : null;
@@ -137,7 +153,13 @@ export function ProjectBand({
   const nextGateDate = project.nextGateDate ?? (gate === null ? undefined : project.projectedGateDates?.[String(gate)]);
 
   return (
-    <Card role="region" aria-label="Summary" className="flex flex-col gap-4 p-4">
+    <Card
+      ref={card}
+      role="region"
+      aria-label="Summary"
+      tabIndex={-1}
+      className="flex flex-col gap-4 p-4 outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">{getStageLabel(project.stage, project.processVariant)}</Badge>
         <ProjectStatusBadge status={project.status} />
@@ -153,7 +175,7 @@ export function ProjectBand({
         {step !== null && step.kind !== 'post-launch-review' && canStep && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 @min-[32rem]:ml-auto">
             <p className="whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground">Next step</p>
-            <NextStepLink step={step} project={project} scoredCriteria={calculations?.scoredCriteria ?? 0} onEdit={onEdit} />
+            <NextStepAction step={step} project={project} scoredCriteria={calculations?.scoredCriteria ?? 0} onEdit={onEdit} onFocusLost={() => card.current?.focus()} />
           </div>
         )}
       </div>

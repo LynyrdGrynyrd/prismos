@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { TERMS } from '@/shared/lib/terms';
 import { MethodologyHub } from '../MethodologyHub';
 import {
   COOPER_FRAMEWORKS,
@@ -42,7 +43,7 @@ describe('MethodologyHub', () => {
   it('renders all 8 Cooper framework cards', () => {
     render(<MethodologyHub />);
     for (const f of COOPER_FRAMEWORKS) {
-      expect(screen.getByText(f.shortName)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: f.shortName })).toBeInTheDocument();
     }
   });
 
@@ -63,9 +64,7 @@ describe('MethodologyHub', () => {
   it('renders links to individual framework pages', () => {
     render(<MethodologyHub />);
     for (const f of METHODOLOGY_FRAMEWORKS) {
-      const link = screen
-        .getByText(f.shortName)
-        .closest('a');
+      const link = screen.getByRole('heading', { name: f.shortName }).closest('a');
       expect(link).toHaveAttribute('href', `/methodology/${f.id}`);
     }
   });
@@ -82,6 +81,16 @@ describe('MethodologyHub headings (C-16)', () => {
     render(<MethodologyHub />);
     for (const f of METHODOLOGY_FRAMEWORKS) {
       expect(screen.getByRole('heading', { level: 3, name: f.shortName })).toBeInTheDocument();
+    }
+  });
+});
+
+describe('MethodologyHub terms', () => {
+  it('lists every term the screens define, with its sentence', () => {
+    render(<MethodologyHub />);
+    const terms = screen.getByRole('region', { name: 'Terms' });
+    for (const [term, definition] of Object.entries(TERMS)) {
+      expect(within(terms).getByText(definition).previousElementSibling).toHaveTextContent(term);
     }
   });
 });

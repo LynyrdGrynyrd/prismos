@@ -4,6 +4,7 @@ import { useMemo, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowUp, Bot, Info, TrendingDown } from 'lucide-react';
+import { TERMS } from '@/shared/lib/terms';
 import { cn } from '@/shared/lib/utils';
 import { formatCurrencyShort, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import {
@@ -41,15 +42,18 @@ export interface ProjectGridViewProps {
   onSort: (sort: SortField, direction: SortDirection) => void;
 }
 
-const COLUMN_TOOLTIPS: Record<string, string> = {
-  'PRISM Score': "The weighted score on Cooper's 7 PRISM criteria, out of 100.",
-  [PS_PRISM_LABEL]: `Probability of success, estimated from the PRISM score. ${PS_DISCLAIMER}`,
-  'ECV': 'Expected Commercial Value: what the project is worth on average, counting the chance that it fails.',
-  'PI': 'Productivity Index: the ECV divided by the investment still to be made.',
-  'TRL': 'Technology Readiness Level, from 1 (basic principles) to 9 (proven in operation).',
+const COLUMN_TOOLTIPS: Partial<Record<SortField, string>> = {
+  prismScore: TERMS.PRISM,
+  ps: `${TERMS.Ps} ${PS_DISCLAIMER}`,
+  ecv: TERMS.ECV,
+  pi: TERMS.PI,
+  trl: TERMS.TRL,
 };
 
-/** A column's info button: a tap or a click opens its tooltip as well as hover and focus (U-09). */
+/**
+ * A column's info button: a tap or a click opens its tooltip as well as hover and focus (U-09). Not a
+ * `Term`, whose larger target would cover the label beside it, which sorts the column.
+ */
 function AboutColumn({ label, text }: { label: string; text: string }) {
   const tap = useTapTooltip();
   return (
@@ -64,10 +68,7 @@ function AboutColumn({ label, text }: { label: string; text: string }) {
           <Info className="h-3 w-3 opacity-60" aria-hidden="true" />
         </button>
       </TooltipTrigger>
-      {/* Its own text style and width: it opens inside the header cell, whose type it would take on. */}
-      <TooltipContent collisionPadding={8} className="max-w-80 whitespace-normal text-left font-normal normal-case tracking-normal">
-        {text}
-      </TooltipContent>
+      <TooltipContent>{text}</TooltipContent>
     </Tooltip>
   );
 }
@@ -194,7 +195,7 @@ export function ProjectGridView({ projects, sort, direction, onSort }: ProjectGr
           <TableRow className="border-0 hover:bg-transparent">
             {COLUMNS.map(({ key, label, numeric, className }) => {
               const isSorted = sort === key;
-              const about = COLUMN_TOOLTIPS[label];
+              const about = COLUMN_TOOLTIPS[key];
               return (
                 <TableHead
                   key={key}

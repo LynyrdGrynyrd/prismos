@@ -263,19 +263,14 @@ export function calculatePs(prismScore: number, model: PsModelConfig): number {
 /**
  * Per-criterion group statistics: mean, standard deviation, and debate zones.
  *
- * Standard deviation uses population std dev (÷N) when N=1 (result: 0) and
- * sample std dev (÷(N-1)) when N≥2. Single-rater sessions always return σ=0
- * for all criteria — no debate zones are raised.
+ * A rater counts on a criterion once they have scored all of its sub-factors, so a half-scored
+ * criterion is never compared with a whole one. The standard deviation is the sample one (÷(n − 1))
+ * and exists only where two or more raters count: `stdDevs` leaves the other criteria out, since a 0
+ * would read as agreement.
  *
  * Debate zone: criterion IDs where σ > DEBATE_ZONE_THRESHOLD (1.5).
  * Cooper specifies "high standard deviation items" become the discussion agenda
  * without publishing a numeric threshold. 1.5 is the PrismOS convention.
- *
- * Edge cases:
- * - Zero raters → all means=0, all stdDevs=0, no debate zones.
- * - Single rater → all stdDevs=0, no debate zones.
- * - Rater has no scores for a criterion → that rater is excluded from that
- *   criterion's stats (counted only when a score record exists).
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
  *      Group scoring: high-σ criteria become debate agenda items.
@@ -285,76 +280,30 @@ export function calculateGroupStats(
   raters: PrismRater[],
   raterScores: PrismRaterScores[],
 ): {
+  /** 0 for a criterion no rater has scored. */
   means: Record<string, number>;
+  /** Only the criteria two or more raters have scored. */
   stdDevs: Record<string, number>;
   debateZones: string[];
 } {
   const means: Record<string, number> = {};
   const stdDevs: Record<string, number> = {};
   const debateZones: string[] = [];
-
-  if (raters.length === 0) {
-    for (const c of PRISM_CRITERIA) {
-      means[c.id] = 0;
-      stdDevs[c.id] = 0;
-    }
-    return { means, stdDevs, debateZones };
-  }
-
-  const scoreMap = getRaterScoreMap(raterScores);
+  const scoredBy = new Map(raters.map((rater) => [rater.id, scoredCriteria(raterScores.filter((rs) => rs.raterId === rater.id))]));
 
   for (const criterion of PRISM_CRITERIA) {
-    // Collect per-rater criterion scores (only raters who have scores)
-    const perRaterScores: number[] = [];
-
-    for (const rater of raters) {
-      const rs = scoreMap.get(rater.id);
-      if (!rs) continue;
-
-      const cs = rs.criterionScores.find((c) => c.criterionId === criterion.id);
-      if (!cs) continue;
-
-      // Criterion score for this rater: weighted average of sub-factors
-      // We compute it inline to avoid re-fetching the scoreMap per sub-factor
-      let weightedSum = 0;
-      let totalWeight = 0;
-      for (const sf of criterion.subFactors) {
-        const sfScore = cs.subFactorScores.find((s) => s.subFactorId === sf.id);
-        if (sfScore) {
-          weightedSum += sfScore.score * sf.weight;
-          totalWeight += sf.weight;
-        }
-      }
-      const cScore = totalWeight > 0 ? weightedSum / totalWeight : 0;
-      perRaterScores.push(cScore);
-    }
-
-    const n = perRaterScores.length;
-
-    if (n === 0) {
-      means[criterion.id] = 0;
-      stdDevs[criterion.id] = 0;
-      continue;
-    }
-
-    const mean = perRaterScores.reduce((acc, v) => acc + v, 0) / n;
+    const scores = raters
+      .filter((rater) => scoredBy.get(rater.id)?.includes(criterion))
+      .map((rater) => calculateCriterionScore([rater], raterScores, criterion.id));
+    const n = scores.length;
+    const mean = n === 0 ? 0 : scores.reduce((sum, score) => sum + score, 0) / n;
     means[criterion.id] = mean;
-
-    if (n < 2) {
-      // Single rater: σ = 0 by definition (no inter-rater disagreement possible)
-      stdDevs[criterion.id] = 0;
-      continue;
-    }
+    if (n < 2) continue;
 
     // Sample standard deviation: sqrt(Σ(x_i - mean)² / (n - 1))
-    const variance =
-      perRaterScores.reduce((acc, v) => acc + (v - mean) ** 2, 0) / (n - 1);
-    const sigma = Math.sqrt(variance);
+    const sigma = Math.sqrt(scores.reduce((sum, score) => sum + (score - mean) ** 2, 0) / (n - 1));
     stdDevs[criterion.id] = sigma;
-
-    if (sigma > DEBATE_ZONE_THRESHOLD) {
-      debateZones.push(criterion.id);
-    }
+    if (sigma > DEBATE_ZONE_THRESHOLD) debateZones.push(criterion.id);
   }
 
   return { means, stdDevs, debateZones };
@@ -458,6 +407,17 @@ export function raterResult(
 // ---------------------------------------------------------------------------
 
 /**
+ * The raters the team's score reads: once anyone's card is complete, the complete ones, so the score is
+ * their mean and a card still being filled in moves nothing. Before that, everyone's scores together.
+ */
+function countedRaters(raters: PrismRater[], raterScores: readonly PrismRaterScores[]): PrismRater[] {
+  const complete = raters.filter(
+    (rater) => scoredCriteria(raterScores.filter((rs) => rs.raterId === rater.id)).length === PRISM_CRITERIA.length,
+  );
+  return complete.length > 0 ? complete : raters;
+}
+
+/**
  * Orchestrator: compute all PRISM calculations from an evaluation's raters and scores.
  *
  * Human raters only: an AI rater is a second opinion, compared with the team in the
@@ -465,7 +425,8 @@ export function raterResult(
  * stats. A criterion is scored when every one of its sub-factors has a human score.
  * `mainScores` holds scored criteria only, and the total and Ps stay null until all 7
  * are scored (PrismOS rule: a partial scorecard would count each missing sub-factor
- * as 0). Group stats need 2+ human raters and cover scored criteria only.
+ * as 0). Once a rater's card is complete the scores are the mean of the complete cards
+ * (`countedRaters`). Group stats cover the criteria two or more human raters have scored.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
  * @see Cooper, R.G. (2025). "AI-PRISM: A New Lens for Predicting New Product Success." PDMA kHUB, 28 Feb 2025.
@@ -477,23 +438,17 @@ export function calculateAllPrism(
   evaluation: Pick<PrismEvaluationModel, 'raters' | 'raterScores'>,
   psModel: PsModelConfig,
 ): PrismCalculations {
-  const raters = evaluation.raters.filter((r) => r.type === 'human');
-  const humanIds = new Set(raters.map((r) => r.id));
-  const raterScores = evaluation.raterScores.filter((rs) => humanIds.has(rs.raterId));
+  const humans = evaluation.raters.filter((r) => r.type === 'human');
+  const raters = countedRaters(humans, evaluation.raterScores);
+  const counted = new Set(raters.map((r) => r.id));
+  const raterScores = evaluation.raterScores.filter((rs) => counted.has(rs.raterId));
   const scored = scoredCriteria(raterScores);
 
   const mainScores = Object.fromEntries(scored.map((c) => [c.id, calculateCriterionScore(raters, raterScores, c.id)]));
   const totalScore = scored.length === PRISM_CRITERIA.length ? calculateTotalPrismScore(raters, raterScores) : null;
   const ps = totalScore === null ? null : calculatePs(totalScore, psModel);
 
-  let groupStats: PrismCalculations['groupStats'];
-  if (humanIds.size >= 2) {
-    const { stdDevs, debateZones } = calculateGroupStats(raters, raterScores);
-    groupStats = {
-      standardDeviations: Object.fromEntries(scored.map((c) => [c.id, stdDevs[c.id] ?? 0])),
-      debateZones: debateZones.filter((id) => id in mainScores),
-    };
-  }
+  const { stdDevs, debateZones } = calculateGroupStats(humans, evaluation.raterScores);
 
   return {
     mainScores,
@@ -501,7 +456,7 @@ export function calculateAllPrism(
     totalScore,
     ps,
     psModel: psModel.type,
-    ...(groupStats && { groupStats }),
+    ...(Object.keys(stdDevs).length > 0 && { groupStats: { standardDeviations: stdDevs, debateZones } }),
   };
 }
 

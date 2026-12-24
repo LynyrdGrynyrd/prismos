@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
@@ -7,6 +7,7 @@ import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
 import type { PrismCalculations, PrismEvaluationModel, PrismProject } from '@/modules/projects/model';
+import { resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
 import { SPARK_ITEM_IDS } from '@/modules/strategy/model';
 import { ProjectBand } from '../ProjectBand';
 
@@ -44,7 +45,7 @@ const step = () => screen.getByText('Next step').nextElementSibling!;
 describe('ProjectBand', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useStore.setState({ postLaunchReviews: [], scorecards: [] });
+    useStore.setState({ prismProjects: [], gateReviews: [], isGateReviewsHydrated: true, loadGateReviews: vi.fn(), postLaunchReviews: [], scorecards: [] });
   });
 
   // Robo-Picker at Gate 3: ECV $1,112,500, a 30% chance to earn more than it still costs.
@@ -63,7 +64,6 @@ describe('ProjectBand', () => {
     });
     expect(screen.getByText(PS_DISCLAIMER)).toBeInTheDocument();
     expect(step()).toHaveTextContent('Record the Gate 4 decision');
-    expect(step()).toHaveAttribute('href', '/pipeline/proj-1#gate-reviews');
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -91,6 +91,42 @@ describe('ProjectBand', () => {
     band({ financials: { ...makeProject().financials, ecv: -508_000 } });
     expect(figures()['ECV']).toBe('-$508K | Negative on average, Gate 3 formula');
     expect(screen.getByText('-$508K').querySelector('svg')).not.toBeNull();
+  });
+
+  it('names the formula of the stage, where a variant holds no gate for it', () => {
+    band({ processVariant: 'xpress', stage: 'testing' });
+    expect(figures()['ECV']).toMatch(/Gate 4 formula$/);
+  });
+
+  describe('the gate decision', () => {
+    function LiveBand() {
+      const project = useStore((s) => s.prismProjects[0]!);
+      return <ProjectBand project={project} onEdit={onEdit} onPostLaunchReview={onPostLaunchReview} />;
+    }
+    const decide = () => screen.getByRole('button', { name: 'Record the Gate 4 decision' });
+    beforeEach(() => useStore.setState({ prismProjects: [makeProject({ prismEvaluations: [COMPLETE] })] }));
+
+    it('is recorded in place, and hands focus to the summary when the button goes', async () => {
+      onTestFinished(() => resetPrismProjectWriteQueueForTests());
+      const user = userEvent.setup();
+      render(<LiveBand />);
+      await user.click(decide());
+      const dialog = await screen.findByRole('dialog', { name: 'Gate 4 Review' });
+      await user.click(within(dialog).getByRole('radio', { name: 'Kill' }));
+      fireEvent.change(within(dialog).getByLabelText(/Rationale/), { target: { value: 'No customer pull for this grade.' } });
+      await user.click(within(dialog).getByRole('button', { name: 'Record Review' }));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(screen.getByText('Killed')).toBeInTheDocument();
+      expect(screen.queryByText('Next step')).toBeNull();
+      await waitFor(() => expect(screen.getByRole('region', { name: 'Summary' })).toHaveFocus());
+    });
+
+    it('waits for the gate reviews, whose open conditions it carries', () => {
+      useStore.setState({ isGateReviewsHydrated: false });
+      render(<LiveBand />);
+      expect(decide()).toBeDisabled();
+    });
   });
 
   it('takes the planned date of the next gate until its review has one, and offers to set a missing one', async () => {

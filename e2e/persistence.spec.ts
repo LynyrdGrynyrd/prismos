@@ -213,6 +213,7 @@ test.describe('Persistence', () => {
 
     await page.getByRole('button', { name: 'New Review' }).click();
     const dialog = page.getByRole('dialog', { name: 'Gate 3 Review' });
+    await dialog.getByRole('button', { name: 'All met' }).click();
     await dialog.getByRole('radio', { name: 'Go', exact: true }).click();
     await dialog.getByLabel('Next gate date').fill('2027-03-01');
     await dialog.getByLabel(/Rationale/).fill('Business case approved.');

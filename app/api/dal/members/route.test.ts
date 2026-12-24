@@ -96,8 +96,7 @@ describe('a director who no longer is one', () => {
   it('loses the open invites they made, so a demotion leaves no way back in', async () => {
     await addDirector('director-2');
     const theirs = await createInvite(db, 'director', 'director-2');
-    const res = await PATCH(new Request('http://test', { method: 'PATCH', body: JSON.stringify({ role: 'viewer' }) }), { params: Promise.resolve({ id: 'director-2' }) });
-    expect(res.status).toBe(200);
+    expect((await patch('director-2', { role: 'viewer' })).status).toBe(200);
     expect(await claimInvite(db, theirs.token)).toBeNull();
   });
 });

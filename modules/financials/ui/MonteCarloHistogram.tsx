@@ -13,13 +13,15 @@ import { cn } from '@/shared/lib/utils';
 
 export interface MonteCarloHistogramProps {
   result: MonteCarloResult;
+  /** What the runs vary and what they leave out: the title alone reads as the project's own chance. */
+  notes: string;
 }
 
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
-export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
+export function MonteCarloHistogram({ result, notes }: MonteCarloHistogramProps) {
   const { histogram, p10, p50, p90, probabilityPositive, iterations } = result;
   // Plain HTML (U-31): the bins are equal and span lo to hi, so a dollar value sits at its share of
   // that span, and bars, lines and ticks all place by percent; text stays crisp at any width.
@@ -47,6 +49,7 @@ export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
     <ChartFrame
       title={title}
       subtitle="Runs by ECV ($); lines mark P10, P50 (median) and P90"
+      notes={notes}
       table={{
         columns: [{ label: 'ECV range' }, { label: 'Runs', numeric: true }],
         rows: histogram.map((bin) => [

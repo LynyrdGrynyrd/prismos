@@ -54,3 +54,8 @@ export const GATE_REVIEW_DECISION_META: Record<GateReviewDecision, DecisionMeta>
 };
 
 export const GATE_REVIEW_DECISION_ORDER: GateReviewDecision[] = ['go', 'conditional-go', 'kill', 'hold', 'recycle'];
+
+/** The printed page of one recorded review, gate or post-launch, beside the sheet for the coming gate. */
+export function reviewSheetPath(projectId: string, reviewId: string): string {
+  return `/pipeline/${projectId}/one-pager?review=${encodeURIComponent(reviewId)}`;
+}

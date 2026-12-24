@@ -17,7 +17,7 @@ All colors are tokens in `app/globals.css`, with light and dark values. Dark app
 
 The status tokens pass 4.5:1 as text on the card, the page and their `/5` and `/10` tints, and under their foreground as a fill, in both themes (`app/__tests__/state-tone-contrast.test.ts`).
 
-Radii are `rounded-sm` to `rounded-xl` (6 to 16 px). Fonts: Inter for text, Playfair Display for h1 to h3 (`font-display`).
+Radii are `rounded-sm` to `rounded-xl` (6 to 16 px). Fonts: Inter for text, Playfair Display for h1 to h3 (`font-display`), with lining figures. An outline or ghost button hovers on `--muted`; amber (`--accent`) marks the item under the pointer in a menu.
 
 ## Status
 
@@ -40,7 +40,10 @@ No production file uses a raw palette class (`text-red-600`, `dark:bg-amber-950`
 | A field's error and required mark | `FieldError` and `RequiredMark` (`shared/components/FieldError.tsx`) |
 | Money | `MoneyInput` |
 | A 1-10 judgment | `ScoreButtonGroup` (never a slider) |
+| One of a few choices, as buttons | `RadioPills` (`modules/gates/ui/RadioPills.tsx`) |
 | A source | `CitationLink` |
+| A term's definition | `Term`, or `TermText` for a sentence with abbreviations in it (`shared/components/Term.tsx`) |
+| A failed page or section | `ErrorScreen`, `SectionErrorBoundary`, both with `CopyErrorDetails` |
 | A wide table | `Table` with `scrollLabel` (a keyboard-scrollable region) |
 | A confirm that deletes | `AlertDialogAction variant="destructive"` |
 | A question before unsaved edits go | `DiscardDraftConfirm` (`shared/components/DiscardDraftConfirm.tsx`) |
@@ -64,6 +67,10 @@ Nothing below 12 px, and letter-spacing stays on Tailwind's scale (`app/__tests_
 ## Spacing
 
 The 4 px scale, in this rhythm: page sections `gap-6`, items in a section `gap-4`, `Card` content `p-6` (compact `p-4`), an inset panel `rounded-md border p-3`. New layouts use `flex` or `grid` with `gap`; `space-y` stays only in older code (AGENTS.md).
+
+## High contrast
+
+In forced colors (`app/globals.css`) the `--viz-*` tokens and the chart text become system colors, what is selected (`aria-pressed`, `aria-selected`, `aria-checked`, `aria-current`) fills with `Highlight`, and the focused control gets a 3 px outline. Say what is selected with those attributes and it works without more CSS (`e2e/navigation.spec.ts`).
 
 ## Motion
 

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('tagging a project and linking a key result moves the end-market and OKR figures on the portfolio page', async ({ page }) => {
   await page.goto('/portfolio');
-  await expect(page.getByRole('figure', { name: 'Packaging Leads With $5.5M of $20.8M ECV' })).toBeVisible();
+  await expect(page.getByRole('figure', { name: 'Packaging Leads With $7.8M of $23.4M ECV' })).toBeVisible();
   await expect(page.getByRole('figure', { name: '“Qualify faster” Has No Project Behind It' })).toBeVisible();
 
   await page.goto('/pipeline/proj-antimicrobial-mb');
@@ -23,7 +23,7 @@ test('tagging a project and linking a key result moves the end-market and OKR fi
   ).toBeVisible();
 
   await page.goto('/portfolio');
-  const endMarkets = page.getByRole('figure', { name: 'Packaging Leads With $7.0M of $20.8M ECV' });
+  const endMarkets = page.getByRole('figure', { name: 'Packaging Leads With $9.3M of $23.4M ECV' });
   await expect(endMarkets).toBeVisible();
   await endMarkets.getByRole('button', { name: 'Table' }).click();
   const packaging = endMarkets.getByRole('row', { name: /^Packaging/ });
@@ -35,7 +35,7 @@ test('at 375px the end-market chart keeps every tick, and no value covers a mark
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto('/portfolio');
   const chart = page.getByRole('figure', { name: /^Packaging Leads/ });
-  await expect(chart.locator('.recharts-xAxis-tick-labels text')).toHaveText(['-$2M', '$0', '$2M', '$4M', '$6M']);
+  await expect(chart.locator('.recharts-xAxis-tick-labels text')).toHaveText(['$0', '$5M', '$10M']);
 
   const overlaps = await chart.evaluate((figure) => {
     const names = [...figure.querySelectorAll('.recharts-yAxis-tick-labels text')].map((t) => t.getBoundingClientRect());

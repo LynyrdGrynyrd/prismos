@@ -81,6 +81,7 @@ test.describe('Post-launch review — CleanBurn project', () => {
 
     await dialog.locator('#projectedRevenue12m').fill('1000000');
     await dialog.locator('#actualRevenue12m').fill('1200000');
+    await dialog.getByLabel('Lessons Learned').fill('Sample two months earlier.');
     await dialog.getByLabel(/reviewer name/i).fill('E2E Reviewer');
     await dialog.getByRole('radio', { name: 'Initial' }).click();
     await dialog.getByRole('radiogroup', { name: 'Met financial objectives' }).getByRole('radio', { name: 'Yes' }).click();
@@ -93,12 +94,34 @@ test.describe('Post-launch review — CleanBurn project', () => {
     await expect(page.getByRole('heading', { name: 'CleanBurn Combustion Catalyst' })).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Post-launch review due.')).toBeVisible();
 
+    // Its lessons are on the page, can be corrected, and print.
+    const reviews = page.getByRole('region', { name: 'Post-Launch Reviews' });
+    await expect(reviews.getByText('Sample two months earlier.')).toBeVisible();
+    await reviews.getByRole('button', { name: /^Edit the Initial review/ }).click();
+    const edit = page.getByRole('dialog', { name: 'Edit Initial Post-Launch Review' });
+    await edit.getByLabel('Lessons Learned').fill('Sample three months earlier.');
+    await edit.getByRole('button', { name: 'Save Review' }).click();
+    await expect(reviews.getByText('Sample three months earlier.')).toBeVisible();
+    await page.reload();
+    await reviews.getByRole('link', { name: /^Print the Initial review/ }).click();
+    await expect(page.getByText(/^Initial Post-Launch Review · /)).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Lessons' })).toContainText('Sample three months earlier.');
+    await expect(page.getByRole('region', { name: 'Results' })).toContainText('20.0% above plan');
+
     await page.goto('/portfolio');
     await page.waitForLoadState('networkidle');
     await expect(page.getByRole('heading', { name: 'Value Realization' })).toBeVisible({ timeout: 10000 });
     const row = page.getByRole('row', { name: /CleanBurn Combustion Catalyst/ });
     await expect(row).toContainText('+20.0%');
     await expect(row).toContainText('Objectives Met');
+
+    await page.goto(`/pipeline/${PROJECT_ID}`);
+    await reviews.getByRole('button', { name: /^Delete the Initial review/ }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByText('Post-launch review deleted.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Gate Reviews' })).toBeVisible();
+    await expect(reviews).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
 });

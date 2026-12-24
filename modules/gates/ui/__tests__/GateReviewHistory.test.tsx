@@ -132,6 +132,23 @@ describe('GateReviewHistory', () => {
     expect(screen.getByText(/Discussed mitigations/)).toBeInTheDocument();
   });
 
+  it('links each review to its own printed page', () => {
+    setReviews([review({ id: 'g 3', gateNumber: 3, reviewDate: '2026-04-15' }), review({ id: 'g4', gateNumber: 4, reviewDate: '2026-08-12' })]);
+    render(<GateReviewHistory projectId="p1" />);
+    expect(screen.getAllByRole('link').map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')])).toEqual([
+      ['Print the Gate 4 review of Aug 12, 2026', '/pipeline/p1/one-pager?review=g4'],
+      ['Print the Gate 3 review of Apr 15, 2026', '/pipeline/p1/one-pager?review=g%203'],
+    ]);
+  });
+
+  it('shows the criteria as answered when expanded', () => {
+    setReviews([review({ mustMeet: [{ criterion: 'Trials passed', met: false }], shouldMeet: [{ criterion: 'Margin target met', score: 7 }] })]);
+    render(<GateReviewHistory projectId="p1" />);
+    fireEvent.click(screen.getByRole('button', { name: /expand review details/i }));
+    expect(within(screen.getByRole('list', { name: 'Must meet' })).getByRole('listitem')).toHaveTextContent('Trials passedNo');
+    expect(within(screen.getByRole('list', { name: 'Should meet' })).getByRole('listitem')).toHaveTextContent('Margin target met7 of 10');
+  });
+
   it('renders deliverables progress badge "X/Y deliverables" in collapsed header', () => {
     setReviews([
       review({
