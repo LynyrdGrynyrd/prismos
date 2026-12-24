@@ -25,16 +25,44 @@ import { TtmTimelineBar } from '@/modules/projects/ui/TtmTimelineBar';
 import { TeamMemberEditor } from '@/modules/projects/ui/TeamMemberEditor';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
-import { PROJECT_NAME_MAX, isActiveProject } from '@/modules/projects/model';
+import { PROJECT_NAME_MAX, isActiveProject, type PrismProject } from '@/modules/projects/model';
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { ProjectSummaryCards } from './ProjectSummaryCards';
 import { ProjectScoreCards } from './ProjectScoreCards';
 import { ProjectTagsCard } from './ProjectTagsCard';
 import { ProjectDangerZone } from './ProjectDangerZone';
-import { EDIT_FIELD_CLASS, required, useProjectEditForm } from './use-project-edit-form';
+import { EDIT_FIELD_CLASS, required, useProjectEditForm, type EditFormValues } from './use-project-edit-form';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { allows } from '@/platform/auth/permissions';
 import { FieldError } from '@/shared/components/FieldError';
+import { changesBetween, type Patch } from '@/shared/lib/patch';
+
+/** The edit form's values as the project stores them. */
+function projectPatch(values: EditFormValues): Patch<PrismProject> {
+  return {
+    name: values.name.trim(),
+    description: values.description,
+    stage: values.stage,
+    status: values.status,
+    innovationType: values.innovationType,
+    processVariant: values.processVariant,
+    trackType: values.trackType,
+    trl: values.trl,
+    mrl: values.mrl,
+    scaleUpStage: values.scaleUpStage,
+    sponsor: values.sponsor.trim(),
+    lead: values.lead.trim(),
+    teamMembers: values.teamMembers,
+    nextGateDate: values.nextGateDate || undefined,
+    targetLaunchDate: values.targetLaunchDate || undefined,
+    // An emptied list saves as not set, like the dates.
+    endMarkets: values.endMarkets.length > 0 ? values.endMarkets : undefined,
+    sustainability: values.sustainability.length > 0 ? values.sustainability : undefined,
+    lcaStatus: values.lcaStatus,
+    okrIds: values.okrIds.length > 0 ? values.okrIds : undefined,
+    keyResultIds: values.keyResultIds.length > 0 ? values.keyResultIds : undefined,
+  };
+}
 
 export function ProjectDetailView({ projectId }: { projectId: string }) {
   const project = useStore((state) =>
@@ -50,37 +78,15 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
 
   const [postLaunchReviewOpen, setPostLaunchReviewOpen] = useState(false);
 
-  const { form, isEditing, startEditing, stopEditing, editButtonRef, leaveTo, leave, stay } = useProjectEditForm(project);
+  const { form, openedWith, isEditing, startEditing, stopEditing, editButtonRef, leaveTo, leave, stay } = useProjectEditForm(project);
   const { errors } = form.formState;
   const watchedTeamMembers = useWatch({ control: form.control, name: 'teamMembers' });
 
   if (!project) return <ProjectNotFound />;
 
   const onSave = form.handleSubmit((values) => {
-    const patch: Parameters<typeof updatePrismProject>[1] = {
-      name: values.name.trim(),
-      description: values.description,
-      stage: values.stage,
-      status: values.status,
-      innovationType: values.innovationType,
-      processVariant: values.processVariant,
-      trackType: values.trackType,
-      trl: values.trl,
-      mrl: values.mrl,
-      scaleUpStage: values.scaleUpStage,
-      sponsor: values.sponsor.trim(),
-      lead: values.lead.trim(),
-      teamMembers: values.teamMembers,
-      nextGateDate: values.nextGateDate || undefined,
-      targetLaunchDate: values.targetLaunchDate || undefined,
-      // An emptied list saves as not set, like the dates.
-      endMarkets: values.endMarkets.length > 0 ? values.endMarkets : undefined,
-      sustainability: values.sustainability.length > 0 ? values.sustainability : undefined,
-      lcaStatus: values.lcaStatus,
-      okrIds: values.okrIds.length > 0 ? values.okrIds : undefined,
-      keyResultIds: values.keyResultIds.length > 0 ? values.keyResultIds : undefined,
-    };
-    updatePrismProject(project.id, patch);
+    // Only what this edit changed: another tab may have saved the rest since the form opened.
+    updatePrismProject(project.id, changesBetween(projectPatch(openedWith()), projectPatch(values)));
     stopEditing();
     // Say so once the save is through; a refused one says why itself (D-04).
     void flushQueuedPrismProjectWrites().then((saved) => {

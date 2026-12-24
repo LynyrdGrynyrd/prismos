@@ -5,6 +5,8 @@ import { ProjectCanvas } from '../ProjectCanvas';
 import { useStore } from '@/composition/store';
 import type { PrismProject } from '@/modules/projects/model';
 
+const toast = vi.hoisted(() => ({ error: vi.fn() }));
+vi.mock('sonner', () => ({ toast }));
 const { mockFlushQueuedPrismProjectWrites } = vi.hoisted(() => ({
   mockFlushQueuedPrismProjectWrites: vi.fn(),
 }));
@@ -59,6 +61,7 @@ describe('ProjectCanvas', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     mockFlushQueuedPrismProjectWrites.mockReset();
+    toast.error.mockReset();
     useStore.setState({
       prismProjects: [BASE_PROJECT],
       updatePrismProject: vi.fn(),
@@ -140,6 +143,63 @@ describe('ProjectCanvas', () => {
       },
     });
     expect(mockFlushQueuedPrismProjectWrites).toHaveBeenCalledTimes(1);
+  });
+
+  describe('when the stored brief changes under the card', () => {
+    /** The store after another tab's save, or a refused save put back. */
+    const store = (canvas: PrismProject['canvas']) =>
+      act(() => useStore.setState({ prismProjects: [{ ...BASE_PROJECT, canvas: { ...BASE_PROJECT.canvas, ...canvas } }] }));
+    const saves = () => (useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>).mock.calls.map(([, patch]) => patch.canvas);
+    const field = (name: string) => screen.getByLabelText<HTMLTextAreaElement>(name);
+
+    it('shows the new text and does not save the old one over it', () => {
+      render(<ProjectCanvas projectId="proj-canvas-1" />);
+
+      store({ productDescription: 'Written in another tab' });
+      act(() => vi.advanceTimersByTime(5_000));
+
+      expect(field('Product Description').value).toBe('Written in another tab');
+      expect(saves()).toEqual([]);
+    });
+
+    it('after a refused save shows the stored text, and does not try again by itself', () => {
+      render(<ProjectCanvas projectId="proj-canvas-1" />);
+      fireEvent.change(field('Product Description'), { target: { value: 'Mine' } });
+      act(() => vi.advanceTimersByTime(600));
+      expect(saves()).toHaveLength(1);
+      store({ productDescription: 'Mine' });
+
+      store({ productDescription: 'Theirs' });
+      act(() => vi.advanceTimersByTime(5_000));
+
+      expect(field('Product Description').value).toBe('Theirs');
+      expect(saves()).toHaveLength(1);
+    });
+
+    it('keeps what is being typed in another field, and saves it with the new text', () => {
+      render(<ProjectCanvas projectId="proj-canvas-1" />);
+      fireEvent.change(field('Target Market'), { target: { value: 'Converters' } });
+
+      store({ productDescription: 'Written in another tab' });
+      act(() => vi.advanceTimersByTime(600));
+
+      expect(saves()).toEqual([expect.objectContaining({ productDescription: 'Written in another tab', targetMarket: 'Converters' })]);
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it('says so when both changed one field, and shows theirs', () => {
+      render(<ProjectCanvas projectId="proj-canvas-1" />);
+      fireEvent.change(field('Product Description'), { target: { value: 'Mine, half typed' } });
+
+      store({ productDescription: 'Theirs' });
+      act(() => vi.advanceTimersByTime(5_000));
+
+      expect(field('Product Description').value).toBe('Theirs');
+      expect(saves()).toEqual([]);
+      expect(toast.error).toHaveBeenCalledWith(
+        'Someone else changed this brief while you were typing. Their version of the field is shown.',
+      );
+    });
   });
 
   it('shows the brief read-only to a role without edit:projects (D-02)', () => {

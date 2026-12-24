@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
 import { useShallow } from 'zustand/shallow';
 import { ChevronDown, Download, FileText } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
@@ -22,6 +23,7 @@ import { ProjectCharterSchema } from '@/modules/projects/model';
 import type { ProjectCharter } from '@/modules/projects/model';
 import { downloadCharterHtml } from '@/modules/projects/ui/download-charter';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+import { rebaseDraft } from '@/shared/lib/patch';
 
 interface Props {
   projectId: string;
@@ -85,9 +87,15 @@ export function ProjectCharterCard({ projectId }: Props) {
   const pendingRef = useRef(normalizedWatched);
 
   useEffect(() => {
-    committedRef.current = normalize(project?.charter);
-    if (!equals(pendingRef.current, committedRef.current)) return;
-    form.reset(committedRef.current);
+    // As in ProjectCanvas: the text on screen follows the stored charter, except where it was typed over since.
+    const stored = normalize(project?.charter);
+    const { draft, clash } = rebaseDraft(pendingRef.current, committedRef.current, stored);
+    committedRef.current = stored;
+    if (!equals(draft, pendingRef.current)) {
+      pendingRef.current = draft;
+      form.reset(draft);
+    }
+    if (clash) toast.error('Someone else changed this charter while you were typing. Their version of the field is shown.');
   }, [form, project?.charter]);
 
   useEffect(() => {

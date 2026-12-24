@@ -74,7 +74,7 @@ function editValues(project: PrismProject): EditFormValues {
 
 /**
  * The project page's edit form and its mode. `startEditing` resets the form from the project
- * and opens it in one render; `stopEditing` closes it and gives focus back to the Edit button,
+ * and opens it in one render, and `openedWith` gives those values; `stopEditing` closes it and gives focus back to the Edit button,
  * which takes `editButtonRef`. Leaving with unsaved changes asks the browser to warn, and an
  * in-app link sets `leaveTo` instead of going, for the page to confirm with `leave` or `stay`.
  */
@@ -85,8 +85,14 @@ export function useProjectEditForm(project: PrismProject | undefined) {
   const focusEditButton = useRef(false);
   const form = useForm<EditFormValues>({ defaultValues: project ? editValues(project) : {} });
 
+  const opened = useRef<EditFormValues | null>(null);
+  const openedWith = () => opened.current ?? form.getValues();
+
   const startEditing = () => {
-    if (project) form.reset(editValues(project));
+    if (project) {
+      opened.current = editValues(project);
+      form.reset(opened.current);
+    }
     setIsEditing(true);
   };
   const stopEditing = () => {
@@ -133,5 +139,5 @@ export function useProjectEditForm(project: PrismProject | undefined) {
   };
   const stay = () => setLeaveTo(null);
 
-  return { form, isEditing, startEditing, stopEditing, editButtonRef, leaveTo, leave, stay };
+  return { form, openedWith, isEditing, startEditing, stopEditing, editButtonRef, leaveTo, leave, stay };
 }

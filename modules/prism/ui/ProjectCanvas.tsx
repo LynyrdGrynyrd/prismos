@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, CheckCircle2, ChevronDown, FileText } from 'lucide-react';
+import { toast } from 'sonner';
 import { useShallow } from 'zustand/shallow';
 import { Badge } from '@/shared/ui/badge';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
@@ -23,6 +24,7 @@ import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { isProductProject, PROCESS_VARIANT_LABELS, ProjectCanvasSchema } from '@/modules/projects/model';
 import type { ProjectCanvas } from '@/modules/projects/model';
 import { labelize } from '@/shared/lib/format-utils';
+import { rebaseDraft } from '@/shared/lib/patch';
 import {
   FIELD_LABELS,
   getCanvasCompletionStatus,
@@ -44,6 +46,7 @@ interface ProjectCanvasProps {
 // ---------------------------------------------------------------------------
 
 const DEBOUNCE_MS = 600;
+const CHANGED_WHILE_TYPING = 'Someone else changed this brief while you were typing. Their version of the field is shown.';
 
 const CANVAS_DEFAULT_VALUES = {
   productDescription: '',
@@ -117,12 +120,16 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
   const pendingCanvasRef = useRef(normalizedCanvas);
 
   useEffect(() => {
-    committedCanvasRef.current = normalizeCanvasValues(project?.canvas);
-    if (!areCanvasValuesEqual(pendingCanvasRef.current, committedCanvasRef.current)) {
-      return;
+    // The stored brief changed under the card: this card's own save, a refused one put back, or
+    // another tab's. Saving the old text again would overwrite it.
+    const stored = normalizeCanvasValues(project?.canvas);
+    const { draft, clash } = rebaseDraft(pendingCanvasRef.current, committedCanvasRef.current, stored);
+    committedCanvasRef.current = stored;
+    if (!areCanvasValuesEqual(draft, pendingCanvasRef.current)) {
+      pendingCanvasRef.current = draft;
+      form.reset(draft);
     }
-
-    form.reset(committedCanvasRef.current);
+    if (clash) toast.error(CHANGED_WHILE_TYPING);
   }, [form, project?.canvas]);
 
   useEffect(() => {
