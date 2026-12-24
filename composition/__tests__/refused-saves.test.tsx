@@ -18,6 +18,7 @@ import { IdeaReviewDialog } from '@/modules/ideas/ui/IdeaReviewDialog';
 import { SubmitIdeaModal } from '@/modules/ideas/ui/SubmitIdeaModal';
 import { AddPrismProjectModal } from '@/modules/projects/ui/AddPrismProjectModal';
 import { ProjectBand } from '@/modules/projects/ui/project-page/ProjectBand';
+import { RiskRegisterCard } from '@/modules/projects/ui/risks/RiskRegisterCard';
 import { calculateAllPrism, DEFAULT_PS_MODEL, PRISM_CRITERIA } from '@/modules/prism/model';
 import { PrismScoringView } from '@/modules/prism/ui/PrismScoringView';
 import { ProjectCanvas } from '@/modules/prism/ui/ProjectCanvas';
@@ -308,6 +309,39 @@ describe('a save that is refused', () => {
     await act(async () => cancel.onClick());
     await waitFor(() => expect(useStore.getState().prismIdeas[0]).toMatchObject({ status: 'submitted' }));
     expect(useStore.getState().prismProjects.map(({ id }) => id)).toEqual(['p1']);
+  });
+
+  it('a risk stays in its form until it is stored, and is then listed once', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const user = userEvent.setup();
+    render(<RiskRegisterCard projectId="p1" />);
+    const titles = () => useStore.getState().prismProjects[0]!.risks?.map(({ title }) => title) ?? [];
+    const save = async (form: string, button: string) => user.click(within(screen.getByRole('form', { name: form })).getByRole('button', { name: button }));
+
+    await user.click(screen.getByRole('button', { name: 'Add risk' }));
+    type('Risk', 'Haze above spec');
+    await user.click(screen.getByRole('combobox', { name: 'Category' }));
+    await user.click(screen.getByRole('option', { name: 'Technical' }));
+    await user.click(within(screen.getByRole('group', { name: 'Likelihood' })).getByRole('button', { name: 'High' }));
+    await user.click(within(screen.getByRole('group', { name: 'Impact' })).getByRole('button', { name: 'High' }));
+    setDAL(refusing('projects'));
+    await save('Add risk', 'Add risk');
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+    expect(titles()).toEqual([]);
+    expect(screen.getByLabelText('Risk')).toHaveValue('Haze above spec');
+
+    setDAL(localStorageDAL);
+    await save('Add risk', 'Add risk');
+    await waitFor(() => expect(screen.queryByRole('form')).toBeNull());
+    expect(titles()).toEqual(['Haze above spec']);
+
+    await user.click(screen.getByRole('button', { name: 'Edit Haze above spec' }));
+    type('Mitigation', 'Run a nucleator ladder');
+    setDAL(refusing('projects'));
+    await save('Edit Haze above spec', 'Save');
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(2));
+    expect(useStore.getState().prismProjects[0]!.risks![0]).not.toHaveProperty('mitigation');
+    expect(screen.getByLabelText('Mitigation')).toHaveValue('Run a nucleator ladder');
   });
 
   it('a gate decision says it is recorded, with the page to print, only once it is stored', async () => {

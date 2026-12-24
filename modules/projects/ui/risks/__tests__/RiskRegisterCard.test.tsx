@@ -137,7 +137,7 @@ describe('RiskRegisterCard', () => {
       status: 'open',
       createdAt: expect.any(String),
     });
-    expect(screen.getByRole('button', { name: 'Add risk' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add risk' })).toHaveFocus());
   });
 
   it('edits a risk and drops a field cleared in the edit', async () => {

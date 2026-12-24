@@ -23,6 +23,7 @@ import { formatDate, labelize, todayIso } from '@/shared/lib/format-utils';
 import { useStore } from '@/composition/store';
 import { allows } from '@/platform/auth/permissions';
 import { newRisk, openRisksBySeverity, type ProjectRisk } from '@/modules/projects/model';
+import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { RiskBandBadge } from './RiskBandBadge';
 import { RiskForm } from './RiskForm';
 
@@ -61,6 +62,12 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
   const empty = risks.length === 0 && !adding;
 
   const save = (next: ProjectRisk[]) => updatePrismProject(projectId, { risks: next });
+  /** Closes a form once its risk is stored. One a refused save took off the screen stays in the form, to save again. */
+  const saveForm = async (next: ProjectRisk[], close: () => void) => {
+    save(next);
+    const stored = await flushQueuedPrismProjectWrites();
+    if (stored || useStore.getState().prismProjects.find((p) => p.id === projectId)?.risks === next) close();
+  };
   const change = (id: string, edit: (risk: ProjectRisk) => ProjectRisk) =>
     save(risks.map((risk) => (risk.id === id ? edit(risk) : risk)));
 
@@ -84,11 +91,12 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
               focusNext('add-risk');
               setAdding(false);
             }}
-            onSave={(fields) => {
-              save([...risks, { id: crypto.randomUUID(), ...newRisk(fields, new Date().toISOString()) }]);
-              focusNext('add-risk');
-              setAdding(false);
-            }}
+            onSave={(fields) =>
+              saveForm([...risks, { id: crypto.randomUUID(), ...newRisk(fields, new Date().toISOString()) }], () => {
+                focusNext('add-risk');
+                setAdding(false);
+              })
+            }
           />
         )}
 
@@ -105,11 +113,12 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
                         focusNext(`edit:${risk.id}`);
                         setEditingId(null);
                       }}
-                      onSave={(fields) => {
-                        save(risks.map((r) => (r.id === risk.id ? { id: r.id, status: r.status, createdAt: r.createdAt, ...fields } : r)));
-                        focusNext(`edit:${risk.id}`);
-                        setEditingId(null);
-                      }}
+                      onSave={(fields) =>
+                        saveForm(risks.map((r) => (r.id === risk.id ? { id: r.id, status: r.status, createdAt: r.createdAt, ...fields } : r)), () => {
+                          focusNext(`edit:${risk.id}`);
+                          setEditingId(null);
+                        })
+                      }
                     />
                   </li>
                 );

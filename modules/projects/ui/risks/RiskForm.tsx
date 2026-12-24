@@ -54,7 +54,7 @@ export function RiskForm({
   onCancel,
 }: {
   risk?: ProjectRisk;
-  onSave: (fields: RiskFields) => void;
+  onSave: (fields: RiskFields) => Promise<void>;
   onCancel: () => void;
 }) {
   const form = useForm({
@@ -181,7 +181,7 @@ export function RiskForm({
           )}
         />
         <div className="flex gap-2">
-          <Button type="submit" size="sm" className="h-8">{risk ? 'Save' : 'Add risk'}</Button>
+          <Button type="submit" size="sm" className="h-8" disabled={form.formState.isSubmitting}>{risk ? 'Save' : 'Add risk'}</Button>
           <Button type="button" size="sm" variant="ghost" className="h-8" onClick={onCancel}>Cancel</Button>
         </div>
       </form>
