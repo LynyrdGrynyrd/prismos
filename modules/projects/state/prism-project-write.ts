@@ -39,14 +39,48 @@ export function undoProjectEdits(projectId: string): PrismProject | undefined {
   return stored;
 }
 
+/** A refused save, as a card that saves its own text as it is typed hears of it. */
+export interface RefusedProjectSave {
+  /** The project as last stored, which the refused edits were made on. */
+  before: PrismProject;
+  /** On a 409, the version someone else saved. */
+  theirs?: PrismProject;
+  /** The DAL's status: the server's, or the localStorage adapter's 409. */
+  status?: number;
+}
+
+/** Given a refused save, the project field whose text the card keeps and saves again itself, or null. */
+type TextKeeper = (refused: RefusedProjectSave) => keyof PrismProject | null;
+
+const textKeepers = new Map<string, Set<TextKeeper>>();
+
+/** Tells a card when a save of its project is refused (modules/prism/ui/use-autosave.ts). Returns how to stop. */
+export function onProjectSaveRefused(projectId: string, keeper: TextKeeper): () => void {
+  const keepers = textKeepers.get(projectId) ?? new Set();
+  textKeepers.set(projectId, keepers.add(keeper));
+  return () => keepers.delete(keeper);
+}
+
+/** Whether cards kept everything the refused save changed, so nothing was undone and no toast says so. */
+function keptByCards(attempted: PrismProject, refused: RefusedProjectSave): boolean {
+  const kept = new Set([...(textKeepers.get(attempted.id) ?? [])].map((keeper) => keeper(refused)));
+  // Results derived on load can differ from the stored ones without an edit.
+  const text = (value: unknown) => JSON.stringify(value, (key, inner: unknown) => (key === 'calculations' ? undefined : inner));
+  const changed = (Object.keys(attempted) as (keyof PrismProject)[]).filter(
+    (field) => field !== 'updatedAt' && text(attempted[field]) !== text(refused.before[field]),
+  );
+  return changed.length > 0 && changed.every((field) => kept.has(field));
+}
+
 /**
  * A project save the DAL refused: drop the edits queued on top of it, put the stored copy back
  * (on a 409, the copy someone else saved; on a 404 there is none, and the project goes) and say
- * why. Once the browser's saved data is gone, the screen holds the only copy, so it stays.
+ * why, unless an open card kept the text and says so itself. Once the browser's saved data is
+ * gone, the screen holds the only copy, so it stays.
  */
 function refusedSave(project: PrismProject, error: unknown): void {
   const { status, current: theirs } = error instanceof DalHttpError ? error : { status: undefined, current: undefined };
-  const name = storedProjects.get(project.id)?.name ?? project.name;
+  const before = storedProjects.get(project.id);
   let restored: PrismProject | undefined;
   if (error instanceof StorageClearedError) {
     pendingProjectUpdates.delete(project.id);
@@ -56,7 +90,12 @@ function refusedSave(project: PrismProject, error: unknown): void {
     restored = undoProjectEdits(project.id);
     if (status === 404) putBackInStore?.(project.id, undefined);
   }
-  reportRefusedSave(error, `“${restored?.name ?? name}”`, restored ? 'undone' : 'kept');
+  // Nothing to try again on a deleted project: its cards go with it.
+  if (before && status !== 404 && keptByCards(project, { before, ...(theirs && { theirs }), ...(status !== undefined && { status }) })) {
+    console.error('DAL write failed:', error);
+    return;
+  }
+  reportRefusedSave(error, `“${(restored ?? before ?? project).name}”`, restored ? 'undone' : 'kept');
 }
 
 /** Runs one write that stores `project`, and settles what the store shows. Resolves to whether it was stored. */

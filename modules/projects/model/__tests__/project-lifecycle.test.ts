@@ -46,6 +46,9 @@ describe('deriveFinancials', () => {
     expect(ecvGate({ gateNumber: 3, stage: 'testing' })).toBe(4);
     expect(ecvGate({ gateNumber: 3, stage: 'launch' })).toBe(5);
     expect(ecvGate({ gateNumber: 5, stage: 'launch' })).toBe(5);
+    // RAPID opens its Development at Gate 2, with the business case behind it.
+    expect(ecvGate({ gateNumber: 2, stage: 'development' })).toBe(3);
+    expect(ecvGate({ gateNumber: 1, stage: 'business-case' })).toBe(1);
     // Robo-Picker: Gate 4 is $2,740,000, and at launch only C is ahead: 8,000,000 x 0.6 - 500,000.
     expect(deriveFinancials({ ...roboPicker, stage: 'testing' }).ecv).toBeCloseTo(2_740_000, 0);
     expect(deriveFinancials({ ...roboPicker, stage: 'launch' }).ecv).toBeCloseTo(4_300_000, 0);

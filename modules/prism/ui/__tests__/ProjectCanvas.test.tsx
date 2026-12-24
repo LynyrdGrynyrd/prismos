@@ -5,13 +5,12 @@ import { ProjectCanvas } from '../ProjectCanvas';
 import { useStore } from '@/composition/store';
 import type { PrismProject } from '@/modules/projects/model';
 
-const toast = vi.hoisted(() => ({ error: vi.fn() }));
-vi.mock('sonner', () => ({ toast }));
 const { mockFlushQueuedPrismProjectWrites } = vi.hoisted(() => ({
   mockFlushQueuedPrismProjectWrites: vi.fn(),
 }));
 
-vi.mock('@/modules/projects/state/prism-project-write', () => ({
+vi.mock('@/modules/projects/state/prism-project-write', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/modules/projects/state/prism-project-write')>()),
   flushQueuedPrismProjectWrites: mockFlushQueuedPrismProjectWrites,
 }));
 
@@ -61,7 +60,6 @@ describe('ProjectCanvas', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     mockFlushQueuedPrismProjectWrites.mockReset();
-    toast.error.mockReset();
     useStore.setState({
       prismProjects: [BASE_PROJECT],
       updatePrismProject: vi.fn(),
@@ -146,7 +144,7 @@ describe('ProjectCanvas', () => {
   });
 
   describe('when the stored brief changes under the card', () => {
-    /** The store after another tab's save, or a refused save put back. */
+    /** The store after another tab's save. */
     const store = (canvas: PrismProject['canvas']) =>
       act(() => useStore.setState({ prismProjects: [{ ...BASE_PROJECT, canvas: { ...BASE_PROJECT.canvas, ...canvas } }] }));
     const saves = () => (useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>).mock.calls.map(([, patch]) => patch.canvas);
@@ -162,7 +160,7 @@ describe('ProjectCanvas', () => {
       expect(saves()).toEqual([]);
     });
 
-    it('after a refused save shows the stored text, and does not try again by itself', () => {
+    it('follows it after a save of its own too', () => {
       render(<ProjectCanvas projectId="proj-canvas-1" />);
       fireEvent.change(field('Product Description'), { target: { value: 'Mine' } });
       act(() => vi.advanceTimersByTime(600));
@@ -184,21 +182,22 @@ describe('ProjectCanvas', () => {
       act(() => vi.advanceTimersByTime(600));
 
       expect(saves()).toEqual([expect.objectContaining({ productDescription: 'Written in another tab', targetMarket: 'Converters' })]);
-      expect(toast.error).not.toHaveBeenCalled();
     });
 
-    it('says so when both changed one field, and shows theirs', () => {
+    it('shows both texts when both changed one field, and saves neither until one is chosen', () => {
       render(<ProjectCanvas projectId="proj-canvas-1" />);
       fireEvent.change(field('Product Description'), { target: { value: 'Mine, half typed' } });
 
       store({ productDescription: 'Theirs' });
       act(() => vi.advanceTimersByTime(5_000));
 
-      expect(field('Product Description').value).toBe('Theirs');
+      expect(field('Product Description').value).toBe('Mine, half typed');
+      expect(screen.getByRole('group', { name: 'Their version: Product Description' })).toHaveTextContent('Theirs');
       expect(saves()).toEqual([]);
-      expect(toast.error).toHaveBeenCalledWith(
-        'Someone else changed this brief while you were typing. Their version of the field is shown.',
-      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Use theirs: Product Description' }));
+      expect(field('Product Description').value).toBe('Theirs');
+      expect(screen.queryByRole('alert')).toBeNull();
     });
   });
 
@@ -226,6 +225,10 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
     vi.useRealTimers();
   });
 
+  // The brief answers the gate under review, the one that closes the stage.
+  const AT_GATE_2 = { stage: 'scoping', gateNumber: 1 } as const;
+  const AT_GATE_3 = { stage: 'business-case', gateNumber: 2 } as const;
+
   function setProject(overrides: Partial<PrismProject> = {}) {
     useStore.setState({
       prismProjects: [{ ...BASE_PROJECT, ...overrides }],
@@ -234,7 +237,7 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
   }
 
   it('renders amber "Required for Gate N" warning for missing canvas fields at current gate', () => {
-    setProject({ gateNumber: 3 });
+    setProject({ ...AT_GATE_3 });
     render(<ProjectCanvas projectId="proj-canvas-1" />);
 
     // Gate 3 needs targetMarket + valueProposition + technicalApproach + competitiveLandscape.
@@ -246,7 +249,7 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
 
   it('renders emerald "Complete" indicator for filled fields at current gate', () => {
     setProject({
-      gateNumber: 3,
+      ...AT_GATE_3,
       canvas: {
         productDescription: 'P',
         targetMarket: 'T',
@@ -262,7 +265,7 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
   });
 
   it('draws the brief status labels at a size and shade that pass AA on the card (B-07, D-21)', () => {
-    setProject({ gateNumber: 3 });
+    setProject({ ...AT_GATE_3 });
     render(<ProjectCanvas projectId="proj-canvas-1" />);
 
     // emerald-600 / amber-600 at 10px measured 3.49:1 on the light card.
@@ -276,7 +279,7 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
   });
 
   it('shows no line of helper text on a collapsed brief no gate asks for (B-28)', () => {
-    setProject({ gateNumber: 3, trackType: 'technology-development', canvas: {} });
+    setProject({ ...AT_GATE_3, trackType: 'technology-development', canvas: {} });
     render(<ProjectCanvas projectId="proj-canvas-1" />);
 
     expect(screen.getByRole('button', { name: 'Toggle project brief' })).toHaveAttribute('aria-expanded', 'false');
@@ -284,14 +287,14 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
   });
 
   it('does NOT render warnings for unsupported track (technology-development)', () => {
-    setProject({ gateNumber: 3, trackType: 'technology-development' });
+    setProject({ ...AT_GATE_3, trackType: 'technology-development' });
     render(<ProjectCanvas projectId="proj-canvas-1" />);
 
     expect(screen.queryByText(/Required for Gate/)).toBeNull();
   });
 
   it('does NOT render warnings for invalid (track, variant) combo (commercial+td)', () => {
-    setProject({ gateNumber: 3, trackType: 'commercial', processVariant: 'td' });
+    setProject({ ...AT_GATE_3, trackType: 'commercial', processVariant: 'td' });
     render(<ProjectCanvas projectId="proj-canvas-1" />);
 
     expect(screen.queryByText(/Required for Gate/)).toBeNull();
@@ -299,7 +302,7 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
 
   it('uses gate-specific CTA copy when collapsed and incomplete', () => {
     setProject({
-      gateNumber: 2,
+      ...AT_GATE_2,
       canvas: {
         productDescription: '',
         targetMarket: '',
@@ -318,7 +321,7 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
 
   it('hides CTA "Gate N needs" when all required fields filled', () => {
     setProject({
-      gateNumber: 2,
+      ...AT_GATE_2,
       canvas: {
         productDescription: '',
         targetMarket: 'Set',
@@ -344,12 +347,28 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
 
   it('says a complete brief is complete once it is closed (U-36)', async () => {
     vi.useRealTimers();
-    setProject({ gateNumber: 3, canvas: FULL_BRIEF });
+    setProject({ ...AT_GATE_3, canvas: FULL_BRIEF });
     const { container } = render(<ProjectCanvas projectId="proj-canvas-1" />);
     closeBrief();
 
-    expect(screen.getByText('Project brief complete — ready for gate review.')).toBeInTheDocument();
+    expect(screen.getByText('Brief complete for Gate 3')).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('says no complete at Gate 1, which asks for no section, nor for the gate already passed', () => {
+    const oneSection = { productDescription: 'P', targetMarket: '', valueProposition: '', technicalApproach: '', competitiveLandscape: '' };
+    setProject({ stage: 'discovery', gateNumber: 1, canvas: oneSection });
+    const { unmount } = render(<ProjectCanvas projectId="proj-canvas-1" />);
+    closeBrief();
+    expect(screen.queryByText(/complete/i)).toBeNull();
+    unmount();
+
+    // Past Gate 1, on the way to Gate 2.
+    setProject({ ...AT_GATE_2, canvas: oneSection });
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+    closeBrief();
+    expect(screen.queryByText(/complete/i)).toBeNull();
+    expect(screen.getByText('Gate 2 needs: Target market, Value proposition.')).toBeInTheDocument();
   });
 
   it("names a lite project's missing fields at Gate 5 once the brief is closed (U-36)", () => {
@@ -370,7 +389,7 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
   it('warning surface tracks gate advancement (Gate 2 → 3 — form open)', () => {
     // Pre-fill productDescription so the form auto-opens (hasCanvasContent === true)
     setProject({
-      gateNumber: 2,
+      ...AT_GATE_2,
       canvas: { productDescription: 'X', targetMarket: '', valueProposition: '', technicalApproach: '', competitiveLandscape: '' },
     });
     const { rerender } = render(<ProjectCanvas projectId="proj-canvas-1" />);
@@ -380,7 +399,7 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
 
     // Advance to Gate 3 — technicalApproach + competitiveLandscape also required now
     setProject({
-      gateNumber: 3,
+      ...AT_GATE_3,
       canvas: { productDescription: 'X', targetMarket: '', valueProposition: '', technicalApproach: '', competitiveLandscape: '' },
     });
     rerender(<ProjectCanvas projectId="proj-canvas-1" />);

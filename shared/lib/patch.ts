@@ -31,18 +31,3 @@ export function changesBetween<T extends object>(before: T, after: T): Partial<T
   }
   return changes;
 }
-
-/**
- * A draft once the stored copy under it went from `before` to `after`: what was typed stays, the
- * rest follows. `clash` tells that a field was changed on both sides; it takes the stored value.
- */
-export function rebaseDraft<T extends object>(draft: T, before: T, after: T): { draft: T; clash: boolean } {
-  const rebased = { ...draft };
-  let clash = false;
-  for (const key of Object.keys(after) as (keyof T)[]) {
-    if (same(before[key], after[key]) || same(draft[key], after[key])) continue;
-    if (!same(draft[key], before[key])) clash = true;
-    rebased[key] = after[key];
-  }
-  return { draft: rebased, clash };
-}

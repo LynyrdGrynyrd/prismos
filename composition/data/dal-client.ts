@@ -211,10 +211,9 @@ function writeKey(key: string, value: unknown): void {
 
 /**
  * Writes several keys, all or nothing, and returns how to put the old values back. A value of
- * `undefined` removes its key. Near the
- * storage limit new values fit only once the old ones are gone, and the old ones only once the new
- * ones are: so a write that does not fit is tried again with the keys emptied first, and putting
- * back empties them first too.
+ * `undefined` removes its key. Near the storage limit new values fit only once the old ones are
+ * gone, and the old ones only once the new ones are: so a write that does not fit is tried again
+ * with the keys emptied first, and putting back empties them first too.
  */
 function writeTogether(entries: readonly (readonly [key: string, value: unknown])[]): () => void {
   const texts = entries.map(([key, value]) => [key, value === undefined ? null : JSON.stringify(value)] as const);

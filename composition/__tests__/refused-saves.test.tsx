@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataAccessLayer } from '@/composition/data/dal';
-import { localStorageDAL } from '@/composition/data/dal-client';
+import { localStorageDAL, watchSharedData } from '@/composition/data/dal-client';
 import { DalHttpError } from '@/composition/data/dal-http-error';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { useStore } from '@/composition/store';
@@ -13,6 +13,8 @@ import { GateReviewsSection } from '@/modules/gates/ui/GateReviewsSection';
 import { IdeaReviewDialog } from '@/modules/ideas/ui/IdeaReviewDialog';
 import { SubmitIdeaModal } from '@/modules/ideas/ui/SubmitIdeaModal';
 import { AddPrismProjectModal } from '@/modules/projects/ui/AddPrismProjectModal';
+import { ProjectCanvas } from '@/modules/prism/ui/ProjectCanvas';
+import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { ScenarioPageContent } from '@/modules/scenarios/ui/ScenarioPageContent';
 import { ObjectiveDialog } from '@/modules/strategy/ui/ObjectiveDialog';
 
@@ -192,5 +194,86 @@ describe('a save that is refused', () => {
     type('Scenario name', 'Agreed');
     await user.click(screen.getByRole('button', { name: 'Update' }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Scenario "Agreed" updated.'));
+  });
+});
+
+describe('a refused project save in one browser', () => {
+  const BRIEF = { productDescription: 'Old film', targetMarket: '', valueProposition: '', technicalApproach: '', competitiveLandscape: '' };
+  const MINE = { ...PROJECT, canvas: BRIEF };
+  const THEIRS = { ...MINE, name: 'Renamed', canvas: { ...BRIEF, productDescription: 'Their film' }, updatedAt: '2026-12-20T00:00:00.000Z' };
+  const KEY = 'prismos-prism-projects';
+  const stored = () => JSON.parse(window.localStorage.getItem(KEY) ?? '[]') as (typeof MINE)[];
+  const shown = () => useStore.getState().prismProjects;
+  const typeInBrief = async (text: string) => {
+    type('Product Description', text);
+    // As when the tab is left: the text goes out at once.
+    await act(async () => {
+      window.dispatchEvent(new Event('pagehide'));
+      await flushQueuedPrismProjectWrites();
+    });
+  };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    window.localStorage.clear();
+    setDAL(localStorageDAL);
+    seedStore({ prismProjects: [MINE] });
+    await useStore.getState().loadPrismData();
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('with no brief open: shows the stored copy and says why, once', async () => {
+    window.localStorage.setItem(KEY, JSON.stringify([THEIRS]));
+    useStore.getState().updatePrismProject('p1', { canvas: { ...BRIEF, productDescription: 'My film' } });
+    expect(await flushQueuedPrismProjectWrites()).toBe(false);
+
+    expect(shown()[0]).toMatchObject({ name: 'Renamed', canvas: { productDescription: 'Their film' } });
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith('Someone else changed “Renamed”, so your change was not saved. Their version is shown.');
+    expect(stored()).toEqual([THEIRS]);
+  });
+
+  it('with the brief open: shows both texts, says nothing more, and saves the one chosen', async () => {
+    render(<ProjectCanvas projectId="p1" />);
+    window.localStorage.setItem(KEY, JSON.stringify([THEIRS]));
+    await typeInBrief('My film');
+
+    expect(screen.getByRole('textbox', { name: 'Product Description' })).toHaveValue('My film');
+    expect(screen.getByRole('group', { name: 'Their version: Product Description' })).toHaveTextContent('Their film');
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(stored()).toEqual([THEIRS]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keep mine: Product Description' }));
+    await act(async () => {
+      window.dispatchEvent(new Event('pagehide'));
+      await flushQueuedPrismProjectWrites();
+    });
+    expect(stored()[0]).toMatchObject({ name: 'Renamed', canvas: { productDescription: 'My film' } });
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('with the brief open on a project deleted elsewhere: says so, and does not try again', async () => {
+    render(<ProjectCanvas projectId="p1" />);
+    window.localStorage.setItem(KEY, '[]');
+    await typeInBrief('My film');
+
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith('“Alpha” was deleted, so your change was not saved.');
+    expect(shown()).toEqual([]);
+    expect(screen.queryByText('Not saved yet. Trying again.')).toBeNull();
+    expect(stored()).toEqual([]);
+  });
+
+  it("with the brief open when the browser's saved data is cleared: keeps the text and writes nothing short", async () => {
+    const stopWatching = watchSharedData(noop);
+    render(<ProjectCanvas projectId="p1" />);
+    window.localStorage.clear();
+    await typeInBrief('My film');
+
+    expect(screen.getByRole('textbox', { name: 'Product Description' })).toHaveValue('My film');
+    expect(screen.getByText('Not saved yet. Trying again.')).toBeInTheDocument();
+    expect(shown()[0]!.canvas).toMatchObject({ productDescription: 'My film' });
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+    stopWatching();
   });
 });

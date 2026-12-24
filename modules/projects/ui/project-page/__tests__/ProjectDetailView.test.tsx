@@ -794,7 +794,7 @@ describe('ProjectDetailView', () => {
 
     expect(screen.queryByLabelText('positive ECV')).toBeNull();
     expect(screen.queryByLabelText('negative ECV')).toBeNull();
-    expect(screen.getByText('Gate 1: scorecard only')).toBeInTheDocument();
+    expect(screen.getByText('Too early at Gate 1')).toBeInTheDocument();
   });
 
   // -------------------------------------------------------------------------
@@ -837,7 +837,22 @@ describe('ProjectDetailView', () => {
     });
     render(<ProjectDetailView projectId="proj-1" />);
 
-    expect(screen.getByText(/Brief complete/)).toBeInTheDocument();
+    expect(screen.getByText('Brief complete for Gate 4')).toBeInTheDocument();
+  });
+
+  it('says no brief is complete at Gate 1, which asks for none of its sections', () => {
+    useStore.setState({
+      prismProjects: [
+        {
+          ...BASE_PROJECT,
+          stage: 'discovery',
+          gateNumber: 1,
+          canvas: { productDescription: 'X', targetMarket: '', valueProposition: '', technicalApproach: '', competitiveLandscape: '' },
+        },
+      ],
+    });
+    render(<ProjectDetailView projectId="proj-1" />);
+    expect(screen.queryByText(/Brief (in)?complete/)).toBeNull();
   });
 
   it('shows neither badge for unsupported track (technology-development)', () => {

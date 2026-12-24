@@ -123,6 +123,14 @@ describe('calculateWeightRecalibration', () => {
     expect(pa(result).suggestedWeight).toBeCloseTo(pa(result).currentWeight, 10);
   });
 
+  it('counts a score of exactly 7 as high and exactly 4 as low, and neither just inside them', () => {
+    const at = (paScore: number) => pa(calculateWeightRecalibration([project({ id: 'p', paScore })], new Map([['p', true]])));
+    expect(at(7)).toMatchObject({ highBucketSize: 1, highHits: 1, lowBucketSize: 0 });
+    expect(at(6.9)).toMatchObject({ highBucketSize: 0, lowBucketSize: 0 });
+    expect(at(4)).toMatchObject({ highBucketSize: 0, lowBucketSize: 1, lowHits: 1 });
+    expect(at(4.1)).toMatchObject({ highBucketSize: 0, lowBucketSize: 0 });
+  });
+
   it('uses the most-recent evaluation when a project has multiple', () => {
     // Older evaluation has PA=2 (low bucket); newer has PA=9 (high bucket).
     const base = makeProject({ gate: 5 });

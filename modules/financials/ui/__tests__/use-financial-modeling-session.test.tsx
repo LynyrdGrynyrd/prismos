@@ -57,41 +57,31 @@ describe('useFinancialModelingSession', () => {
 
   const updateFinancials = () => useStore.getState().updateFinancials as ReturnType<typeof vi.fn>;
 
-  // B-02: removing by year took out every row of that year.
-  it('removes only the cash flow at the given index', () => {
-    const cashFlows = [
-      { year: 3, amount: 3_900_000 },
-      { year: 3, amount: 100_000 },
-      { year: 4, amount: 400 },
-    ];
-    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, financials: { ...ZERO_FINANCIALS, cashFlows } }] });
-    const { result } = renderHook(() => useFinancialModelingSession('proj-fin-1'));
-
-    act(() => {
-      result.current.handleRemoveCashFlow(1);
-    });
-
-    expect(updateFinancials()).toHaveBeenCalledWith('proj-fin-1', {
-      cashFlows: [
-        { year: 3, amount: 3_900_000 },
-        { year: 4, amount: 400 },
-      ],
-    });
-  });
-
   // The project write queue already batches the saves (750 ms) and flushes them on page hide.
   it('sends each edit to the store as it comes', () => {
     const { result } = renderHook(() => useFinancialModelingSession('proj-fin-1'));
 
     act(() => {
       result.current.handleUpdate({ devCost: 250 });
-      result.current.handleAddCashFlow({ year: 2, amount: 5_000 });
+      result.current.handleUpdate({ discountRate: 0.08 });
+      result.current.handleUpdate({ plannedCostByStage: { development: 9 }, actualCostByStage: { testing: 4 } });
     });
 
     expect(updateFinancials().mock.calls).toEqual([
       ['proj-fin-1', { devCost: 250 }],
-      ['proj-fin-1', { cashFlows: [{ year: 1, amount: 1_000 }, { year: 2, amount: 5_000 }] }],
+      ['proj-fin-1', { discountRate: 0.08 }],
+      ['proj-fin-1', { plannedCostByStage: { development: 9 }, actualCostByStage: { testing: 4 } }],
     ]);
+  });
+
+  it('edits the cash flows the project has when the edit runs, not when it was made', () => {
+    const { result } = renderHook(() => useFinancialModelingSession('proj-fin-1'));
+    const { handleEditCashFlows } = result.current;
+    // As an Undo pressed after another edit: the handler is the old one.
+    act(() => useStore.setState({ prismProjects: [{ ...BASE_PROJECT, financials: { ...ZERO_FINANCIALS, cashFlows: [{ year: 1, amount: 7 }] } }] }));
+    act(() => handleEditCashFlows((current) => [...current, { year: 2, amount: 5_000 }]));
+
+    expect(updateFinancials()).toHaveBeenCalledWith('proj-fin-1', { cashFlows: [{ year: 1, amount: 7 }, { year: 2, amount: 5_000 }] });
   });
 
   // Found in the manual check, 2026-12-15: the form stamped the entry, but this session dropped it.

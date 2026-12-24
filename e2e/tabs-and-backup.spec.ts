@@ -45,16 +45,16 @@ test.describe('Two tabs on one browser', () => {
   test('edits to one project from both tabs are both kept, and each tab shows them', async () => {
     for (const tab of [first, second]) {
       await tab.goto(`/pipeline/${PROJECT}/financials`);
-      await expect(tab.getByLabel('Development Cost (D, $)')).toBeVisible();
+      await expect(tab.getByLabel('Development estimate (D, $)')).toBeVisible();
     }
 
-    await setCost(first, 'Development Cost (D, $)', '7777777');
+    await setCost(first, 'Development estimate (D, $)', '7777777');
     await expect.poll(async () => (await storedProject(first))?.financials.devCost).toBe(7_777_777);
-    await expect(second.getByLabel('Development Cost (D, $)')).toHaveValue(/7,777,777/);
-    await setCost(second, 'Validation Cost (V, $)', '333333');
+    await expect(second.getByLabel('Development estimate (D, $)')).toHaveValue(/7,777,777/);
+    await setCost(second, 'Testing estimate (V, $)', '333333');
 
     await expect.poll(async () => (await storedProject(second))?.financials).toMatchObject({ devCost: 7_777_777, validationCost: 333_333 });
-    await expect(first.getByLabel('Validation Cost (V, $)')).toHaveValue(/333,333/);
+    await expect(first.getByLabel('Testing estimate (V, $)')).toHaveValue(/333,333/);
   });
 
   test('settings saved in each tab are both kept', async () => {
@@ -67,7 +67,7 @@ test.describe('Two tabs on one browser', () => {
     await first.getByRole('button', { name: 'Save' }).click();
     await expect(first.getByText('Settings saved')).toBeVisible();
     await expect(second.getByLabel('Annual portfolio revenue ($)')).toHaveValue('50,000,000');
-    await second.getByLabel('Discount rate for new projects (%)').fill('8');
+    await second.getByLabel('Risk-free discount rate for new projects (%)').fill('8');
     await second.getByRole('button', { name: 'Save' }).click();
     await expect(second.getByText('Settings saved')).toBeVisible();
 

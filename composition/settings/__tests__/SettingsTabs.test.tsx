@@ -145,15 +145,15 @@ describe('SettingsTabs', () => {
   it('keeps an unsaved Portfolio edit across a tab switch', async () => {
     const user = userEvent.setup();
     render(<SettingsTabs />);
-    const rate = screen.getByLabelText('Discount rate for new projects (%)');
+    const rate = screen.getByLabelText('Risk-free discount rate for new projects (%)');
     await user.clear(rate);
     await user.type(rate, '9');
 
     await user.click(screen.getByRole('tab', { name: 'Display' }));
-    expect(screen.queryByLabelText('Discount rate for new projects (%)')).not.toBeVisible();
+    expect(screen.queryByLabelText('Risk-free discount rate for new projects (%)')).not.toBeVisible();
     await user.click(screen.getByRole('tab', { name: 'Portfolio' }));
 
-    expect(screen.getByLabelText('Discount rate for new projects (%)')).toHaveValue(9);
+    expect(screen.getByLabelText('Risk-free discount rate for new projects (%)')).toHaveValue(9);
   });
 
   it('passes vitest-axe WCAG AA audit with the filled selected tab', async () => {
@@ -163,13 +163,13 @@ describe('SettingsTabs', () => {
 
   it('has no strategic bucket inputs in the default Portfolio tab: they are on /strategy (S-06)', () => {
     render(<SettingsTabs />);
-    expect(screen.getByLabelText('Discount rate for new projects (%)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Risk-free discount rate for new projects (%)')).toBeInTheDocument();
     expect(screen.queryByLabelText('Incremental (%)')).toBeNull();
   });
 
   it('renders discount rate and NPVI lookback fields', () => {
     render(<SettingsTabs />);
-    expect(screen.getByLabelText('Discount rate for new projects (%)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Risk-free discount rate for new projects (%)')).toBeInTheDocument();
     expect(screen.getByLabelText('NPVI lookback (years)')).toBeInTheDocument();
   });
 

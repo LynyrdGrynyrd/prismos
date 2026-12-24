@@ -6,15 +6,15 @@ import { BarChart2, Save, Trash2 } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { currentMonteCarlo, runMonteCarloEcv } from '@/modules/financials/model/monte-carlo';
 import type { DistributionConfig, MonteCarloConfig, MonteCarloResult } from '@/modules/financials/model/monte-carlo-schema';
+import { chanceOfGain, ecvOutcomes, type ProjectFinancials } from '@/modules/financials/model';
+import { ecvGate, noEcvReason, type PrismProject } from '@/modules/projects/model';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
-import { DistributionConfigForm } from './DistributionConfigForm';
-import { NoEcvForAiAdoption, TooEarlyForEcv } from './EcvDashboard';
-import { ecvGate, isProductProject } from '@/modules/projects/model';
-import { MonteCarloHistogram } from './MonteCarloHistogram';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-import { formatCurrency, formatPercent } from '@/shared/lib/format-utils';
+import { DistributionConfigForm } from './DistributionConfigForm';
+import { NoEcv } from './EcvDashboard';
+import { RunResults, SavedResults, StaleRun } from './MonteCarloResults';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -29,79 +29,93 @@ function round4(n: number) {
   return Math.round(n * 1e4) / 1e4;
 }
 
-function defaultDist(pointEstimate: number): DistributionConfig {
-  const pe = clamp01(pointEstimate);
+/** The estimates a run can draw, each with the last gate whose ECV formula still counts it. */
+const PROBABILITIES = [
+  { key: 'pc', field: 'probabilityCommercialSuccess', label: 'Pc — Commercial Success', lastGate: 5 },
+  { key: 'pd', field: 'probabilityDevelopmentSuccess', label: 'Pd — Development Success', lastGate: 3 },
+  { key: 'pv', field: 'probabilityValidationSuccess', label: 'Pv — Validation Success', lastGate: 4 },
+  { key: 'pf', field: 'probabilityFeasibilitySuccess', label: 'Pf — Feasibility Success (Gate 2)', lastGate: 2 },
+] as const;
+
+type Ranges = Record<(typeof PROBABILITIES)[number]['key'] | 's', DistributionConfig>;
+
+/** A probability's starting range: 15 points either side of the estimate. */
+function probabilityRange(estimate: number): DistributionConfig {
+  const pe = clamp01(estimate);
+  return { type: 'triangular', min: round4(clamp01(pe - 0.15)), mode: pe, max: round4(clamp01(pe + 0.15)) };
+}
+
+/** The payoff's starting range: 20% either side of the PV, in whole dollars, in order for a negative PV too. */
+function payoffRange(pv: number): DistributionConfig {
+  const [a, b] = [Math.round(pv * 0.8), Math.round(pv * 1.2)];
+  return { type: 'triangular', min: Math.min(a, b), mode: Math.round(pv), max: Math.max(a, b) };
+}
+
+function startingRanges(financials: ProjectFinancials): Ranges {
   return {
-    type: 'triangular',
-    min: round4(clamp01(pe - 0.15)),
-    mode: pe,
-    max: round4(clamp01(pe + 0.15)),
+    pc: probabilityRange(financials.probabilityCommercialSuccess),
+    pd: probabilityRange(financials.probabilityDevelopmentSuccess),
+    pv: probabilityRange(financials.probabilityValidationSuccess),
+    pf: probabilityRange(financials.probabilityFeasibilitySuccess),
+    s: payoffRange(financials.pv),
   };
 }
 
-// ---------------------------------------------------------------------------
-// Props
-// ---------------------------------------------------------------------------
-
-export interface MonteCarloTabProps {
-  projectId: string;
+/** The ranges a saved run drew from; one saved before the payoff had a range held it fixed. */
+function savedRanges({ pcDistribution, pdDistribution, pvDistribution, pfDistribution, saleValueDistribution }: MonteCarloConfig, financials: ProjectFinancials): Ranges {
+  const payoff = Math.round(financials.pv);
+  return {
+    pc: pcDistribution,
+    pd: pdDistribution,
+    pv: pvDistribution,
+    pf: pfDistribution ?? probabilityRange(financials.probabilityFeasibilitySuccess),
+    s: saleValueDistribution ?? { type: 'triangular', min: payoff, mode: payoff, max: payoff },
+  };
 }
 
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
+export interface MonteCarloTabProps {
+  projectId: string;
+}
+
+/** How sure the ECV is, given a range for each estimate. Without an ECV there is nothing to simulate. */
 export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
-  const { project, updateMonteCarlo, clearMonteCarlo } = useStore(
-    useShallow((state) => {
-      const p = state.prismProjects.find((proj) => proj.id === projectId);
-      return {
-        project: p,
-        updateMonteCarlo: state.updateMonteCarlo,
-        clearMonteCarlo: state.clearMonteCarlo,
-      };
-    }),
-  );
+  const project = useStore((state) => state.prismProjects.find((candidate) => candidate.id === projectId));
+  if (!project) return null;
+  const reason = noEcvReason(project);
+  return reason === null ? <MonteCarloRuns project={project} /> : <NoEcv reason={reason} />;
+}
 
-  const financials = project?.financials;
-  const gateNumber = project ? ecvGate(project) : 3;
-  const savedMC = financials && currentMonteCarlo(financials, gateNumber);
+function MonteCarloRuns({ project }: { project: PrismProject }) {
+  const { updateMonteCarlo, clearMonteCarlo } = useStore(
+    useShallow((state) => ({ updateMonteCarlo: state.updateMonteCarlo, clearMonteCarlo: state.clearMonteCarlo })),
+  );
+  const { id: projectId, financials } = project;
+  const gateNumber = ecvGate(project);
+  const saved = currentMonteCarlo(financials, gateNumber);
+  const stale = saved === undefined ? financials.monteCarlo : undefined;
+  const outcomes = ecvOutcomes(financials, gateNumber);
+  const gain = outcomes && chanceOfGain(outcomes);
 
-  // Point estimates from financials (0.7 while there is no project to read)
-  const pcPE = clamp01(financials?.probabilityCommercialSuccess ?? 0.7);
-  const pdPE = clamp01(financials?.probabilityDevelopmentSuccess ?? 0.7);
-  const pvPE = clamp01(financials?.probabilityValidationSuccess ?? 0.7);
-  const pfPE = clamp01(financials?.probabilityFeasibilitySuccess ?? 0.7);
-
-  const [pcDist, setPcDist] = useState<DistributionConfig>(
-    savedMC ? savedMC.config.pcDistribution : defaultDist(pcPE),
-  );
-  const [pdDist, setPdDist] = useState<DistributionConfig>(
-    savedMC ? savedMC.config.pdDistribution : defaultDist(pdPE),
-  );
-  const [pvDist, setPvDist] = useState<DistributionConfig>(
-    savedMC ? savedMC.config.pvDistribution : defaultDist(pvPE),
-  );
-  const [pfDist, setPfDist] = useState<DistributionConfig>(
-    savedMC?.config.pfDistribution ?? defaultDist(pfPE),
-  );
-
+  const [ranges, setRanges] = useState<Ranges>(() => (saved ? savedRanges(saved.config, financials) : startingRanges(financials)));
   // A run keeps the inputs that made it, so Save stores those, not inputs changed since.
   const [run, setRun] = useState<{ config: MonteCarloConfig; result: MonteCarloResult } | null>(null);
-  const result = run?.result ?? null;
 
   // 10,000 runs take about 25 ms, so they run in the click and the result renders once (U-32).
   const handleRun = useCallback(() => {
-    if (!financials) return;
     const config: MonteCarloConfig = {
       iterations: 10_000,
-      pcDistribution: pcDist,
-      pdDistribution: pdDist,
-      pvDistribution: pvDist,
-      ...(gateNumber === 2 ? { pfDistribution: pfDist } : {}),
+      pcDistribution: ranges.pc,
+      pdDistribution: ranges.pd,
+      pvDistribution: ranges.pv,
+      saleValueDistribution: ranges.s,
+      ...(gateNumber === 2 ? { pfDistribution: ranges.pf } : {}),
     };
     setRun({ config, result: runMonteCarloEcv(gateNumber, financials, config) });
-  }, [financials, gateNumber, pcDist, pdDist, pvDist, pfDist]);
+  }, [financials, gateNumber, ranges]);
 
   const handleSave = () => {
     if (!run) return;
@@ -109,7 +123,7 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
     updateMonteCarlo(projectId, {
       config,
       gateNumber,
-      ...(financials?.ecv == null ? {} : { ecv: financials.ecv }),
+      ...(financials.ecv === null ? {} : { ecv: financials.ecv }),
       p10: result.p10,
       p50: result.p50,
       p90: result.p90,
@@ -122,178 +136,65 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
   const handleClear = () => {
     clearMonteCarlo(projectId);
     setRun(null);
-    setPcDist(defaultDist(pcPE));
-    setPdDist(defaultDist(pdPE));
-    setPvDist(defaultDist(pvPE));
-    setPfDist(defaultDist(pfPE));
+    setRanges(startingRanges(financials));
   };
 
-  // Gate 1 and AI adoption have no ECV, so there is nothing to simulate: never $0 results.
-  if (project && !isProductProject(project)) return <NoEcvForAiAdoption />;
-  if (gateNumber === 1) return <TooEarlyForEcv />;
-
   return (
-    <div className="space-y-6">
-      {/* Distribution config */}
+    <div className="flex flex-col gap-6">
+      {stale && !run && <StaleRun savedAt={stale.computedAt} onRunAgain={handleRun} onClear={handleClear} />}
+
       <Card>
         <CardHeader>
-          <SectionHeader title="Probability Distributions" className="mb-0" />
+          <SectionHeader title="How Sure Are the Estimates?" className="mb-0" />
         </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <CardContent className="flex flex-col items-start gap-4">
+          <div className="grid w-full gap-3 lg:grid-cols-2">
             <DistributionConfigForm
-              label="Pc — Commercial Success"
-              pointEstimate={pcPE}
-              value={pcDist}
-              onChange={setPcDist}
+              label="S — Payoff"
+              unit="dollars"
+              pointEstimate={Math.round(financials.pv)}
+              value={ranges.s}
+              onChange={(s) => setRanges((current) => ({ ...current, s }))}
             />
-            <DistributionConfigForm
-              label="Pd — Development Success"
-              pointEstimate={pdPE}
-              value={pdDist}
-              onChange={setPdDist}
-            />
-            <DistributionConfigForm
-              label="Pv — Validation Success"
-              pointEstimate={pvPE}
-              value={pvDist}
-              onChange={setPvDist}
-            />
-            {gateNumber === 2 && (
+            {PROBABILITIES.filter(({ lastGate }) => gateNumber <= lastGate).map(({ key, field, label }) => (
               <DistributionConfigForm
-                label="Pf — Feasibility Success (Gate 2)"
-                pointEstimate={pfPE}
-                value={pfDist}
-                onChange={setPfDist}
+                key={key}
+                label={label}
+                unit="percent"
+                pointEstimate={clamp01(financials[field])}
+                value={ranges[key]}
+                onChange={(range) => setRanges((current) => ({ ...current, [key]: range }))}
               />
-            )}
+            ))}
           </div>
-          <div className="flex gap-2 pt-1">
-            <Button onClick={handleRun} disabled={!financials} size="sm">
-              <BarChart2 className="h-4 w-4 mr-1.5" aria-hidden="true" />
-              Run 10,000 Simulations
-            </Button>
-          </div>
+          <Button type="button" onClick={handleRun} size="sm">
+            <BarChart2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            Run 10,000 Simulations
+          </Button>
         </CardContent>
       </Card>
 
-      {/* Results */}
-      {result && (
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <SectionHeader title="ECV Distribution" className="mb-0" />
-            </CardHeader>
-            <CardContent>
-              <MonteCarloHistogram result={result} />
-            </CardContent>
-          </Card>
-
-          {/* Summary cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <Card>
-              <CardContent className="pt-4">
-                <div className="text-xs text-muted-foreground mb-1">P10 (downside)</div>
-                <div className="text-lg font-semibold tabular-nums">{formatCurrency(result.p10)}</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-4">
-                <div className="text-xs text-muted-foreground mb-1">P50 (median)</div>
-                <div className="text-lg font-bold tabular-nums">{formatCurrency(result.p50)}</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-4">
-                <div className="text-xs text-muted-foreground mb-1">P90 (upside)</div>
-                <div className="text-lg font-semibold tabular-nums">{formatCurrency(result.p90)}</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-4">
-                <div className="text-xs text-muted-foreground mb-1">Mean ECV</div>
-                <div className="text-lg font-semibold tabular-nums">{formatCurrency(result.mean)}</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-4">
-                <div className="text-xs text-muted-foreground mb-1">Std Dev</div>
-                <div className="text-lg font-semibold tabular-nums">{formatCurrency(result.stdDev)}</div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-4">
-                <div className="text-xs text-muted-foreground mb-1">P(ECV &gt; 0)</div>
-                <div className="text-lg font-semibold tabular-nums">{formatPercent(result.probabilityPositive * 100)}</div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Interpretation */}
-          <p className="text-sm text-muted-foreground">
-            There is a 90% chance the ECV exceeds{' '}
-            <span className="font-medium text-foreground">{formatCurrency(result.p10)}</span>.
-          </p>
-
-          {/* Save / Clear */}
-          <div className="flex gap-2">
-            <Button size="sm" onClick={handleSave}>
-              <Save className="h-4 w-4 mr-1.5" />
+      {run && (
+        <>
+          <RunResults result={run.result} chanceOfGain={gain} />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" size="sm" onClick={handleSave}>
+              <Save className="mr-1.5 h-4 w-4" aria-hidden="true" />
               Save Results
             </Button>
-            <Button variant="outline" size="sm" onClick={handleClear}>
-              <Trash2 className="h-4 w-4 mr-1.5" />
+            <Button type="button" variant="outline" size="sm" onClick={handleClear}>
+              <Trash2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
               Clear
             </Button>
+            {saved && (
+              <Badge variant="outline" className="text-xs text-muted-foreground">
+                Saved {new Date(saved.computedAt).toLocaleDateString()}
+              </Badge>
+            )}
           </div>
-
-          {savedMC && (
-            <Badge variant="outline" className="text-xs text-muted-foreground">
-              Saved {new Date(savedMC.computedAt).toLocaleDateString()}
-            </Badge>
-          )}
-        </div>
+        </>
       )}
-
-      {/* Restore saved summary if no live result yet */}
-      {!result && savedMC && (
-        <Card>
-          <CardHeader>
-            <SectionHeader title="Last Saved Results" className="mb-0" />
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <div>
-                <div className="text-xs text-muted-foreground">P10</div>
-                <div className="text-base font-semibold tabular-nums">{formatCurrency(savedMC.p10)}</div>
-              </div>
-              <div>
-                <div className="text-xs text-muted-foreground">P50</div>
-                <div className="text-base font-bold tabular-nums">{formatCurrency(savedMC.p50)}</div>
-              </div>
-              <div>
-                <div className="text-xs text-muted-foreground">P90</div>
-                <div className="text-base font-semibold tabular-nums">{formatCurrency(savedMC.p90)}</div>
-              </div>
-              <div>
-                <div className="text-xs text-muted-foreground">Mean</div>
-                <div className="text-base font-semibold tabular-nums">{formatCurrency(savedMC.mean)}</div>
-              </div>
-              <div>
-                <div className="text-xs text-muted-foreground">P(ECV &gt; 0)</div>
-                <div className="text-base font-semibold tabular-nums">{formatPercent(savedMC.probabilityPositive * 100)}</div>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Run a new simulation above to update.
-            </p>
-            <Button variant="outline" size="sm" onClick={handleClear}>
-              <Trash2 className="h-4 w-4 mr-1.5" />
-              Clear Saved Results
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+      {!run && saved && <SavedResults saved={saved} chanceOfGain={gain} onClear={handleClear} />}
     </div>
   );
 }

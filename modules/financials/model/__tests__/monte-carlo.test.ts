@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { sampleDistribution, runMonteCarloEcv, buildHistogram, percentile, currentMonteCarlo } from '../monte-carlo';
 import { calculateEcvForGate } from '../financial-calculator';
 import type { DistributionConfig, MonteCarloConfig, StoredMonteCarlo } from '../monte-carlo-schema';
@@ -182,6 +182,48 @@ describe('runMonteCarloEcv', () => {
     const fixed = (value: number) => ({ type: 'uniform' as const, min: value, max: value });
     const config = makeConfig({ iterations: 10, pcDistribution: fixed(0.6), pdDistribution: fixed(0.625), pvDistribution: fixed(0.8) });
     for (const sample of runMonteCarloEcv(3, financials, config).ecvSamples) expect(sample).toBeCloseTo(1_112_500, 2);
+  });
+
+  // Math.random steps evenly from 0 to 1, so Pc does too and the ECV runs in a straight line from
+  // -$500,000 (Pc 0) to $4,500,000 (Pc 100%): every statistic has a value known by hand.
+  it('reads its percentiles, mean and standard deviation off the runs', () => {
+    let draw = 0;
+    const random = vi.spyOn(Math, 'random').mockImplementation(() => draw++ / 100);
+    try {
+      const sure = { type: 'uniform' as const, min: 1, max: 1 };
+      const config = makeConfig({
+        iterations: 101,
+        pcDistribution: { type: 'uniform', min: 0, max: 1 },
+        pdDistribution: sure,
+        pvDistribution: sure,
+      });
+      const result = runMonteCarloEcv(5, makeFinancials({ commercializationCost: 500_000 }), config);
+      expect(result.p10).toBeCloseTo(0, 4);
+      expect(result.p25).toBeCloseTo(750_000, 4);
+      expect(result.p50).toBeCloseTo(2_000_000, 4);
+      expect(result.p75).toBeCloseTo(3_250_000, 4);
+      expect(result.p90).toBeCloseTo(4_000_000, 4);
+      expect(result.mean).toBeCloseTo(2_000_000, 4);
+      // 101 even steps of $50,000: the population SD is 50,000 x sqrt((101^2 - 1) / 12).
+      expect(result.stdDev).toBeCloseTo(50_000 * Math.sqrt(850), 4);
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('draws the payoff from its range when it has one', () => {
+    const sure = { type: 'uniform' as const, min: 1, max: 1 };
+    const config = makeConfig({
+      iterations: 500,
+      pcDistribution: sure,
+      pdDistribution: sure,
+      pvDistribution: sure,
+      saleValueDistribution: { type: 'uniform', min: 4_000_000, max: 6_000_000 },
+    });
+    const { ecvSamples } = runMonteCarloEcv(5, makeFinancials(), config);
+    expect(ecvSamples[0]).toBeGreaterThanOrEqual(3_200_000);
+    expect(ecvSamples.at(-1)).toBeLessThanOrEqual(5_200_000);
+    expect(new Set(ecvSamples).size).toBeGreaterThan(100);
   });
 
   it('Gate 1: all samples are 0', () => {

@@ -356,6 +356,39 @@ describe('prism-evaluation-slice — removePrismRater', () => {
     // Should not throw; calculations object is present
     expect(getEvaluation()?.calculations).toBeDefined();
   });
+
+  it('puts a removed rater back in their old place, scores and all', () => {
+    const scores = { raterId: 'rater-alice', criterionScores: [{ criterionId: 'PA', subFactorScores: [{ subFactorId: 'PA1', score: 9 }] }] };
+    useStore.getState().removePrismRater('proj-eval-1', 'eval-1', 'rater-alice');
+    useStore.getState().addPrismRaterWithScores('proj-eval-1', 'eval-1', RATER_ALICE, scores, 0);
+
+    expect(getEvaluation()?.raters.map((r) => r.id)).toEqual(['rater-alice', 'rater-bob']);
+    expect(getEvaluation()?.raterScores).toContainEqual(scores);
+  });
+});
+
+describe('prism-evaluation-slice — renamePrismRater', () => {
+  const scores = { raterId: 'rater-alice', criterionScores: [{ criterionId: 'PA', subFactorScores: [{ subFactorId: 'PA1', score: 9 }] }] };
+  beforeEach(() =>
+    useStore.setState({
+      prismProjects: [
+        { ...BASE_PROJECT, prismEvaluations: [{ ...BASE_EVALUATION, raters: [RATER_ALICE, RATER_BOB], raterScores: [scores] }] },
+      ],
+    }),
+  );
+
+  it("changes one rater's name and nothing else: no score, no other rater, and not when the evaluation was last scored", () => {
+    useStore.getState().renamePrismRater('proj-eval-1', 'eval-1', 'rater-alice', '  Alicia ');
+    expect(getEvaluation()?.raters).toEqual([{ ...RATER_ALICE, name: 'Alicia' }, RATER_BOB]);
+    expect(getEvaluation()?.raterScores).toEqual([scores]);
+    expect(getEvaluation()?.updatedAt).toBe(BASE_EVALUATION.updatedAt);
+  });
+
+  it('leaves the project alone for a rater who is not there', () => {
+    const before = useStore.getState().prismProjects[0];
+    useStore.getState().renamePrismRater('proj-eval-1', 'eval-1', 'rater-nobody', 'Cal');
+    expect(useStore.getState().prismProjects[0]).toBe(before);
+  });
 });
 
 describe('prism-evaluation-slice — updatePrismRaterScoresBatch', () => {

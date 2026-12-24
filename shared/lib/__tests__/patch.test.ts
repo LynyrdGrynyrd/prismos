@@ -1,5 +1,5 @@
 import { produce } from 'immer';
-import { applyPatch, changesBetween, rebaseDraft } from '../patch';
+import { applyPatch, changesBetween } from '../patch';
 import type { Patch } from '../patch';
 
 interface Item {
@@ -39,18 +39,5 @@ describe('changesBetween', () => {
     expect(changesBetween(before, { name: 'B', tags: ['x'], date: undefined, trl: 3 })).toEqual({ name: 'B', date: undefined });
     expect('date' in changesBetween(before, { ...before, date: undefined })).toBe(true);
     expect(changesBetween(before, { ...before, tags: [...before.tags] })).toEqual({});
-  });
-});
-
-describe('rebaseDraft', () => {
-  const before = { a: 'a', b: 'b' };
-
-  it('follows the stored copy where nothing was typed, and keeps what was', () => {
-    expect(rebaseDraft({ a: 'a', b: 'typed' }, before, { a: 'theirs', b: 'b' })).toEqual({ draft: { a: 'theirs', b: 'typed' }, clash: false });
-  });
-
-  it('takes the stored value where both changed, and says so', () => {
-    expect(rebaseDraft({ a: 'mine', b: 'b' }, before, { a: 'theirs', b: 'b' })).toEqual({ draft: { a: 'theirs', b: 'b' }, clash: true });
-    expect(rebaseDraft({ a: 'same', b: 'b' }, before, { a: 'same', b: 'b' })).toEqual({ draft: { a: 'same', b: 'b' }, clash: false });
   });
 });

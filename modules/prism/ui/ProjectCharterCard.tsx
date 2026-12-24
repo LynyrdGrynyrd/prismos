@@ -1,10 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { toast } from 'sonner';
-import { useShallow } from 'zustand/shallow';
 import { ChevronDown, Download, FileText } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
@@ -18,20 +16,19 @@ import {
 import { Textarea } from '@/shared/ui/textarea';
 import { useStore } from '@/composition/store';
 import { allows } from '@/platform/auth/permissions';
-import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { ProjectCharterSchema } from '@/modules/projects/model';
 import type { ProjectCharter } from '@/modules/projects/model';
 import { downloadCharterHtml } from '@/modules/projects/ui/download-charter';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-import { rebaseDraft } from '@/shared/lib/patch';
+import { cn } from '@/shared/lib/utils';
+import { AutosaveNotice, TheirVersion } from './AutosaveNotice';
+import { useAutosave } from './use-autosave';
 
 interface Props {
   projectId: string;
 }
 
-const DEBOUNCE_MS = 600;
-
-const CHARTER_DEFAULTS: ProjectCharter = {
+const CHARTER_DEFAULTS = {
   marketProblem: '',
   targetSegment: '',
   proposedSolution: '',
@@ -39,7 +36,7 @@ const CHARTER_DEFAULTS: ProjectCharter = {
   estimatedResources: '',
   pathToMarket: '',
   hseNotes: '',
-};
+} satisfies Record<keyof ProjectCharter, string>;
 
 const FIELDS: { name: keyof ProjectCharter; label: string; placeholder: string }[] = [
   { name: 'marketProblem',      label: 'Market Problem',       placeholder: 'What unmet need does this address? Who feels the pain?' },
@@ -51,92 +48,36 @@ const FIELDS: { name: keyof ProjectCharter; label: string; placeholder: string }
   { name: 'hseNotes',            label: 'Health, Safety & Environmental Notes', placeholder: 'Regulatory, compliance, sustainability considerations.' },
 ];
 
-function normalize(charter?: Partial<ProjectCharter>): ProjectCharter {
-  return { ...CHARTER_DEFAULTS, ...charter };
-}
-
-function equals(a: ProjectCharter, b: ProjectCharter): boolean {
-  return FIELDS.every((f) => a[f.name] === b[f.name]);
-}
-
 function hasContent(charter?: Partial<ProjectCharter>): boolean {
   return FIELDS.some((f) => Boolean(charter?.[f.name]?.trim()));
 }
 
 export function ProjectCharterCard({ projectId }: Props) {
   const canEdit = useStore((state) => allows(state.viewerRole, 'edit:projects'));
-  const { project, updatePrismProject } = useStore(
-    useShallow((state) => ({
-      project: state.prismProjects.find((p) => p.id === projectId),
-      updatePrismProject: state.updatePrismProject,
-    })),
-  );
+  const project = useStore((state) => state.prismProjects.find((p) => p.id === projectId));
 
-  const charter = project?.charter ?? {};
-  const [open, setOpen] = useState(() => hasContent(charter));
+  const [toggledOpen, setOpen] = useState(() => hasContent(project?.charter));
 
   const form = useForm<ProjectCharter>({
     resolver: zodResolver(ProjectCharterSchema),
-    defaultValues: normalize(charter),
+    defaultValues: { ...CHARTER_DEFAULTS, ...project?.charter },
   });
-
-  const watched = useWatch({ control: form.control });
-  const normalizedWatched = normalize(watched);
-
-  const committedRef = useRef(normalize(charter));
-  const pendingRef = useRef(normalizedWatched);
-
-  useEffect(() => {
-    // As in ProjectCanvas: the text on screen follows the stored charter, except where it was typed over since.
-    const stored = normalize(project?.charter);
-    const { draft, clash } = rebaseDraft(pendingRef.current, committedRef.current, stored);
-    committedRef.current = stored;
-    if (!equals(draft, pendingRef.current)) {
-      pendingRef.current = draft;
-      form.reset(draft);
-    }
-    if (clash) toast.error('Someone else changed this charter while you were typing. Their version of the field is shown.');
-  }, [form, project?.charter]);
-
-  useEffect(() => {
-    pendingRef.current = normalizedWatched;
-  }, [normalizedWatched]);
-
-  const flush = useCallback((immediate = false) => {
-    const pending = pendingRef.current;
-    if (equals(pending, committedRef.current)) return;
-    committedRef.current = pending;
-    updatePrismProject(projectId, { charter: pending });
-    if (immediate) flushQueuedPrismProjectWrites();
-  }, [projectId, updatePrismProject]);
-
-  useEffect(() => {
-    if (equals(normalizedWatched, committedRef.current)) return;
-    const id = window.setTimeout(() => flush(), DEBOUNCE_MS);
-    return () => window.clearTimeout(id);
-  }, [flush, normalizedWatched]);
-
-  useEffect(() => () => flush(true), [flush]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const onPageHide = () => flush(true);
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') flush(true);
-    };
-    window.addEventListener('pagehide', onPageHide);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      window.removeEventListener('pagehide', onPageHide);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, [flush]);
+  const { draft, clash, retrying, keepMine, takeTheirs, flush } = useAutosave({
+    projectId,
+    field: 'charter',
+    form,
+    empty: CHARTER_DEFAULTS,
+    stored: project?.charter,
+  });
+  const clashing = Object.keys(clash).length > 0;
+  // A choice between two texts can't wait out of sight.
+  const open = toggledOpen || clashing;
 
   if (!project) return null;
 
   const handleDownload = () => {
-    flush(true);
-    downloadCharterHtml({ ...project, charter: pendingRef.current });
+    flush();
+    downloadCharterHtml({ ...project, charter: draft });
   };
 
   return (
@@ -174,7 +115,8 @@ export function ProjectCharterCard({ projectId }: Props) {
       </CardHeader>
 
       {open && (
-        <CardContent className="pt-0">
+        <CardContent className="flex flex-col gap-4 pt-0">
+          <AutosaveNotice card="charter" clashing={clashing} retrying={retrying} />
           <Form {...form}>
             <form>
               {/* Read-only to a role without edit:projects (D-02); Download stays open. */}
@@ -189,14 +131,24 @@ export function ProjectCharterCard({ projectId }: Props) {
                         <FormLabel className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                           {field.label}
                         </FormLabel>
-                        <FormControl>
-                          <Textarea
-                            {...rhfField}
-                            rows={3}
-                            placeholder={field.placeholder}
-                            className="resize-none text-sm"
-                          />
-                        </FormControl>
+                        <div className={cn(clash[field.name] !== undefined && 'grid gap-3 sm:grid-cols-2')}>
+                          <FormControl>
+                            <Textarea
+                              {...rhfField}
+                              rows={3}
+                              placeholder={field.placeholder}
+                              className="resize-none text-sm"
+                            />
+                          </FormControl>
+                          {clash[field.name] !== undefined && (
+                            <TheirVersion
+                              label={field.label}
+                              text={clash[field.name]!}
+                              onKeepMine={() => keepMine(field.name)}
+                              onUseTheirs={() => takeTheirs(field.name)}
+                            />
+                          )}
+                        </div>
                       </FormItem>
                     )}
                   />

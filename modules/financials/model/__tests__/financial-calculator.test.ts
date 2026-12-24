@@ -581,6 +581,20 @@ describe('calculateAllFinancials', () => {
     expect(result.productivityIndex).toBeCloseTo(0.618, 2);
   });
 
+  // Robo-Picker: Ps 0.3 x $8M = $2.4M, over D + C = $1.1M. V ($0.7M) is no part of the basis.
+  it('riskReturnRatio weighs the payoff against D + C, never V', () => {
+    const fin = makeFinancials({
+      cashFlows: [{ year: 0, amount: 8000000 }],
+      probabilityCommercialSuccess: 0.60,
+      probabilityDevelopmentSuccess: 0.625,
+      probabilityValidationSuccess: 0.80,
+      commercializationCost: 500000,
+      validationCost: 700000,
+      devCost: 600000,
+    });
+    expect(calculateAllFinancials(fin, 3).riskReturnRatio).toBeCloseTo(1_300_000 / 1_100_000, 10);
+  });
+
   it('riskReturnRatio is undefined when total cost (d+c) = 0', () => {
     const fin = makeFinancials({ devCost: 0, commercializationCost: 0 });
     const result = calculateAllFinancials(fin, 3);

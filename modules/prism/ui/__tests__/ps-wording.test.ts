@@ -24,7 +24,7 @@ function tsxFiles(dir: string): string[] {
 const HAND_FORMATTED_PS = /\b\w*[pP]s!?\.toFixed\(|formatPercent\(\s*(?:[A-Za-z_.]*\.)?\w*[pP]s\b/;
 const ECV_PS_FILES = [
   'modules/financials/ui/EcvFormulaReference.tsx',
-  'modules/financials/ui/FinancialsForm.tsx',
+  'modules/financials/ui/ProbabilityInputs.tsx',
   'modules/methodology/ui/calculators/EcvGateCalculator.tsx',
 ];
 

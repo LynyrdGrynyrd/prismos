@@ -103,7 +103,7 @@ export function PortfolioSettingsTab() {
           </CardHeader>
           <CardContent className="grid gap-5 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="discount-rate">Discount rate for new projects (%)</Label>
+              <Label htmlFor="discount-rate">Risk-free discount rate for new projects (%)</Label>
               <Input
                 id="discount-rate"
                 type="number"
