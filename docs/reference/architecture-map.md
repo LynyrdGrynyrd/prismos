@@ -16,11 +16,11 @@ Every app page is a thin `page.tsx` that renders one component. The `(app)` layo
 | `/pipeline/[id]/prism` | `modules/prism/ui/PrismScoringView.tsx`, with the Value-Based Scorecard below the PRISM tabs (`modules/strategy/ui/VbsScorecard.tsx`); for an AI-adoption project, the SPARK card alone (`modules/strategy/ui/SparkScorecard.tsx`). Both scorecards are `modules/strategy/ui/ScorecardPanel.tsx` |
 | `/pipeline/[id]/financials` | `modules/financials/ui/FinancialModelingView.tsx` |
 | `/pipeline/[id]/one-pager` | `modules/gates/ui/GateOnePager.tsx` (print view: the sheet for the coming gate, or with `?review=<id>` one recorded gate or post-launch review) |
-| `/portfolio` | `app/(app)/portfolio/portfolio-page-content.tsx`, whether the mix is right: the split against its targets, how the projects spread (the type chips filter these charts only), then the track record |
+| `/portfolio` | `app/(app)/portfolio/portfolio-page-content.tsx`, three questions in order, each a link at the top (`#decide`, `#money`, `#results`): what to decide, where the money goes, how we are doing. A type chip narrows the charts of projects, each of which says so; the targets and the track record stay on the whole portfolio. A chart whose size follows its width draws for paper from `beforeprint` on (`modules/portfolio/ui/use-printing.ts`) |
 | `/portfolio/review` | `modules/portfolio/ui/PortfolioReview.tsx`, the portfolio meeting's page: the whole width of the screen (`data-wide`, which the app shell reads), and two Letter pages in print |
 | `/ideas` | `composition/data/ui/StoredIdeasPageContent.tsx`, which wraps `modules/ideas/ui/IdeasPageContent.tsx` |
 | `/strategy` | `modules/strategy/ui/StrategyPage.tsx`: objectives and key results (`ObjectiveCard`, `ObjectiveDialog`) and the bucket targets (`BucketTargetsCard`) |
-| `/scenarios` | `modules/scenarios/ui/ScenarioPageContent.tsx`: one budget fits the selection (`BudgetOptimizerCard`), by PI (`optimizePortfolio`) or as the exact highest ECV (`optimizePortfolioExact`), and `ScenarioDecisions` links what it asks to each project's gate review |
+| `/scenarios` | `modules/scenarios/ui/ScenarioPageContent.tsx`: one budget fits the selection (`BudgetOptimizerCard`), by PI (`optimizePortfolio`) or as the exact highest ECV (`optimizePortfolioExact`), and `ScenarioDecisions` links what it asks to each project's gate review: fund, hold, or not valued yet (`noRank`, `modules/projects/model/pi-ranking.ts`) |
 | `/calculators` | `modules/methodology/ui/calculators/CalculatorIndex.tsx` |
 | `/calculators/[calculatorId]` | `modules/methodology/ui/calculators/CalculatorPage.tsx` |
 | `/methodology` | `modules/methodology/ui/MethodologyHub.tsx` |
