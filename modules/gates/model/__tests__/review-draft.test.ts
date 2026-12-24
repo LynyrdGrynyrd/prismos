@@ -14,6 +14,7 @@ import {
   withTypedEntries,
   type ReviewContext,
   type ReviewDraft,
+  withMustMeets,
 } from '../review-draft';
 
 /** In development after Gate 3: the review decides Gate 4, and Gate 5 follows. */
@@ -183,4 +184,11 @@ it('says where a decision left the project', () => {
   expect(decisionEffect('kill', { ...at, status: 'killed' }, 'full')).toBe('Project killed.');
   expect(decisionEffect('hold', { ...at, status: 'on-hold' }, 'full')).toBe('Project on hold.');
   expect(decisionEffect('go', { ...at, status: 'completed' }, 'td')).toBe('Project complete.');
+});
+
+it('takes back a Go only when a must-meet is No', () => {
+  const criteria = { mustMeet: ['Trials passed', 'Pilot in spec'], shouldMeet: [] };
+  const go = { ...newReviewDraft(project, 4, '2026-12-24'), decision: 'go' as const };
+  expect(withMustMeets(go, criteria, { 'Trials passed': true }).decision).toBe('go');
+  expect(withMustMeets(go, criteria, { 'Trials passed': true, 'Pilot in spec': false }).decision).toBeNull();
 });

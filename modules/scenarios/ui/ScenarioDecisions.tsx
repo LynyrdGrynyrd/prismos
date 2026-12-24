@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { CircleDashed, CirclePause, CirclePlay } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-import { formatCurrencyShort, formatResources, labelize } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, labelize } from '@/shared/lib/format-utils';
 import { cn } from '@/shared/lib/utils';
-import { closingGate, type PrismProject } from '@/modules/projects/model';
+import { closingGate, remainingText, type PrismProject } from '@/modules/projects/model';
 import { scenarioDecisions } from '@/modules/scenarios/model/scenario-engine';
 import type { ScenarioDecision } from '@/modules/scenarios/model/scenario';
 
@@ -27,7 +27,7 @@ function DecisionRow({ row }: { row: ScenarioDecision }) {
         <p className="text-sm font-medium">{project.name}</p>
         <p className="text-xs text-muted-foreground">
           {standing(row)} · {row.notValued ?? `ECV ${formatCurrencyShort(project.financials.ecv ?? 0)}`} ·{' '}
-          {formatResources(project.financials.resourcesRemaining, project.financials.resourcesRemainingUnit)} still ahead
+          {remainingText(project)} still ahead
         </p>
       </div>
       {/* A decision is recorded in the project's gate review, which its page opens from the top. */}

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { BASE_VERSION_HEADER, UNREAD_HEADER } from '@/composition/data/api/base-version';
 import { createApiDAL } from '../dal-api';
@@ -405,4 +405,31 @@ describe('API DAL keepalive writes', () => {
 
     expect(sentKeepalive(fetchMock)).toEqual([false]);
   });
+});
+
+it('holds a save while the browser is offline, sends it once the network is back, and gives up after a while', async () => {
+  vi.useFakeTimers();
+  const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  onTestFinished(() => {
+    onLine.mockRestore();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  const fetchMock = vi.fn().mockImplementation(async () => answer(200, { ok: true }));
+  vi.stubGlobal('fetch', fetchMock);
+
+  const dal = createApiDAL();
+  const saved = dal.gateReviews.delete('g1');
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(fetchMock).not.toHaveBeenCalled();
+  onLine.mockReturnValue(true);
+  window.dispatchEvent(new Event('online'));
+  await saved;
+  expect(fetchMock).toHaveBeenCalledOnce();
+
+  onLine.mockReturnValue(false);
+  fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+  const lost = expect(dal.gateReviews.delete('g2')).rejects.toThrow();
+  await vi.advanceTimersByTimeAsync(10_000);
+  await lost;
 });

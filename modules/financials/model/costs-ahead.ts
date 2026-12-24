@@ -33,6 +33,11 @@ export function costsAhead(financials: CostInputs, gate: number): Record<CostFie
   return { ...left, total };
 }
 
+/** Whether anyone has entered what the project costs. With no estimate and no spending, $0 ahead means unknown, not paid for. */
+export function hasCosts(financials: CostInputs): boolean {
+  return STAGE_COSTS.some(({ stage, field }) => financials[field] > 0 || (financials.actualCostByStage?.[stage] ?? 0) > 0);
+}
+
 /**
  * Whether `stage` has spent more than its estimate. While that stage is under way, what it still needs
  * is unknown and `costsAhead` counts it as free, so the ECV and the PI look better than they are.

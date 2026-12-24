@@ -162,6 +162,7 @@ function EcvValue({ ecv }: { ecv: number }) {
 const PI_NOTES: Record<NoRank['kind'], string | null> = {
   'no-ecv': null,
   'person-days': 'per person-day',
+  'no-costs': null,
   'over-estimate': 'over estimate',
   'chances-not-entered': 'chances not entered',
 };

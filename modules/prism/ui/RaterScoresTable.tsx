@@ -1,5 +1,5 @@
 import { Bot, MessagesSquare } from 'lucide-react';
-import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
+import { PRISM_GATE_CUTOFF, PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import type { raterResult } from '@/modules/prism/model/prism-calculator';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import { DEBATE_ZONE_THRESHOLD } from '@/modules/prism/model/ps-model';
@@ -32,6 +32,11 @@ const HEAD = 'h-auto min-w-12 px-1.5 py-2 text-right align-bottom text-xs sm:px-
  * spread, with the rows to talk about marked. An AI run never counts in the spread.
  */
 export function RaterScoresTable({ columns, groupStats }: { columns: readonly RaterColumn[]; groupStats: PrismCalculations['groupStats'] }) {
+  const totals = columns.flatMap(({ rater, result }) => (rater.type === 'human' && result.total !== null ? [Number(result.total.toFixed(1))] : []));
+  const mean = totals.reduce((sum, total) => sum + total, 0) / totals.length;
+  const totalSpread = totals.length < 2 ? null : Math.sqrt(totals.reduce((sum, total) => sum + (total - mean) ** 2, 0) / totals.length);
+  // The team's mean can pass a project that one of them would stop.
+  const split = totals.some((total) => total >= PRISM_GATE_CUTOFF) && totals.some((total) => total < PRISM_GATE_CUTOFF);
   const ordered = [...columns.filter(({ rater }) => rater.type === 'human'), ...columns.filter(({ rater }) => rater.type !== 'human')];
   return (
     <Card>
@@ -74,13 +79,18 @@ export function RaterScoresTable({ columns, groupStats }: { columns: readonly Ra
           </TableBody>
           <TableFooter className="bg-transparent">
             <TableRow className="hover:bg-transparent">
-              <TableHead scope="row" className={CRITERION}>Total of 100</TableHead>
+              <TableHead scope="row" className={CRITERION}>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  Total of 100
+                  {split && <StatusBadge tone="warning" icon={MessagesSquare}>Debate</StatusBadge>}
+                </span>
+              </TableHead>
               {ordered.map(({ rater, result }) => (
                 <TableCell key={rater.id} className={CELL}>
                   {result.total === null ? `${result.scored.length} of ${PRISM_CRITERIA.length} scored` : result.total.toFixed(1)}
                 </TableCell>
               ))}
-              <TableCell className={cn(CELL, SPREAD)}>{NO_VALUE}</TableCell>
+              <TableCell className={cn(CELL, SPREAD, split ? 'font-semibold' : 'text-muted-foreground')}>{totalSpread?.toFixed(2) ?? NO_VALUE}</TableCell>
             </TableRow>
             <TableRow className="hover:bg-transparent">
               <TableHead scope="row" className={CRITERION}>{PS_PRISM_LABEL}</TableHead>
@@ -92,7 +102,7 @@ export function RaterScoresTable({ columns, groupStats }: { columns: readonly Ra
           </TableFooter>
         </Table>
         <p className="text-xs text-muted-foreground">
-          Debate marks a team spread above {DEBATE_ZONE_THRESHOLD}, a PrismOS convention. {PS_DISCLAIMER}
+          Debate marks a criterion’s team spread above {DEBATE_ZONE_THRESHOLD}, a PrismOS convention, or totals on both sides of {PRISM_GATE_CUTOFF}. {PS_DISCLAIMER}
         </p>
       </CardContent>
     </Card>

@@ -3,6 +3,7 @@ import type { StoreApi } from 'zustand';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import type { SharedData } from '@/composition/data/shared-data';
 import { signInUrlForHere } from '@/platform/auth/sign-in-url';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { DalHttpError, OutdatedPageError, StorageClearedError, StorageFullError, getDAL, tryGetDAL } from './dal-provider';
 import type { AppStore } from './index';
 
@@ -67,6 +68,8 @@ export function refusalText(error: unknown, name: string, now: ShownAfter): stri
     full = " This browser's storage is full.";
     if (error.keepsCopy) full += ' To make room, delete the copy under Previous Data in Settings, Data Management.';
   }
+  // What fetch throws when no answer came at all.
+  if (isAuthEnabled() && error instanceof TypeError) full = ' The server could not be reached.';
   return `${capitalized(name)} could not be ${now === 'back' ? 'deleted' : 'saved'}${outcome}${full}`;
 }
 

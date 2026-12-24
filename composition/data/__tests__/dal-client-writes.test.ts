@@ -332,6 +332,19 @@ describe('watchSharedData after a clear, with another tab open', () => {
     stop();
   });
 
+  it('goes on when what the other tab saved again is older than what this page shows', async () => {
+    const { held, onChange, stop } = await openPage();
+    otherTab(() => window.localStorage.clear(), [null]);
+
+    const [first, ...rest] = JSON.parse(held[STORAGE_KEYS.projects]!) as { updatedAt: string }[];
+    const older = { ...held, [STORAGE_KEYS.projects]: JSON.stringify([{ ...first, updatedAt: '2000-01-01T00:00:00.000Z' }, ...rest]) };
+    otherTab(() => Object.entries(older).forEach(([key, value]) => window.localStorage.setItem(key, value!)), Object.keys(older));
+
+    expect(getStorageCleared()).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+    stop();
+  });
+
   it('goes on when this page has an edit the other tab does not', async () => {
     const { held, onChange, stop } = await openPage();
     otherTab(() => window.localStorage.clear(), [null]);

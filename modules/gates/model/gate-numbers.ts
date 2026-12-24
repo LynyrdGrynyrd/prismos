@@ -55,13 +55,15 @@ export function gateNumbers(project: PrismProject, gate: number): GateNumber[] {
   const score = { term: 'PRISM score', value: complete ? `${complete.totalScore.toFixed(1)} of 100` : (partial ?? 'Not scored') };
   if (!isAheadOfToday(project, gate)) return [ecv, pi, ps, score];
   const today = deriveFinancials(project);
+  // Person-days are entered as of today: the days of the stage in between would count against a later gate.
+  const piThen = project.financials.resourcesRemainingUnit === 'dollars' ? pi : { ...pi, value: NO_VALUE };
   // Two rows of three: what it is worth, then what it earns on the money left.
   return [
     { term: 'ECV today', value: money(today.ecv, noEcvReason(project) ?? NO_VALUE) },
     ecv,
     score,
     { term: 'PI today', value: ratio(today.productivityIndex) },
-    pi,
+    piThen,
     ps,
   ];
 }

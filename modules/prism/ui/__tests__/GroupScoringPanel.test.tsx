@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useReducer, type ReactNode } from 'react';
 import { axe } from 'vitest-axe';
@@ -86,6 +86,19 @@ describe('GroupScoringPanel', () => {
     expect(within(screen.getByRole('region', { name: 'Scores by rater' }).parentElement!).getByText(/Ps approximation from examples Cooper published/)).toBeInTheDocument();
   });
 
+  it('marks totals on both sides of 65, though no single criterion spreads far, and leaves AI runs out', () => {
+    renderPanel([[human('ana'), 7], [human('ben'), 6]]);
+    const total = () => within(screen.getByRole('region', { name: 'Scores by rater' })).getByRole('row', { name: /^Total of 100/ });
+    expect(row(/^Total of 100/)).toEqual(['70.0', '60.0', '5.00']);
+    expect(within(total()).getByText('Debate')).toBeInTheDocument();
+    expect(screen.getAllByText('Debate')).toHaveLength(1);
+    cleanup();
+
+    renderPanel([[human('ana'), 7], [human('ben'), 8], [model('c', 'Claude'), 5]]);
+    expect(row(/^Total of 100/)).toEqual(['70.0', '80.0', '50.0', '5.00']);
+    expect(screen.queryByText('Debate')).toBeNull();
+  });
+
   it('asks for a second team rater before showing agreement, and hides the per-criterion gaps without a consensus', () => {
     renderPanel([[human('ana'), 8], [model('c', 'Claude'), 6]]);
 
@@ -109,7 +122,8 @@ describe('GroupScoringPanel', () => {
     const table = within(screen.getByRole('region', { name: 'Scores by rater' }));
     expect(table.getAllByRole('columnheader').map((head) => head.textContent)).toEqual(['Criterion', 'ana', 'ben', 'Claude run 1', 'Team spread (SD)']);
     const debates = table.getAllByText('Debate');
-    expect(debates).toHaveLength(7);
+    // Seven criteria, and totals of 90 and 50.
+    expect(debates).toHaveLength(8);
     for (const mark of debates) expect(mark.querySelector('svg')).not.toBeNull();
     expect(await axe(container)).toHaveNoViolations();
   });

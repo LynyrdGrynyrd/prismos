@@ -10,8 +10,8 @@ import { EndMarketEcvChart } from './EndMarketEcvChart';
 import { OkrCoverage } from '@/modules/strategy/ui/OkrCoverage';
 import { krAmount, krProgressText, krRange } from '@/modules/strategy/ui/objective-text';
 import { rankByProductivityIndex } from '@/modules/portfolio/model/portfolio-analytics';
-import { isActiveProject, VALUES_ASSUME_NOW } from '@/modules/projects/model';
-import { formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';
+import { isActiveProject, remainingText, VALUES_ASSUME_NOW } from '@/modules/projects/model';
+import { formatCurrencyShort, formatDate, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { PageHeader } from '@/shared/components/PageHeader';
 
@@ -140,7 +140,7 @@ export function PortfolioReview() {
                         {project.financials.ecv === null ? NO_VALUE : minus(formatCurrencyShort(project.financials.ecv))}
                       </td>
                       <td className={`${COL} ${WRAPS} text-right tabular-nums`}>
-                        {formatResources(project.financials.resourcesRemaining, project.financials.resourcesRemainingUnit)}
+                        {remainingText(project)}
                       </td>
                       <td className={`${COL} ${WRAPS} text-right tabular-nums`}>
                         {paidFor ? 'Fully paid' : pi === null ? NO_VALUE : minus(pi.toFixed(2))}

@@ -32,7 +32,7 @@ async function expectDefaultsAfterReset(page: Page): Promise<void> {
         .settings,
   );
   expect(settings).not.toHaveProperty('okrs');
-  expect(settings.strategicBuckets.map(({ name }) => name)).toEqual(['Incremental', 'Adjacent', 'Transformational']);
+  expect(settings.strategicBuckets.map(({ name }) => name)).toEqual(['Incremental', 'Adjacent', 'Transformational', 'Radical']);
   expect(await storedObjectiveIds(page)).toEqual([]);
 }
 

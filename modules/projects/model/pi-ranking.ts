@@ -1,11 +1,12 @@
-import { isOverEstimate } from '@/modules/financials/model';
+import { hasCosts, isOverEstimate } from '@/modules/financials/model';
+import { NO_VALUE, formatResources } from '@/shared/lib/format-utils';
 import { chancesUntouched } from './new-project';
 import type { PrismProject } from './prism-project';
 import { noEcvReason } from './project-lifecycle';
 import { getStageLabel } from './stage-gate-linker';
 
 export interface NoRank {
-  kind: 'no-ecv' | 'person-days' | 'over-estimate' | 'chances-not-entered';
+  kind: 'no-ecv' | 'person-days' | 'no-costs' | 'over-estimate' | 'chances-not-entered';
   /** The words every screen shows for it. */
   reason: string;
 }
@@ -14,7 +15,8 @@ export interface NoRank {
  * Why a project's PI cannot rank against the others', or null when it can. The review pack, the
  * pipeline's PI sort and the optimizers all read it, so no project looks better on one of them for a
  * figure nobody can check: dollars rank only against dollars, a stage that has outspent its estimate
- * counts its rest as free (`costsAhead`), and an ECV on the starting chances is nobody's estimate.
+ * counts its rest as free (`costsAhead`), costs nobody entered read as nothing left to pay, and an ECV
+ * on the starting chances is nobody's estimate.
  *
  * @see Cooper, R.G. & Sommer, A.F. (2023). "Dynamic Portfolio Management for New Product Development." Research-Technology Management, 66(3), 19–31 (rank by PI until resources run out).
  */
@@ -22,9 +24,16 @@ export function noRank(project: Pick<PrismProject, 'financials' | 'gateNumber' |
   const { financials, stage, processVariant } = project;
   if (financials.ecv === null) return { kind: 'no-ecv', reason: noEcvReason(project) ?? 'No ECV' };
   if (financials.resourcesRemainingUnit !== 'dollars') return { kind: 'person-days', reason: 'Counted in person-days, not dollars' };
+  if (!hasCosts(financials)) return { kind: 'no-costs', reason: 'Costs not entered' };
   if (isOverEstimate(financials, stage)) return { kind: 'over-estimate', reason: `${getStageLabel(stage, processVariant)} is over its estimate` };
   if (chancesUntouched(financials)) return { kind: 'chances-not-entered', reason: 'Chances of success not entered' };
   return null;
+}
+
+/** The investment still to be made, as a list shows it: a project whose costs nobody has entered has none to show, not $0. */
+export function remainingText({ financials }: Pick<PrismProject, 'financials'>): string {
+  const { resourcesRemaining, resourcesRemainingUnit } = financials;
+  return resourcesRemainingUnit === 'dollars' && !hasCosts(financials) ? NO_VALUE : formatResources(resourcesRemaining, resourcesRemainingUnit);
 }
 
 /** Said beside a ranking: the ECV and PI in it leave out the wait before a later launch. */

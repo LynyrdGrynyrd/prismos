@@ -18,7 +18,7 @@ export { LIKELY_PS, stageChanceAgainstPrism } from './two-chances';
 export { ProjectRiskSchema, RiskCategorySchema, RiskStatusSchema, newRisk, openRisksAcross, openRisksBySeverity, riskBand, riskSeverity } from './risk-register';
 export type { ProjectRisk, RiskCategory, RiskFields, RiskStatus } from './risk-register';
 export { EVEN_PROBABILITIES, chancesUntouched, newFinancials, newProject } from './new-project';
-export { VALUES_ASSUME_NOW, compareNullLast, noRank, piStanding } from './pi-ranking';
+export { VALUES_ASSUME_NOW, compareNullLast, noRank, piStanding, remainingText } from './pi-ranking';
 export type { NoRank } from './pi-ranking';
 export type { NewProjectProbabilities } from './new-project';
 export { STAGE1_PASTED_MAX, STAGE1_REVIEWED_MAX, STAGE1_STEPS, Stage1FindingSchema, Stage1ResearchSchema } from './stage1-research';

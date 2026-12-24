@@ -65,6 +65,12 @@ export const DEFAULT_PORTFOLIO_SETTINGS: PortfolioSettings = {
       name: 'Transformational',
       targetAllocationPercent: 40,
     },
+    // A target of none, so a Radical project shows on the chart instead of falling outside it.
+    {
+      id: 'bucket-radical',
+      name: 'Radical',
+      targetAllocationPercent: 0,
+    },
   ],
   // Each gate asks for the work of the stage it closes: no prototype before Development, no field test before Testing.
   gateTemplates: {

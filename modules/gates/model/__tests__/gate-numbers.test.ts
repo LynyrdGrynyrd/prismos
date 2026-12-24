@@ -17,6 +17,11 @@ describe('gateNumbers', () => {
     expect(terms()).toMatchObject({ 'ECV today': '$1.1M', 'ECV (Gate 4)': '$2.7M', 'PI today': '0.62', 'PI (Gate 4)': '2.28' });
   });
 
+  it('gives no PI at a later gate in person-days, which are entered as of today', () => {
+    const inDays = { ...project, financials: { ...project.financials, resourcesRemainingUnit: 'person-days' as const, resourcesRemaining: 400 } };
+    expect(terms(inDays)).toMatchObject({ 'PI today': expect.stringMatching(/^\d/), 'PI (Gate 4)': '—' });
+  });
+
   it('shows one ECV where today is the same gate, or the project has stopped', () => {
     expect(terms(project, 3)).not.toHaveProperty('ECV today');
     expect(terms({ ...project, status: 'killed' })).not.toHaveProperty('ECV today');

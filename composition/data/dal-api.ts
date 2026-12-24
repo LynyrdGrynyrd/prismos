@@ -27,16 +27,35 @@ let keepaliveBytesInFlight = 0;
 /** What a 409's stored record must carry to be the base of the next save. */
 const VersionSchema = z.object({ updatedAt: z.string() });
 
+/** How long a save waits for a network that is gone. */
+const OFFLINE_WAIT_MS = 10_000;
+
+/** Resolves once the browser is online, or after a while when it stays offline. */
+function backOnline(): Promise<void> {
+  if (typeof window === 'undefined' || navigator.onLine) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      window.removeEventListener('online', done);
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(done, OFFLINE_WAIT_MS);
+    window.addEventListener('online', done);
+  });
+}
+
 /**
  * Throws a DalHttpError on an answer that is not OK. On a 409 it carries the version of the
  * record the server sent back, and the project when it is one, parsed here once.
  *
  * A write goes with keepalive while the bodies in flight fit the browser's limit: a reload or a
  * closed tab cancels the page's other requests, and the project write queue flushes as the page
- * closes. Past the limit it goes as a plain request.
+ * closes. Past the limit it goes as a plain request. One made while the browser is offline has not
+ * gone anywhere, so it waits a while for the network instead of failing.
  */
 async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
   const size = typeof init?.body === 'string' ? new TextEncoder().encode(init.body).length : 0;
+  if (init?.method) await backOnline();
   const keepalive = size > 0 && keepaliveBytesInFlight + size <= KEEPALIVE_BUDGET_BYTES;
   if (keepalive) keepaliveBytesInFlight += size;
   try {

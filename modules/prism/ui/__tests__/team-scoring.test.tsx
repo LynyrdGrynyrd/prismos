@@ -361,7 +361,8 @@ describe('the team view', () => {
     expect(within(team).getByText('70.0')).toBeInTheDocument();
     expect(within(team).getByText('Mean of 2 raters')).toBeInTheDocument();
     expect(within(team).getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getAllByText('Debate')).toHaveLength(7);
+    // Every criterion, and the totals: 90 and 50 fall on both sides of 65.
+    expect(screen.getAllByText('Debate')).toHaveLength(8);
   });
 });
 
