@@ -124,6 +124,7 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
   const [addAiOpen, setAddAiOpen] = useState(false);
   // Scores, AI raters and group sessions are PRISM work: run:prism in DB mode (D-02).
   const canScore = useStore((s) => allows(s.viewerRole, 'run:prism'));
+  const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const [mode, setMode] = useState<'individual' | 'group'>('individual');
 
   if (!project) return <ProjectNotFound />;
@@ -138,8 +139,9 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
           open={promptModalOpen}
           onOpenChange={setPromptModalOpen}
           project={project}
-          // A role without run:prism copies the prompt but keeps nothing with the evaluation (D-02).
-          evaluationId={canScore ? activeEvalId : null}
+          // The prompts and research kept with the evaluation are the project's, not one rater's: a role
+          // without edit:projects copies the prompt and keeps nothing.
+          evaluationId={canEdit ? activeEvalId : null}
         />
       ) : null}
 
@@ -201,19 +203,21 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
               <RaterBar
                 cards={session.cards}
                 openCard={openCard}
-                canScore={canScore}
-                removable={session.hasStoredRater}
+                mayAdd={session.mayManage}
+                mayRename={session.mayRename}
+                mayRemove={session.mayManage && session.hasStoredRater}
                 onOpen={session.openRaterCard}
                 onAdd={session.addRater}
                 onRename={session.renameOpenRater}
                 onRemove={session.removeOpenRater}
               />
-              {/* Read-only to a role without run:prism (D-02). */}
-              <fieldset disabled={!canScore} className="min-w-0">
+              {/* Read-only to a role without run:prism, and on another member's card (D-02). */}
+              <fieldset disabled={!session.mayScore} className="min-w-0">
                 <PrismScoringForm
                   raterName={openCard.name}
                   calculations={calculations}
                   teamTotal={session.teamTotal}
+                  hidden={session.hidden}
                   scores={scores}
                   onScoreChange={handleScoreChange}
                   portfolioScores={portfolioScores}

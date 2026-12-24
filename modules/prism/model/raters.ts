@@ -31,3 +31,28 @@ export function raterNameError(name: string, raters: readonly PrismRater[], ownI
   const taken = teamRaters(raters).find((rater) => rater.id !== ownId && rater.name.trim().toLowerCase() === wanted);
   return taken ? `${taken.name} is already on the list` : null;
 }
+
+/** The signed-in member who scores, in DB mode; one browser shared by the team has none. */
+export interface ScoringMember {
+  id: string;
+  name: string;
+  /** Whether their role changes the project itself, so also cards of people without an account. */
+  mayEdit: boolean;
+}
+
+/**
+ * The rater this person scores as. A member is their own; one who may edit goes on with a card that has
+ * neither an account nor a name, whose scores came from before accounts. On a shared browser it is
+ * the first person on the list.
+ */
+export function ownRater(raters: readonly PrismRater[], member: ScoringMember | null): PrismRater | undefined {
+  const people = teamRaters(raters);
+  if (!member) return people[0];
+  return people.find((rater) => rater.userId === member.id) ?? (member.mayEdit ? people.find((rater) => rater.userId === undefined && isUnnamed(rater)) : undefined);
+}
+
+/** Whether scores may go on a card: a member's card is theirs alone, and one without an account takes a role that edits. */
+export function mayScoreCard(rater: PrismRater, member: ScoringMember | null): boolean {
+  if (!member) return true;
+  return rater.userId === undefined ? member.mayEdit : rater.userId === member.id;
+}

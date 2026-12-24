@@ -39,6 +39,19 @@ describe('onRequestError', () => {
   });
 });
 
+describe('onRequestError on a failed query', () => {
+  it('logs its code and table, never its values', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const cause = Object.assign(new Error('SQLITE_BUSY: database is locked'), { name: 'LibsqlError', code: 'SQLITE_BUSY' });
+    const { DrizzleQueryError } = await import('drizzle-orm/errors');
+
+    await onRequestError(new DrizzleQueryError('select * from "inviteTokens" where "token" = ?', ['LOGSECRET'], cause), request, context);
+
+    expect(JSON.parse(String(consoleError.mock.calls[0]?.[0]))).toEqual({ route: '/dashboard', routeType: 'render', message: 'Failed query: SQLITE_BUSY, table inviteTokens' });
+    consoleError.mockRestore();
+  });
+});
+
 describe('register', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'prismos-register-'));
 

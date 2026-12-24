@@ -11,6 +11,8 @@ export const ScorecardRaterSchema = z.object({
   name: z.string().trim().min(1),
   /** The average evaluator is the gatekeepers' mean; team scores stay apart (Cooper & Sommer 2023). */
   role: z.enum(['gatekeeper', 'team']),
+  /** The account the row belongs to, in DB mode: an evaluator changes only their own. */
+  userId: z.string().exactOptional(),
   scores: z.record(z.string(), z.number().int().min(0).max(10)),
   /** When the rater last scored. */
   scoredAt: z.string(),

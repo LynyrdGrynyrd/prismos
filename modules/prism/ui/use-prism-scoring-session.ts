@@ -4,9 +4,10 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
-import { calculateAllPrism, isUnnamed, raterLabel, raterNameError, teamRaters } from '@/modules/prism/model';
+import { calculateAllPrism, isUnnamed, mayScoreCard, ownRater, raterLabel, raterNameError, teamRaters, type ScoringMember } from '@/modules/prism/model';
 import { PRISM_CRITERIA_VERSION, currentEvaluation, isPrismComplete, isScored } from '@/modules/projects/model';
 import type { PrismCalculations, PrismEvaluationModel, PrismRater } from '@/modules/projects/model';
+import { allows } from '@/platform/auth/permissions';
 import { REVIEWER_NAME_KEY } from '@/platform/storage/client-storage';
 
 const EMPTY_CALCULATIONS: PrismCalculations = {
@@ -17,14 +18,16 @@ const EMPTY_CALCULATIONS: PrismCalculations = {
   psModel: 'lookup',
 };
 
-/** The card a project shows before anyone has scored it: the reviewer this browser knows, else no name. */
+/** The id of this person's card before they have one in the store: a visit writes nothing. */
 const NOT_STARTED = 'not-started';
 
 export function usePrismScoringSession(projectId: string) {
-  const { prismProjects, psModel, createEvaluation, updatePrismRaterScoresBatch, addPrismRaterWithScores, renamePrismRater, removePrismRater } =
+  const { prismProjects, viewer, viewerRole, psModel, createEvaluation, updatePrismRaterScoresBatch, addPrismRaterWithScores, renamePrismRater, removePrismRater } =
     useStore(
       useShallow((state) => ({
         prismProjects: state.prismProjects,
+        viewer: state.viewer,
+        viewerRole: state.viewerRole,
         psModel: state.portfolioSettings.psModel,
         createEvaluation: state.createEvaluation,
         updatePrismRaterScoresBatch: state.updatePrismRaterScoresBatch,
@@ -41,21 +44,31 @@ export function usePrismScoringSession(projectId: string) {
   const evaluation = (project && currentEvaluation(project)) ?? null;
   const activeEvalId = evaluation?.id ?? null;
 
+  const canScore = allows(viewerRole, 'run:prism');
+  const mayEdit = allows(viewerRole, 'edit:projects');
+  // Null on a browser the team shares, where whoever is at it scores any card.
+  const member = useMemo<ScoringMember | null>(() => (viewer ? { ...viewer, mayEdit } : null), [mayEdit, viewer]);
+
   const [reviewerName] = useState(() => (typeof window === 'undefined' ? '' : (window.localStorage.getItem(REVIEWER_NAME_KEY) ?? '').trim()));
+  /** This person's card: under their account in DB mode, else under the reviewer name this browser holds. */
+  const newOwnRater = useCallback(
+    (id: string): PrismRater => ({ id, type: 'human', ...(member ? { name: member.name, userId: member.id } : { name: reviewerName }) }),
+    [member, reviewerName],
+  );
+
+  const own = evaluation ? ownRater(evaluation.raters, member) : undefined;
   const raters = useMemo<PrismRater[]>(() => {
     const people = teamRaters(evaluation?.raters ?? []);
-    return people.length > 0 ? people : [{ id: NOT_STARTED, name: reviewerName, type: 'human' }];
-  }, [evaluation, reviewerName]);
+    if (!canScore) return people.length > 0 ? people : [{ id: NOT_STARTED, name: '', type: 'human' }];
+    return own ? people : [...people, newOwnRater(NOT_STARTED)];
+  }, [canScore, evaluation, newOwnRater, own]);
 
   // Whose card is open. Every score goes to the rater the screen names, by id.
   const [chosenId, setChosenId] = useState<string | null>(null);
-  const openRater = raters.find((rater) => rater.id === chosenId) ?? raters[0]!;
+  const openRater =
+    raters.find((rater) => rater.id === chosenId) ?? (canScore ? raters.find((rater) => rater.id === (own?.id ?? NOT_STARTED)) : undefined) ?? raters[0]!;
+  const mayScore = canScore && mayScoreCard(openRater, member);
   const startedHere = useRef<string | null>(null);
-
-  const scores: Record<string, number | null> = useMemo(() => {
-    const own = evaluation?.raterScores.find((raterScore) => raterScore.raterId === openRater.id);
-    return Object.fromEntries((own?.criterionScores ?? []).flatMap((c) => c.subFactorScores.map((sf) => [sf.subFactorId, sf.score])));
-  }, [evaluation, openRater.id]);
 
   // Each rater's own results: the open card shows these, never the team's, so nobody scores toward a colleague.
   const cards = useMemo(
@@ -67,17 +80,24 @@ export function usePrismScoringSession(projectId: string) {
       })),
     [evaluation, psModel, raters],
   );
-  const openCard = cards.find((card) => card.rater.id === openRater.id)!;
-  const { calculations } = openCard;
+  const card = cards.find(({ rater }) => rater.id === openRater.id)!;
+  const isDone = (candidate: (typeof cards)[number]) => isPrismComplete(candidate.calculations);
+  // Nobody scores toward a colleague: a member sees another's card once their own is complete, and an
+  // unfinished card shows no team score. A director who only runs the session has no card to finish.
+  const ownDone = cards.some((candidate) => candidate.rater.id === own?.id && isDone(candidate));
+  const cardHidden = canScore && !mayScore && !ownDone && !(mayEdit && !own);
+  const openCard = cardHidden ? { ...card, calculations: { ...EMPTY_CALCULATIONS, scoredCriteria: card.calculations.scoredCriteria } } : card;
+  const teamHidden =
+    !cardHidden &&
+    !isDone(card) &&
+    evaluation !== null &&
+    isScored({ raterScores: evaluation.raterScores.filter((rs) => rs.raterId !== openRater.id && raters.some((rater) => rater.id === rs.raterId)) });
+  const teamTotal = isDone(openCard) && cards.filter(isDone).length > 1 ? (evaluation?.calculations.totalScore ?? null) : null;
 
-  // The team's total on the open card: null until two cards are complete, hidden until this one is.
-  const othersScored = evaluation !== null && isScored({ raterScores: evaluation.raterScores.filter((rs) => rs.raterId !== openRater.id && raters.some((rater) => rater.id === rs.raterId)) });
-  const teamTotal =
-    othersScored && !isPrismComplete(calculations)
-      ? ('hidden' as const)
-      : cards.filter((card) => isPrismComplete(card.calculations)).length > 1
-        ? (evaluation?.calculations.totalScore ?? null)
-        : null;
+  const scores: Record<string, number | null> = useMemo(() => {
+    const given = cardHidden ? undefined : evaluation?.raterScores.find((raterScore) => raterScore.raterId === openRater.id);
+    return Object.fromEntries((given?.criterionScores ?? []).flatMap((c) => c.subFactorScores.map((sf) => [sf.subFactorId, sf.score])));
+  }, [cardHidden, evaluation, openRater.id]);
 
   const portfolioScores: Record<string, number[]> = useMemo(() => {
     const result: Record<string, number[]> = {};
@@ -96,21 +116,22 @@ export function usePrismScoringSession(projectId: string) {
   // The first score, name, AI rater or group session makes the project's first evaluation: a visit writes
   // nothing (D-01). It reads the store, not this render: Radix Tabs calls onValueChange on mousedown
   // and again on focus, before React re-renders, and a second evaluation would follow.
-  const ensureEvaluation = useCallback((): PrismEvaluationModel | null => {
+  // `first` is the rater it starts with, this person unless someone is added by name.
+  const ensureEvaluation = useCallback((first?: PrismRater): PrismEvaluationModel | null => {
     const live = () => useStore.getState().prismProjects.find((candidate) => candidate.id === projectId);
     const before = live();
     if (!before) return null;
     const existing = currentEvaluation(before);
     if (existing) return existing;
     const now = new Date().toISOString();
-    const first: PrismRater = { id: crypto.randomUUID(), name: reviewerName, type: 'human' };
-    startedHere.current = first.id;
+    const rater = first ?? newOwnRater(crypto.randomUUID());
+    startedHere.current = rater.id;
     createEvaluation(projectId, {
       id: crypto.randomUUID(),
       projectId,
       name: 'Initial Evaluation',
       mode: 'individual',
-      raters: [first],
+      raters: [rater],
       raterScores: [],
       calculations: EMPTY_CALCULATIONS,
       criteriaVersion: PRISM_CRITERIA_VERSION,
@@ -119,23 +140,23 @@ export function usePrismScoringSession(projectId: string) {
     });
     const after = live();
     return (after && currentEvaluation(after)) ?? null;
-  }, [createEvaluation, projectId, reviewerName]);
+  }, [createEvaluation, newOwnRater, projectId]);
 
-  // The open card in the store, made when nobody has one yet. Null when the rater on screen is no longer
-  // there: their score must not land on someone else's card.
+  // The open card in the store; this person's own is made the first time it is needed. Null when it is not
+  // theirs to score, or the rater on screen is no longer there: a score must not land on someone else's card.
   const openId = openRater.id;
   const ensureOpenRater = useCallback((): { evalId: string; rater: PrismRater } | null => {
+    if (!mayScore) return null;
     const live = ensureEvaluation();
     if (!live) return null;
-    const people = teamRaters(live.raters);
-    const rater = openId === NOT_STARTED ? people[0] : people.find((candidate) => candidate.id === openId);
+    const rater = openId === NOT_STARTED ? ownRater(live.raters, member) : live.raters.find((candidate) => candidate.id === openId);
     if (rater) return { evalId: live.id, rater };
     if (openId !== NOT_STARTED) return null;
-    const started: PrismRater = { id: crypto.randomUUID(), name: reviewerName, type: 'human' };
+    const started = newOwnRater(crypto.randomUUID());
     startedHere.current = started.id;
     addPrismRaterWithScores(projectId, live.id, started, { raterId: started.id, criterionScores: [] });
     return { evalId: live.id, rater: started };
-  }, [addPrismRaterWithScores, ensureEvaluation, openId, projectId, reviewerName]);
+  }, [addPrismRaterWithScores, ensureEvaluation, mayScore, member, newOwnRater, openId, projectId]);
 
   // The last score change, whose card it was on, and the score it replaced (null: none), so a tap can be
   // taken back (UX review, 2026-12-15).
@@ -168,8 +189,8 @@ export function usePrismScoringSession(projectId: string) {
     const target = ensureOpenRater();
     if (!target) return null;
     renamePrismRater(projectId, target.evalId, target.rater.id, name);
-    // Whoever starts a card on this browser signs its reviews too: the next project starts with the name.
-    if (startedHere.current === target.rater.id && isUnnamed(target.rater) && reviewerName === '') {
+    // Whoever starts a card on a shared browser signs its reviews too: the next project starts with the name.
+    if (!member && startedHere.current === target.rater.id && isUnnamed(target.rater) && reviewerName === '') {
       window.localStorage.setItem(REVIEWER_NAME_KEY, name.trim());
     }
     return null;
@@ -180,10 +201,12 @@ export function usePrismScoringSession(projectId: string) {
     const error = raterNameError(name, raters);
     if (error) return error;
     if (isUnnamed(openRater) && Object.keys(scores).length === 0) return renameOpenRater(name);
-    const target = ensureOpenRater();
-    if (!target) return null;
+    // On a shared browser the person already on screen keeps their place on the list.
+    if (!member) ensureOpenRater();
     const rater: PrismRater = { id: crypto.randomUUID(), name: name.trim(), type: 'human' };
-    addPrismRaterWithScores(projectId, target.evalId, rater, { raterId: rater.id, criterionScores: [] });
+    const live = ensureEvaluation(rater);
+    if (!live) return null;
+    if (!live.raters.some(({ id }) => id === rater.id)) addPrismRaterWithScores(projectId, live.id, rater, { raterId: rater.id, criterionScores: [] });
     setChosenId(rater.id);
     return null;
   };
@@ -195,11 +218,11 @@ export function usePrismScoringSession(projectId: string) {
     const index = evaluation.raters.findIndex((rater) => rater.id === openRater.id);
     const rater = evaluation.raters[index];
     if (!rater) return;
-    const own = evaluation.raterScores.find((rs) => rs.raterId === rater.id) ?? { raterId: rater.id, criterionScores: [] };
+    const given = evaluation.raterScores.find((rs) => rs.raterId === rater.id) ?? { raterId: rater.id, criterionScores: [] };
     removePrismRater(projectId, evalId, rater.id);
     setChosenId(null);
     toast.success(`Removed ${openCard.name}.`, {
-      action: { label: 'Undo', onClick: () => addPrismRaterWithScores(projectId, evalId, rater, own, index) },
+      action: { label: 'Undo', onClick: () => addPrismRaterWithScores(projectId, evalId, rater, given, index) },
     });
   };
 
@@ -208,6 +231,14 @@ export function usePrismScoringSession(projectId: string) {
     cards,
     openCard,
     teamTotal,
+    /** Why the card shows less than there is: whose finish it waits for. */
+    hidden: cardHidden ? ('card' as const) : teamHidden ? ('team' as const) : null,
+    /** Whether scores may go on the open card. */
+    mayScore,
+    /** Who may add people, and remove the open card once there is one: the role that edits the project. */
+    mayManage: mayEdit,
+    /** In DB mode a member's card carries their account's name. */
+    mayRename: mayScore && (!member || openRater.userId === undefined),
     openRaterCard: setChosenId,
     addRater,
     renameOpenRater,

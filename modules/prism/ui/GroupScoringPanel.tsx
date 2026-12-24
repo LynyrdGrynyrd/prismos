@@ -39,6 +39,7 @@ import { cn } from '@/shared/lib/utils';
 import { calculateAiJury } from '@/modules/prism/model/ai-jury';
 import { calculateCriterionScore, raterResult } from '@/modules/prism/model/prism-calculator';
 import { useStore } from '@/composition/store';
+import { allows } from '@/platform/auth/permissions';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs, raterLabel } from '@/modules/prism/model';
 import { DEBATE_ZONE_THRESHOLD } from '@/modules/prism/model/ps-model';
@@ -68,8 +69,9 @@ export interface GroupScoringPanelProps {
 // ---------------------------------------------------------------------------
 
 export function GroupScoringPanel({ projectId, evaluationId, onAddRater, onOpenCard }: GroupScoringPanelProps) {
-  const { prismProjects, portfolioSettings, removePrismRater } = useStore(
+  const { canEdit, prismProjects, portfolioSettings, removePrismRater } = useStore(
     useShallow((s) => ({
+      canEdit: allows(s.viewerRole, 'edit:projects'),
       prismProjects: s.prismProjects,
       portfolioSettings: s.portfolioSettings,
       removePrismRater: s.removePrismRater,
@@ -125,8 +127,9 @@ export function GroupScoringPanel({ projectId, evaluationId, onAddRater, onOpenC
             rater={rater}
             name={raterLabel(rater, raters)}
             onRemove={
-              // A person is removed from their own card, where Undo puts them back.
-              rater.type === 'ai-generated'
+              // An AI run comes off here, for a role the API lets take one off; a person is removed from
+              // their own card, where Undo puts them back.
+              canEdit && rater.type === 'ai-generated'
                 ? () => removePrismRater(projectId, evaluationId, rater.id)
                 : undefined
             }
@@ -194,7 +197,8 @@ export function GroupScoringPanel({ projectId, evaluationId, onAddRater, onOpenC
               Needs a second rater
             </p>
           )}
-          {adding ? (
+          {/* In DB mode a member scores as themselves; adding someone without an account edits the project. */}
+          {canEdit && (adding ? (
             <RaterNameForm
               label="New rater’s name"
               submitLabel="Add"
@@ -211,7 +215,7 @@ export function GroupScoringPanel({ projectId, evaluationId, onAddRater, onOpenC
               <Plus aria-hidden="true" />
               Add Rater
             </Button>
-          )}
+          ))}
         </CardContent>
       </Card>
 

@@ -1,31 +1,31 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+// @vitest-environment node
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MATERIALS_GATE_REVIEWS } from '@/composition/demo/demo-materials';
+import { BASE_VERSION_HEADER } from '@/composition/data/api/base-version';
+import type { ServerDAL } from '@/composition/data/dal-server';
+import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+import type { Db } from '@/db/client';
+import { projects as projectsTable } from '@/db/schema';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import type { PrismProject } from '@/modules/projects/model';
+import { call, openRouteDatabase } from './route-database';
 
-// Handoff block 5: a recorded decision is evidence for a later check of the estimates, so its
-// decision, gate, date, before and after states and snapshot stay as recorded. The store never
-// sends a change to them (updateGateReview's type leaves them out); the route refuses one too.
-const store = vi.hoisted(() => ({ stored: null as unknown, updates: [] as unknown[] }));
-
-vi.mock('@/app/api/dal/_helpers', () => ({
-  requirePermission: async () => ({ user: { userId: 'u1', role: 'director' }, error: null }),
-}));
-vi.mock('@/db/client', () => ({ getDb: () => ({}) }));
-vi.mock('@/composition/data/dal-server', () => ({
-  createDrizzleDAL: () => ({
-    gateReviews: {
-      get: async () => store.stored,
-      update: async (_id: string, record: unknown) => {
-        store.updates.push(record);
-      },
-    },
-  }),
-}));
+vi.mock('@/platform/auth/auth-session', () => ({ getAuthenticatedUser: async () => ({ userId: 'd1', name: 'Dana Director', role: 'director' }) }));
 
 import { PATCH } from '@/app/api/dal/gate-reviews/[id]/route';
+import { POST } from '@/app/api/dal/gate-reviews/route';
 
-const recorded: GateReviewRecord = {
+const project = makeProject({ id: 'p1', stage: 'development', gateNumber: 3, updatedAt: '2026-04-01T00:00:00.000Z' });
+const review: GateReviewRecord = {
   ...MATERIALS_GATE_REVIEWS[0]!,
+  projectId: project.id,
+  createdAt: '2026-03-18T10:00:00.000Z',
+  updatedAt: '2026-03-18T10:00:00.000Z',
+  decidedBy: 'Portfolio Review Board',
+  resourcesCommitted: true,
+  committedBudget: 500_000,
+  before: { stage: 'business-case', gateNumber: 2, status: 'active' },
+  after: { stage: 'development', gateNumber: 3, status: 'active' },
   snapshot: {
     gateNumber: 3,
     capturedAt: '2026-03-18T10:00:00.000Z',
@@ -48,46 +48,104 @@ const recorded: GateReviewRecord = {
     resourcesRemaining: 800_000,
   },
 };
+const recorded: GateReviewRecord = { ...review, recordedBy: 'Dana Director' };
 
-const patch = (body: GateReviewRecord) =>
-  PATCH(new Request(`http://localhost/api/dal/gate-reviews/${recorded.id}`, { method: 'PATCH', body: JSON.stringify(body) }), {
-    params: Promise.resolve({ id: recorded.id }),
-  });
+let db: Db;
+let dal: ServerDAL;
 
+beforeAll(async () => {
+  ({ db, dal } = await openRouteDatabase());
+});
+
+beforeEach(async () => {
+  await db.delete(projectsTable);
+  await dal.projects.create(project);
+});
+
+const patch = (body: GateReviewRecord) => call(PATCH, 'PATCH', `gate-reviews/${recorded.id}`, { body });
+const stored = () => dal.gateReviews.get(review.id);
+
+// A recorded decision is evidence for a later check of the estimates, so what it decided, why, when,
+// on what figures and by whom stay as recorded. The store never sends a change to them; the route refuses one too.
 describe('PATCH /gate-reviews/:id keeps a recorded decision as recorded', () => {
-  beforeEach(() => {
-    store.stored = recorded;
-    store.updates = [];
+  beforeEach(async () => {
+    await dal.gateReviews.create(recorded);
   });
 
   it.each([
     ['decision', { ...recorded, decision: 'kill' as const }],
+    ['rationale', { ...recorded, rationale: 'On reflection, no.' }],
     ['gate', { ...recorded, gateNumber: 4 }],
     ['review date', { ...recorded, reviewDate: '2027-01-01' }],
+    ['date it was recorded', { ...recorded, createdAt: '2025-01-01T00:00:00.000Z' }],
     ['snapshot', { ...recorded, snapshot: { ...recorded.snapshot!, ps: 0.9 } }],
     ['state before', { ...recorded, before: { stage: 'development' as const, gateNumber: 3, status: 'active' as const } }],
+    ['decider', { ...recorded, decidedBy: 'Someone else' }],
+    ['recorder', { ...recorded, recordedBy: 'Someone else' }],
+    ['committed budget', { ...recorded, committedBudget: 1 }],
   ])('refuses a change to its %s', async (_field, body) => {
     const response = await patch(body);
 
     expect(response.status).toBe(409);
-    expect(store.updates).toEqual([]);
+    expect(await stored()).toEqual(recorded);
   });
 
-  it('saves a change to what can follow the decision: notes, attendees, a condition met', async () => {
-    const body = { ...recorded, minutesSummary: 'Plant trial booked for March.', updatedAt: '2026-04-01T00:00:00.000Z' };
-
-    const response = await patch(body);
+  it('saves a change to what can follow the decision, and keeps who recorded it when the browser does not know', async () => {
+    const response = await patch({ ...review, minutesSummary: 'Plant trial booked for March.', updatedAt: '2026-04-01T00:00:00.000Z' });
 
     expect(response.status).toBe(200);
-    expect(store.updates).toHaveLength(1);
+    expect(await stored()).toMatchObject({ minutesSummary: 'Plant trial booked for March.', recordedBy: 'Dana Director' });
+  });
+});
+
+describe('POST /gate-reviews', () => {
+  const moved: PrismProject = { ...project, stage: 'testing', gateNumber: 4, updatedAt: '2026-04-02T00:00:00.000Z' };
+  const record = (body: unknown, base: string | null = project.updatedAt) =>
+    call(POST, 'POST', 'gate-reviews', { body, headers: base === null ? {} : { [BASE_VERSION_HEADER]: base } });
+  const unchanged = async () => {
+    expect(await dal.projects.get(project.id)).toEqual(project);
+    expect(await dal.gateReviews.list()).toEqual([]);
+  };
+
+  it('stores a decision with the project it moved, and names the signed-in user as its recorder', async () => {
+    const response = await record({ review: { ...review, recordedBy: 'Someone else' }, project: moved });
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual(recorded);
+    expect(await stored()).toEqual(recorded);
+    expect(await dal.projects.get(project.id)).toEqual(moved);
   });
 
-  it('saves a record it has not stored yet, as before', async () => {
-    store.stored = null;
+  it('stores neither when the project changed since, and answers with the stored one', async () => {
+    const response = await record({ review, project: moved }, '2026-03-01T00:00:00.000Z');
 
-    const response = await patch(recorded);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ current: project });
+    await unchanged();
+  });
 
-    expect(response.status).toBe(200);
-    expect(store.updates).toHaveLength(1);
+  it('stores neither when the review cannot be stored', async () => {
+    await dal.gateReviews.create({ ...review, rationale: 'The first one' });
+    expect((await record({ review, project: moved })).status).toBe(409);
+    expect(await dal.projects.get(project.id)).toEqual(project);
+    expect((await stored())?.rationale).toBe('The first one');
+  });
+
+  it.each([
+    [400, 'the review is of another project', { review: { ...review, projectId: 'p2' }, project: moved }, project.updatedAt],
+    [404, 'the project is not stored', { review: { ...review, projectId: 'p2' }, project: { ...moved, id: 'p2' } }, project.updatedAt],
+    [428, 'it does not say which copy of the project it was made from', { review, project: moved }, null],
+    [400, 'the project does not parse', { review, project: { ...moved, stage: 'nowhere' } }, project.updatedAt],
+  ])('answers %i when %s', async (status, _why, body, base) => {
+    expect((await record(body, base)).status).toBe(status);
+    await unchanged();
+  });
+
+  it('still takes a review on its own, under the signed-in user', async () => {
+    const response = await record({ ...review, recordedBy: 'Someone else' }, null);
+
+    expect(response.status).toBe(201);
+    expect((await stored())?.recordedBy).toBe('Dana Director');
+    expect(await dal.projects.get(project.id)).toEqual(project);
   });
 });

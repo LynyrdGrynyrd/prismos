@@ -21,8 +21,10 @@ export interface PrismScoringFormProps {
   raterName: string;
   /** This rater's own criterion scores and total, never the team's. */
   calculations: PrismCalculations;
-  /** The team's total beside this rater's: hidden until their card is complete, null while there is none. */
-  teamTotal?: number | 'hidden' | null;
+  /** The team's total beside this rater's; null while there is none to show. */
+  teamTotal?: number | null;
+  /** What waits: this card until the reader's own is complete, or the team's score until this card is. */
+  hidden?: 'card' | 'team' | null;
   /**
    * Current sub-factor scores keyed by sub-factor ID.
    * Sourced from the active rater's score set.
@@ -57,6 +59,7 @@ export function PrismScoringForm({
   raterName,
   calculations,
   teamTotal = null,
+  hidden = null,
   scores,
   onScoreChange,
   disabled = false,
@@ -95,13 +98,13 @@ export function PrismScoringForm({
               </p>
             )}
           </div>
-          {teamTotal === 'hidden' && (
+          {hidden && (
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              Team score hidden until this card is complete
+              {hidden === 'card' ? 'Scores hidden until your own card is complete' : 'Team score hidden until this card is complete'}
             </p>
           )}
-          {typeof teamTotal === 'number' && (
+          {teamTotal !== null && (
             <p className="flex items-center justify-between gap-4 text-sm">
               <span className="text-muted-foreground">Team</span>
               <span className="font-semibold tabular-nums">{teamTotal.toFixed(1)}</span>

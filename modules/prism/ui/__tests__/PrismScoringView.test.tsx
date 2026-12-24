@@ -104,6 +104,29 @@ describe('PrismScoringView', () => {
     expect(stage1).toBeDisabled();
   });
 
+  // The server takes an evaluator's own entry and nothing else, so nothing here may try to save more.
+  it('lets an evaluator score and add AI runs, but not keep prompts or research, or take a run off', async () => {
+    const user = userEvent.setup();
+    const run = { id: 'ai-1', name: 'Claude run 1', type: 'ai-generated' as const, model: 'Claude' };
+    const now = '2026-12-01T00:00:00.000Z';
+    const evaluation = {
+      id: 'e1', projectId: 'p1', name: 'Initial Evaluation', mode: 'individual' as const, raters: [run], raterScores: [],
+      calculations: { mainScores: {}, scoredCriteria: 0, totalScore: null, ps: null, psModel: 'lookup' as const }, createdAt: now, updatedAt: now,
+    };
+    useStore.setState({ prismProjects: [makeProject({ id: 'p1', prismEvaluations: [evaluation] })], viewerRole: 'evaluator', viewer: { id: 'eve', name: 'Eve' } });
+    onTestFinished(() => useStore.setState({ viewerRole: null, viewer: null }));
+    render(<PrismScoringView projectId="p1" />);
+
+    expect((await screen.findAllByRole('button', { name: 'Score 7 of 10' }))[0]).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Generate AI Prompt' }));
+    expect(await screen.findByRole('tab', { name: 'Stage 1 research' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('tab', { name: 'Group' }));
+    expect(await screen.findByRole('button', { name: 'Add AI Rater' })).toBeEnabled();
+    expect(screen.getAllByText('Claude run 1').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull();
+  });
+
   it('shows no Group Mode callout of helper text on the Group tab (B-28)', async () => {
     const user = userEvent.setup();
     useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });

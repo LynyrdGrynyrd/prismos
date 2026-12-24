@@ -8,6 +8,7 @@ import { TwoFactorPasswordDialog, type TwoFactorChangeResult } from '@/platform/
 import { Button } from '@/shared/ui/button';
 import { ShieldCheck, ShieldOff, KeyRound } from 'lucide-react';
 import { PageHeader } from '@/shared/components/PageHeader';
+import { PreviewNotice } from '@/platform/auth/ui/PreviewNotice';
 import { toast } from 'sonner';
 
 export function MfaSetupPageContent() {
@@ -29,6 +30,7 @@ export function MfaSetupPageContent() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Security" />
+      <PreviewNotice />
       <div className="flex max-w-sm flex-col gap-3">
         {session && (
           <p className="flex items-center gap-2 text-sm font-medium">

@@ -27,10 +27,10 @@ export interface RaterCard {
 export interface RaterBarProps {
   cards: RaterCard[];
   openCard: RaterCard;
-  /** False to a role without run:prism, who can open each card and change nothing. */
-  canScore: boolean;
-  /** Whether the open card is stored, so there is one to remove. */
-  removable: boolean;
+  /** Whether this person may add people: on a shared browser, and in DB mode for a role that edits the project. */
+  mayAdd: boolean;
+  mayRename: boolean;
+  mayRemove: boolean;
   onOpen: (raterId: string) => void;
   onAdd: (name: string) => string | null;
   onRename: (name: string) => string | null;
@@ -38,13 +38,13 @@ export interface RaterBarProps {
 }
 
 /** The people scoring the project, whose card is open, and the ways to add, rename and remove them. */
-export function RaterBar({ cards, openCard, canScore, removable, onOpen, onAdd, onRename, onRemove }: RaterBarProps) {
+export function RaterBar({ cards, openCard, mayAdd, mayRename, mayRemove, onOpen, onAdd, onRename, onRemove }: RaterBarProps) {
   const [editing, setEditing] = useState<'add' | 'rename' | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const renameButton = useRef<HTMLButtonElement>(null);
   const { rater, name } = openCard;
-  const unnamed = isUnnamed(rater);
+  const asksName = mayRename && isUnnamed(rater);
 
   // Adding, naming or removing someone takes the control that had focus away: it goes to the open card's
   // button once that is on the page.
@@ -89,13 +89,15 @@ export function RaterBar({ cards, openCard, canScore, removable, onOpen, onAdd, 
             );
           })}
         </div>
-        {canScore && (
+        {(mayAdd || mayRename || mayRemove) && (
           <div className="flex flex-wrap items-center gap-1">
-            <Button ref={addButton} type="button" variant="outline" size="sm" aria-expanded={editing === 'add'} onClick={() => setEditing('add')}>
-              <Plus aria-hidden="true" />
-              Add Rater
-            </Button>
-            {!unnamed && (
+            {mayAdd && (
+              <Button ref={addButton} type="button" variant="outline" size="sm" aria-expanded={editing === 'add'} onClick={() => setEditing('add')}>
+                <Plus aria-hidden="true" />
+                Add Rater
+              </Button>
+            )}
+            {mayRename && !asksName && (
               <Button
                 ref={renameButton}
                 type="button"
@@ -109,7 +111,7 @@ export function RaterBar({ cards, openCard, canScore, removable, onOpen, onAdd, 
                 Rename
               </Button>
             )}
-            {removable && (
+            {mayRemove && (
               // Keyed by rater, so the question never names the next one as it closes.
               <AlertDialog key={rater.id}>
                 <AlertDialogTrigger asChild>
@@ -148,7 +150,7 @@ export function RaterBar({ cards, openCard, canScore, removable, onOpen, onAdd, 
         )}
       </div>
 
-      {canScore && editing === 'add' && (
+      {mayAdd && editing === 'add' && (
         <RaterNameForm
           key="add"
           label="New rater’s name"
@@ -165,7 +167,7 @@ export function RaterBar({ cards, openCard, canScore, removable, onOpen, onAdd, 
           onCancel={() => close(addButton.current)}
         />
       )}
-      {canScore && editing === 'rename' && (
+      {mayRename && editing === 'rename' && (
         <RaterNameForm
           key={rater.id}
           label="Name"
@@ -180,7 +182,7 @@ export function RaterBar({ cards, openCard, canScore, removable, onOpen, onAdd, 
           onCancel={() => close(renameButton.current)}
         />
       )}
-      {canScore && editing === null && unnamed && (
+      {asksName && editing === null && (
         <RaterNameForm
           key={`name-${rater.id}`}
           label="Whose card is this?"

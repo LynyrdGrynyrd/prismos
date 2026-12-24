@@ -190,6 +190,80 @@ describe('scoring PRISM as a team', () => {
   });
 });
 
+describe('who may score which card', () => {
+  const eve = { id: 'eve-account', name: 'Eve Evaluator' };
+  const dana = { id: 'dana-account', name: 'Dana Director' };
+  const max: PrismRater = { ...person('Max'), userId: 'max-account' };
+  const signedIn = (viewer: typeof eve | null, viewerRole: 'evaluator' | 'director' | null) => act(() => useStore.setState({ viewer, viewerRole }));
+  afterEach(() => signedIn(null, null));
+  const names = () => within(screen.getByRole('group', { name: 'PRISM raters' })).getAllByRole('button').map((b) => b.textContent);
+  const scoreButton = () => within(openCard()).getAllByRole('button', { name: 'Score 3 of 10' })[0]!;
+  // The Value-Based Scorecard below has an Add Rater of its own.
+  const manage = () =>
+    within(screen.getByRole('tabpanel')).queryAllByRole('button', { name: /^(Add Rater|Rename .*|Remove .*)$/ }).map((b) => b.getAttribute('aria-label') ?? b.textContent);
+
+  it('one laptop: every card, and everyone managed. Signed in as an evaluator: their own card, and the others to read', async () => {
+    const user = userEvent.setup();
+    setUp([person('Ana'), max], [card('ana', 8), card('max', 6)]);
+
+    // The facilitator on a shared browser opens, scores and manages anyone, an account's card included.
+    await user.click(raterButton(/^Max/));
+    expect(scoreButton()).toBeEnabled();
+    expect(manage()).toEqual(['Add Rater', 'Rename Max', 'Remove Max']);
+
+    // The same project, signed in: a card of their own opens, whatever was open before them.
+    await user.click(raterButton(/^Ana/));
+    signedIn(eve, 'evaluator');
+    const before = evaluation();
+    expect(names()).toEqual(['Ana · 7 of 7', 'Max · 7 of 7', 'Eve Evaluator · 0 of 7']);
+    expect(manage()).toEqual([]);
+
+    // The others' cards stay shut to them until their own is complete, and are never theirs to score.
+    expect(scoreButton()).toBeDisabled();
+    expect(within(openCard()).getByText('Scores hidden until your own card is complete')).toBeInTheDocument();
+    expect(screen.queryByText(/80\.0/)).toBeNull();
+
+    await user.click(raterButton(/^Eve/));
+    await scoreFirst(user, 3);
+    const own = evaluation().raters.at(-1)!;
+    expect(own).toEqual({ id: expect.any(String), name: 'Eve Evaluator', type: 'human', userId: 'eve-account' });
+    expect(evaluation().raters.slice(0, -1)).toEqual(before.raters);
+    expect(evaluation().raterScores.slice(0, -1)).toEqual(before.raterScores);
+
+    fill(own.id, 7);
+    await user.click(raterButton(/^Ana/));
+    expect(within(openCard()).getByText('80.0')).toBeInTheDocument();
+    expect(scoreButton()).toBeDisabled();
+  });
+
+  it('opens a signed-in evaluator on their own card, stored or not yet', () => {
+    signedIn(eve, 'evaluator');
+    setUp([person('Ana'), { ...person('Eve Evaluator'), id: 'eve', userId: 'eve-account' }], [card('ana', 8), card('eve', 6, 2)]);
+    act(() => useStore.setState({ viewerRole: 'evaluator' }));
+    expect(screen.getByRole('region', { name: 'Eve Evaluator’s PRISM card' })).toBeInTheDocument();
+    expect(within(openCard()).getByText('2 of 7 scored')).toBeInTheDocument();
+  });
+
+  it('lets a director add and score someone without an account, without joining in, and not score a member', async () => {
+    const user = userEvent.setup();
+    useStore.setState({ viewer: dana, scorecards: [], prismProjects: [makeProject({ id: 'p1' })] });
+    signedIn(dana, 'director');
+    render(<PrismScoringView projectId="p1" />);
+    expect(screen.getByRole('region', { name: 'Dana Director’s PRISM card' })).toBeInTheDocument();
+    await add(user, 'Ana');
+    expect(evaluation().raters).toEqual([{ id: expect.any(String), name: 'Ana', type: 'human' }]);
+    await scoreFirst(user, 9);
+    expect(cardOf(evaluation().raters[0]!.id)?.criterionScores[0]!.subFactorScores[0]!.score).toBe(9);
+
+    act(() => useStore.getState().addPrismRaterWithScores('p1', evaluation().id, max, card('max', 6)));
+    await user.click(raterButton(/^Max/));
+    // A director with no card of their own runs the session: nothing is hidden from them.
+    expect(within(openCard()).getByText('60.0')).toBeInTheDocument();
+    expect(scoreButton()).toBeDisabled();
+    expect(manage()).toEqual(['Add Rater', 'Remove Max']);
+  });
+});
+
 describe('the first rater’s name', () => {
   const unscored = () => {
     useStore.setState({ viewerRole: null, scorecards: [], prismProjects: [makeProject({ id: 'p1' })] });

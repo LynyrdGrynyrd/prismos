@@ -24,6 +24,7 @@ const store = vi.hoisted(() => ({
   portfolioSettings: { psModel: undefined as unknown },
   removePrismRater: vi.fn(),
   setPrismRaterModel: vi.fn(),
+  viewerRole: null,
 }));
 vi.mock('@/composition/store', () => ({
   useStore: (selector: (state: typeof store) => unknown) => selector(store),

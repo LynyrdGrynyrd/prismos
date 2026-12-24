@@ -38,6 +38,7 @@ test.describe('auth UI components', () => {
 
   test('sign-in form has email, password, and passkey button', async ({ page }) => {
     await page.goto('/sign-in');
+    await expect(page.getByText(/experimental preview/)).toHaveCount(1);
     await expect(page.getByLabel(/email/i)).toBeVisible();
     await expect(page.getByLabel(/password/i)).toBeVisible();
     await expect(page.getByRole('button', { name: /passkey/i })).toBeVisible();
