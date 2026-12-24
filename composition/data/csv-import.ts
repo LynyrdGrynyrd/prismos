@@ -1,7 +1,7 @@
 /**
  * CSV import for PrismOS projects.
- * Parses the standard CSV template and returns PrismProject objects, or every cell it cannot
- * read. Blank cells take defaults; a filled one never does.
+ * Reads the CSV template, or any spreadsheet with some of its columns, into PrismProject objects,
+ * or every cell it cannot read. Blank cells take defaults; a filled one never does.
  * No external dependencies: a hand-rolled RFC 4180 parser.
  */
 
@@ -18,7 +18,20 @@ import { openingGate } from '@/modules/projects/model/stage-gate-map';
 // CSV parser (RFC 4180: quoted commas, doubled quotes and line breaks)
 // ---------------------------------------------------------------------------
 
-function parseCsv(text: string): string[][] {
+/** What parts the cells: a comma, or the semicolon or tab a spreadsheet writes where a comma is the decimal mark. */
+type Separator = ',' | ';' | '\t';
+
+/** The separator the file declares (Excel's `sep=;` line), else the one its first line holds most of. */
+function findSeparator(text: string): { separator: Separator; body: string } {
+  const [declaration, declared] = /^sep=([,;\t])\r?\n/.exec(text) ?? [];
+  if (declaration !== undefined) return { separator: declared as Separator, body: text.slice(declaration.length) };
+  const firstLine = (/\S.*/.exec(text)?.[0] ?? '').replace(/"[^"]*"/g, '');
+  const count = (separator: string) => firstLine.split(separator).length;
+  const separator = ([',', ';', '\t'] as const).toSorted((a, b) => count(b) - count(a))[0]!;
+  return { separator, body: text };
+}
+
+function parseCsv(text: string, separator: Separator): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
@@ -32,7 +45,7 @@ function parseCsv(text: string): string[][] {
         i++;
       } else quoted = false;
     } else if (char === '"' && cell === '') quoted = true; // only a cell's first character opens a quoted cell
-    else if (char === ',') {
+    else if (char === separator) {
       row.push(cell);
       cell = '';
     } else if (char === '\n' || char === '\r') {
@@ -49,7 +62,7 @@ function parseCsv(text: string): string[][] {
 const isBlank = (row: readonly string[]) => row.every((cell) => cell.trim() === '');
 
 // ---------------------------------------------------------------------------
-// Template columns (public/prismos-import-template.csv), read by header name
+// Template columns (public/prismos-import-template.csv), read by header name in any order and case
 // ---------------------------------------------------------------------------
 
 const COLUMNS = [
@@ -71,22 +84,48 @@ const COLUMNS = [
   'prob_commercial_success',
   'prob_validation',
   'prob_feasibility',
+  'start_date',
+  'next_gate_date',
+  'target_launch_date',
 ] as const;
+type Column = (typeof COLUMNS)[number];
 
+const DATE_COLUMNS = ['start_date', 'next_gate_date', 'target_launch_date'] as const;
 const PROBABILITY_COLUMNS = ['prob_development', 'prob_commercial_success', 'prob_validation', 'prob_feasibility'] as const;
 const AMOUNT_COLUMNS = ['payoff_pv', 'development_cost', 'validation_cost', 'commercialization_cost', 'feasibility_cost'] as const;
 
-/** What the first template called three of its columns. A file with an old name is read, with a note where the name misled. */
-const OLD_NAMES: Partial<Record<(typeof COLUMNS)[number], string>> = {
-  payoff_pv: 'expected_revenue',
-  prob_development: 'prob_technical_success',
-  prob_validation: 'prob_market_validation',
+/** "On Hold", "on_hold" and "ON-HOLD" are all on-hold, and "Payoff PV" is payoff_pv. */
+const bare = (text: string) => text.toLowerCase().replace(/[\s_-]/g, '');
+
+/** Other names a header may have: plain ones, and what the first template called three of its columns. */
+const OTHER_NAMES: Record<string, Column> = {
+  project: 'name',
+  projectname: 'name',
+  expectedrevenue: 'payoff_pv',
+  probtechnicalsuccess: 'prob_development',
+  probmarketvalidation: 'prob_validation',
 };
+/** The first template's development column held Pt = Pd × Pv. */
+const TECHNICAL_SUCCESS = 'probtechnicalsuccess';
 const OLD_NAME_NOTES: Record<string, string> = {
-  expected_revenue: 'expected_revenue is read as the payoff: the present value of what the project earns, not its sales.',
-  prob_technical_success: 'prob_technical_success is read as Pt, development times validation. Development success is Pt divided by prob_market_validation.',
-  resources_remaining: 'resources_remaining is not read: PrismOS works it out from the costs still ahead.',
+  expectedrevenue: 'expected_revenue is read as the payoff: the present value of what the project earns, not its sales.',
+  [TECHNICAL_SUCCESS]: 'prob_technical_success is read as Pt, development times validation. Development success is Pt divided by prob_market_validation.',
+  resourcesremaining: 'resources_remaining is not read: PrismOS works it out from the costs still ahead.',
 };
+const columnFor = (header: string): Column | undefined =>
+  COLUMNS.find((column) => bare(column) === bare(header)) ?? OTHER_NAMES[bare(header)];
+
+/**
+ * A number from a semicolon file, whose decimal mark is a comma, as the parsers below expect it. Null
+ * for one such as "1,234" that reads two ways, a thousand times apart.
+ */
+function withDecimalPoint(text: string): string | null {
+  const commas = text.split(',').length - 1;
+  if (commas === 0) return /^\D*[1-9]\d{0,2}(\.\d{3})+\D*$/.test(text) ? text.replaceAll('.', '') : text;
+  if (commas > 1 || text.lastIndexOf('.') > text.indexOf(',')) return text;
+  if (!text.includes('.') && /[1-9]\d{0,2},\d{3}\D*$/.test(text) && !/^\D*0/.test(text)) return null;
+  return text.replaceAll('.', '').replace(',', '.');
+}
 
 const AMOUNT = /^(\d+|\d{1,3}(,\d{3})+|\d{1,3}(\s\d{3})+)?(\.\d+)?(e[+-]?\d+)?$/i;
 
@@ -109,8 +148,24 @@ function parseProbability(text: string): number | null {
   return probability <= 1 ? probability : null;
 }
 
-/** "On Hold", "on_hold" and "ON-HOLD" are all on-hold. */
-const bare = (text: string) => text.toLowerCase().replace(/[\s_-]/g, '');
+/**
+ * A date as a spreadsheet writes it, as YYYY-MM-DD. The day and the month of 3/4/2027 depend on who wrote
+ * it, so it is 'ambiguous'; null when the text is no date.
+ */
+function parseDate(text: string): string | 'ambiguous' | null {
+  const [, year, month, day] = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T ].*)?$/.exec(text) ?? [];
+  if (year !== undefined) return isoDate(Number(year), Number(month), Number(day));
+  const [, first, second, last] = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(text) ?? [];
+  if (first === undefined) return null;
+  const [a, b, y] = [Number(first), Number(second), Number(last)];
+  if (a <= 12 && b <= 12 && a !== b) return 'ambiguous';
+  return a > 12 ? isoDate(y, b, a) : isoDate(y, a, b);
+}
+
+function isoDate(year: number, month: number, day: number): string | null {
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date.toISOString().slice(0, 10) : null;
+}
 
 /** A cell the import cannot read, by the row number a spreadsheet shows. */
 export interface CsvProblem {
@@ -129,8 +184,9 @@ export type CsvImport =
   | { error: string };
 
 /**
- * Parse a CSV in the prismos-import-template.csv layout into PrismProject objects.
- * Columns are found by header name, in any order; all template columns are required.
+ * Parse a CSV with some or all of the columns of prismos-import-template.csv into PrismProject objects.
+ * Columns are found by header name, in any order and case; only the name is required, and the notes say
+ * which columns were not in the file and which were not read.
  * A PrismOS export CSV (it has `id` and `ecv`) is refused: JSON is the restore path.
  *
  * A row without a name is skipped, with a note. A blank cell takes its default; a value that
@@ -143,34 +199,43 @@ export type CsvImport =
  */
 export function importProjectsFromCsv(csvText: string, portfolioId: string, discountRate: number): CsvImport {
   const noProjects = { error: 'No valid projects found in CSV. Check that the "name" column is filled.' };
-  const rows = parseCsv(csvText.replace(/^\uFEFF/, ''));
+  const { separator, body } = findSeparator(csvText.replace(/^\uFEFF/, ''));
+  const rows = parseCsv(body, separator);
   const headerIndex = rows.findIndex((row) => !isBlank(row));
-  const header = rows[headerIndex];
+  const header = rows[headerIndex]?.map((name) => name.trim());
   if (!header) return noProjects;
-  const names = header.map((h) => h.trim());
-  if (names.includes('id') && names.includes('ecv')) {
+  if (header.includes('id') && header.includes('ecv')) {
     return { error: 'This is an export file. Use Import JSON to restore.' };
   }
-  /** Where a column is, under its name or the one the first template gave it; -1 when it is not there. */
-  const at = (column: (typeof COLUMNS)[number]): number => {
-    const index = names.indexOf(column);
-    const old = OLD_NAMES[column];
-    return index === -1 && old !== undefined ? names.indexOf(old) : index;
-  };
-  const missing = COLUMNS.filter((column) => at(column) === -1);
-  if (missing.length > 0) return { error: `Missing columns: ${missing.join(', ')}.` };
+  /** Where each column is; the first of two with one name. */
+  const at = new Map<Column, number>();
+  for (const [index, name] of header.entries()) {
+    const column = columnFor(name);
+    if (column !== undefined && !at.has(column)) at.set(column, index);
+  }
+  if (!at.has('name')) return { error: 'The file has no "name" column. The template shows the columns an import reads.' };
+  /** A column by the name the file gives it. */
+  const named = (column: string) => header[at.get(column as Column) ?? -1] ?? column;
+  const holdsPt = bare(named('prob_development')) === TECHNICAL_SUCCESS;
+
+  const notRead = header.filter((name, index) => name !== '' && !(bare(name) in OLD_NAME_NOTES) && at.get(columnFor(name) ?? 'name') !== index);
+  const notThere = COLUMNS.filter((column) => !at.has(column) && column !== 'gate_number' && !DATE_COLUMNS.some((date) => date === column));
 
   const now = new Date().toISOString();
   const projects: PrismProject[] = [];
-  const notes = names.flatMap((name) => OLD_NAME_NOTES[name] ?? []);
+  const notes = [
+    ...(notRead.length > 0 ? [`Not read: ${notRead.join(', ')}.`] : []),
+    ...(notThere.length > 0 ? [`Not in the file, so left blank or at the default: ${notThere.join(', ')}.`] : []),
+    ...header.flatMap((name) => OLD_NAME_NOTES[bare(name)] ?? []),
+  ];
   const problems: CsvProblem[] = [];
 
   for (const [index, row] of rows.entries()) {
     if (index <= headerIndex || isBlank(row)) continue;
     const rowNumber = index + 1;
     // Trimmed cell, without the apostrophe a CSV export puts before a formula character.
-    const cell = (column: (typeof COLUMNS)[number]): string => {
-      const value = (row[at(column)] ?? '').trim();
+    const cell = (column: Column): string => {
+      const value = (row[at.get(column) ?? -1] ?? '').trim();
       return /^'[=+\-@\t\r]/.test(value) ? value.slice(1) : value;
     };
 
@@ -183,9 +248,7 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
     if (name !== fullName) notes.push(`Row ${rowNumber}: the name is cut to ${PROJECT_NAME_MAX} characters.`);
 
     const report = (column: string, problem: string): void => {
-      // By the name the file gives the column.
-      const old = OLD_NAMES[column as (typeof COLUMNS)[number]];
-      problems.push({ row: rowNumber, project: name, column: old !== undefined && !names.includes(column) ? old : column, problem });
+      problems.push({ row: rowNumber, project: name, column: named(column), problem });
     };
 
     /** An enum cell's value, however it is written; blank takes the default. */
@@ -211,9 +274,16 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
     const trl = cell('trl') === '' ? undefined : Number(cell('trl'));
     if (trl !== undefined && (!Number.isInteger(trl) || trl < 1 || trl > 9)) report('trl', `“${cell('trl')}” is not a whole number from 1 to 9.`);
 
-    const amount = (column: (typeof AMOUNT_COLUMNS)[number]): number => {
+    /** A number cell with a decimal point; a value that reads two ways is reported and is null. */
+    const numberText = (column: Column): string | null => {
       const text = cell(column);
-      if (text === '') return 0;
+      const read = separator === ';' ? withDecimalPoint(text) : text;
+      if (read === null) report(column, `“${text}” could be ${text.replace(',', '')} or ${text.replace(',', '.')}. Write it without a separator.`);
+      return read;
+    };
+    const amount = (column: (typeof AMOUNT_COLUMNS)[number]): number => {
+      const text = numberText(column);
+      if (text === null || text === '') return 0;
       const value = parseAmount(text);
       if (value === null) report(column, `“${text}” is not an amount.`);
       else if (value < 0) report(column, `“${text}” is below 0.`);
@@ -228,8 +298,8 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
     };
 
     const probability = (column: (typeof PROBABILITY_COLUMNS)[number], fallback: number): number => {
-      const text = cell(column);
-      if (text === '') return fallback;
+      const text = numberText(column);
+      if (text === null || text === '') return fallback;
       const value = parseProbability(text);
       if (value === null) report(column, `“${text}” is not a probability from 0 to 1, or 0% to 100%.`);
       return value ?? fallback;
@@ -241,12 +311,22 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
       probabilityFeasibilitySuccess: probability('prob_feasibility', EVEN_PROBABILITIES.probabilityFeasibilitySuccess),
     };
     // The old column holds Pt = Pd × Pv, so Pd takes both.
-    if (!names.includes('prob_development') && cell('prob_development') !== '') {
+    if (holdsPt && cell('prob_development') !== '') {
       const [pt, pv] = [probabilities.probabilityDevelopmentSuccess, probabilities.probabilityValidationSuccess];
-      if (cell('prob_validation') === '') report('prob_market_validation', 'prob_technical_success needs it: technical success is development times validation.');
-      else if (pt > pv) report('prob_technical_success', `“${cell('prob_development')}” is above prob_market_validation, which is one of its two parts.`);
+      if (cell('prob_validation') === '') report('prob_validation', 'prob_technical_success needs it: technical success is development times validation.');
+      else if (pt > pv) report('prob_development', `“${cell('prob_development')}” is above ${named('prob_validation')}, which is one of its two parts.`);
       else if (pv > 0) probabilities.probabilityDevelopmentSuccess = pt / pv;
     }
+
+    const date = (column: (typeof DATE_COLUMNS)[number]): string | undefined => {
+      const text = cell(column);
+      if (text === '') return undefined;
+      const value = parseDate(text);
+      if (value === 'ambiguous') report(column, `“${text}” could be two dates. Write it as YYYY-MM-DD.`);
+      else if (value === null) report(column, `“${text}” is not a date. Write it as YYYY-MM-DD.`);
+      return value ?? undefined;
+    };
+    const [startDate, nextGateDate, targetLaunchDate] = [date('start_date'), date('next_gate_date'), date('target_launch_date')];
     if (problems.at(-1)?.row === rowNumber) continue;
 
     const lead = cell('lead');
@@ -270,6 +350,9 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
         sponsor: cell('sponsor'),
         lead,
         teamMembers,
+        ...(startDate === undefined ? {} : { startDate }),
+        ...(nextGateDate === undefined ? {} : { nextGateDate }),
+        ...(targetLaunchDate === undefined ? {} : { targetLaunchDate }),
         vocEvidenceNotes: '',
         financials: {
           ...newFinancials(discountRate, probabilities),

@@ -27,7 +27,7 @@ describe('importProjectsFromCsv', () => {
 
     expect(alpha).toMatchObject({ name: 'Example Project Alpha', stage: 'discovery', gateNumber: 1, trl: 3 });
     expect(calculateAllFinancials(alpha!.financials, alpha!.gateNumber).pv).toBe(5_000_000);
-    expect(beta).toMatchObject({ name: 'Example Project Beta', stage: 'development', gateNumber: 3, trl: 5 });
+    expect(beta).toMatchObject({ name: 'Example Project Beta', stage: 'development', gateNumber: 3, trl: 5, targetLaunchDate: '2028-09-01' });
     // Gate 3: S × Ps − C × Pt − V × Pd − D, with Pt = 0.5 × 0.7 and Ps = 0.4 × Pt.
     expect(calculateAllFinancials(beta!.financials, beta!.gateNumber).ecv).toBeCloseTo(-920_000, 0);
   });
@@ -144,10 +144,65 @@ describe('importProjectsFromCsv', () => {
     });
   });
 
-  it('names the template columns a file is missing', () => {
-    const csv = TEMPLATE.replace('prob_feasibility', 'p_feas').replace('trl,', 'level,');
+  describe('a spreadsheet of their own', () => {
+    const importText = (text: string) => {
+      const result = importProjectsFromCsv(text, 'portfolio-1', 0.05);
+      if (!('projects' in result)) throw new Error(JSON.stringify(result));
+      return result;
+    };
 
-    expect(importProjectsFromCsv(csv, 'portfolio-1', 0.05)).toEqual({ error: 'Missing columns: trl, prob_feasibility.' });
+    it('reads the headers it knows in any case, and says which it did not read and which were not there', () => {
+      const { projects, notes } = importText('Project Name,Stage,TRL,Sponsor,Annual Revenue,Development Cost\nMotor Controller,Business Case,4,CTO,"$12,000,000","$1,500,000"\n');
+      expect(projects[0]).toMatchObject({ name: 'Motor Controller', stage: 'business-case', gateNumber: 2, trl: 4, sponsor: 'CTO', financials: { devCost: 1_500_000, cashFlows: [] } });
+      expect(notes).toEqual([
+        'Not read: Annual Revenue.',
+        'Not in the file, so left blank or at the default: description, status, innovation_type, lead, payoff_pv, validation_cost, commercialization_cost, feasibility_cost, prob_development, prob_commercial_success, prob_validation, prob_feasibility.',
+      ]);
+    });
+
+    it('needs a name column', () => {
+      expect(importProjectsFromCsv('Title,Stage\nA,Testing\n', 'portfolio-1', 0.05)).toEqual({
+        error: 'The file has no "name" column. The template shows the columns an import reads.',
+      });
+    });
+
+    it('names a bad cell by the column name the file uses', () => {
+      expect(importProjectsFromCsv('Name,Development Cost\nA,lots\n', 'portfolio-1', 0.05)).toEqual({
+        problems: [{ row: 2, project: 'A', column: 'Development Cost', problem: '“lots” is not an amount.' }],
+      });
+    });
+
+    it.each([
+      ['semicolons', 'name;development_cost;validation_cost;prob_commercial_success\nA, B;1.234.567,5;250.000;0,6\n'],
+      ['a declared separator', 'sep=;\r\nname;development_cost;validation_cost;prob_commercial_success\r\nA, B;1234567,5;250000;60%\r\n'],
+      ['tabs', 'name\tdevelopment_cost\tvalidation_cost\tprob_commercial_success\nA, B\t1234567.5\t250,000\t0.6\n'],
+    ])('reads a file with %s', (_, text) => {
+      expect(importText(text).projects[0]).toMatchObject({
+        name: 'A, B',
+        financials: { devCost: 1_234_567.5, validationCost: 250_000, probabilityCommercialSuccess: 0.6 },
+      });
+    });
+
+    it('asks about a number that reads two ways where the comma is the decimal mark', () => {
+      expect(importProjectsFromCsv('name;development_cost\nA;1,234\n', 'portfolio-1', 0.05)).toEqual({
+        problems: [{ row: 2, project: 'A', column: 'development_cost', problem: '“1,234” could be 1234 or 1.234. Write it without a separator.' }],
+      });
+      expect(importText('name;prob_validation\nA;0,625\n').projects[0]?.financials.probabilityValidationSuccess).toBe(0.625);
+      expect(importText('name;prob_validation\nA;0.625\n').projects[0]?.financials.probabilityValidationSuccess).toBe(0.625);
+    });
+
+    it('reads dates, and asks about one whose day and month could be swapped', () => {
+      const read = (text: string) => importProjectsFromCsv(`name,start_date,next_gate_date,target_launch_date\n${text}\n`, 'portfolio-1', 0.05);
+      expect(read('A,2026-02-02,1/15/2027,31.12.2028')).toMatchObject({ projects: [{ startDate: '2026-02-02', nextGateDate: '2027-01-15', targetLaunchDate: '2028-12-31' }] });
+      expect(read('A,,,')).toMatchObject({ projects: [expect.not.objectContaining({ startDate: expect.anything() })] });
+      expect(read('A,3/4/2027,soon,2027-02-30')).toEqual({
+        problems: [
+          { row: 2, project: 'A', column: 'start_date', problem: '“3/4/2027” could be two dates. Write it as YYYY-MM-DD.' },
+          { row: 2, project: 'A', column: 'next_gate_date', problem: '“soon” is not a date. Write it as YYYY-MM-DD.' },
+          { row: 2, project: 'A', column: 'target_launch_date', problem: '“2027-02-30” is not a date. Write it as YYYY-MM-DD.' },
+        ],
+      });
+    });
   });
 
   it('refuses an empty file, or one with no named rows', () => {
