@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { localStorageDAL } from '@/composition/data/dal-client';
 import { DalHttpError } from '@/composition/data/dal-http-error';
+import * as migration from '@/composition/data/migrate-localstorage';
 import { useStore } from '@/composition/store';
 import { DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
 
@@ -154,6 +155,23 @@ describe('StoreProvider in DB mode', () => {
     await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
     expect(set.mock.calls).toEqual(written);
     expect(toastError).not.toHaveBeenCalled();
+  });
+
+  // It said "reload to try again", and each reload undid what the team had done since.
+  it("says once what the copy of this browser's data left behind", async () => {
+    window.localStorage.clear();
+    window.localStorage.setItem('prismos-app-settings', JSON.stringify({ 'prismos-demo-seeded': true }));
+    window.localStorage.setItem('prismos-prism-projects', JSON.stringify([]));
+    vi.spyOn(migration, 'migrateLocalStorageToDb').mockResolvedValue({ migrated: 24, failed: 1, orphans: 2 });
+    dal.current = { ...localStorageDAL, settings: { ...localStorageDAL.settings, get: async () => null } };
+    session.role = 'director';
+    const [success, error] = [vi.spyOn(toast, 'success'), vi.spyOn(toast, 'error')];
+
+    render(<StoreProvider>{null}</StoreProvider>);
+
+    await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
+    expect(success).toHaveBeenCalledExactlyOnceWith('24 records copied from this browser to the database');
+    expect(error).toHaveBeenCalledExactlyOnceWith('The database refused 1 record. It stays in this browser only.', { duration: Infinity });
   });
 
   // Read-only roles saw every edit control; the pages read the role from the store.

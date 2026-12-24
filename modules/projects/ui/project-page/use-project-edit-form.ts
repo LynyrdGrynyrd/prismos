@@ -230,7 +230,7 @@ export function useProjectEditForm(project: PrismProject | undefined, canEdit: b
     return { reason: refusalText(refusal?.error, `“${stored.name}”`, 'kept'), signedOut: refusal?.status === 401 };
   };
 
-  const onSave = form.handleSubmit(async () => {
+  const save = async () => {
     if (!project || saving.current) return;
     saving.current = true;
     setRefused(null);
@@ -241,7 +241,8 @@ export function useProjectEditForm(project: PrismProject | undefined, canEdit: b
     if (outcome === 'saved') stopEditing();
     if (outcome === 'saved' || outcome === 'typing') toast.success('Project updated');
     else setRefused(outcome === 'newer' ? { reason: 'Not saved: someone else is changing this project too. Save again.' } : outcome);
-  });
+  };
+  const onSave = () => void form.handleSubmit(save)();
 
   const editButtonRef = (button: HTMLButtonElement | null) => {
     if (!button || !focusEditButton.current) return;

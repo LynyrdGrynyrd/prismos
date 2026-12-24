@@ -62,7 +62,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       {isEditing ? (
         <>
           {refused && <RefusedEditAlert refused={refused} />}
-          <ProjectEditForm project={project} form={form} onSave={() => void onSave()} onCancel={stopEditing} />
+          <ProjectEditForm project={project} form={form} onSave={onSave} onCancel={stopEditing} />
         </>
       ) : (
         // Its parts lay out by this width in rem, so enlarged text counts as a narrower screen.
