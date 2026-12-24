@@ -18,9 +18,9 @@ const playfair = Playfair_Display({
   weight: ['400', '500', '600', '700'],
 });
 
-const title = 'PrismOS — Open-Source Innovation Portfolio Management';
+const title = 'PrismOS: Decide Which New Products to Fund';
 const description =
-  "Score projects with Cooper's PRISM model, calculate Expected Commercial Value, manage innovation portfolios. Free, open-source, MIT licensed.";
+  'Score new-product projects as a team, compare what each is likely to earn with what it still costs, and record every gate decision. Free and open source.';
 
 export const metadata: Metadata = {
   metadataBase: siteUrl(),
