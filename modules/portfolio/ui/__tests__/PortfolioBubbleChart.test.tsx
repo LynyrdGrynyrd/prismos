@@ -49,6 +49,7 @@ const projects = [
 const losing = { ...projects[1], prismEvaluations: evaluation(60, 60), financials: financials(2000, -100, 300) };
 
 import { PortfolioBubbleChart } from '../PortfolioBubbleChart';
+import { LABEL_CHAR_PX } from '../place-bubble-labels';
 
 function textAt(label: string) {
   const node = screen.getByText(label);
@@ -185,6 +186,16 @@ describe('PortfolioBubbleChart', () => {
     expect(screen.getByText('Pearls')).toBeInTheDocument();
     expect(screen.getByText('Oysters')).toBeInTheDocument();
     expect(screen.queryByText('White Elephants')).not.toBeInTheDocument();
+  });
+
+  it('moves a quadrant name to its other corner when a bubble sits on it', () => {
+    // Alpha at 56% and the top of the axis covers the corner beside the 50% line.
+    const covering = { ...projects[0], prismEvaluations: evaluation(75, 56) };
+    render(<PortfolioBubbleChart projects={[covering, projects[1]] as never} />);
+
+    const width = 'Pearls'.length * LABEL_CHAR_PX;
+    expect(textAt('Pearls').x).toBeCloseTo(616 - 8 - width);
+    expect(textAt('Bread & Butter').x).toBe(352);
   });
 
   it('names the projects it leaves off, each linked to what it lacks, and carries the Ps disclaimer', () => {

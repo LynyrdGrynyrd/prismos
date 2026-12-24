@@ -15,7 +15,7 @@ import { linearScale, roundStep, ticksWithin } from '@/shared/components/charts/
 import type { PrismProject } from '@/modules/projects/model';
 import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
 import { StatusBadge, type StatusTone } from '@/shared/components/StatusBadge';
-import { LABEL_CHAR_PX, placeBubbleLabels } from './place-bubble-labels';
+import { hitsCircle, LABEL_CHAR_PX, placeBubbleLabels } from './place-bubble-labels';
 
 /**
  * Portfolio risk-reward bubble chart, drawn in SVG with the page (U-31).
@@ -213,16 +213,25 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
     const yAt = linearScale(rewardDomain, [plot.bottom, plot.top]);
     const bubbles = bubbleData.map((d) => ({ ...d, cx: xAt(d.x), cy: yAt(d.y) }));
 
-    // Cooper's quadrant names, left-aligned just inside the plot's top and bottom edges. A name too
-    // wide for its half of a narrow plot is left off; the details and the table still give the quadrant.
-    // One project alone has no quadrants.
+    // Cooper's quadrant names, just inside the plot's top and bottom edges: at the left of their half,
+    // or at its right when a bubble sits there. A name too wide for its half of a narrow plot is left
+    // off; the details and the table still give the quadrant. One project alone has no quadrants.
+    const middle = xAt(LIKELY_PS);
     const quadrantNames = (line === null ? [] : [
-      { text: 'Pearls', x: xAt(LIKELY_PS) + 8, y: plot.top + 14, end: plot.right },
-      { text: 'Oysters', x: plot.left + 8, y: plot.top + 14, end: xAt(LIKELY_PS) },
-      { text: 'Bread & Butter', x: xAt(LIKELY_PS) + 8, y: plot.bottom - 6, end: plot.right },
-      { text: 'White Elephants', x: plot.left + 8, y: plot.bottom - 6, end: xAt(LIKELY_PS) },
-    ]).filter(({ text, x, end }) => x + text.length * LABEL_CHAR_PX <= end - 4);
-    const obstacles = quadrantNames.map(({ text, x, y }) => ({ left: x, right: x + text.length * LABEL_CHAR_PX, top: y - 11, bottom: y + 3 }));
+      { text: 'Pearls', from: middle, to: plot.right, y: plot.top + 14 },
+      { text: 'Oysters', from: plot.left, to: middle, y: plot.top + 14 },
+      { text: 'Bread & Butter', from: middle, to: plot.right, y: plot.bottom - 6 },
+      { text: 'White Elephants', from: plot.left, to: middle, y: plot.bottom - 6 },
+    ]).flatMap(({ text, from, to, y }) => {
+      const textWidth = text.length * LABEL_CHAR_PX;
+      if (from + 8 + textWidth > to - 4) return [];
+      const boxAt = (left: number) => ({ left, right: left + textWidth, top: y - 11, bottom: y + 3 });
+      const [atLeft, atRight] = [boxAt(from + 8), boxAt(to - 8 - textWidth)];
+      const covered = (box: typeof atLeft) => bubbles.some((b) => hitsCircle(box, b));
+      const box = covered(atLeft) && !covered(atRight) ? atRight : atLeft;
+      return [{ text, x: box.left, y, box }];
+    });
+    const obstacles = quadrantNames.map(({ box }) => box);
     if (line !== null) {
       // The reward line's own label, above it at the right edge.
       obstacles.push({ left: plot.right - lineLabel(line).length * LABEL_CHAR_PX, right: plot.right, top: yAt(line) - 16, bottom: yAt(line) - 2 });

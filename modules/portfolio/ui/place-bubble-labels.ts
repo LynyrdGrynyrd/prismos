@@ -42,7 +42,8 @@ function overlaps(a: Box, b: Box): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }
 
-function hitsCircle(box: Box, { cx, cy, r }: BubbleLabelRequest): boolean {
+/** Whether a bubble covers any of the box. */
+export function hitsCircle(box: Box, { cx, cy, r }: Pick<BubbleLabelRequest, 'cx' | 'cy' | 'r'>): boolean {
   const dx = Math.max(box.left - cx, 0, cx - box.right);
   const dy = Math.max(box.top - cy, 0, cy - box.bottom);
   return dx * dx + dy * dy < r * r;
