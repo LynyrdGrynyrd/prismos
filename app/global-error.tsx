@@ -1,6 +1,17 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, type CSSProperties } from 'react';
+import { CopyErrorDetails } from '@/shared/components/CopyErrorDetails';
+
+const BUTTON: CSSProperties = {
+  border: '1px solid #1e3a5f',
+  borderRadius: '0.375rem',
+  padding: '0.5rem 1rem',
+  background: '#1e3a5f',
+  color: '#ffffff',
+  font: 'inherit',
+  cursor: 'pointer',
+};
 
 // Replaces the root layout when it fails, so it renders its own document without the app's CSS or theme.
 // Reload reloads the page, query string included. Without JavaScript it submits the form, as Next's built-in
@@ -43,19 +54,12 @@ export default function GlobalError({ error }: { error: unknown }) {
                 event.preventDefault();
                 window.location.reload();
               }}
-              style={{
-                border: 0,
-                borderRadius: '0.375rem',
-                padding: '0.5rem 1rem',
-                background: '#1e3a5f',
-                color: '#ffffff',
-                font: 'inherit',
-                cursor: 'pointer',
-              }}
+              style={BUTTON}
             >
               Reload
             </button>
           </form>
+          <CopyErrorDetails error={error} style={{ ...BUTTON, background: '#ffffff', color: '#1e3a5f' }} />
         </main>
       </body>
     </html>
