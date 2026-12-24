@@ -1,4 +1,4 @@
-import type { EndMarket, InnovationType, LcaStatus, PrismProject, ProcessVariant, SustainabilityAttribute, TrackType } from './prism-project';
+import type { EndMarket, InnovationType, LcaStatus, MarketNewness, PrismProject, ProcessVariant, SustainabilityAttribute, TechnologyNewness, TrackType } from './prism-project';
 import { isProductProject } from './project-lifecycle';
 
 export const END_MARKET_LABELS: Record<EndMarket, string> = {
@@ -26,6 +26,27 @@ export const SUSTAINABILITY_LABELS: Record<SustainabilityAttribute, string> = {
   lightweighting: 'Lightweighting',
   'energy-efficiency': 'Energy Efficiency',
   'safer-chemistry': 'Safer Chemistry',
+};
+
+/** Both axes of the Newness / Risk Matrix run base, familiar, new. */
+export const NEWNESS_LABELS: Record<TechnologyNewness | MarketNewness, string> = {
+  base: 'Base',
+  familiar: 'Familiar',
+  new: 'New',
+};
+
+/** What each technology rating says about the company, for the picker. */
+export const TECHNOLOGY_NEWNESS_CHOICES: Record<TechnologyNewness, string> = {
+  base: 'Base: in our products today',
+  familiar: 'Familiar: known, not in our products',
+  new: 'New to us',
+};
+
+/** What each market rating says about the company, for the picker. */
+export const MARKET_NEWNESS_CHOICES: Record<MarketNewness, string> = {
+  base: 'Base: we sell to it today',
+  familiar: 'Familiar: known, not sold to',
+  new: 'New to us',
 };
 
 /** RAPID (AI adoption, S-12) and TD (technology development) are acronyms; the other names read as words. */

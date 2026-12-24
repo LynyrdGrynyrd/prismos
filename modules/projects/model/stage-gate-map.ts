@@ -89,6 +89,13 @@ export function closingGate(variant: ProcessVariant, stage: StageGateStage): num
   return MAP[variant].closing[stage] ?? null;
 }
 
+/** The gates still ahead of a project in `stage`, from the one that closes it on. */
+export function gatesAhead(variant: ProcessVariant, stage: StageGateStage): number[] {
+  const stages = stagesFor(variant);
+  const from = stages.indexOf(stage);
+  return from === -1 ? [] : stages.slice(from).flatMap((s) => closingGate(variant, s) ?? []);
+}
+
 /**
  * The stages an edit may move a project to: its own, then forward through stages no gate closes.
  * Crossing a gate takes a recorded Go, and going back takes a Recycle (G-04).

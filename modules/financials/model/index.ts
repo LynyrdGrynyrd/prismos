@@ -6,7 +6,7 @@ export type { LeverageLevel, ProductAdvantageLevel, TechFactorKey } from './prob
 export { calculateFuzzyPayoff, isFuzzyRangeOrdered } from './fuzzy-payoff';
 export { currentMonteCarlo } from './monte-carlo';
 export { STAGE_COSTS, beforeSpending, costsAhead } from './costs-ahead';
-export { chanceOfGain, chanceOfSuccess, ecvOutcomes, ecvSensitivity } from './ecv-outcomes';
+export { chanceOfGain, chanceOfSuccess, ecvOutcomes, ecvSensitivity, formatChance } from './ecv-outcomes';
 export type { EcvOutcome } from './ecv-outcomes';
 export { ProjectFinancialsSchema } from './project-financials';
 export type { ProjectFinancials } from './project-financials';

@@ -4,7 +4,7 @@ import { Check, Printer } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
 import { PS_DISCLAIMER, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
-import { currentEvaluation, deriveFinancials, getStageLabel, isActiveProject, isPrismComplete, isProductProject, openRisksBySeverity, reviewedGate } from '@/modules/projects/model';
+import { currentEvaluation, deriveFinancials, getStageLabel, isActiveProject, isPrismComplete, isProductProject, openRisksBySeverity, readinessText, reviewedGate } from '@/modules/projects/model';
 import { END_MARKET_LABELS, LCA_STATUS_LABELS } from '@/modules/projects/model';
 import { latestSparkResult, okrLabels, sparkGatekeeperMeans, sparkScoredCount, sparkTotal, vbsGatekeeperMeans, vbsScoredCount, vbsTotal } from '@/modules/strategy/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
@@ -137,7 +137,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
             term: 'Readiness',
             value: (
               <>
-                {[`TRL ${project.trl}`, project.mrl !== undefined && `MRL ${project.mrl}`, project.scaleUpStage && labelize(project.scaleUpStage)]
+                {[readinessText(project), project.scaleUpStage && labelize(project.scaleUpStage)]
                   .filter(Boolean)
                   .join(' · ')}
                 <MrlLagFlag project={project} className="mt-1" />
