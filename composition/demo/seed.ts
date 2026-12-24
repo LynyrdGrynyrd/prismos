@@ -28,7 +28,6 @@ export async function seedFirstVisit(): Promise<void> {
   ]);
   if (lists.some((records) => records.length > 0) || (await dal.portfolio.get())) return;
 
-  const { DEMO_SETS } = await import('./demo-sets');
-  const [demo] = DEMO_SETS;
-  await replaceAll(demoSnapshot(demo));
+  const { MATERIALS_SET } = await import('./materials-set');
+  await replaceAll(demoSnapshot(MATERIALS_SET));
 }

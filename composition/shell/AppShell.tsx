@@ -1,14 +1,15 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { Header } from './Header';
 import { AppSidebar } from './Sidebar';
 import { RouteFocusManager } from './RouteFocusManager';
 import { StorageErrorBanner } from '@/composition/data/ui/StorageErrorBanner';
+import { GuidedTour } from '@/modules/onboarding/ui/GuidedTour';
 import { SidebarInset, SidebarProvider } from '@/shared/ui/sidebar';
 import { TooltipProvider } from '@/shared/ui/tooltip';
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, frameworkNames }: { children: ReactNode; frameworkNames: Readonly<Record<string, string>> }) {
   return (
     <TooltipProvider>
       <SidebarProvider>
@@ -17,7 +18,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </aside>
         <SidebarInset>
           <div className="print:hidden">
-            <Header />
+            <Header frameworkNames={frameworkNames} />
           </div>
           <main id="main-content" className="min-h-[calc(100dvh-3.5rem)] p-4 md:p-6 print:ml-0! max-w-(--breakpoint-xl) mx-auto w-full">
             <RouteFocusManager />
@@ -25,6 +26,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             {children}
           </main>
         </SidebarInset>
+        <Suspense fallback={null}>
+          <GuidedTour />
+        </Suspense>
       </SidebarProvider>
     </TooltipProvider>
   );

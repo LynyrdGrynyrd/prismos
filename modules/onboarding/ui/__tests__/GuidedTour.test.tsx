@@ -1,188 +1,155 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
-
-// Mock driver.js
-const mockDrive = vi.fn();
-const mockDestroy = vi.fn();
-const mockIsLastStep = vi.fn(() => true);
-
-vi.mock('driver.js', () => ({
-  driver: vi.fn(() => ({
-    drive: mockDrive,
-    destroy: mockDestroy,
-    isLastStep: mockIsLastStep,
-    moveNext: vi.fn(),
-    movePrevious: vi.fn(),
-  })),
-}));
-
-vi.mock('driver.js/dist/driver.css', () => ({}));
-
-// Mock next/navigation
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn() }),
-}));
-
-import { driver } from 'driver.js';
-import { METHODOLOGY_FRAMEWORKS } from '@/modules/methodology/model';
-import { CALCULATOR_IDS } from '@/modules/methodology/model';
+import { act, render, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MATERIALS_PROJECTS } from '@/composition/demo/demo-materials';
 import { PRISM_CRITERIA } from '@/modules/prism/model';
-import { useGuidedTour } from '../GuidedTour';
+import type { PrismProject } from '@/modules/projects/model';
 
-const starter = () => ({ currentTarget: document.createElement('button') });
+const nav = vi.hoisted(() => ({ pathname: '/dashboard', params: new URLSearchParams(), push: vi.fn(), replace: vi.fn() }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => nav.pathname,
+  useSearchParams: () => nav.params,
+  useRouter: () => nav,
+}));
+const store = vi.hoisted(() => ({ state: { isHydrated: true, prismProjects: [] as Partial<PrismProject>[] } }));
+vi.mock('@/composition/store', () => ({
+  useStore: Object.assign((selector: (s: typeof store.state) => unknown) => selector(store.state), { getState: () => store.state }),
+}));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('sonner', () => ({ toast }));
+const popover = vi.hoisted(() => ({ show: vi.fn(), destroy: vi.fn() }));
+vi.mock('../tour-popover', () => ({
+  showTourStep: (options: unknown) => {
+    popover.show(options);
+    return { destroy: popover.destroy };
+  },
+}));
 
-describe('useGuidedTour', () => {
+import { FLAGSHIP_ID } from '../flagship';
+import { GuidedTour, startTour, TOUR_STEPS } from '../GuidedTour';
+
+const HOME = `/pipeline/${FLAGSHIP_ID}`;
+
+function at(pathname: string, search: string) {
+  nav.pathname = pathname;
+  nav.params = new URLSearchParams(search);
+}
+
+/** Puts a step's target on the page; jsdom lays nothing out, so it says it has a box. */
+function target(name: string) {
+  const element = document.createElement('div');
+  element.dataset['tour'] = name;
+  element.getClientRects = () => [new DOMRect()] as unknown as DOMRectList;
+  document.body.append(element);
+  return element;
+}
+
+const shown = () => popover.show.mock.calls.at(-1)?.[0];
+
+describe('the guided tour', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    store.state = { isHydrated: true, prismProjects: MATERIALS_PROJECTS };
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    document.querySelectorAll('[data-tour], h1').forEach((element) => element.remove());
   });
 
-  it('returns a startTour function', () => {
-    const { result } = renderHook(() => useGuidedTour());
-    expect(typeof result.current.startTour).toBe('function');
-  });
-
-  it('calls driver.drive() when startTour is invoked', () => {
-    const { result } = renderHook(() => useGuidedTour());
-    act(() => {
-      result.current.startTour(starter());
-    });
-    expect(mockDrive).toHaveBeenCalledOnce();
-  });
-
-  it('describes the dashboard tiles and the map as they appear', () => {
-    const { result } = renderHook(() => useGuidedTour());
-    act(() => {
-      result.current.startTour(starter());
-    });
-    const steps = vi.mocked(driver).mock.calls[0]?.[0]?.steps ?? [];
-    const text = (title: string) => steps.find((s) => s.popover?.title === title)?.popover?.description;
-    expect(text('Portfolio KPIs')).toBe(
-      'Active projects, total pipeline value, average Ps (PRISM estimate), high-risk projects (Ps under 40%) and pending ideas. They update as you score projects and record gate decisions.',
-    );
-    expect(text('Portfolio Map')).toBe(
-      'Each bubble is a project: Ps (PRISM estimate) across, ECV up, and resources remaining as its area. Hover for details, or click to open the project.',
-    );
-  });
-
-  it('makes the popover title the dialog heading, not a second banner landmark (A-36)', () => {
-    const { result } = renderHook(() => useGuidedTour());
-    act(() => {
-      result.current.startTour(starter());
-    });
-    const onPopoverRender = vi.mocked(driver).mock.calls[0]?.[0]?.onPopoverRender;
-    const title = document.createElement('header');
-    onPopoverRender?.({ title } as never, {} as never);
-    expect(title).toHaveAttribute('role', 'heading');
-    expect(title).toHaveAttribute('aria-level', '2');
-  });
-
-  it('tells a touch screen to tap a bubble, not hover it (A-36)', () => {
-    const matchMedia = window.matchMedia;
-    window.matchMedia = ((query: string) => ({ matches: query === '(hover: none)' })) as typeof window.matchMedia;
-    try {
-      const { result } = renderHook(() => useGuidedTour());
-      act(() => {
-        result.current.startTour(starter());
-      });
-      const steps = vi.mocked(driver).mock.calls[0]?.[0]?.steps ?? [];
-      expect(steps[1]?.popover?.description).toBe(
-        'Each bubble is a project: Ps (PRISM estimate) across, ECV up, and resources remaining as its area. Tap one to open the project.',
-      );
-    } finally {
-      window.matchMedia = matchMedia;
-    }
-  });
-
-  it('on a phone, starts the KPI cards at the top so the first popover fits below them (A-36)', () => {
-    const matchMedia = window.matchMedia;
-    const cards = document.createElement('div');
-    cards.id = 'tour-kpi-cards';
-    const scrolled = vi.fn();
-    cards.scrollIntoView = scrolled;
-    document.body.appendChild(cards);
-    try {
-      for (const phone of [true, false]) {
-        window.matchMedia = ((query: string) => ({ matches: phone && query === '(max-width: 639px)' })) as typeof window.matchMedia;
-        scrolled.mockClear();
-        const { result } = renderHook(() => useGuidedTour());
-        act(() => {
-          result.current.startTour(starter());
-        });
-        expect(scrolled.mock.calls).toEqual(phone ? [[{ block: 'start' }]] : []);
-      }
-    } finally {
-      window.matchMedia = matchMedia;
-      cards.remove();
-    }
-  });
-
-  it('describes an empty map as one waiting for scored projects (A-36)', () => {
-    const map = document.createElement('div');
-    map.id = 'tour-bubble-chart';
-    document.body.appendChild(map);
-    try {
-      const { result } = renderHook(() => useGuidedTour());
-      act(() => {
-        result.current.startTour(starter());
-      });
-      const steps = vi.mocked(driver).mock.calls[0]?.[0]?.steps ?? [];
-      expect(steps[1]?.popover?.description).toBe(
-        'A project with a PRISM score and an ECV appears here as a bubble: Ps (PRISM estimate) across, ECV up, and resources remaining as its area.',
-      );
-    } finally {
-      map.remove();
-    }
-  });
-
-  it('walks six steps, describing the pipeline, PRISM, the gate pages and the methodology as they are (U-14)', () => {
-    const { result } = renderHook(() => useGuidedTour());
-    act(() => {
-      result.current.startTour(starter());
-    });
-    const steps = vi.mocked(driver).mock.calls[0]?.[0]?.steps ?? [];
-    const subFactors = PRISM_CRITERIA.reduce((sum, c) => sum + c.subFactors.length, 0);
-    const calculators = METHODOLOGY_FRAMEWORKS.filter((f) => CALCULATOR_IDS.has(f.id)).length;
-    expect([PRISM_CRITERIA.length, subFactors, METHODOLOGY_FRAMEWORKS.length, calculators]).toEqual([7, 20, 15, 8]);
-    expect(steps.slice(2).map((s) => [s.popover?.title, s.popover?.description])).toEqual([
-      ['Pipeline', 'Every project in one table. Sort any column by click or keyboard, filter by stage, type or status, or switch to Portfolio on a Page.'],
-      ['PRISM Scoring', `Cooper's PRISM rates ${PRISM_CRITERIA.length} criteria (${subFactors} sub-factors) on 1-10 buttons. The score and its Ps appear once all ${PRISM_CRITERIA.length} are scored; Ps is an approximation from published validation data.`],
-      ['Gate One-Pager and Review Pack', 'Each project prints a one-page gate brief; the Portfolio page prints a review pack ranked by productivity index (ECV ÷ resources remaining).'],
-      ['Methodology', `${METHODOLOGY_FRAMEWORKS.length} frameworks with formulas and sources; ${calculators} have a calculator.`],
+  it('follows the job in three to five steps: the numbers, the score, the decision, the printed page', () => {
+    expect(TOUR_STEPS.map(({ page, target: name }) => [page, name])).toEqual([
+      ['', 'ecv'],
+      ['/prism', 'prism-score'],
+      ['', 'gate-reviews'],
+      ['/one-pager', 'print'],
     ]);
+    const questions = PRISM_CRITERIA.reduce((sum, c) => sum + c.subFactors.length, 0);
+    expect(TOUR_STEPS[1]?.text).toContain(`${questions} questions`);
   });
 
-  it.each(['onDestroyStarted', 'onCloseClick'] as const)('returns focus to the button that started the tour after %s (U-14)', (hook) => {
-    const button = document.createElement('button');
-    document.body.append(button);
-    const { result } = renderHook(() => useGuidedTour());
-    act(() => {
-      result.current.startTour({ currentTarget: button });
-    });
-    expect(document.activeElement).not.toBe(button);
-    const config = vi.mocked(driver).mock.calls[0]?.[0];
-    act(() => {
-      config?.[hook]?.(undefined, {}, { config, state: {}, driver: vi.mocked(driver).mock.results[0]?.value });
-    });
-    expect(mockDestroy).toHaveBeenCalledOnce();
-    expect(document.activeElement).toBe(button);
-    button.remove();
+  it('starts from the strip as the sidebar link does', () => {
+    startTour();
+    expect(window.location.pathname + window.location.search).toBe('/dashboard?tour');
+    window.history.replaceState(null, '', '/');
   });
 
-  it('hands focus to the page heading when the starter is gone once the tour closes (U-14)', async () => {
+  it('opens the sample flagship project, not a page about the app', () => {
+    at('/dashboard', 'tour');
+    render(<GuidedTour />);
+    expect(nav.replace).toHaveBeenCalledWith(`${HOME}?tour=1`);
+  });
+
+  it('walks a project of the user when the sample is gone, never an AI-adoption one or a killed one', () => {
+    const [first] = MATERIALS_PROJECTS;
+    store.state.prismProjects = [
+      { ...first!, id: 'ai', trackType: 'ai-adoption' },
+      { ...first!, id: 'dead', status: 'killed' },
+      { ...first!, id: 'mine' },
+    ];
+    at('/dashboard', 'tour');
+    render(<GuidedTour />);
+    expect(nav.replace).toHaveBeenCalledWith('/pipeline/mine?tour=1');
+  });
+
+  it('says what it needs when there is no project to walk', () => {
+    store.state.prismProjects = [];
+    at('/dashboard', 'tour');
+    render(<GuidedTour />);
+    expect(toast).toHaveBeenCalledWith('The tour walks through a project. Load the sample data or add a project first.');
+    expect(nav.replace).toHaveBeenCalledWith('/dashboard', { scroll: false });
+  });
+
+  it('waits for the stored data', () => {
+    store.state.isHydrated = false;
+    at('/dashboard', 'tour');
+    render(<GuidedTour />);
+    expect(nav.replace).not.toHaveBeenCalled();
+  });
+
+  it('points at the target once it is on the page, and moves by address so Back works', async () => {
+    at(HOME, 'tour=1');
+    render(<GuidedTour />);
+    const ecv = target('ecv');
+    await waitFor(() => expect(popover.show).toHaveBeenCalledOnce());
+    expect(shown()).toMatchObject({ element: ecv, index: 0 });
+    shown().onNext();
+    expect(nav.push).toHaveBeenCalledWith(`${HOME}/prism?tour=2`);
+  });
+
+  it('skips a step whose target is not there', async () => {
+    vi.useFakeTimers();
+    at(HOME, 'tour=3');
+    render(<GuidedTour />);
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(popover.show).not.toHaveBeenCalled();
+    expect(nav.replace).toHaveBeenCalledWith(`${HOME}/one-pager?tour=4`);
+  });
+
+  it('ends after the last step, on the page it is on, with focus on the heading', async () => {
     const heading = document.createElement('h1');
-    const button = document.createElement('button');
-    document.body.append(heading, button);
-    const { result } = renderHook(() => useGuidedTour());
-    act(() => {
-      result.current.startTour({ currentTarget: button });
-    });
-    const config = vi.mocked(driver).mock.calls[0]?.[0];
-    act(() => {
-      config?.onCloseClick?.(undefined, {}, { config, state: {}, driver: vi.mocked(driver).mock.results[0]?.value });
-      button.remove();
-    });
-    await new Promise((resolve) => setTimeout(resolve));
+    document.body.append(heading);
+    at(`${HOME}/one-pager`, 'tour=4');
+    target('print');
+    render(<GuidedTour />);
+    await waitFor(() => expect(popover.show).toHaveBeenCalledOnce());
+    shown().onNext();
+    expect(popover.destroy).toHaveBeenCalled();
+    expect(nav.replace).toHaveBeenCalledWith(`${HOME}/one-pager`, { scroll: false });
     expect(document.activeElement).toBe(heading);
-    heading.remove();
+  });
+
+  it('takes the popover away when the page does', async () => {
+    at(HOME, 'tour=1');
+    target('ecv');
+    const { unmount } = render(<GuidedTour />);
+    await waitFor(() => expect(popover.show).toHaveBeenCalledOnce());
+    unmount();
+    expect(popover.destroy).toHaveBeenCalledOnce();
+  });
+
+  it('does nothing without ?tour', () => {
+    at('/dashboard', '');
+    render(<GuidedTour />);
+    expect(nav.replace).not.toHaveBeenCalled();
+    expect(popover.show).not.toHaveBeenCalled();
   });
 });

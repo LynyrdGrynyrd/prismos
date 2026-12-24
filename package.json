@@ -5,6 +5,7 @@
   "author": "John Swanson",
   "license": "MIT",
   "private": false,
+  "sideEffects": ["**/*.css", "./shared/lib/zod.ts"],
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -154,7 +154,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
       project={project}
       current="one-pager"
       actions={
-        <Button size="sm" onClick={() => window.print()}>
+        <Button data-tour="print" size="sm" onClick={() => window.print()}>
           <Printer className="mr-1 h-4 w-4" aria-hidden="true" />
           Print
         </Button>

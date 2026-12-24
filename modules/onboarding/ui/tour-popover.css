@@ -1,0 +1,82 @@
+/* The tour's popover in the app's own type and theme, over driver.js's stylesheet. */
+.driver-popover.tour-popover {
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-popover);
+  color: var(--color-popover-foreground);
+  font-family: inherit;
+  width: 20rem;
+  max-width: calc(100vw - 2rem);
+}
+.driver-popover.tour-popover * {
+  font-family: inherit;
+}
+.driver-popover.tour-popover .driver-popover-title {
+  padding-right: 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.driver-popover.tour-popover .driver-popover-description {
+  font-size: 0.875rem;
+}
+.driver-popover.tour-popover .driver-popover-progress-text {
+  color: var(--color-muted-foreground);
+  font-size: 0.75rem;
+}
+.driver-popover.tour-popover .driver-popover-close-btn {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  color: var(--color-muted-foreground);
+}
+.driver-popover.tour-popover .driver-popover-close-btn:is(:hover, :focus) {
+  color: var(--color-foreground);
+}
+.driver-popover.tour-popover .driver-popover-navigation-btns {
+  gap: 0.5rem;
+}
+.driver-popover.tour-popover .driver-popover-footer button {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-input);
+  border-radius: var(--radius-md);
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-shadow: none;
+}
+.driver-popover.tour-popover .driver-popover-footer button.driver-popover-next-btn {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+.driver-popover.tour-popover button:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+.driver-popover.tour-popover .driver-popover-arrow {
+  border-color: var(--color-popover);
+}
+.driver-popover.tour-popover .driver-popover-arrow-side-top {
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  border-left-color: transparent;
+}
+.driver-popover.tour-popover .driver-popover-arrow-side-bottom {
+  border-top-color: transparent;
+  border-right-color: transparent;
+  border-left-color: transparent;
+}
+.driver-popover.tour-popover .driver-popover-arrow-side-left {
+  border-top-color: transparent;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+}
+.driver-popover.tour-popover .driver-popover-arrow-side-right {
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+  border-left-color: transparent;
+}

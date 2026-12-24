@@ -1,5 +1,3 @@
-'use client';
-
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Calculator, FlaskConical } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -11,6 +9,7 @@ import {
 } from '@/modules/methodology/model/methodology-frameworks';
 import type { MethodologyFramework } from '@/modules/methodology/model/methodology-frameworks';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+import { TERMS } from '@/shared/lib/terms';
 import { CATEGORY_BADGE_CLASS } from './category-badge';
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -83,6 +82,18 @@ export function MethodologyHub() {
             <FrameworkCard key={f.id} framework={f} />
           ))}
         </div>
+      </section>
+
+      <section aria-labelledby="terms">
+        <SectionHeader id="terms" title="Terms" />
+        <dl className="grid gap-x-8 gap-y-3 text-sm lg:grid-cols-2">
+          {Object.entries(TERMS).map(([term, definition]) => (
+            <div key={term}>
+              <dt className="font-semibold">{term}</dt>
+              <dd className="text-muted-foreground">{definition}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
     </div>
   );

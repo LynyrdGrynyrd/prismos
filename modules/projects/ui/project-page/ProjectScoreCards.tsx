@@ -105,7 +105,7 @@ export function ProjectScoreCards({ project, psModel }: { project: PrismProject;
           </p>
         </CardContent>
       </Card>
-      <Card>
+      <Card data-tour="ecv">
         <CardHeader className="pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             ECV
