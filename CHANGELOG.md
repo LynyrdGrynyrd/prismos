@@ -18,24 +18,31 @@ Stored projects are re-derived on load, so these figures can differ from what an
 - A project without a cash flow has no ECV. It used to show a loss.
 - Budget variance compares finished stages only, plus a running stage that is already over its plan.
 - The scenario tools never fund a project with an ECV of $0 or less, and never rank dollars against person-days.
-- The team's PRISM score is the mean of the complete scorecards.
+- The team's PRISM score is the mean of the complete scorecards, and the spread between raters is worked out as Cooper does.
+- A launched product has no ECV or Productivity Index: nothing is left to decide with them.
+- NPVI counts every launched product, uses the sales its latest review recorded, and never passes 100%.
+- The risk-return ratio counts development, validation and launch costs.
+- Four sample projects moved to the gate their stage implies, which lowers the sample portfolio's total ECV.
 
 ### Added
 
-- The gate meeting on one screen: numbers, open risks, criteria, decision, conditions and next date, with a sheet to hand out and a page to sign.
-- PRISM scored as a team, each person on their own card, with the spread between them.
+- The gate meeting on one screen: numbers, open risks, criteria, decision, conditions and next date, with a sheet to hand out and a page to sign. A criterion with a threshold, such as "MRL ≥ 4", takes Yes or No.
+- PRISM scored as a team, each person on their own card, with the spread between them and a table of who scored what.
+- Projects without a value yet are listed with the reason, and take no rank.
 - A risk register on each project, with a heat map and top risks on Portfolio.
 - The chance of a gain or a loss, break-even points and the cost of a year's wait beside the ECV.
 - Editable cash flows, planned and actual cost by stage, start dates and planned gate dates.
 - The Success Screen calculator (Cooper, 1992) and launched-product success rates.
 - Undo for an import, a sample load, Start Fresh, Clear All and a promoted idea.
-- CSV import reads amounts as Excel writes them and lists every problem at once.
+- CSV import reads amounts, dates and semicolon files as Excel writes them, needs only a name column, asks about a number that reads two ways and lists every problem at once. The template's columns have clearer names; files made from the old one still import.
 - The app keeps working without a network, in localStorage mode.
 - One-sentence definitions behind the terms on screen.
 
 ### Fixed
 
-- Two tabs stay in step, and neither overwrites the other's changes.
+- Two tabs, or two people, stay in step, and neither overwrites the other's changes. An older tab asks for a reload instead of saving over newer data.
+- A form keeps what was typed when its save is refused, and says why.
+- When the browser's saved data is cleared while the app is open, the page keeps its copy and offers to save or export it.
 - A list that fails to load says so and offers Try again. It never reads as an empty portfolio.
 - A gate decision and the project it moves are stored together or not at all.
 - A project page, the pipeline and the portfolio screens fit phones and 200% text.
@@ -43,7 +50,8 @@ Stored projects are re-derived on load, so these figures can differ from what an
 
 ### Security (team mode, an experimental preview)
 
-- The server decides which fields each role may change.
+- The server decides which fields each role may change. An idea carries its sender's account name.
+- A new password takes at least 12 characters, and sign-up no longer tells which emails have an account.
 - Removing or demoting a director revokes the invites they made.
 - Requests have size limits, and a failed query never logs its values.
 

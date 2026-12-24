@@ -21,17 +21,18 @@ async function storedProject(page: Page, id: string): Promise<StoredProject | un
   return (await storedProjects(page)).find((p) => p.id === id);
 }
 
-async function expectNoOkrsAfterReset(page: Page): Promise<void> {
+/** The sample company's objectives and bucket targets go with its projects. */
+async function expectDefaultsAfterReset(page: Page): Promise<void> {
   await page.goto('/portfolio');
   await expect(page.getByRole('heading', { name: 'No Objectives Yet' })).toBeVisible();
   await expect(page.getByRole('figure', { name: /Have No Project Behind/ })).toHaveCount(0);
   const settings = await page.evaluate(
     () =>
-      (JSON.parse(localStorage.getItem('prismos-prism-portfolio') ?? '{}') as { settings: { strategicBuckets: unknown[] } })
+      (JSON.parse(localStorage.getItem('prismos-prism-portfolio') ?? '{}') as { settings: { strategicBuckets: { name: string }[] } })
         .settings,
   );
   expect(settings).not.toHaveProperty('okrs');
-  expect(settings.strategicBuckets).toHaveLength(4);
+  expect(settings.strategicBuckets.map(({ name }) => name)).toEqual(['Incremental', 'Adjacent', 'Transformational']);
   expect(await storedObjectiveIds(page)).toEqual([]);
 }
 
@@ -75,16 +76,16 @@ test.describe('Persistence', () => {
     expect(await storedProjects(page)).toEqual([]);
   });
 
-  test('Start Fresh keeps the buckets and drops the demo OKRs', async ({ page }) => {
+  test('Start Fresh drops the sample company\'s OKRs and bucket targets', async ({ page }) => {
     await page.goto('/dashboard');
     await page.getByRole('button', { name: 'Start Fresh' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Start fresh' }).click();
     await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeHidden();
 
-    await expectNoOkrsAfterReset(page);
+    await expectDefaultsAfterReset(page);
   });
 
-  test('Clear All keeps the buckets and drops the demo OKRs', async ({ page }) => {
+  test('Clear All drops the sample company\'s OKRs and bucket targets', async ({ page }) => {
     await page.goto('/dashboard');
     await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
     await page.goto('/settings');
@@ -93,7 +94,7 @@ test.describe('Persistence', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Yes, clear everything' }).click();
     await expect(page.getByText('All portfolio data cleared')).toBeVisible();
 
-    await expectNoOkrsAfterReset(page);
+    await expectDefaultsAfterReset(page);
   });
 
   test('a browser saved with OKRs in the portfolio settings moves them to objectives once', async ({ page }) => {

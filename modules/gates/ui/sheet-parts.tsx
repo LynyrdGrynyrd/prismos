@@ -24,7 +24,7 @@ export function Sheet({ project, heading, children }: { project: PrismProject; h
           </Button>
         }
       />
-      <article className="mx-auto mt-6 flex max-w-[7.5in] flex-col gap-5 text-sm print:mt-0 print:gap-2 print:leading-snug">
+      <article className="mx-auto mt-6 flex max-w-[7.5in] flex-col gap-5 text-sm print:mt-0 print:gap-2 print:leading-tight">
         <header className="flex flex-col gap-1 print:gap-0.5">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{heading}</p>
           <p className="text-2xl font-bold print:text-xl">{project.name}</p>
@@ -43,18 +43,18 @@ export function Sheet({ project, heading, children }: { project: PrismProject; h
 export function SheetSection({ id, title, busy, children }: { id: string; title: string; busy?: boolean; children: ReactNode }) {
   return (
     <section aria-labelledby={id} aria-busy={busy} className="break-inside-avoid">
-      <SectionHeader id={id} title={title} />
+      <SectionHeader id={id} title={title} className="print:mb-1" />
       {children}
     </section>
   );
 }
 
-/** The figures, three to a row, so today's sit beside the gate's. */
+/** The figures, three to a row, so today's sit beside the gate's. On paper a figure shares its label's line. */
 export function SheetNumbers({ numbers, className }: { numbers: readonly { term: string; value: ReactNode }[]; className?: string }) {
   return (
-    <dl className={cn('grid grid-cols-3 gap-x-4 gap-y-3 print:gap-y-1.5', className)}>
+    <dl className={cn('grid grid-cols-3 gap-x-4 gap-y-3 print:grid-cols-[5fr_7fr_6fr] print:gap-x-5 print:gap-y-0.5', className)}>
       {numbers.map(({ term, value }) => (
-        <div key={term}>
+        <div key={term} className="print:flex print:flex-wrap print:items-baseline print:justify-between print:gap-x-2">
           <dt className="text-xs text-muted-foreground">{term}</dt>
           <dd className="font-semibold tabular-nums sm:text-lg print:text-base">{value}</dd>
         </div>

@@ -72,7 +72,7 @@ function RiskTable({ risks }: { risks: readonly ProjectRisk[] }) {
         <tr>
           <th scope="col" className="py-0.5 font-medium">Risk</th>
           <th scope="col" className="py-0.5 font-medium">Band</th>
-          <th scope="col" className="py-0.5 font-medium">Owner</th>
+          <th scope="col" className="w-[17%] py-0.5 font-medium">Owner</th>
           <th scope="col" className="py-0.5 font-medium">Mitigation</th>
         </tr>
       </thead>
@@ -156,7 +156,7 @@ export function GateSheet({ project }: { project: PrismProject }) {
 
       {agenda.length > 0 && (
         <SheetSection id="one-pager-signals" title="Signals">
-          <SignalList items={agenda} label="Signals" className="sm:grid sm:grid-cols-2 sm:gap-x-6 print:gap-y-0.5" />
+          <SignalList items={agenda} label="Signals" className="sm:grid sm:grid-cols-2 sm:gap-x-6 print:gap-y-0.5 print:leading-tight" />
         </SheetSection>
       )}
 
