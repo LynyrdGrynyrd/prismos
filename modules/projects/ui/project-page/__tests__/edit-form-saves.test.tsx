@@ -94,13 +94,19 @@ describe('a project edit whose save is refused', () => {
     expect(evidence()).toHaveValue(NOTES);
   });
 
-  it('saves once for a double click on Save', async () => {
-    const update = vi.fn().mockResolvedValue(undefined);
+  it('waits for the one save after a second click on Save', async () => {
+    let answer = () => {};
+    const update = vi.fn(() => new Promise<void>((resolve) => { answer = resolve; }));
     await openForm();
     type(evidence(), NOTES);
     setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update } });
-    await userEvent.dblClick(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    await save();
+    await save();
+    expect(evidence()).toHaveValue(NOTES);
+    expect(toast.success).not.toHaveBeenCalled();
+
+    await act(async () => answer());
+    await waitFor(() => expect(toast.success).toHaveBeenCalledExactlyOnceWith('Project updated'));
     expect(update).toHaveBeenCalledOnce();
   });
 
