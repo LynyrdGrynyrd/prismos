@@ -10,7 +10,8 @@ const { mockFlushQueuedPrismProjectWrites, mockDownloadCharterHtml } = vi.hoiste
   mockDownloadCharterHtml: vi.fn(),
 }));
 
-vi.mock('@/modules/projects/state/prism-project-write', () => ({
+vi.mock('@/modules/projects/state/prism-project-write', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/modules/projects/state/prism-project-write')>()),
   flushQueuedPrismProjectWrites: mockFlushQueuedPrismProjectWrites,
 }));
 
