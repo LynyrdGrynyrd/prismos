@@ -61,11 +61,12 @@ test.describe('Two-minute walkthrough', () => {
 
     // 1:00 PRISM
     await project.getByRole('link', { name: named('PRISM') }).click();
-    await expect(page.getByText(named('Total PRISM Score'))).toBeVisible();
-    await expect(page.getByText(named('74.4'), { exact: true })).toBeVisible();
-    await expect(page.getByText(named('Ps (PRISM estimate)'), { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(named('69%'), { exact: true })).toBeVisible();
-    await expect(page.getByText(/^Ps approximation from examples Cooper published/)).toBeVisible();
+    await page.getByRole('tab', { name: named('Group') }).click();
+    const team = page.getByRole('region', { name: named('Team Score') });
+    await expect(team.getByText(named('74.4'), { exact: true })).toBeVisible();
+    await expect(team.getByText(named('Ps (PRISM estimate)'), { exact: true })).toBeVisible();
+    await expect(team.getByText(named('69%'), { exact: true })).toBeVisible();
+    await expect(team.getByText(/^Ps approximation from examples Cooper published/)).toBeVisible();
 
     // 1:15 Financials
     await project.getByRole('link', { name: named('Financials') }).click();
