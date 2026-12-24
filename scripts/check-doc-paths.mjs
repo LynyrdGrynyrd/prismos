@@ -10,9 +10,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 const root = resolve(dirname(new URL(import.meta.url).pathname), '..');
 
 // Current docs. docs/plans/ and the dated audits in docs/architecture/ are history:
-// they may name files that have since been deleted, as may docs/architecture/persistence.md
-// (marked historical). docs/reference/source-code-guide.md
-// lists paths in the external apps PrismOS was ported from, not in this repo.
+// they may name files that have since been deleted.
 const CURRENT_DOCS = [
   'AGENTS.md',
   'CLAUDE.md',
@@ -22,9 +20,7 @@ const CURRENT_DOCS = [
   'docs/symphony.md',
   'docs/self-hosting.md',
   'docs/architecture/dependency-audit.md',
-  ...readdirSync(join(root, 'docs/reference'))
-    .filter((name) => name !== 'source-code-guide.md')
-    .map((name) => `docs/reference/${name}`),
+  ...readdirSync(join(root, 'docs/reference')).map((name) => `docs/reference/${name}`),
 ];
 
 // A path git ignores may be absent on purpose: Report 09, a local database.
