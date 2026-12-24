@@ -3,9 +3,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
-import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
 import { PROJECT_NAME_MAX } from '@/modules/projects/model';
 
 import { importProjectsFromCsv } from '../csv-import';
@@ -136,8 +134,8 @@ describe('importProjectsFromCsv', () => {
     expect(project?.name).toBe('@Acme Alpha');
   });
 
-  it('refuses an export file', () => {
-    const exported = exportProjectsToCsv(DEMO_SETS[0].projects);
+  it('refuses the export file of older versions, whose costs and chances are missing', () => {
+    const exported = 'id,name,stage,gateNumber,ecv\nproj-1,Alpha,development,3,1112500';
 
     expect(importProjectsFromCsv(exported, 'portfolio-1', 0.05)).toEqual({
       error: 'This is an export file. Use Import JSON to restore.',
