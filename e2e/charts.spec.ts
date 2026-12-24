@@ -183,7 +183,7 @@ test.describe('Chart clicks', () => {
   });
 
   test('a funnel bar lists the active projects it counted, not the killed one beside them', async ({ page }) => {
-    await page.goto('/pipeline?stage=business-case');
+    await page.goto('/pipeline?stage=business-case&status=all');
     await expect(page.locator('tbody tr').first()).toBeVisible();
     expect(await column(page, 'Status')).toContain('Killed');
 
@@ -263,7 +263,7 @@ test.describe('Chart clicks', () => {
     await pageView.click();
     await expect(pageView).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: /^Clear \(\d+\)$/ }).click();
-    await expect(page).toHaveURL(/\/pipeline$/);
+    await expect(page).toHaveURL(/\/pipeline\?view=page$/);
     await expect(page.getByRole('button', { name: /^Clear \(\d+\)$/ })).toHaveCount(0);
     await expect(pageView).toHaveAttribute('aria-pressed', 'true');
   });

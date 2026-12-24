@@ -29,9 +29,13 @@ test.describe('Gate decisions', () => {
     await expect(main.getByText('Killed', { exact: true }).first()).toBeVisible();
     await expect(main.getByText(/Glow-wire retest failed/)).toBeVisible();
 
+    // Out of the pipeline's first view, and one click away.
     await page.goto('/pipeline');
     const row = page.getByRole('row').filter({ hasText: HFFR });
-    await expect(row.getByText('Killed', { exact: true })).toBeVisible();
+    await expect(page.getByRole('row').nth(1)).toBeVisible();
+    await expect(row).toHaveCount(0);
+    await page.getByRole('button', { name: /^Show \d+ killed or completed$/ }).click();
+    await expect(row.getByText('Killed', { exact: true }).filter({ visible: true })).toBeVisible();
   });
 
   // B-18: the form reports a draft as it changes. Escape pressed right after typing, before a

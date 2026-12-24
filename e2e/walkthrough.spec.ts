@@ -51,7 +51,7 @@ test.describe('Two-minute walkthrough', () => {
     await expect(page.getByRole('columnheader', { name: 'PI' })).toHaveAttribute('aria-sort', 'descending');
     await expect(page.locator('tbody tr').nth(2)).toContainText(named(FLAGSHIP));
     for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
-    await expect(page.locator('tbody tr').nth(2)).toBeFocused();
+    await expect(page.locator('tbody tr').nth(2).getByRole('link')).toBeFocused();
     await page.keyboard.press('Enter');
 
     // 0:45 Project overview

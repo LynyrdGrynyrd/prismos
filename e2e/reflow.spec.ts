@@ -229,25 +229,18 @@ test('the financials show the gate ECV and no ECV Two-Factor (U-25)', async ({ p
   await expect(page.getByText('ECV Two-Factor')).toHaveCount(0);
 });
 
-// UX review 2026-12-15: on a phone the Pipeline table scrolls in its own region and the project
-// names scrolled away with it. The Name column stays put while the rest scrolls.
-test('the Pipeline keeps each project name in view when its table scrolls at 375px', async ({ page }) => {
+// On a phone the pipeline lists each project's stage, ECV and PI with nothing to scroll sideways to.
+test('the Pipeline shows stage, ECV and PI for each project at 375px', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/pipeline');
-  const table = page.getByRole('table');
-  const name = table.getByRole('cell', { name: /Halogen-Free Flame-Retardant PA6/ });
-  await expect(name).toBeVisible();
-  // Bring the row into the viewport first: a point below the fold hit-tests as nothing.
-  await name.evaluate((cell) => cell.scrollIntoView({ block: 'center', inline: 'nearest' }));
-  await table.evaluate((el) => {
-    const region = el.parentElement!;
-    region.scrollLeft = region.scrollWidth;
-  });
-  const inView = await name.evaluate((cell) => {
-    const region = cell.closest('table')!.parentElement!.getBoundingClientRect();
-    const box = cell.getBoundingClientRect();
-    const hit = document.elementFromPoint(box.left + 8, box.top + box.height / 2);
-    return box.left >= region.left - 1 && box.left < region.right && hit !== null && cell.contains(hit);
-  });
-  expect(inView).toBe(true);
+  const row = page.getByRole('row').filter({ hasText: 'Halogen-Free Flame-Retardant PA6' });
+  await expect(row.getByText('Testing', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(row.getByText('Active', { exact: true }).filter({ visible: true })).toBeVisible();
+  // The name's cell, the ECV and the PI, all inside the screen.
+  const cells = row.getByRole('cell');
+  await expect(cells).toHaveCount(3);
+  await expect(cells.nth(1)).toHaveText(/^\$\d/);
+  await expect(cells.nth(2)).toHaveText(/^\d+\.\d\d$/);
+  const box = (await cells.nth(2).boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(375);
 });
