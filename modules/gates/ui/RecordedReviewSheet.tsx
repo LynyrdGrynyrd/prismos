@@ -72,6 +72,7 @@ export function RecordedReviewSheet({ project, review }: { project: PrismProject
       value: review.deliverables.length > 0 && `${done} of ${review.deliverables.length} complete${open.length > 0 ? `. Open: ${open.join(', ')}` : ''}`,
     },
     { term: 'Decided by', value: review.decidedBy },
+    { term: 'Recorded by', value: review.recordedBy },
     { term: 'Minutes', value: review.minutesSummary && <span className="whitespace-pre-wrap">{review.minutesSummary}</span> },
   ].filter(({ value }) => value);
 
