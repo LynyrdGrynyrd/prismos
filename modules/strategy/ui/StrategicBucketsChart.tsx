@@ -107,14 +107,13 @@ function BucketMark({
   return (
     <g>
       <Rectangle x={x} y={y} width={width} height={height} radius={[0, 4, 4, 0]} fill={payload.fill} />
-      <line
-        x1={targetX}
-        x2={targetX}
-        y1={y - 4}
-        y2={y + height + 4}
-        stroke="var(--color-foreground)"
-        strokeWidth={2}
-      />
+      {/* A gap in the card's color keeps the target visible on a dark bar that runs past it. */}
+      {[
+        { stroke: 'var(--color-card)', strokeWidth: 6 },
+        { stroke: 'var(--color-foreground)', strokeWidth: 2 },
+      ].map((line) => (
+        <line key={line.stroke} x1={targetX} x2={targetX} y1={y - 4} y2={y + height + 4} {...line} />
+      ))}
       {first && (
         <text x={targetX} y={y - 8} textAnchor="middle" fontSize={11} fill="var(--color-muted-foreground)">
           Target

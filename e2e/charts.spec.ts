@@ -316,14 +316,23 @@ test.describe('Chart clicks', () => {
 });
 
 test.describe('Scenario charts', () => {
-  test('innovation balance titles the leading type and opens as a table', async ({ page }) => {
+  test('a scenario shows its money by strategic bucket against the targets, and what it changes in the cost', async ({ page }) => {
     await page.goto('/scenarios');
-    const balance = page.getByRole('figure', { name: /Leads: \d+ of \d+ Projects$|Tie at \d+ Projects? Each$/ });
-    await expect(balance).toBeVisible();
-    await expect(balance.getByRole('list')).toBeVisible();
-    await expect(page.locator('.recharts-wrapper')).toHaveCount(0);
-    await balance.getByRole('button', { name: 'Table' }).click();
-    await expect(balance.getByRole('columnheader', { name: 'Share' })).toBeVisible();
+    const buckets = page.getByRole('figure', { name: /Points (Over|Under) Target$|Within 5 Points of Target$/ });
+    await expect(buckets).toBeVisible();
+    await expect(buckets.getByText('Share of resources remaining, dollars')).toBeVisible();
+    // Everything is ticked, the project on hold too, so its money counts.
+    await expect(buckets.getByText(/on-hold/)).toHaveCount(0);
+    const before = await buckets.getByRole('heading').textContent();
+
+    await page.getByLabel('Budget ($)').fill('5000000');
+    await page.getByRole('button', { name: 'Run' }).click();
+    await page.getByRole('button', { name: 'Compare to Baseline' }).click();
+    await expect(buckets.getByRole('heading')).not.toHaveText(before!);
+    const cost = page.getByText('Cost Still Ahead', { exact: true }).locator('xpath=../..');
+    await expect(cost).toContainText(/-\$[\d.]+M\d+% of the \$5\.0M budget$/);
+    await buckets.getByRole('button', { name: 'Table' }).click();
+    await expect(buckets.getByRole('columnheader', { name: 'Gap (points)' })).toBeVisible();
   });
 });
 
@@ -397,6 +406,19 @@ test.describe('Portfolio page on a phone', () => {
     const label = region.locator('svg g > text').first();
     expect(await label.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(100);
     await expect(region.locator('svg g > text > title').first()).not.toBeEmpty(); // a cut name keeps it in full
+  });
+
+  test('the review ranking shows the PI it ranks by, and every figure whole', async ({ page }) => {
+    await page.goto('/portfolio/review');
+    const ranking = page.getByRole('region', { name: 'Ranking table' });
+    await expect(ranking.getByRole('columnheader', { name: 'PI' })).toBeInViewport({ ratio: 1 });
+    expect(await ranking.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    const first = ranking.getByRole('row', { name: /PCR-Ready Color Concentrate/ });
+    await expect(first.getByRole('cell').last()).toHaveText(/^\d+\.\d\d$/);
+    await expect(first).toContainText('$450K');
+    await expect(first.getByText('Gate 5 · Active')).toBeVisible();
+    const results = page.getByRole('region', { name: 'Key results table' });
+    expect(await results.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
   });
 
   test('the first bucket row names its value as the actual share', async ({ page }) => {

@@ -19,7 +19,7 @@ import { PageHeader } from '@/shared/components/PageHeader';
 const SECTION = 'break-inside-avoid min-w-0 max-w-[7.5in]';
 /** A ranking column after the name: a gap so neighbouring values never run together. */
 const COL = 'whitespace-nowrap py-1.5 pl-3 xl:pl-6';
-/** Gate and status move under the name on a phone, which leaves the columns the ranking rests on room to show whole. */
+/** A column that moves under the name on a phone, which leaves the figures room to show whole. */
 const FROM_SM = 'hidden sm:table-cell';
 /** "240 person-days" wraps on a phone; an amount has no space to wrap at. */
 const WRAPS = 'max-sm:whitespace-normal';
@@ -183,7 +183,7 @@ export function PortfolioReview() {
               <table className="w-full text-left print:[&_td]:py-0.5 print:[&_th]:py-0.5">
                 <thead className="text-xs text-muted-foreground">
                   <tr>
-                    <th scope="col" className="py-1 pr-2 font-medium">Objective</th>
+                    <th scope="col" className={`${FROM_SM} py-1 pr-2 font-medium`}>Objective</th>
                     <th scope="col" className="py-1 pr-2 font-medium">Key result</th>
                     <th scope="col" className="whitespace-nowrap py-1 pr-2 text-right font-medium">Baseline → Target</th>
                     <th scope="col" className="py-1 pr-2 text-right font-medium">Current</th>
@@ -193,8 +193,11 @@ export function PortfolioReview() {
                 <tbody>
                   {keyResults.map(({ objective, kr }) => (
                     <tr key={`${objective.id}:${kr.id}`} className="border-t">
-                      <td className="py-1 pr-2">{objective.title}</td>
-                      <td className="py-1 pr-2">{kr.title}</td>
+                      <td className={`${FROM_SM} py-1 pr-2`}>{objective.title}</td>
+                      <td className="py-1 pr-2">
+                        {kr.title}
+                        <p className="text-xs text-muted-foreground sm:hidden">{objective.title}</p>
+                      </td>
                       <td className="whitespace-nowrap py-1 pr-2 text-right tabular-nums">{krRange(kr)}</td>
                       <td className="py-1 pr-2 text-right tabular-nums">{krAmount(kr.current)}</td>
                       <td className="py-1 text-right tabular-nums">{krProgressText(kr)}</td>

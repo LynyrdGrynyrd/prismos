@@ -174,7 +174,7 @@ function PiValue({ project }: { project: PrismProject }) {
   return (
     <>
       {pi.toFixed(2)}
-      {note && <span className="ml-auto block w-max max-w-[5.5rem] whitespace-normal text-xs text-muted-foreground">{note}</span>}
+      {note && <span className="ml-auto block w-max max-w-24 whitespace-normal text-xs text-muted-foreground">{note}</span>}
     </>
   );
 }

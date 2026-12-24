@@ -123,7 +123,27 @@ test.describe('Print views', () => {
     }
   });
 
-  const pages = async (page: Page) => ((await page.pdf({ format: 'Letter' })).toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
+  const pages = async (page: Page, format: 'Letter' | 'A4' = 'Letter') =>
+    ((await page.pdf({ format })).toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
+
+  // Chrome counts the pages before a chart hears of its new width. A chart that grew on hearing it
+  // pushed the last cards onto a page that never printed; laid out for print beforehand, it was counted.
+  for (const format of ['Letter', 'A4'] as const) {
+    test(`the Portfolio page prints down to its last card on ${format}, with the whole roadmap`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto('/portfolio');
+      await expect(page.getByRole('heading', { name: 'Track Record' })).toBeVisible();
+      await expect(page.locator('.recharts-surface').first()).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      const straight = await pages(page, format);
+
+      await page.emulateMedia({ media: 'print' });
+      await page.setViewportSize({ width: format === 'Letter' ? 720 : 698, height: 960 });
+      const roadmap = page.getByRole('region', { name: 'Product roadmap' });
+      expect(await roadmap.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+      expect(await pages(page, format)).toBe(straight);
+    });
+  }
 
   for (const theme of ['light', 'dark']) {
     test(`the dashboard prints on 2 pages or fewer from the ${theme} theme`, async ({ page }) => {

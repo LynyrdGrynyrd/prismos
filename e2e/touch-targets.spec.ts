@@ -107,6 +107,16 @@ test.describe('Citation hit areas at 375px', () => {
   });
 });
 
+test('every column of the pipeline sorts from a target of at least 24 by 24 px', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/pipeline');
+  for (const name of ['Name', 'Stage', 'Innovation Type', 'Status', 'TRL', 'PRISM Score', 'Ps (PRISM estimate)', 'ECV', 'PI']) {
+    const box = (await page.getByRole('columnheader', { name, exact: true }).getByRole('button', { name, exact: true }).boundingBox())!;
+    expect(box.width, name).toBeGreaterThanOrEqual(24);
+    expect(box.height, name).toBeGreaterThanOrEqual(24);
+  }
+});
+
 test('Enter on a citation shows its sources', async ({ page }) => {
   await page.goto('/portfolio');
   const citation = page.getByRole('button', { name: /^Show \d+ (source|sources)$/ }).first();
