@@ -86,6 +86,20 @@ describe('BudgetOptimizerCard', () => {
     expect(runButton()).toHaveFocus();
   });
 
+  it("undoes to the user's own selection after several runs, not to the run before", async () => {
+    const { user, onSelect } = setup();
+    await user.type(budgetBox(), '10');
+    await user.dblClick(runButton());
+    await user.type(budgetBox(), '0');
+    await user.click(runButton());
+    expect(onSelect).toHaveBeenLastCalledWith(['p_high', 'p_mid_a', 'p_mid_b']);
+    await user.click(screen.getByRole('button', { name: 'Untick all' }));
+    await user.click(runButton());
+    await user.click(runButton());
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onSelect).toHaveBeenLastCalledWith([]);
+  });
+
   it('drops its result once the selection is no longer the one it set', async () => {
     const { user } = setup();
     await user.type(budgetBox(), '10');

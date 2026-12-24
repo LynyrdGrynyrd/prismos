@@ -114,9 +114,11 @@ export function BudgetOptimizerCard({ projects, includedIds, budget, onBudgetCha
       return;
     }
     const byPi = optimizePortfolio(projects, amount);
+    // A second run in a row keeps the first one's starting point: Undo goes back to the user's own selection.
+    const before = run?.kind === 'funded' && run.funded === includedIds ? run.before : includedIds;
     const fund = (funded: string[], gain: number | null) => {
       onSelect(funded);
-      setRun({ kind: 'funded', budget: amount, funded, before: includedIds, gain });
+      setRun({ kind: 'funded', budget: amount, funded, before, gain });
     };
     if (method === 'pi') {
       fund(byPi, null);
