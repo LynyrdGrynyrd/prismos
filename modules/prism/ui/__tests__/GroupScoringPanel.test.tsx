@@ -56,7 +56,7 @@ function renderPanel(runs: [PrismRater, number, number?][]) {
       }],
     }),
   ];
-  return render(<GroupScoringPanel projectId="p1" evaluationId="e1" />);
+  return render(<GroupScoringPanel projectId="p1" evaluationId="e1" onAddRater={() => null} onOpenCard={() => {}} />);
 }
 
 const human = (id: string): PrismRater => ({ id, name: id, type: 'human' });
@@ -66,7 +66,7 @@ describe('GroupScoringPanel (P-03)', () => {
   it("measures agreement among team raters only, and compares the AI jury's consensus with the team", async () => {
     const { container } = renderPanel([[human('ana'), 8], [human('ben'), 5], [model('c', 'Claude'), 6], [model('g', 'Gemini'), 6]]);
 
-    expect(screen.getByText('n=2 team raters')).toBeInTheDocument();
+    expect(screen.getByText('Mean of 2 raters')).toBeInTheDocument();
     // Humans only: 8 and 5 give σ 2.12. With the two AI runs it would be 1.26.
     expect(screen.getByText('PA').parentElement).toHaveTextContent('σ=2.12');
     expect(screen.getByRole('heading', { name: 'AI Consensus 60.0, 5.0 Below the Team' })).toBeInTheDocument();
@@ -85,8 +85,9 @@ describe('GroupScoringPanel (P-03)', () => {
   it('asks for a second team rater before showing agreement, and hides the per-criterion gaps without a consensus', () => {
     renderPanel([[human('ana'), 8], [model('c', 'Claude'), 6]]);
 
-    expect(screen.getByText('n=1 team rater')).toBeInTheDocument();
-    expect(screen.getByText('Needs 2 team raters')).toBeInTheDocument();
+    expect(screen.getByText('1 of 1 finished')).toBeInTheDocument();
+    expect(screen.getByText('Needs a second rater')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Consensus Quality' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '1 Model So Far: A Jury Needs 2' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Product Advantage' })).not.toBeInTheDocument();
   });
@@ -109,7 +110,7 @@ describe('GroupScoringPanel (P-03)', () => {
     function Live() {
       const [, tick] = useReducer((n: number) => n + 1, 0);
       refresh = tick;
-      return <GroupScoringPanel projectId="p1" evaluationId="e1" />;
+      return <GroupScoringPanel projectId="p1" evaluationId="e1" onAddRater={() => null} onOpenCard={() => {}} />;
     }
     store.removePrismRater.mockImplementationOnce((_projectId: string, _evaluationId: string, raterId: string) => {
       store.prismProjects = store.prismProjects.map((p) => ({

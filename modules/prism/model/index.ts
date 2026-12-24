@@ -1,6 +1,7 @@
 export { calculateAiJury } from './ai-jury';
 export { calculateAllPrism, calculatePs, rankCriteriaByImpact, rederivePrismResults, toCriterionScores } from './prism-calculator';
 export type { CriterionImpact } from './prism-calculator';
+export { RATER_NAME_MAX, isUnnamed, raterLabel, raterNameError, teamRaters } from './raters';
 export { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from './prism-criteria';
 export { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from './prompt-generator';
 export { DEFAULT_PS_MODEL, PS_HIGH_FROM, PS_MODERATE_FROM, PsModelConfigSchema, psBand, psModelLabel } from './ps-model';

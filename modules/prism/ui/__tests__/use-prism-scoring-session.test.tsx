@@ -29,7 +29,7 @@ const BASE_EVALUATION: PrismEvaluationModel = {
   projectId: 'proj-1',
   name: 'Initial Evaluation',
   mode: 'individual',
-  raters: [{ id: 'rater-1', name: 'Primary Rater', type: 'human' }],
+  raters: [{ id: 'rater-1', name: 'Ana', type: 'human' }],
   raterScores: [],
   calculations: {
     mainScores: {},
@@ -198,9 +198,9 @@ describe('usePrismScoringSession', () => {
 
     expect(storedScore('PA1')).toBe(8);
     expect(result.current.scores['PA1']).toBe(8);
-    expect(result.current.calculations).toMatchObject({ scoredCriteria: 1, mainScores: { PA: 8 }, totalScore: null });
+    expect(result.current.openCard.calculations).toMatchObject({ scoredCriteria: 1, mainScores: { PA: 8 }, totalScore: null });
     expect(useStore.getState().prismProjects[0]?.prismEvaluations[0]?.calculations).toEqual(
-      result.current.calculations,
+      result.current.openCard.calculations,
     );
   });
 

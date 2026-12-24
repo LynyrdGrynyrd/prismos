@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useState } from 'react';
-import { ChevronDown, History } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { ChevronDown, EyeOff, History } from 'lucide-react';
 import { Card, CardContent } from '@/shared/ui/card';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { ScoreAnchors } from '@/shared/components/ScoreAnchors';
@@ -17,8 +17,12 @@ import { StatusBadge } from '@/shared/components/StatusBadge';
 // ---------------------------------------------------------------------------
 
 export interface PrismScoringFormProps {
-  /** Per-criterion weighted scores and totals from the store. */
+  /** Whose card this is; it stays on screen while the card scrolls. */
+  raterName: string;
+  /** This rater's own criterion scores and total, never the team's. */
   calculations: PrismCalculations;
+  /** The team's total beside this rater's: hidden until their card is complete, null while there is none. */
+  teamTotal?: number | 'hidden' | null;
   /**
    * Current sub-factor scores keyed by sub-factor ID.
    * Sourced from the active rater's score set.
@@ -50,7 +54,9 @@ export interface PrismScoringFormProps {
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
  */
 export function PrismScoringForm({
+  raterName,
   calculations,
+  teamTotal = null,
   scores,
   onScoreChange,
   disabled = false,
@@ -67,36 +73,52 @@ export function PrismScoringForm({
     );
   }, []);
 
+  const { totalScore, scoredCriteria } = calculations;
+
   return (
-    <div className="space-y-3">
-      {/* Total PRISM Score — prominent display */}
-      <Card className="border-primary/20 bg-primary/5">
-        <CardContent className="p-4">
-          <div className="flex flex-wrap items-center justify-between gap-x-4">
-            <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Total PRISM Score
-            </p>
-            {calculations.totalScore === null ? (
-              <p className="text-lg font-semibold tabular-nums text-muted-foreground">
-                {calculations.scoredCriteria} of 7 scored
-              </p>
+    // Focus scrolls clear of the header and the sticky total.
+    <section aria-label={`${raterName}’s PRISM card`} className="flex flex-col gap-3 [&_button]:scroll-mt-40">
+      {/* Whose card it is and its total stay under the page header, on a screen tall enough to spare the room. */}
+      <Card className="z-10 border-primary/20 bg-[color-mix(in_oklab,var(--color-primary)_5%,var(--color-card))] [@media(min-height:560px)]:sticky [@media(min-height:560px)]:top-16 print:static">
+        <CardContent className="flex flex-col gap-1 p-3 sm:p-4">
+          <div className="flex items-center justify-between gap-x-4">
+            <div className="min-w-0">
+              <p className="break-words font-semibold">{raterName}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Total PRISM Score</p>
+            </div>
+            {totalScore === null ? (
+              <p className="shrink-0 text-lg font-semibold tabular-nums text-muted-foreground">{scoredCriteria} of 7 scored</p>
             ) : (
-              <p className="tabular-nums">
-                <span className="text-5xl font-black text-primary">
-                  {calculations.totalScore.toFixed(1)}
-                </span>
-                <span className="ml-1 text-lg font-normal text-muted-foreground">/ 100</span>
+              <p className="shrink-0 tabular-nums">
+                <span className="text-3xl font-bold text-primary">{totalScore.toFixed(1)}</span>
+                <span className="ml-1 text-sm text-muted-foreground">/ 100</span>
               </p>
             )}
           </div>
+          {teamTotal === 'hidden' && (
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Team score hidden until this card is complete
+            </p>
+          )}
+          {typeof teamTotal === 'number' && (
+            <p className="flex items-center justify-between gap-4 text-sm">
+              <span className="text-muted-foreground">Team</span>
+              <span className="font-semibold tabular-nums">{teamTotal.toFixed(1)}</span>
+            </p>
+          )}
           {earlierWordingUpdatedAt && (
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <StatusBadge tone="neutral" icon={History}>Earlier wording</StatusBadge>
               <span>Updated {formatDate(earlierWordingUpdatedAt)}</span>
             </div>
           )}
         </CardContent>
       </Card>
+      <TotalStatus
+        key={raterName}
+        text={`${raterName}: ${totalScore === null ? `${scoredCriteria} of 7 criteria scored` : `total ${totalScore.toFixed(1)} of 100`}`}
+      />
 
       {/* 7 criteria accordion sections */}
       {PRISM_CRITERIA.map((criterion) => (
@@ -112,7 +134,30 @@ export function PrismScoringForm({
           portfolioCriterionScores={portfolioScores[criterion.id] ?? []}
         />
       ))}
-    </div>
+    </section>
+  );
+}
+
+/** How long the total rests before it is read out. */
+const ANNOUNCE_AFTER_MS = 1_000;
+
+/**
+ * Reads the total out when it changes: once it has rested, so quick key presses are read as one change,
+ * and not on arrival. Keyed by rater, so opening another card reads nothing.
+ */
+function TotalStatus({ text }: { text: string }) {
+  const [initial] = useState(text);
+  const [said, setSaid] = useState('');
+  const last = said === '' ? initial : said;
+  useEffect(() => {
+    if (text === last) return;
+    const timer = window.setTimeout(() => setSaid(text), ANNOUNCE_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [text, last]);
+  return (
+    <p role="status" aria-label="Total PRISM score" className="sr-only">
+      {said}
+    </p>
   );
 }
 

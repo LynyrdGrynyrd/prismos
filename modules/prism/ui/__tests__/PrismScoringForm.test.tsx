@@ -21,6 +21,7 @@ function emptyCalculations() {
 }
 
 const defaultProps = {
+  raterName: 'Ana',
   calculations: emptyCalculations(),
   scores: {} as Record<string, number | null>,
   onScoreChange: vi.fn(),

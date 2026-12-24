@@ -59,7 +59,7 @@ describe('PrismScoringView', () => {
     render(<PrismScoringView projectId="p1" />);
 
     await user.click(await screen.findByRole('tab', { name: 'Group' }));
-    await screen.findByRole('heading', { name: 'Consensus Quality' });
+    await screen.findByRole('heading', { name: 'Team Score' });
     expect(screen.getAllByRole('button', { name: 'Add AI Rater' })).toHaveLength(1);
   });
 
