@@ -19,6 +19,7 @@ import { useStore } from '@/composition/store';
 import { allows } from '@/platform/auth/permissions';
 import { cn } from '@/shared/lib/utils';
 import { labelize } from '@/shared/lib/format-utils';
+import { newId } from '@/shared/lib/new-id';
 import { QualificationStageSchema, moveQualificationStage, newQualification, stagesSkippedBy } from '@/modules/projects/model';
 import type { CustomerQualification, QualificationStage } from '@/modules/projects/model';
 import { SectionHeader } from '@/shared/components/SectionHeader';
@@ -111,7 +112,7 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
               setAdding(false);
             }}
             onAdd={(customer) => {
-              save([...qualifications, { id: crypto.randomUUID(), ...newQualification(customer, new Date().toISOString()) }]);
+              save([...qualifications, { id: newId(), ...newQualification(customer, new Date().toISOString()) }]);
               focusNext('add-customer');
               setAdding(false);
             }}

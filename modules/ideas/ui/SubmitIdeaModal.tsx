@@ -20,6 +20,7 @@ import { authClient } from '@/platform/auth/auth-client';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { FieldError, RequiredMark } from '@/shared/components/FieldError';
 import { useOpenerFocus } from '@/shared/hooks/use-opener-focus';
+import { newId } from '@/shared/lib/new-id';
 
 type Field = 'title' | 'description' | 'submittedBy';
 type FieldErrors = Partial<Record<Field, string>>;
@@ -89,7 +90,7 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
       .filter(Boolean);
 
     const idea: IdeaModel = {
-      id: crypto.randomUUID(),
+      id: newId(),
       title: title.trim(),
       description: description.trim(),
       submittedBy: submitter.trim(),

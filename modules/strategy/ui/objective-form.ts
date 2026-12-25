@@ -1,6 +1,7 @@
 import * as z from '@/shared/lib/zod';
 import { KeyResultSchema, type KeyResult, type Objective } from '@/modules/strategy/model';
 import { YEAR_ERROR, hasLikelyYear } from '@/shared/lib/format-utils';
+import { newId } from '@/shared/lib/new-id';
 
 /** A number as typed, thousands commas allowed. */
 const typedNumber = (text: string) => Number(text.trim().replaceAll(',', ''));
@@ -36,7 +37,7 @@ const asText = (value: number | null) => (value === null ? '' : String(value));
 const asNumber = (text: string) => (text.trim() === '' ? null : typedNumber(text));
 
 export function emptyKeyResult(): KeyResultFormValues {
-  return { id: crypto.randomUUID(), title: '', unit: '', baseline: '', target: '', current: '', dueDate: '' };
+  return { id: newId(), title: '', unit: '', baseline: '', target: '', current: '', dueDate: '' };
 }
 
 /** The dialog's starting values: the objective's, or blank for a new one. */

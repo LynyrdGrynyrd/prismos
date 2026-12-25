@@ -31,6 +31,7 @@ import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from '@/modules/prism/model/prism-c
 import type { PsModelConfig } from '@/modules/prism/model/ps-model';
 import { promptOf } from '@/modules/prism/model/prompt-records';
 import { copyToClipboard } from '@/shared/lib/clipboard';
+import { newId } from '@/shared/lib/new-id';
 import { AI_MODEL_NAME_MAX, newRisk, type AiRunOutput, type PrismEvaluationModel, type PrismRater, type PrismRaterScores, type ProjectRisk, type RiskLevel } from '@/modules/projects/model';
 import { allows } from '@/platform/auth/permissions';
 import { STATUS_TONE } from '@/shared/components/status-tone';
@@ -512,7 +513,7 @@ function AiRunDetails({ projectId, rater, raterScores, output }: { projectId: st
                             risks: [
                               ...register,
                               {
-                                id: crypto.randomUUID(),
+                                id: newId(),
                                 ...newRisk({ title: r.risk, category: 'other', likelihood: r.likelihood, impact: r.impact, mitigation: r.mitigation }, new Date().toISOString()),
                               },
                             ],

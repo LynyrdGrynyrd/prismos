@@ -4,8 +4,8 @@
 
 PrismOS ships in two modes:
 
-- **localStorage mode** (default): no infrastructure, works offline, no auth. This is the supported mode.
-- **DB mode** (experimental preview): a SQLite file or Turso database, with sign-in, passkeys and TOTP.
+- **localStorage mode** (default): no infrastructure, works offline, no auth. This is the supported mode. A copy on your own network also works over plain http (`http://nas:3000`), except offline; each browser keeps its own data.
+- **DB mode** (experimental preview): a SQLite file or Turso database, with sign-in, passkeys and TOTP. It needs HTTPS.
 
 ## DB mode status
 

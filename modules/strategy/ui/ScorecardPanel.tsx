@@ -20,6 +20,7 @@ import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { StatusBadge, type StatusTone } from '@/shared/components/StatusBadge';
 import { NO_VALUE } from '@/shared/lib/format-utils';
+import { newId } from '@/shared/lib/new-id';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -227,7 +228,7 @@ export function ScorecardPanel({
             <AddRaterForm
               self={self?.name}
               onAdd={(name, role) => {
-                const id = crypto.randomUUID();
+                const id = newId();
                 const owner = self === null ? {} : { userId: self.id };
                 saveScorecardRater(project.id, kind, gate, { id, name, role, ...owner, scores: {}, scoredAt: new Date().toISOString() });
                 setChosenId(id);

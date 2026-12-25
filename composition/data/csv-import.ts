@@ -18,6 +18,7 @@ import { exportedCell } from '@/modules/projects/model/project-csv';
 import { settleProject } from '@/modules/projects/model/project-lifecycle';
 import { allowedStageMoves, openingGate, stagesFor } from '@/modules/projects/model/stage-gate-map';
 import { YEAR_ERROR, hasLikelyYear } from '@/shared/lib/format-utils';
+import { newId } from '@/shared/lib/new-id';
 
 // ---------------------------------------------------------------------------
 // CSV parser (RFC 4180: quoted commas, doubled quotes and line breaks)
@@ -427,13 +428,13 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
       ? settleProject({ ...before, ...fields }, before, now)
       : newProject(
           {
-            id: crypto.randomUUID(),
+            id: newId(),
             portfolioId,
             name,
             gateNumber,
             processVariant: 'full',
             trackType: 'commercial',
-            teamMembers: lead ? [{ id: crypto.randomUUID(), name: lead, role: 'Project Lead', allocationPercent: 100 }] : [],
+            teamMembers: lead ? [{ id: newId(), name: lead, role: 'Project Lead', allocationPercent: 100 }] : [],
             vocEvidenceNotes: '',
             ...fields,
           },

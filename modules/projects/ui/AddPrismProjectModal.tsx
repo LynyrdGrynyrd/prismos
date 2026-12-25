@@ -40,6 +40,7 @@ import {
 import { Textarea } from '@/shared/ui/textarea';
 import { useStore } from '@/composition/store';
 import { labelize } from '@/shared/lib/format-utils';
+import { newId } from '@/shared/lib/new-id';
 import {
   InnovationTypeSchema,
   MarketNewnessSchema,
@@ -141,7 +142,7 @@ export function AddPrismProjectModal({
               const product = isProductProject(values);
               const project = newProject(
                 {
-                  id: crypto.randomUUID(),
+                  id: newId(),
                   portfolioId: prismPortfolio?.id ?? DEFAULT_PORTFOLIO_ID,
                   name: values.name,
                   description: values.description,

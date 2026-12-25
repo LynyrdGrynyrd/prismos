@@ -10,6 +10,7 @@ import type { PrismCalculations, PrismEvaluationModel, PrismRater } from '@/modu
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { allows } from '@/platform/auth/permissions';
 import { REVIEWER_NAME_KEY } from '@/platform/storage/client-storage';
+import { newId } from '@/shared/lib/new-id';
 
 const EMPTY_CALCULATIONS: PrismCalculations = {
   mainScores: {},
@@ -125,10 +126,10 @@ export function usePrismScoringSession(projectId: string) {
     const existing = currentEvaluation(before);
     if (existing) return existing;
     const now = new Date().toISOString();
-    const rater = first ?? newOwnRater(crypto.randomUUID());
+    const rater = first ?? newOwnRater(newId());
     startedHere.current = rater.id;
     createEvaluation(projectId, {
-      id: crypto.randomUUID(),
+      id: newId(),
       projectId,
       name: 'Initial Evaluation',
       mode: 'individual',
@@ -153,7 +154,7 @@ export function usePrismScoringSession(projectId: string) {
     const rater = openId === NOT_STARTED ? ownRater(live.raters, member) : live.raters.find((candidate) => candidate.id === openId);
     if (rater) return { evalId: live.id, rater };
     if (openId !== NOT_STARTED) return null;
-    const started = newOwnRater(crypto.randomUUID());
+    const started = newOwnRater(newId());
     startedHere.current = started.id;
     addPrismRaterWithScores(projectId, live.id, started, { raterId: started.id, criterionScores: [] });
     return { evalId: live.id, rater: started };
@@ -205,7 +206,7 @@ export function usePrismScoringSession(projectId: string) {
     if (isUnnamed(openRater) && Object.keys(scores).length === 0) return renameOpenRater(name);
     // On a shared browser the person already on screen keeps their place on the list.
     if (!member) ensureOpenRater();
-    const rater: PrismRater = { id: crypto.randomUUID(), name: name.trim(), type: 'human' };
+    const rater: PrismRater = { id: newId(), name: name.trim(), type: 'human' };
     const live = ensureEvaluation(rater);
     if (!live) return null;
     if (!live.raters.some(({ id }) => id === rater.id)) addPrismRaterWithScores(projectId, live.id, rater, { raterId: rater.id, criterionScores: [] });

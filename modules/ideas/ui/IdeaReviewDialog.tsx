@@ -25,6 +25,7 @@ import { IdeaReviewTagEditor } from './IdeaReviewTagEditor';
 import { IdeaDeclinePanel } from './IdeaDeclinePanel';
 import { FieldError } from '@/shared/components/FieldError';
 import { changesBetween } from '@/shared/lib/patch';
+import { newId } from '@/shared/lib/new-id';
 import { authClient } from '@/platform/auth/auth-client';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
@@ -161,7 +162,7 @@ function ReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus, signedInName
     }
 
     const now = new Date().toISOString();
-    const projectId = crypto.randomUUID();
+    const projectId = newId();
 
     const project = createPrismProjectFromIdea({
       projectId,

@@ -75,6 +75,7 @@ import {
   DELETE as objectiveDeleteById,
 } from '@/app/api/dal/objectives/[id]/route';
 import { GET as scorecardsGet, POST as scorecardsPost } from '@/app/api/dal/scorecards/route';
+import { newId } from '@/shared/lib/new-id';
 import {
   GET as scorecardGetById,
   PATCH as scorecardPatchById,
@@ -420,7 +421,7 @@ afterAll(() => fs.rmSync(dbDir, { recursive: true, force: true }));
  * transaction and opens a new one afterwards, and a new in-memory connection is empty.
  */
 async function createTestDb(): Promise<Db> {
-  const client = createClient({ url: `file:${path.join(dbDir, `${crypto.randomUUID()}.db`)}` });
+  const client = createClient({ url: `file:${path.join(dbDir, `${newId()}.db`)}` });
   const db = drizzle(client, { schema: dbSchema });
   await migrate(db, { migrationsFolder: path.resolve(process.cwd(), 'drizzle') });
   return db;

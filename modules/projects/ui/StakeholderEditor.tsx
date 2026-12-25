@@ -3,6 +3,7 @@
 import { UserPlus, X } from 'lucide-react';
 import { PrismStakeholderSchema, type PrismStakeholder } from '@/modules/projects/model/prism-project';
 import { labelize } from '@/shared/lib/format-utils';
+import { newId } from '@/shared/lib/new-id';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
@@ -75,7 +76,7 @@ export function StakeholderEditor({
         variant="outline"
         size="sm"
         className="w-full"
-        onClick={() => onChange([...stakeholders, { id: crypto.randomUUID(), name: '', role: '', influence: 'medium' }])}
+        onClick={() => onChange([...stakeholders, { id: newId(), name: '', role: '', influence: 'medium' }])}
       >
         <UserPlus className="mr-2 h-4 w-4" aria-hidden="true" />
         Add Stakeholder
