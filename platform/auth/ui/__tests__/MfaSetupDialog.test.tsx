@@ -17,6 +17,9 @@ vi.mock('sonner', () => ({ toast: { error: mockToastError, success: mockToastSuc
 
 import { MfaSetupDialog } from '../MfaSetupDialog';
 
+/** The button that opens the dialog, as the MFA setup page passes one. */
+const TRIGGER = <button type="button">Open</button>;
+
 describe('MfaSetupDialog', () => {
   beforeEach(() => {
     mockEnable.mockReset();
@@ -36,7 +39,7 @@ describe('MfaSetupDialog', () => {
       error: { message: 'Invalid code', status: 401, statusText: 'UNAUTHORIZED' },
     });
     const user = userEvent.setup();
-    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+    render(<MfaSetupDialog open onOpenChange={() => {}} trigger={TRIGGER} />);
 
     await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9');
     await user.click(screen.getByRole('button', { name: /generate secret/i }));
@@ -51,10 +54,10 @@ describe('MfaSetupDialog', () => {
     expect(screen.getByLabelText(/verification code/i)).toBeInTheDocument();
   });
 
-  // X-05: Better Auth enables two-factor only with the account's password; '' always failed.
+  // Better Auth enables two-factor only with the account's password; '' always failed.
   it('sends the password the user typed', async () => {
     const user = userEvent.setup();
-    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+    render(<MfaSetupDialog open onOpenChange={() => {}} trigger={TRIGGER} />);
 
     expect(screen.getByRole('button', { name: /generate secret/i })).toBeDisabled();
     await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9');
@@ -63,7 +66,7 @@ describe('MfaSetupDialog', () => {
     await waitFor(() => expect(mockEnable).toHaveBeenCalledWith({ password: 'correct-horse-battery-9' }));
   });
 
-  // X-05: Better Auth returns the backup codes when two-factor is enabled; verifying returns none.
+  // Better Auth returns the backup codes when two-factor is enabled; verifying returns none.
   it('shows the backup codes from enabling once the code is verified', async () => {
     mockEnable.mockResolvedValue({
       data: { method: 'totp', totpURI: 'otpauth://totp/PrismOS?secret=JBSWY3DPEHPK3PXP', backupCodes: ['abcde-12345', 'fghij-67890'] },
@@ -71,7 +74,7 @@ describe('MfaSetupDialog', () => {
     });
     mockVerifyTotp.mockResolvedValue({ data: { token: 'session-token', user: {} }, error: null });
     const user = userEvent.setup();
-    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+    render(<MfaSetupDialog open onOpenChange={() => {}} trigger={TRIGGER} />);
 
     await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9');
     await user.click(screen.getByRole('button', { name: /generate secret/i }));
@@ -82,7 +85,7 @@ describe('MfaSetupDialog', () => {
     expect(screen.getByText('fghij-67890')).toBeInTheDocument();
   });
 
-  // D-11: `disabled` while busy dropped focus out of the open dialog.
+  // `disabled` while busy dropped focus out of the open dialog.
   it('keeps Generate Secret focused while it runs and after a wrong password', async () => {
     let release = () => {};
     mockEnable.mockImplementation(
@@ -92,7 +95,7 @@ describe('MfaSetupDialog', () => {
         }),
     );
     const user = userEvent.setup();
-    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+    render(<MfaSetupDialog open onOpenChange={() => {}} trigger={TRIGGER} />);
     await user.type(screen.getByLabelText('Current password'), 'wrong-password');
     const button = screen.getByRole('button', { name: /generate secret/i });
 
@@ -108,7 +111,7 @@ describe('MfaSetupDialog', () => {
     expect(button).toHaveFocus();
   });
 
-  // D-23: a self-hosted install has no support desk.
+  // A self-hosted install has no support desk.
   it('names a real next step when no backup codes came back', async () => {
     mockEnable.mockResolvedValue({
       data: { method: 'totp', totpURI: 'otpauth://totp/PrismOS?secret=JBSWY3DPEHPK3PXP', backupCodes: [] },
@@ -116,7 +119,7 @@ describe('MfaSetupDialog', () => {
     });
     mockVerifyTotp.mockResolvedValue({ data: { token: 'session-token', user: {} }, error: null });
     const user = userEvent.setup();
-    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+    render(<MfaSetupDialog open onOpenChange={() => {}} trigger={TRIGGER} />);
 
     await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9');
     await user.click(screen.getByRole('button', { name: /generate secret/i }));
@@ -127,15 +130,15 @@ describe('MfaSetupDialog', () => {
     expect(screen.queryByText(/support/i)).toBeNull();
   });
 
-  // D-15: Enter submits each step, the code field is a one-time code, and Back keeps the secret.
+  // Enter submits each step, the code field is a one-time code, and Back keeps the secret.
   it('submits each step with Enter and keeps the first secret after Back', async () => {
     mockVerifyTotp.mockResolvedValue({ data: null, error: { message: 'Invalid code' } });
     const user = userEvent.setup();
-    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+    render(<MfaSetupDialog open onOpenChange={() => {}} trigger={TRIGGER} />);
 
     await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9{Enter}');
     expect(await screen.findByRole('heading', { name: 'Scan or Add the Key' })).toBeInTheDocument();
-    // D-15: a QR code of the otpauth:// URI, with the secret beside it to type in.
+    // A QR code of the otpauth:// URI, with the secret beside it to type in.
     const qr = screen.getByRole('img', { name: 'QR code for your authenticator app' });
     expect(qr.querySelector('path')?.getAttribute('d')).toMatch(/^M\d+ \d+h1v1h-1z/);
     const secret = screen.getByText('JBSW').parentElement;
@@ -154,7 +157,7 @@ describe('MfaSetupDialog', () => {
     expect(mockEnable).toHaveBeenCalledTimes(1);
   });
 
-  // D-26: the codes are shown once, so only an explicit Done (or the close button) ends the step.
+  // The codes are shown once, so only an explicit Done (or the close button) ends the step.
   it('keeps the backup codes open on Escape and a click outside, and closes on Done', async () => {
     mockEnable.mockResolvedValue({
       data: { method: 'totp', totpURI: 'otpauth://totp/PrismOS?secret=JBSWY3DPEHPK3PXP', backupCodes: ['abcde-12345'] },
@@ -163,7 +166,7 @@ describe('MfaSetupDialog', () => {
     mockVerifyTotp.mockResolvedValue({ data: { token: 'session-token', user: {} }, error: null });
     const onOpenChange = vi.fn();
     const user = userEvent.setup();
-    render(<MfaSetupDialog open onOpenChange={onOpenChange} />);
+    render(<MfaSetupDialog open onOpenChange={onOpenChange} trigger={TRIGGER} />);
 
     await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9{Enter}');
     await user.type(await screen.findByLabelText(/verification code/i), '123456{Enter}');

@@ -37,7 +37,7 @@ describe('ScoreButtonGroup', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('is a named toolbar with one tab stop, on the score or else on 1 (P-10)', () => {
+  it('is a named toolbar with one tab stop, on the score or else on 1', () => {
     const { rerender } = render(<ScoreButtonGroup value={3} onChange={vi.fn()} label="Product Advantage" />);
     expect(screen.getByRole('toolbar', { name: 'Product Advantage' })).toBeInTheDocument();
     expect(screen.getAllByRole('button').filter((b) => b.tabIndex === 0)).toEqual([score(3)]);
@@ -46,7 +46,7 @@ describe('ScoreButtonGroup', () => {
     expect(screen.getAllByRole('button').filter((b) => b.tabIndex === 0)).toEqual([score(1)]);
   });
 
-  it('moves focus with the arrows, Home and End, without scoring (P-10)', async () => {
+  it('moves focus with the arrows, Home and End, without scoring', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<ScoreButtonGroup value={3} onChange={onChange} label="Test score" />);
@@ -68,7 +68,7 @@ describe('ScoreButtonGroup', () => {
     expect(screen.getAllByRole('button').filter((b) => b.tabIndex === 0)).toEqual([score(10)]);
   });
 
-  it('sets the focused score with Enter or Space (P-10)', async () => {
+  it('sets the focused score with Enter or Space', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<ScoreButtonGroup value={3} onChange={onChange} label="Test score" />);
@@ -80,7 +80,7 @@ describe('ScoreButtonGroup', () => {
     expect(onChange).toHaveBeenLastCalledWith(5);
   });
 
-  it('sets a score from a digit, and 10 from 0 (P-10)', async () => {
+  it('sets a score from a digit, and 10 from 0', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<ScoreButtonGroup value={null} onChange={onChange} label="Test score" />);
@@ -94,7 +94,7 @@ describe('ScoreButtonGroup', () => {
     expect(score(10)).toHaveFocus();
   });
 
-  it('leaves browser shortcuts alone: a digit or an arrow with Ctrl, Alt or Meta does nothing (P-10)', async () => {
+  it('leaves browser shortcuts alone: a digit or an arrow with Ctrl, Alt or Meta does nothing', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<ScoreButtonGroup value={3} onChange={onChange} label="Test score" />);
@@ -106,7 +106,7 @@ describe('ScoreButtonGroup', () => {
     expect(score(3)).toHaveFocus();
   });
 
-  it('puts the tab stop back on the score once focus leaves the group (P-10)', async () => {
+  it('puts the tab stop back on the score once focus leaves the group', async () => {
     const user = userEvent.setup();
     const group = (value: number) => (
       <>
@@ -131,7 +131,7 @@ describe('ScoreButtonGroup', () => {
   });
 });
 
-describe('ScoreButtonGroup with min 0 (S-10)', () => {
+describe('ScoreButtonGroup with min 0', () => {
   it('renders 11 buttons, 0 to 10', () => {
     render(<ScoreButtonGroup value={null} onChange={vi.fn()} label="Test score" min={0} />);
     const buttons = screen.getAllByRole('button');

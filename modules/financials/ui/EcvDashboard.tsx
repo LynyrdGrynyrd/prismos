@@ -1,174 +1,91 @@
 'use client';
 
-import { memo } from 'react';
-import {
-  CheckCircle,
-  XCircle,
-  MinusCircle,
-  ClipboardList,
-} from 'lucide-react';
-import { Card, CardContent } from '@/shared/ui/card';
-import { formatCurrency, NO_VALUE } from '@/shared/lib/format-utils';
-import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
-import { AI_ADOPTION_NO_ECV } from '@/modules/projects/model';
+import type { ReactNode } from 'react';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { SectionHeader } from '@/shared/components/SectionHeader';
+import { STATUS_TONE } from '@/shared/components/status-tone';
+import { NO_VALUE, formatCurrency, formatCurrencyShort } from '@/shared/lib/format-utils';
+import { chanceOfGain, ecvOutcomes, formatChance } from '@/modules/financials/model';
+import { chancesUntouched, ecvGate, missingCosts, noEcvReason, type PrismProject } from '@/modules/projects/model';
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
+type EcvProject = Pick<PrismProject, 'financials' | 'gateNumber' | 'stage' | 'trackType'>;
 
-/** Pick tone for positive/negative/null values. */
-function valueTone(value: number | undefined | null): 'success' | 'danger' | 'neutral' {
-  if (value === undefined || value === null) return 'neutral';
-  return value >= 0 ? 'success' : 'danger';
-}
-
-/** Format a number, or NO_VALUE when there is none. */
-function fmt(value: number | undefined | null, asCurrency = false): string {
-  if (value === undefined || value === null) return NO_VALUE;
-  if (asCurrency) return formatCurrency(value);
-  return value.toFixed(3);
-}
-
-// ---------------------------------------------------------------------------
-// ECV Metric Card sub-component
-// ---------------------------------------------------------------------------
-
-interface EcvMetricCardProps {
-  title: string;
-  value: string;
-  tone: 'success' | 'danger' | 'neutral';
-  hint?: string;
-  /** If true, render as the primary (larger) card. */
-  primary?: boolean;
-}
-
-function EcvMetricCard({ title, value, tone, hint, primary }: EcvMetricCardProps) {
-  let Icon: typeof CheckCircle;
-  let colorClasses: string;
-
-  if (tone === 'success') {
-    Icon = CheckCircle;
-    colorClasses = 'text-emerald-700 dark:text-emerald-400';
-  } else if (tone === 'danger') {
-    Icon = XCircle;
-    colorClasses = 'text-rose-700 dark:text-rose-400';
-  } else {
-    Icon = MinusCircle;
-    colorClasses = 'text-slate-500 dark:text-slate-400';
-  }
-
+/** Stands where an ECV or something built on it would show, and says why there is none (`noEcvReason`). */
+export function NoEcv({ reason }: { reason: string }) {
+  const { Icon, text } = STATUS_TONE.neutral;
   return (
-    <Card className={primary ? '@container col-span-full min-w-0' : '@container min-w-0'}>
-      <CardContent className="p-5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {title}
-        </p>
-        <div className="mt-2 flex min-w-0 items-center gap-2">
-          <Icon
-            className={`h-5 w-5 shrink-0 ${colorClasses}`}
-            aria-hidden="true"
-          />
-          <span
-            className={`whitespace-nowrap font-bold tabular-nums ${primary ? 'text-xl @xs:text-3xl' : 'text-2xl'} ${colorClasses}`}
-          >
-            {value}
-          </span>
-        </div>
-        {hint ? (
-          <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-        ) : null}
+    <Card>
+      <CardContent className="flex items-center gap-3 p-6">
+        <Icon className={`h-6 w-6 shrink-0 ${text}`} aria-hidden="true" />
+        <p className="font-semibold">{reason}</p>
       </CardContent>
     </Card>
   );
 }
 
-// ---------------------------------------------------------------------------
-// Props
-// ---------------------------------------------------------------------------
-
-export interface EcvDashboardProps {
-  financials: ProjectFinancials;
-  gateNumber: number;
-}
-
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
-
-/** Gate 1 has no ECV: the PRISM scorecard stands alone. Shared by the ECV and Monte Carlo tabs. */
-export function TooEarlyForEcv() {
+function Figure({ term, value, children }: { term: string; value: string; children: ReactNode }) {
   return (
-    <Card>
-      <CardContent className="flex items-center gap-3 p-6">
-        <ClipboardList className="h-6 w-6 text-amber-600" aria-hidden="true" />
-        <div>
-          <p className="font-semibold">Too early for ECV</p>
-          <p className="text-sm text-muted-foreground">
-            Gate 1 projects should be evaluated using the PRISM scorecard only.
-          </p>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-/** An AI-adoption project has no ECV (S-12): Cooper publishes no RAPID formula. Shared by the ECV and Monte Carlo tabs. */
-export function NoEcvForAiAdoption() {
-  return (
-    <Card>
-      <CardContent className="flex items-center gap-3 p-6">
-        <ClipboardList className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
-        <p className="font-semibold">{AI_ADOPTION_NO_ECV}</p>
-      </CardContent>
-    </Card>
+    <div className="min-w-0">
+      <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{term}</dt>
+      <dd className="mt-1 text-xl font-bold tabular-nums">{value}</dd>
+      <dd className="text-xs text-muted-foreground">{children}</dd>
+    </div>
   );
 }
 
 /**
- * ECV Dashboard — card grid showing computed financial metrics.
- *
- * Gate 1 shows "Too early for ECV -- use scorecard" instead of numbers.
- * Color: green if positive, red if negative, muted if N/A.
- * Every status uses color + icon per StatusBadge pattern.
+ * What the project is worth, in words: the ECV (an average), the chance that it ends in a gain, and
+ * the PI with what it divides by.
  *
  * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
-export const EcvDashboard = memo(function EcvDashboard({
-  financials,
-  gateNumber,
-}: EcvDashboardProps) {
-  if (gateNumber === 1) return <TooEarlyForEcv />;
-
-  const { ecv, riskReturnRatio, productivityIndex, resourcesRemainingUnit } = financials;
+export function EcvDashboard({ project }: { project: EcvProject }) {
+  const { financials } = project;
+  const gate = ecvGate(project);
+  const reason = noEcvReason(project);
+  const outcomes = reason === null ? ecvOutcomes(financials, gate) : null;
+  const { ecv, productivityIndex, resourcesRemaining, resourcesRemainingUnit } = financials;
+  const inDays = resourcesRemainingUnit === 'person-days';
+  const missing = missingCosts(project);
+  // Why the figures cannot be relied on, or ranked against another project's (`noRank`).
+  const warnings = [
+    ...(missing ? [`${missing}: counted as $0.`] : []),
+    ...(chancesUntouched(financials) ? ['The chances of success are still the 50% a new project starts with.'] : []),
+  ];
+  const divisor = inDays ? `${resourcesRemaining.toLocaleString()} person-days` : formatCurrency(resourcesRemaining);
 
   return (
-    <div className="@container" role="region" aria-label="ECV Dashboard">
-      <div className="grid gap-4 @sm:grid-cols-2">
-        {/* Primary: Gate-specific ECV */}
-        <EcvMetricCard
-          title={`Gate-Specific ECV (Gate ${gateNumber})`}
-          value={fmt(ecv, true)}
-          tone={valueTone(ecv)}
-          hint={`Active formula: Gate ${gateNumber}`}
-          primary
-        />
-
-        {/* Risk-Return Ratio */}
-        <EcvMetricCard
-          title="Risk-Return Ratio"
-          value={fmt(riskReturnRatio)}
-          tone={valueTone(riskReturnRatio)}
-          hint="(Ps × S − (D + C)) / (D + C)"
-        />
-
-        {/* Productivity Index */}
-        <EcvMetricCard
-          title="Productivity Index (PI)"
-          value={fmt(productivityIndex)}
-          tone={valueTone(productivityIndex)}
-          hint={`ECV / resources remaining (${resourcesRemainingUnit})`}
-        />
-      </div>
-    </div>
+    <Card>
+      <CardHeader>
+        <SectionHeader title="Expected Commercial Value (ECV)" className="mb-0" />
+      </CardHeader>
+      <CardContent className="@container flex flex-col gap-5">
+        {ecv === null || outcomes === null ? (
+          <p className="flex items-center gap-2 text-2xl font-bold text-muted-foreground">
+            <STATUS_TONE.neutral.Icon className="h-6 w-6 shrink-0" aria-hidden="true" />
+            {reason ?? NO_VALUE}
+          </p>
+        ) : (
+          <>
+            <p className={`text-2xl font-bold leading-tight @lg:text-3xl ${ecv < 0 ? STATUS_TONE.danger.text : ''}`}>
+              {ecv < 0 && <STATUS_TONE.danger.Icon className="mr-2 inline h-6 w-6 align-[-0.15em]" aria-hidden="true" />}
+              {formatCurrencyShort(ecv)} on average. {formatChance(chanceOfGain(outcomes))} chance of a gain.
+            </p>
+            <dl className="grid gap-4 @sm:grid-cols-2">
+              <Figure term="ECV" value={formatCurrency(ecv)}>Gate {gate} formula</Figure>
+              <Figure term="Productivity index (PI)" value={productivityIndex === undefined ? NO_VALUE : productivityIndex.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}>
+                {resourcesRemaining === 0 ? (inDays ? 'Needs the person-days still ahead' : missing ? 'Needs the costs still ahead' : 'Nothing left to spend') : `ECV ÷ ${divisor} still ahead`}
+              </Figure>
+            </dl>
+            {warnings.map((warning) => (
+              <p key={warning} className={`flex items-start gap-2 text-sm font-medium ${STATUS_TONE.warning.text}`}>
+                <STATUS_TONE.warning.Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                {warning}
+              </p>
+            ))}
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
-});
+}

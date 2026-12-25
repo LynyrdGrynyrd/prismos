@@ -36,7 +36,7 @@ function ScoreBar({ label, value, color }: { label: string; value: number; color
 }
 
 /**
- * Each criterion the team scored, against the AI jury's consensus (P-03). Bars start gray; a
+ * Each criterion the team scored, against the AI jury's consensus. Bars start gray; a
  * criterion the title counts, split by more than the threshold, takes the emphasis color and a
  * labelled warning icon.
  */
@@ -66,13 +66,13 @@ export function DebateZonePanel({ gaps }: { gaps: JuryCriterionGap[] }) {
               key={criterionId}
               role="group"
               aria-label={name}
-              className={`border-l-4 py-1 pl-3 ${flagged ? 'border-l-[var(--viz-warning)] [print-color-adjust:exact]' : 'border-l-transparent'}`}
+              className={`border-l-4 py-1 pl-3 ${flagged ? 'border-l-warning [print-color-adjust:exact]' : 'border-l-transparent'}`}
             >
               <div className="mb-1 flex items-center gap-2">
                 <span className="w-48 shrink-0 text-sm font-medium">{name}</span>
                 {flagged && (
                   <>
-                    <AlertTriangle className="h-3.5 w-3.5 text-[var(--viz-warning)]" aria-hidden="true" />
+                    <AlertTriangle className="h-3.5 w-3.5 text-warning" aria-hidden="true" />
                     <span className="text-xs text-foreground">High disagreement</span>
                   </>
                 )}

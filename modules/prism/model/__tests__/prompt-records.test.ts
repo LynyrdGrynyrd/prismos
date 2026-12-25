@@ -15,14 +15,14 @@ const aiRater = (id: string, promptId: string | null): PrismRater => ({
 
 const evaluation = (raters: PrismRater[], prompts: PrismPromptRecord[]): Pick<PrismEvaluationModel, 'raters' | 'prompts'> => ({ raters, prompts });
 
-describe('the prompt version (P-05)', () => {
-  // /6: the conversion is no longer called calibrated (handoff block 3; P-06 made it /5, P-14 /4).
+describe('the prompt version', () => {
+  // /6: the conversion is no longer called calibrated (/5 and /4 changed the wording).
   it('is prism-score/6', () => {
     expect(PRISM_PROMPT_VERSION).toBe('prism-score/6');
   });
 });
 
-describe('withCopiedPrompt (P-05)', () => {
+describe('withCopiedPrompt', () => {
   it('keeps one unanswered prompt: a second copy replaces the first', () => {
     const first = withCopiedPrompt(evaluation([], []), prompt('p1', '2026-12-11T09:00:00.000Z'));
     const second = withCopiedPrompt(evaluation([], first), prompt('p2', '2026-12-11T09:05:00.000Z'));
@@ -51,7 +51,7 @@ describe('withCopiedPrompt (P-05)', () => {
   });
 });
 
-describe('latestPrompt and promptOf (P-05)', () => {
+describe('latestPrompt and promptOf', () => {
   it('finds the newest prompt, and the one a rater answered', () => {
     const prompts = [prompt('p1', '2026-12-11T09:00:00.000Z'), prompt('p2', '2026-12-11T09:05:00.000Z')];
     expect(latestPrompt({ prompts })?.id).toBe('p2');
@@ -62,7 +62,7 @@ describe('latestPrompt and promptOf (P-05)', () => {
   });
 });
 
-describe('the stored audit record (P-05)', () => {
+describe('the stored audit record', () => {
   it('keeps an AI run’s raw output and prompt version when the rater is read back', () => {
     const rater = aiRater('r1', 'p1');
     expect(PrismRaterSchema.parse(rater).aiRun).toEqual(rater.aiRun);

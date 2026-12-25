@@ -19,7 +19,7 @@ vi.mock('@/composition/store', () => ({
 import { ProjectGridView } from '@/modules/projects/ui/ProjectGridView';
 import { PortfolioBubbleChart } from '../PortfolioBubbleChart';
 
-/** The tier each status takes (ux-showcase U-28). */
+/** The tier each status takes. */
 const TIER: Record<PrismProjectStatus, string> = {
   active: 'neutral',
   'on-hold': 'warning',
@@ -28,10 +28,10 @@ const TIER: Record<PrismProjectStatus, string> = {
   completed: 'success',
 };
 const BADGE_TIER: Record<string, string> = {
-  'bg-slate-100': 'neutral',
-  'bg-amber-100': 'warning',
-  'bg-rose-100': 'danger',
-  'bg-emerald-100': 'success',
+  'bg-muted': 'neutral',
+  'bg-warning/10': 'warning',
+  'bg-destructive/10': 'danger',
+  'bg-success/10': 'success',
 };
 const FILL_TIER: Record<string, string> = {
   'var(--viz-context)': 'neutral',
@@ -53,16 +53,17 @@ function scored(status: PrismProjectStatus): PrismProject {
 function gridBadgeTier(status: PrismProjectStatus): string | undefined {
   const project = scored(status);
   store.prismProjects = [project];
-  const { unmount } = render(<ProjectGridView projects={[project]} />);
+  const { unmount } = render(<ProjectGridView projects={[project]} sort="name" direction="asc" onSort={() => {}} />);
   const row = screen.getByText('Test Project').closest('tr')!;
-  const classes = within(row).getByText(labelize(status)).className.split(' ');
+  // Once under the name on a narrow screen, once in its column.
+  const classes = within(row).getAllByText(labelize(status))[0]!.className.split(' ');
   unmount();
   return classes.map((c) => BADGE_TIER[c]).find(Boolean);
 }
 
 function mapTier(status: PrismProjectStatus): string | undefined {
   const { unmount } = render(<PortfolioBubbleChart projects={[scored(status)]} />);
-  const fill = screen.getByRole('link').querySelector('circle')?.getAttribute('fill') ?? '';
+  const fill = document.querySelector('a circle')?.getAttribute('fill') ?? '';
   unmount();
   return FILL_TIER[fill];
 }

@@ -32,7 +32,6 @@
   --color-navy-800: #1e3a5f;
 
   --color-warm-amber-500: #f59e0b;
-  --color-warm-amber-700: #b45309;
 
   --color-warm-emerald-600: #059669;
 
@@ -54,6 +53,15 @@
 
   --color-destructive: hsl(var(--destructive));
   --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-success: hsl(var(--success));
+  --color-success-foreground: hsl(var(--success-foreground));
+  --color-warning: hsl(var(--warning));
+  --color-warning-foreground: hsl(var(--warning-foreground));
+  --color-info: hsl(var(--info));
+  --color-conditional: hsl(var(--conditional));
+  --color-conditional-foreground: hsl(var(--conditional-foreground));
+  --color-accent-ink: hsl(var(--accent-ink));
+  --color-info-foreground: hsl(var(--info-foreground));
 
   --color-muted: hsl(var(--muted));
   --color-muted-foreground: hsl(var(--muted-foreground));
@@ -135,6 +143,20 @@
   }
 }
 
+/* Less motion when the user asks for it: animations end at once, so a card that rises from
+   opacity 0 shows at once too (e2e/kpi-cards.spec.ts). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Tailwind 4 gives buttons cursor: default; v3 showed a pointer. */
 @layer base {
   button:not(:disabled),
@@ -145,7 +167,9 @@
 
 @layer base {
   h1, h2, h3 {
+    /* The serif's default figures are old-style: the 4 in "Gate 4" hung below its line. */
     font-family: var(--font-display), Georgia, serif;
+    font-variant-numeric: lining-nums;
   }
   :root {
     /* Warm Executive — Light mode (spec §6.1) */
@@ -163,18 +187,24 @@
     --muted-foreground: 215 16% 43%;  /* darker than slate-500: AA (4.5:1) on every light surface */
     --accent: 38 92% 50%;             /* amber-500 #f59e0b */
     --accent-foreground: 213 53% 20%;
-    --destructive: 347 77% 44%;       /* #c71a3f: text and white-on-fill AA (app/__tests__/destructive-contrast.test.ts) */
+    --destructive: 347 77% 42%;       /* #be193c: text AA on muted tints too, and white-on-fill AA (app/__tests__/destructive-contrast.test.ts) */
     --destructive-foreground: 0 0% 100%;
+    /* State tones (shared/components/status-tone.ts): text AA on the card, the page and their
+       /5 and /10 tints; white on the fill (app/__tests__/state-tone-contrast.test.ts). Danger is --destructive. */
+    --success: 161 94% 22%;           /* #036d4b */
+    --success-foreground: 0 0% 100%;
+    --warning: 25 95% 33%;            /* amber-800 */
+    --warning-foreground: 0 0% 100%;
+    --info: 217 71% 40%;              /* blue-700 */
+    --info-foreground: 0 0% 100%;
+    --conditional: 175 80% 23%;       /* teal, darker than teal-700 for AA on muted tints: Conditional Go, apart from Go and Recycle */
+    --conditional-foreground: 0 0% 100%;
+    --accent-ink: 26 90% 37%;         /* amber-700: the accent as text, AA where amber-500 is not */
     --border: 214 32% 91%;
     --input: 215 16% 57%;             /* field outline: 3:1 on card and page (app/__tests__/input-contrast.test.ts) */
     --ring: 213 53% 25%;              /* navy-800 */
-    --chart-1: 213 53% 25%;           /* navy */
-    --chart-2: 38 92% 50%;            /* amber */
-    --chart-3: 160 84% 39%;           /* emerald */
-    --chart-4: 215 14% 34%;           /* slate */
-    --chart-5: 347 77% 50%;           /* rose */
     /* Innovation type: one navy ramp, light to dark (modules/projects/ui/chart-colors.ts). */
-    /* Light end at 3:1 on the card (#7195c6 3.08, #5b7fb0 4.11), the floor for marks (A-10). */
+    /* Light end at 3:1 on the card (#7195c6 3.08, #5b7fb0 4.11), the floor for marks. */
     --viz-incremental: #7195c6;
     --viz-adjacent: #5b7fb0;
     --viz-transformational: #3d5f8d;
@@ -187,7 +217,6 @@
     --viz-emphasis: #1e3a5f;
     --viz-warning: #d97706;
     --viz-critical: #b91c1c; /* red-700: red-600 sat 14.4 ΔE from the warning amber (floor 15) */
-    --radius: 8px;
     --sidebar-background: 222 47% 24%;
     --sidebar-foreground: 0 0% 100%;
     --sidebar-primary: 0 0% 100%;
@@ -209,7 +238,7 @@
     --card-foreground: 213 31% 91%;
     --popover: 220 25% 11%;
     --popover-foreground: 213 31% 91%;
-    --primary: 215 49% 70%;            /* light navy, as dark chart emphasis (#8dadd9): navy in both themes (U-29) */
+    --primary: 215 49% 70%;            /* light navy, as dark chart emphasis (#8dadd9): navy in both themes */
     --primary-foreground: 220 30% 7%;  /* navy-black */
     --secondary: 220 25% 15%;          /* slightly lighter surface */
     --secondary-foreground: 213 31% 91%;
@@ -217,16 +246,20 @@
     --muted-foreground: 215 20% 60%;   /* readable muted text */
     --accent: 38 92% 50%;              /* amber-500 */
     --accent-foreground: 220 30% 7%;
-    --destructive: 0 72% 64%;          /* #e56161: light enough for red text, so the fill takes dark ink */
+    --destructive: 0 75% 68%;          /* #eb7070: light enough for red text on muted tints, so the fill takes dark ink */
     --destructive-foreground: 220 30% 7%;
+    --success: 158 64% 52%;            /* emerald-400 */
+    --success-foreground: 220 30% 7%;
+    --warning: 43 96% 56%;             /* amber-400 */
+    --warning-foreground: 220 30% 7%;
+    --info: 213 80% 75%;               /* light blue */
+    --info-foreground: 220 30% 7%;
+    --conditional: 171 77% 64%;        /* teal-300 */
+    --conditional-foreground: 220 30% 7%;
+    --accent-ink: 43 96% 56%;          /* amber-400 */
     --border: 220 20% 18%;             /* subtle but visible borders */
     --input: 220 12% 42%;              /* field outline: 3:1 on card and page */
     --ring: 38 92% 50%;
-    --chart-1: 213 53% 50%;            /* brighter navy for dark bg */
-    --chart-2: 38 92% 60%;             /* brighter amber */
-    --chart-3: 160 84% 50%;            /* brighter emerald */
-    --chart-4: 215 18% 58%;            /* lighter slate */
-    --chart-5: 347 77% 60%;            /* brighter rose */
     /* Innovation type ramp for the dark card: dim to bright */
     --viz-incremental: #4c6a93;
     --viz-adjacent: #6c8bb6;
@@ -259,9 +292,70 @@
   }
 }
 
+/* High contrast (forced colors): the system repaints every background and drops every shadow, which
+   took the bars, the filled selections and the focus rings with it. They come back in system colors. */
+@media (forced-colors: active) {
+  :root,
+  .dark {
+    --viz-incremental: color-mix(in srgb, CanvasText 45%, Canvas);
+    --viz-adjacent: color-mix(in srgb, CanvasText 60%, Canvas);
+    --viz-transformational: color-mix(in srgb, CanvasText 80%, Canvas);
+    --viz-radical: CanvasText;
+    --viz-grid: color-mix(in srgb, CanvasText 25%, Canvas);
+    --viz-axis: color-mix(in srgb, CanvasText 60%, Canvas);
+    --viz-context: color-mix(in srgb, CanvasText 55%, Canvas);
+    --viz-emphasis: CanvasText;
+    --viz-warning: color-mix(in srgb, CanvasText 75%, Canvas);
+    --viz-critical: CanvasText;
+    /* SVG text and cut-outs read these; the system repaints HTML text by itself. */
+    --color-foreground: CanvasText;
+    --color-muted-foreground: CanvasText;
+    --color-card: Canvas;
+  }
+
+  /* A mark drawn as a background: its color is a --viz token above. Marks are empty elements; the
+     adjustment is inherited, so a wrapper with it would opt its whole content out. */
+  :empty[style*='background'] {
+    forced-color-adjust: none;
+  }
+  /* A bar whose fill is a class instead. */
+  :empty[style*='width'][class*='bg-'] {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+
+  /* A status icon keeps its own color on the system's background; take the text's. */
+  svg {
+    color: inherit;
+  }
+
+  /* What is selected: a score, a filter, a tab, the current page, a menu item under the pointer. */
+  :is([aria-pressed='true'], a[aria-current], [aria-current='step'], [role='tab'][aria-selected='true'], [aria-checked='true'], [data-highlighted]) {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+  :is([aria-pressed='true'], a[aria-current], [aria-current='step'], [role='tab'][aria-selected='true'], [aria-checked='true'], [data-highlighted]) * {
+    color: inherit;
+  }
+
+  /* Tailwind's outline-hidden shows here on every control that has it; keep it to the focused one. */
+  .outline-hidden:not(:focus-visible) {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 3px solid CanvasText;
+    outline-offset: 2px;
+  }
+}
+
 @media print {
   @page { size: letter; margin: 0.5in; }
   html { color-scheme: light !important; }
   body { background: white !important; }
   main { margin: 0 !important; padding: 0 !important; }
+  h2, h3 { break-after: avoid; }
+  /* Browsers drop backgrounds on paper, which would leave the chosen answer the faintest one. */
+  :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true']) { print-color-adjust: exact; }
 }

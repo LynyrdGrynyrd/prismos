@@ -40,7 +40,7 @@ describe.each(CODECS)('$entity codec', (codec) => {
     );
   });
 
-  // Every key has a column since X-04: a new field ships with its column, migration and codec entry.
+  // Every key has a column: a new field ships with its column, migration and codec entry.
   it('has no column only for fields stored outside its row', () => {
     expect(Object.keys(codec.noColumn).sort()).toEqual([...(STORED_ELSEWHERE[codec.entity] ?? [])].sort());
   });
@@ -60,6 +60,11 @@ it('reads back every mapped field of each demo project (epoch-ms dates as the sa
     expect(decoded).not.toBeNull();
     expect(pick(decoded ?? {})).toEqual(pick(project));
   }
+});
+
+it('reads a project whose TRL nobody set back without one', () => {
+  const { trl: _trl, ...unclaimed } = DEMO_PROJECTS[0]!;
+  expect(decodeRow(projectCodec, encodeRecord(projectCodec, unclaimed))).not.toHaveProperty('trl');
 });
 
 it('reads back every field of each demo gate review, conditions included (epoch-ms dates as the same instant)', () => {

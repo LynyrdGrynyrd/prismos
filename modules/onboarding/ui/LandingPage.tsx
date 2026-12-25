@@ -1,197 +1,97 @@
-'use client';
-
 import Link from 'next/link';
-import {
-  ArrowRight,
-  BarChart3,
-  BookOpen,
-  Calculator,
-  ExternalLink,
-  FolderGit2,
-  Target,
-} from 'lucide-react';
-import { Button } from '@/shared/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/shared/ui/card';
-import { Badge } from '@/shared/ui/badge';
+import { Check } from 'lucide-react';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { BrandMark } from '@/shared/components/BrandMark';
+import { SectionHeader } from '@/shared/components/SectionHeader';
+import { TERMS } from '@/shared/lib/terms';
+import { buttonVariants } from '@/shared/ui/button';
 
-const GITHUB_URL = 'https://github.com/LynyrdGrynyrd/prismos';
+const JOBS = [
+  'Score a project as a team and see where you disagree.',
+  'Compare what each project is likely to earn with what it still costs.',
+  'Record go, hold or kill with the reason, and print the page for the room.',
+];
 
-/** `frameworkCount` comes from the server page, so the framework texts stay out of this client bundle. */
-export function LandingPage({ frameworkCount }: { frameworkCount: number }) {
-  const features = [
-    {
-      icon: Target,
-      title: 'PRISM Scoring',
-      description:
-        "Score projects on Cooper's 7 criteria and 20 sub-factors for a probability of success (Ps)",
-    },
-    {
-      icon: Calculator,
-      title: 'ECV Calculator',
-      description:
-        // Gates 2-5 each have a formula; Gate 1 has none (C-28).
-        'Gate-specific Expected Commercial Value, a formula for each of Gates 2-5',
-    },
-    {
-      icon: BarChart3,
-      title: 'Portfolio Dashboard',
-      description: 'Bubble charts, strategic buckets and the productivity index (PI): ECV per dollar still to spend',
-    },
-    {
-      icon: BookOpen,
-      title: 'Methodology Hub',
-      description: `Interactive reference for ${frameworkCount} innovation frameworks`,
-    },
-  ] as const;
+const METHODS = ['PRISM', 'ECV', 'PI'] as const;
 
+const NOTICE =
+  'PrismOS is not affiliated with, endorsed by, or connected to Dr. Robert G. Cooper, Stage-Gate International, or ITONICS. Stage-Gate® is a registered trademark of Stage-Gate International.';
+
+/** For a person who runs new-product gate meetings and knows none of the methods. No client code: it loads as text. */
+export function LandingPage() {
+  // On a team server the visitor signs in, and the data is the team's.
+  const inBrowser = !isAuthEnabled();
   return (
     <div className="min-h-screen bg-background">
-      {/* Nav bar: below the skip link's z-50, so the focused skip link shows over it (C-20). */}
-      <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-sm supports-backdrop-filter:bg-background/60">
-        <div className="container flex h-14 items-center justify-between">
-          <div className="flex items-center gap-2">
-            <BrandMark className="h-7 w-7" />
-            <span className="text-lg font-bold text-foreground">PrismOS</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" asChild>
-              {/* Icon only on a phone, so Launch App keeps its room. */}
-              <a
-                href={GITHUB_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="GitHub"
-              >
-                <FolderGit2 aria-hidden="true" className="h-4 w-4 sm:mr-1.5" />
-                <span className="hidden sm:inline">GitHub</span>
-              </a>
-            </Button>
-            <Button size="sm" asChild>
-              <Link href="/dashboard">
-                Launch App
-                <ArrowRight aria-hidden="true" className="ml-1.5 hidden h-4 w-4 sm:inline" />
-              </Link>
-            </Button>
-          </div>
+      <header className="border-b">
+        <div className="container flex h-14 items-center gap-2">
+          <BrandMark className="h-7 w-7" />
+          <span className="text-lg font-bold text-foreground">PrismOS</span>
         </div>
       </header>
 
       <main id="main-content">
-      {/* Hero */}
-      <section
-        className="container flex flex-col items-center gap-8 pb-16 pt-20 text-center md:pt-28 lg:pt-36"
-        style={{
-          backgroundImage:
-            'radial-gradient(ellipse 80% 50% at 50% -10%, rgba(30, 58, 95, 0.08), transparent), linear-gradient(rgba(30, 58, 95, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(30, 58, 95, 0.03) 1px, transparent 1px)',
-          backgroundSize: '100% 100%, 40px 40px, 40px 40px',
-        }}
-      >
-        <Badge variant="secondary" className="px-3 py-1 text-sm">
-          Open Source &middot; MIT License
-        </Badge>
-
-        <div className="flex max-w-3xl flex-col items-center gap-4">
-          <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-            PrismOS
-          </h1>
-          <p className="text-xl text-muted-foreground sm:text-2xl">
-            Open-source innovation portfolio management
-          </p>
-          <p className="max-w-2xl text-base text-muted-foreground">
-            Built on Dr. Robert G. Cooper&apos;s PRISM, ECV and stage-gate
-            process
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Button size="lg" asChild>
-            <Link href="/dashboard">
-              Launch App
-              <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
+        <section
+          aria-labelledby="hero"
+          className="container grid items-center gap-8 py-8 md:py-12 lg:grid-cols-[2fr_3fr] lg:gap-12 lg:py-20"
+        >
+          <div className="flex flex-col items-start gap-6">
+            <h1 id="hero" className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+              Decide which new products to fund
+            </h1>
+            <ul className="flex flex-col gap-3 text-lg">
+              {JOBS.map((job) => (
+                <li key={job} className="flex gap-3">
+                  <Check aria-hidden="true" className="mt-1.5 h-4 w-4 shrink-0 text-success" />
+                  {job}
+                </li>
+              ))}
+            </ul>
+            <Link href="/dashboard" className={buttonVariants({ size: 'lg' })}>
+              {inBrowser ? 'Open the sample portfolio' : 'Open the dashboard'}
             </Link>
-          </Button>
-          <Button variant="outline" size="lg" asChild>
-            <Link href="/case-study">Case Study</Link>
-          </Button>
-          <Button variant="outline" size="lg" asChild>
-            <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <FolderGit2 aria-hidden="true" className="mr-2 h-4 w-4" />
-              View on GitHub
-              <ExternalLink aria-hidden="true" className="ml-2 h-3 w-3" />
-            </a>
-          </Button>
-        </div>
-      </section>
-
-      {/* Feature cards */}
-      <section className="container pb-20">
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {features.map((feature) => (
-            // Not links, so no hover lift that reads as one (C-28).
-            <Card key={feature.title}>
-              <CardHeader className="pb-3">
-                <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-lg bg-accent/10">
-                  <feature.icon aria-hidden="true" className="h-5 w-5 text-accent" />
-                </div>
-                {/* A heading under the page's h1, so the features can be jumped between (C-16). */}
-                <CardTitle className="text-lg">
-                  <h2>{feature.title}</h2>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CardDescription className="text-sm leading-relaxed">
-                  {feature.description}
-                </CardDescription>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      {/* Cooper citation section */}
-      <section className="border-t border-navy-800/10 bg-navy-800/3">
-        <div className="container flex flex-col items-center gap-6 py-16 text-center">
-          <BookOpen aria-hidden="true" className="h-8 w-8 text-muted-foreground" />
-          <div className="max-w-2xl space-y-3">
-            <p className="text-base text-foreground">
-              Based on the published research of Dr. Robert G. Cooper, creator
-              of the Stage-Gate&reg; process
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Stage-Gate&reg; is a registered trademark of Stage-Gate
-              International
-            </p>
+            {inBrowser && <p className="text-muted-foreground">Free. No account. Your data stays in this browser.</p>}
           </div>
-          <Badge variant="outline" className="text-xs">
-            MIT License
-          </Badge>
-        </div>
-      </section>
+          {/* eslint-disable-next-line @next/next/no-img-element -- next/image is a client component, and its optimizer is off here */}
+          <img
+            src="/landing.webp"
+            width={1200}
+            height={840}
+            alt="The dashboard of a sample portfolio: nine open projects, and the four that need a gate review with the reasons."
+            className="h-auto w-full rounded-lg border shadow-lg"
+          />
+        </section>
+
+        <section aria-labelledby="methods" className="border-t">
+          <div className="container py-12">
+            <SectionHeader id="methods" title="Methods" />
+            <p>
+              From Dr. Robert G. Cooper&apos;s published research. The{' '}
+              <Link href="/case-study" className="font-medium text-primary underline underline-offset-4">
+                Case Study
+              </Link>{' '}
+              works one project through them.
+            </p>
+            <dl className="mt-6 grid gap-6 md:grid-cols-3">
+              {METHODS.map((term) => (
+                <div key={term}>
+                  <dt className="font-semibold">{term}</dt>
+                  <dd className="text-muted-foreground">{TERMS[term]}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
       </main>
 
       <footer className="border-t">
-        <div className="container flex flex-col items-center gap-2 py-6 text-center text-sm text-muted-foreground sm:flex-row sm:justify-between">
-          <p>&copy; {new Date().getFullYear()} PrismOS Contributors</p>
-          <a
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 hover:text-foreground"
-          >
-            <FolderGit2 aria-hidden="true" className="h-3.5 w-3.5" />
-            LynyrdGrynyrd/prismos
-          </a>
+        <div className="container flex flex-col gap-2 py-6 text-sm text-muted-foreground">
+          <p>{NOTICE}</p>
+          <p>
+            <a href="https://github.com/LynyrdGrynyrd/prismos" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">
+              Source code (MIT License)
+            </a>
+          </p>
         </div>
       </footer>
     </div>

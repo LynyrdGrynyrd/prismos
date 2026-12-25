@@ -14,17 +14,15 @@ import {
 } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
-import { copyToClipboard } from '@/shared/lib/clipboard';
 import { PENDING_CLASS, usePending } from './use-pending';
-import { BackupCodeGrid } from './BackupCodeGrid';
+import { BackupCodesStep, PasswordStep } from './TwoFactorSteps';
 import { TotpQrCode } from './TotpQrCode';
 
 interface MfaSetupDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The button that opens the dialog; focus returns to it on close (D-10). */
-  trigger?: ReactNode;
+  /** The button that opens the dialog; focus returns to it on close. */
+  trigger: ReactNode;
 }
 
 type Step = 'qr' | 'verify' | 'backup';
@@ -34,7 +32,7 @@ function extractSecret(uri: string): string {
   return uri.match(/secret=([A-Z2-7]+)/i)?.[1] ?? uri;
 }
 
-/** Each step is a form, so Enter in its field submits it (D-15). */
+/** Each step is a form, so Enter in its field submits it. */
 function submit(action: () => Promise<void>) {
   return (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -51,18 +49,18 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
   const { pending: loading, run } = usePending();
 
   function enableTwoFactor() {
-    // Back keeps the secret: enabling again would replace the one already in the authenticator (D-15).
+    // Back keeps the secret: enabling again would replace the one already in the authenticator.
     if (totpUri) {
       setStep('verify');
       return Promise.resolve();
     }
     return run(async () => {
       try {
-        // Better Auth turns two-factor on only with the account's password (X-05).
+        // Better Auth turns two-factor on only with the account's password.
         const result = await authClient.twoFactor.enable({ password });
         if (result?.data?.method === 'totp') {
           setTotpUri(result.data.totpURI);
-          // Shown once the code is verified; verifying returns no codes (X-05).
+          // Shown once the code is verified; verifying returns no codes.
           setBackupCodes(result.data.backupCodes);
           setStep('verify');
         } else {
@@ -94,11 +92,6 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
     });
   }
 
-  async function copyBackupCodes() {
-    if (await copyToClipboard(backupCodes.join('\n'))) toast.success('Backup codes copied to clipboard');
-    else toast.error('Failed to copy codes');
-  }
-
   function handleClose() {
     setStep('qr');
     setTotpUri('');
@@ -110,39 +103,25 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : handleClose())}>
-      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      {/* The password step has no description (D-23); the later steps' descriptions are instructions. */}
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      {/* The password step has no description; the later steps' descriptions are instructions. */}
       <DialogContent
         className="sm:max-w-md"
         {...(step === 'qr' ? { 'aria-describedby': undefined } : {})}
-        // The backup codes are shown once: a stray Escape or click outside must not lose them (D-26).
+        // The backup codes are shown once: a stray Escape or click outside must not lose them.
         onEscapeKeyDown={(event) => step === 'backup' && event.preventDefault()}
         onInteractOutside={(event) => step === 'backup' && event.preventDefault()}
       >
         {step === 'qr' && (
-          <form className="grid gap-4" onSubmit={submit(enableTwoFactor)}>
-            <DialogHeader>
-              <DialogTitle>Enable Two-Factor Authentication</DialogTitle>
-            </DialogHeader>
-            <div className="flex flex-col gap-2 py-2">
-              <Label htmlFor="mfa-password">Current password</Label>
-              <Input
-                id="mfa-password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={handleClose}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={!password} aria-disabled={loading} className={PENDING_CLASS}>
-                {loading ? 'Generating...' : 'Generate Secret'}
-              </Button>
-            </DialogFooter>
-          </form>
+          <PasswordStep
+            title="Enable Two-Factor Authentication"
+            password={password}
+            onPasswordChange={setPassword}
+            pending={loading}
+            submitLabel={loading ? 'Generating...' : 'Generate Secret'}
+            onCancel={handleClose}
+            onSubmit={() => void enableTwoFactor()}
+          />
         )}
 
         {step === 'verify' && (
@@ -157,7 +136,7 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
               <TotpQrCode uri={totpUri} />
               <div className="rounded-md bg-muted p-3">
                 <p className="text-xs font-medium text-muted-foreground mb-1">TOTP Secret</p>
-                {/* Groups of 4 to type by hand; <wbr> and margins add no characters to a copy (D-15). */}
+                {/* Groups of 4 to type by hand; <wbr> and margins add no characters to a copy. */}
                 <p className="font-mono text-sm select-all">
                   {extractSecret(totpUri).match(/.{1,4}/g)?.map((group, index) => (
                     <Fragment key={index}>
@@ -195,32 +174,17 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
         )}
 
         {step === 'backup' && (
-          <>
-            <DialogHeader>
-              <DialogTitle>Save Your Backup Codes</DialogTitle>
-              <DialogDescription>
-                Store these codes somewhere safe. Each code can only be used once if you lose
-                access to your authenticator.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-2">
-              {backupCodes.length > 0 ? (
-                <BackupCodeGrid codes={backupCodes} />
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  2FA is enabled. No backup codes were returned. Ask a director for help.
-                </p>
-              )}
-            </div>
-            <DialogFooter>
-              {backupCodes.length > 0 && (
-                <Button variant="outline" onClick={() => void copyBackupCodes()}>
-                  Copy Codes
-                </Button>
-              )}
-              <Button onClick={handleClose}>Done</Button>
-            </DialogFooter>
-          </>
+          <BackupCodesStep
+            title="Save Your Backup Codes"
+            description="Store these codes somewhere safe. Each code can only be used once if you lose access to your authenticator."
+            codes={backupCodes}
+            empty={
+              <p className="text-sm text-muted-foreground">
+                2FA is enabled. No backup codes were returned. Ask a director for help.
+              </p>
+            }
+            onDone={handleClose}
+          />
         )}
       </DialogContent>
     </Dialog>

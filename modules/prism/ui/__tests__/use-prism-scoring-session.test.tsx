@@ -4,8 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePrismScoringSession } from '../use-prism-scoring-session';
 import { useStore } from '@/composition/store';
 import { resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
-import type { PrismProject } from '@/modules/projects/model';
-import type { PrismEvaluationModel } from '@/modules/projects/model';
+import type { PrismEvaluationModel, PrismProject, PrismRater } from '@/modules/projects/model';
 
 const ZERO_FINANCIALS = {
   devCost: 0,
@@ -29,7 +28,7 @@ const BASE_EVALUATION: PrismEvaluationModel = {
   projectId: 'proj-1',
   name: 'Initial Evaluation',
   mode: 'individual',
-  raters: [{ id: 'rater-1', name: 'Primary Rater', type: 'human' }],
+  raters: [{ id: 'rater-1', name: 'Ana', type: 'human' }],
   raterScores: [],
   calculations: {
     mainScores: {},
@@ -74,6 +73,11 @@ function storedScore(subFactorId: string): number | null | undefined {
     .find((subFactor) => subFactor.subFactorId === subFactorId)?.score;
 }
 
+const score = (raterId: string, value: number) => ({
+  raterId,
+  criterionScores: [{ criterionId: 'PA', subFactorScores: [{ subFactorId: 'PA1', score: value }] }],
+});
+
 // The store's own action, kept before the tests below replace it with a mock.
 const createEvaluation = useStore.getState().createEvaluation;
 
@@ -99,7 +103,7 @@ describe('usePrismScoringSession', () => {
     vi.useRealTimers();
   });
 
-  // D-01: every visit to an unscored project's PRISM page saved an empty evaluation, which an evaluator's
+  // Every visit to an unscored project's PRISM page saved an empty evaluation, which an evaluator's
   // role refused ("Save failed" on load) and which bumped the project for everyone else.
   it('writes nothing on a visit to an unscored project', () => {
     const create = vi.fn();
@@ -110,7 +114,7 @@ describe('usePrismScoringSession', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it("starts a project's first evaluation, on Cooper's wording (P-14), with its first score", () => {
+  it("starts a project's first evaluation, on Cooper's wording, with its first score", () => {
     useStore.setState({ prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [] }], createEvaluation });
     const { result } = renderHook(() => usePrismScoringSession('proj-1'));
 
@@ -135,6 +139,60 @@ describe('usePrismScoringSession', () => {
     expect(storedScore('PA1')).toBeUndefined();
     expect(result.current.scores).not.toHaveProperty('PA1');
     expect(result.current.canUndo).toBe(false);
+  });
+
+  // In DB mode every member scored as the evaluation's first rater, so the second one's scores replaced the first's.
+  describe('for a signed-in member', () => {
+    const entry = () => useStore.getState().prismProjects[0]!.prismEvaluations[0]!;
+    const scored = (...raters: PrismRater[]) =>
+      useStore.setState({
+        prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [{ ...BASE_EVALUATION, raters, raterScores: raters.map((rater) => score(rater.id, 4)) }] }],
+      });
+    const max: PrismRater = { id: 'rater-max', name: 'Max', type: 'human', userId: 'max' };
+    const unowned: PrismRater = { id: 'rater-1', name: 'Primary Rater', type: 'human' };
+
+    beforeEach(() => {
+      useStore.setState({ viewer: { id: 'eve', name: 'Eve Evaluator' }, viewerRole: 'evaluator' });
+    });
+    afterEach(() => {
+      useStore.setState({ viewer: null, viewerRole: null });
+    });
+
+    it("adds their own entry with their first score, and leaves the others' as they were", () => {
+      scored(unowned, max);
+      const { result } = renderHook(() => usePrismScoringSession('proj-1'));
+      expect(result.current.scores).toEqual({});
+
+      act(() => result.current.handleScoreChange('PA', 'PA1', 8));
+      act(() => result.current.handleScoreChange('PA', 'PA1', 9));
+
+      expect(entry().raters).toEqual([unowned, max, { id: expect.any(String), name: 'Eve Evaluator', type: 'human', userId: 'eve' }]);
+      expect(entry().raterScores).toEqual([score('rater-1', 4), score('rater-max', 4), score(entry().raters[2]!.id, 9)]);
+      expect(result.current.scores).toEqual({ PA1: 9 });
+
+      act(() => result.current.undo());
+      expect(result.current.scores).toEqual({ PA1: 8 });
+    });
+
+    it("starts a project's first evaluation as themselves", () => {
+      useStore.setState({ prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [] }], createEvaluation });
+      const { result } = renderHook(() => usePrismScoringSession('proj-1'));
+      act(() => result.current.handleScoreChange('PA', 'PA1', 7));
+      expect(entry().raters).toEqual([{ id: expect.any(String), name: 'Eve Evaluator', type: 'human', userId: 'eve' }]);
+    });
+
+    it('a director goes on with scores nobody owns, but not with a member\'s', () => {
+      useStore.setState({ viewer: { id: 'dana', name: 'Dana Director' }, viewerRole: 'director' });
+      scored(max, unowned);
+      const { result, rerender } = renderHook(() => usePrismScoringSession('proj-1'));
+      act(() => result.current.handleScoreChange('PA', 'PA1', 8));
+      expect(entry().raterScores).toEqual([score('rater-max', 4), score('rater-1', 8)]);
+
+      act(() => scored(max));
+      rerender();
+      act(() => result.current.handleScoreChange('PA', 'PA1', 8));
+      expect(entry().raters.map((rater) => rater.userId)).toEqual(['max', 'dana']);
+    });
   });
 
   it('undoes only the last change, back to the score before it', () => {
@@ -198,9 +256,9 @@ describe('usePrismScoringSession', () => {
 
     expect(storedScore('PA1')).toBe(8);
     expect(result.current.scores['PA1']).toBe(8);
-    expect(result.current.calculations).toMatchObject({ scoredCriteria: 1, mainScores: { PA: 8 }, totalScore: null });
+    expect(result.current.openCard.calculations).toMatchObject({ scoredCriteria: 1, mainScores: { PA: 8 }, totalScore: null });
     expect(useStore.getState().prismProjects[0]?.prismEvaluations[0]?.calculations).toEqual(
-      result.current.calculations,
+      result.current.openCard.calculations,
     );
   });
 

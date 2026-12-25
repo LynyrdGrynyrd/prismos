@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { CORE_DATA } from '@/composition/data/shared-data';
 import { useStore } from '@/composition/store';
 import { Skeleton } from '@/shared/ui/skeleton';
 
@@ -26,9 +27,12 @@ function HydrationSkeleton() {
 
 /**
  * A skeleton until the store has loaded, then its children. Pages wrap only their data-driven
- * content in it, so a static page title is in the first HTML and paints at once.
+ * content in it, so a static page title is in the first HTML and paints at once. When data every
+ * page needs could not be read, nothing: LoadErrorBanner, above it, says what and offers Try again.
  */
 export function HydrationGate({ children }: { children: ReactNode }) {
   const isHydrated = useStore((s) => s.isHydrated);
-  return isHydrated ? children : <HydrationSkeleton />;
+  const failed = useStore((s) => s.loadFailures.some((kind) => CORE_DATA.includes(kind)));
+  if (!isHydrated) return <HydrationSkeleton />;
+  return failed ? null : children;
 }

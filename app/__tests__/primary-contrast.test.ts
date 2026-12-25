@@ -1,10 +1,10 @@
 import { block, contrast, token } from './theme-tokens';
 
 /**
- * U-29: navy identity in both themes. Dark `--primary` is the light navy the dark charts already
+ * Navy identity in both themes. Dark `--primary` is the light navy the dark charts already
  * emphasize in, not amber (amber stays the accent and the focus ring). Read from app/globals.css.
  */
-describe('dark primary token (U-29)', () => {
+describe('dark primary token', () => {
   const dark = block('.dark');
   const primary = token(dark, 'primary');
 

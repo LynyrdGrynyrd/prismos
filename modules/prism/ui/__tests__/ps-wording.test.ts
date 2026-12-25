@@ -18,13 +18,13 @@ function tsxFiles(dir: string): string[] {
 }
 
 /**
- * Guard: a PRISM Ps shows through formatPs (modules/prism/model), one precision on every screen
- * (U-38). The ECV's Ps (Pc × Pt) is a probability to four decimals, in these files only.
+ * Guard: a PRISM Ps shows through formatPs (modules/prism/model), one precision on every
+ * screen. The ECV's Ps (Pc × Pt) is a probability to four decimals, in these files only.
  */
 const HAND_FORMATTED_PS = /\b\w*[pP]s!?\.toFixed\(|formatPercent\(\s*(?:[A-Za-z_.]*\.)?\w*[pP]s\b/;
 const ECV_PS_FILES = [
   'modules/financials/ui/EcvFormulaReference.tsx',
-  'modules/financials/ui/FinancialsForm.tsx',
+  'modules/financials/ui/ProbabilityInputs.tsx',
   'modules/methodology/ui/calculators/EcvGateCalculator.tsx',
 ];
 

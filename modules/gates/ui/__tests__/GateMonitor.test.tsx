@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -7,11 +7,13 @@ import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { gateSnapshot } from '@/modules/gates/model/decision-outcome';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
-import type { PrismProject } from '@/modules/projects/model';
+import { deriveFinancials, type PrismProject } from '@/modules/projects/model';
+import { resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
+import { TERMS } from '@/shared/lib/terms';
 import { toast } from 'sonner';
 import { GateMonitorCard, GateMonitorPanel } from '../GateMonitor';
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() } }));
 
 /** Gate 3, in development: Gate 4 was due Nov 30. */
 const late = makeProject({ id: 'cpe', name: 'Chemically Recycled PE', projectedGateDates: { '4': '2026-11-30' } });
@@ -28,6 +30,7 @@ function planReview(project: PrismProject, overrides: Partial<GateReviewRecord['
 }
 
 const updatePrismProject = vi.fn();
+const { recordGateDecision } = useStore.getState();
 
 function setStore(projects: PrismProject[], reviews: GateReviewRecord[] = []) {
   useStore.setState({
@@ -41,12 +44,12 @@ function setStore(projects: PrismProject[], reviews: GateReviewRecord[] = []) {
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date('2026-12-10T12:00:00Z'));
+  vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
   updatePrismProject.mockClear();
 });
 afterEach(() => vi.useRealTimers());
 
-describe('GateMonitorCard (G-11)', () => {
+describe('GateMonitorCard', () => {
   it('titles itself from the flagged projects and lists each with its signals, in text and icon', async () => {
     setStore([quiet, late]);
     const { container } = render(<GateMonitorCard projects={[quiet, late]} />);
@@ -55,61 +58,60 @@ describe('GateMonitorCard (G-11)', () => {
     const rows = within(screen.getByRole('list', { name: 'Projects to review' })).getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('Chemically Recycled PE');
     expect(screen.getByRole('link', { name: 'Chemically Recycled PE' })).toHaveAttribute('href', '/pipeline/cpe');
-    const signal = screen.getByText('Gate 4 date passed');
+    const signal = within(rows[0]!).getByRole('listitem');
+    expect(signal).toHaveTextContent('Gate 4 date passed');
     expect(signal.querySelector('svg')).not.toBeNull();
     expect(screen.queryByText('Quiet Project')).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('requests a gate review for a flagged project, dated today', async () => {
+  it('opens the review of a flagged project, for the gate it is due at', async () => {
     setStore([late]);
     render(<GateMonitorCard projects={[late]} />);
 
-    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Request gate review for Chemically Recycled PE' }));
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Record decision for Chemically Recycled PE' }));
 
-    expect(updatePrismProject).toHaveBeenCalledWith('cpe', { gateReviewRequestedAt: '2026-12-10' });
+    const dialog = await screen.findByRole('dialog', { name: 'Gate 4 Review' });
+    expect(dialog).toHaveAccessibleDescription('Chemically Recycled PE');
+    expect(within(dialog).getByRole('button', { name: 'Record Review' })).toBeInTheDocument();
+    expect(updatePrismProject).not.toHaveBeenCalled();
   });
 
-  it('offers no request to a role that may not change the project (D-02)', () => {
+  it('focuses the card once a decision takes the project off it', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     setStore([late]);
-    useStore.setState({ viewerRole: 'viewer' });
-    onTestFinished(() => useStore.setState({ viewerRole: null }));
-    render(<GateMonitorCard projects={[late]} />);
-    expect(screen.queryByRole('button', { name: /Request gate review/ })).toBeNull();
-  });
-
-  it('focuses the request it made, and offers Undo (A-07)', async () => {
-    // The store saves the request, so the row shows it as on the page.
-    updatePrismProject.mockImplementation((id: string, patch: Partial<PrismProject>) =>
-      useStore.setState((state) => ({ prismProjects: state.prismProjects.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
-    );
-    setStore([late]);
+    useStore.setState({ recordGateDecision });
+    onTestFinished(() => resetPrismProjectWriteQueueForTests());
     function Live() {
       const projects = useStore((s) => s.prismProjects);
       return <GateMonitorCard projects={projects} />;
     }
     render(<Live />);
+    await user.click(screen.getByRole('button', { name: 'Record decision for Chemically Recycled PE' }));
+    await user.click(screen.getByRole('radio', { name: 'Kill' }));
+    fireEvent.change(screen.getByLabelText(/^Rationale/), { target: { value: 'No customer pull for this grade.' } });
+    await user.click(screen.getByRole('button', { name: 'Record Review' }));
 
-    screen.getByRole('button', { name: 'Request gate review for Chemically Recycled PE' }).focus();
-    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).keyboard('{Enter}');
-
-    expect(screen.getByText('Review requested Dec 10, 2026').parentElement).toHaveFocus();
-    const [message, options] = vi.mocked(toast.success).mock.calls.at(-1)!;
-    expect(message).toBe('Gate review requested for Chemically Recycled PE.');
-    const action = (options as { action: { label: string; onClick: () => void } }).action;
-    expect(action.label).toBe('Undo');
-    action.onClick();
-    expect(updatePrismProject).toHaveBeenLastCalledWith('cpe', { gateReviewRequestedAt: undefined });
-    updatePrismProject.mockReset();
+    const title = await screen.findByRole('heading', { name: 'No project needs a gate review' });
+    await waitFor(() => expect(title.parentElement).toHaveFocus());
+    expect(useStore.getState().gateReviews).toMatchObject([{ projectId: 'cpe', gateNumber: 4, decision: 'kill' }]);
   });
 
-  it('shows a request already made instead of the button', () => {
+  it('offers no decision to a role that may not change the project', () => {
+    setStore([late]);
+    useStore.setState({ viewerRole: 'viewer' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    render(<GateMonitorCard projects={[late]} />);
+    expect(screen.queryByRole('button', { name: /Record decision/ })).toBeNull();
+  });
+
+  it('shows a review already asked for beside the decision', () => {
     const requested = { ...late, gateReviewRequestedAt: '2026-12-08' };
     setStore([requested]);
     render(<GateMonitorCard projects={[requested]} />);
 
     expect(screen.getByText('Review requested Dec 8, 2026')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Request gate review/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Record decision/ })).toBeInTheDocument();
   });
 
   it('says so when no project needs a review', () => {
@@ -132,12 +134,47 @@ describe('GateMonitorCard (G-11)', () => {
     setStore([scored], [planReview(scored, { ecv: 1112500, ps: 0.75 })]);
     render(<GateMonitorCard projects={[scored]} />);
 
-    expect(screen.getByText('Ps (PRISM estimate) down 15 points from plan')).toBeInTheDocument();
+    const signals = within(screen.getByRole('list', { name: 'Signals for Ps Drop' }));
+    expect(signals.getByRole('listitem')).toHaveTextContent('Ps (PRISM estimate) down 15 points from plan');
     expect(screen.getByText(PS_DISCLAIMER)).toBeInTheDocument();
   });
 });
 
-describe('GateMonitorPanel (G-11)', () => {
+describe('GateMonitorPanel', () => {
+  it('requests a gate review, dated today, focuses the request it made and offers Undo', async () => {
+    // The store saves the request, so the panel shows it as on the page.
+    updatePrismProject.mockImplementation((id: string, patch: Partial<PrismProject>) =>
+      useStore.setState((state) => ({ prismProjects: state.prismProjects.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
+    );
+    setStore([late]);
+    function Live() {
+      const project = useStore((s) => s.prismProjects[0]!);
+      return <GateMonitorPanel project={project} />;
+    }
+    render(<Live />);
+
+    screen.getByRole('button', { name: 'Request gate review for Chemically Recycled PE' }).focus();
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).keyboard('{Enter}');
+
+    expect(updatePrismProject).toHaveBeenCalledWith('cpe', { gateReviewRequestedAt: '2026-12-10' });
+    expect(screen.getByText('Review requested Dec 10, 2026').parentElement).toHaveFocus();
+    const [message, options] = vi.mocked(toast.success).mock.calls.at(-1)!;
+    expect(message).toBe('Gate review requested for Chemically Recycled PE.');
+    const action = (options as { action: { label: string; onClick: () => void } }).action;
+    expect(action.label).toBe('Undo');
+    action.onClick();
+    expect(updatePrismProject).toHaveBeenLastCalledWith('cpe', { gateReviewRequestedAt: undefined });
+    updatePrismProject.mockReset();
+  });
+
+  it('offers no request to a role that may not change the project', () => {
+    setStore([late]);
+    useStore.setState({ viewerRole: 'viewer' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    render(<GateMonitorPanel project={late} />);
+    expect(screen.queryByRole('button', { name: /Request gate review/ })).toBeNull();
+  });
+
   it('compares the plan agreed at the gate with now, and lists the signals', async () => {
     setStore([late], [planReview(late)]);
     const { container } = render(<GateMonitorPanel project={late} />);
@@ -153,7 +190,37 @@ describe('GateMonitorPanel (G-11)', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('shows the Ps row in whole percents and whole points, as every Ps on screen (U-38)', () => {
+  it('names what each ECV and PI counts once money is spent, down to the two figures the rest of the app shows', () => {
+    // Pd slipped to 40% with $500K of the $600K Development estimate spent: $496K with that money counted, $996K without.
+    const base = makeProject({ id: 'spent', name: 'Spent Project' });
+    const financials = { ...base.financials, probabilityDevelopmentSuccess: 0.4, actualCostByStage: { development: 500_000 } };
+    const spent = { ...base, financials: deriveFinancials({ ...base, financials }) };
+    setStore([spent], [planReview(base)]);
+    render(<GateMonitorPanel project={spent} />);
+
+    const rows = screen.getAllByRole('row').slice(1).map((row) => [within(row).getByRole('rowheader').textContent, ...within(row).getAllByRole('cell').map((cell) => cell.textContent)]);
+    expect(rows).toEqual([
+      ['ECV counting money spent', '$2.0M', '$496K', '-75%'],
+      ['PI counting money spent', '0.62', '0.28', '-55%'],
+      ['Ps (PRISM estimate)', '—', '—', '—'],
+      ['PRISM score', '—', '—', '—'],
+      ['ECV without money spent', '—', '$996K', '—'],
+      ['PI without money spent', '—', '0.77', '—'],
+    ]);
+    expect(within(screen.getByRole('list', { name: 'Signals' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'ECV down 75% from plan, counting money spent',
+      'PI down 55% from plan, counting money spent',
+    ]);
+  });
+
+  it('defines the terms in its signals', async () => {
+    setStore([late], [planReview(late)]);
+    render(<GateMonitorPanel project={late} />);
+    fireEvent.focus(within(screen.getByRole('list', { name: 'Signals' })).getByRole('button', { name: 'ECV' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent(TERMS.ECV);
+  });
+
+  it('shows the Ps row in whole percents and whole points, as every Ps on screen', () => {
     const scored = makeProject({
       id: 'ps-row',
       name: 'Ps Row',

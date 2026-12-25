@@ -23,7 +23,7 @@ export function krProgressText(kr: Pick<KeyResult, 'baseline' | 'target' | 'curr
 }
 
 /**
- * The id of an objective's card on /strategy, and so the fragment of a link to it (S-08): prefixed,
+ * The id of an objective's card on /strategy, and so the fragment of a link to it: prefixed,
  * so it never repeats another id on the page, and encoded, since a legacy id may be any text.
  */
 export function objectiveAnchorId(objectiveId: string): string {

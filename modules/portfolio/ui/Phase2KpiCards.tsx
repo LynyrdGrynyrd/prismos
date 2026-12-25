@@ -1,10 +1,10 @@
 'use client';
 
 import { useMemo } from 'react';
-import { LATE_KILL_MARK, calculateRdMetrics } from '@/modules/portfolio/model/rd-metrics';
-import { calculatePortfolioNpvi, npviBand, NPVI_BENCHMARK_HIGH, NPVI_BENCHMARK_LOW, type NpviBand } from '@/modules/portfolio/model/npvi';
-import { calculateProjectedPortfolioNpvi } from '@/modules/portfolio/model/portfolio-projected-npvi';
-import { calculatePortfolioTtm } from '@/modules/projects/model';
+import { AVERAGE_HIT_RATE, LATE_KILL_MARK, MIN_CASES, calculateRdMetrics, sharePercent } from '@/modules/portfolio/model/rd-metrics';
+import { calculatePortfolioNpvi, launchesWithin, NPVI_TYPICAL, yearlySales } from '@/modules/portfolio/model/npvi';
+import { calculateProjectedPortfolioNpvi, plannedLaunches } from '@/modules/portfolio/model/portfolio-projected-npvi';
+import { calculatePortfolioTtm, monthsIn } from '@/modules/projects/model';
 import { KpiCard } from '@/shared/components/KpiCard';
 import type { KpiCardProps } from '@/shared/components/KpiCard';
 import { CITATIONS } from '@/shared/components/CitationLink';
@@ -12,195 +12,177 @@ import type { PrismProject } from '@/modules/projects/model';
 import { calculatePortfolioBalance } from '@/modules/strategy/model';
 import type { StrategicBucket } from '@/modules/strategy/model';
 import { useGateReviews } from '@/modules/gates/ui/GateConditions';
-import { formatPercent, todayIso } from '@/shared/lib/format-utils';
+import { usePostLaunchReviews } from '@/modules/gates/ui/use-post-launch-reviews';
+import { formatPercent, NO_VALUE, todayIso } from '@/shared/lib/format-utils';
 
-const NPVI_TONE: Record<NpviBand, KpiCardProps['tone']> = { 'best-in-class': 'emerald', average: 'amber', 'under-performing': 'rose' };
-const NPVI_BEST_IN_CLASS = `${Math.round(NPVI_BENCHMARK_LOW * 100)}-${Math.round(NPVI_BENCHMARK_HIGH * 100)}%`;
+const NPVI_MARK = `Typical: ${Math.round(NPVI_TYPICAL.low * 100)}-${Math.round(NPVI_TYPICAL.high * 100)}%`;
 
-/** Slate with no value; else emerald from `emeraldFrom`, amber from `amberFrom`, rose below. */
-function percentTone(percent: number | null, emeraldFrom: number, amberFrom: number): KpiCardProps['tone'] {
-  if (percent === null) return 'slate';
-  if (percent >= emeraldFrom) return 'emerald';
-  if (percent >= amberFrom) return 'amber';
-  return 'rose';
+type Verdict = { tone: KpiCardProps['tone']; mark?: string };
+const NO_VERDICT: Verdict = { tone: 'neutral' };
+
+/** "1 launch", "3 launches". */
+function cases(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
 }
 
 interface Phase2KpiCardsProps {
   projects: PrismProject[];
   portfolioRevenue: number;
   /** Configured strategic buckets — used for the Pipeline Balance KPI. */
-  strategicBuckets?: StrategicBucket[];
-  /** Lookback window in years for NPVI. Defaults to portfolioSettings.npviLookbackYears via parent. */
-  npviLookbackYears?: number;
+  strategicBuckets: StrategicBucket[];
+  /** Lookback window in years for NPVI: portfolioSettings.npviLookbackYears. */
+  npviLookbackYears: number;
 }
 
 export function Phase2KpiCards({
   projects,
   portfolioRevenue,
-  strategicBuckets = [],
-  npviLookbackYears = 5,
+  strategicBuckets,
+  npviLookbackYears,
 }: Phase2KpiCardsProps) {
   const { reviews, hydrated } = useGateReviews();
-  const metrics = useMemo(() => {
-    const computed = calculateRdMetrics(projects, portfolioRevenue, 0, reviews, todayIso());
-    // The on-time rate reads the gate reviews: none until they load.
-    return hydrated ? computed : { ...computed, onTimeGateRate: null };
-  }, [projects, portfolioRevenue, reviews, hydrated]);
-
+  const { killRates, hitRate, onTimeGateRate } = useMemo(
+    () => calculateRdMetrics(projects, reviews, todayIso()),
+    [projects, reviews],
+  );
   const balance = useMemo(
     () => calculatePortfolioBalance(projects, strategicBuckets),
     [projects, strategicBuckets],
   );
-
+  const { reviews: launchReviews } = usePostLaunchReviews();
   const npvi = useMemo(
-    () => calculatePortfolioNpvi(projects, portfolioRevenue, npviLookbackYears),
-    [projects, portfolioRevenue, npviLookbackYears],
+    () => calculatePortfolioNpvi(projects, portfolioRevenue, npviLookbackYears, launchReviews),
+    [projects, portfolioRevenue, npviLookbackYears, launchReviews],
   );
-
   const projectedNpvi = useMemo(
     () => calculateProjectedPortfolioNpvi(projects, portfolioRevenue, npviLookbackYears),
     [projects, portfolioRevenue, npviLookbackYears],
   );
-
+  const launched = useMemo(() => launchesWithin(projects, npviLookbackYears), [projects, npviLookbackYears]);
+  const launches = launched.length;
+  const recorded = useMemo(() => launched.filter((project) => yearlySales(project, launchReviews, new Date()).recorded).length, [launched, launchReviews]);
+  const planned = useMemo(() => plannedLaunches(projects, npviLookbackYears).length, [projects, npviLookbackYears]);
   const ttm = useMemo(() => calculatePortfolioTtm(projects), [projects]);
 
-  const { killRates, hitRate, onTimeGateRate } = metrics;
+  // Each tile says what it rests on, and reads its mark on the whole percent it shows. A mark comes
+  // from docs/research, and a verdict from at least MIN_CASES cases.
+  const early = sharePercent(killRates.beforeDevelopment);
 
-  // Each band reads the whole percent the tile shows.
-  const shown = (fraction: number | null) => (fraction === null ? null : Math.round(fraction * 100));
+  const late = sharePercent(killRates.inDevelopment);
+  let lateVerdict = NO_VERDICT;
+  if (late !== null && killRates.inDevelopment.of >= MIN_CASES) {
+    lateVerdict =
+      late <= LATE_KILL_MARK
+        ? { tone: 'success', mark: `At or below the ${LATE_KILL_MARK}% mark` }
+        : { tone: 'warning', mark: `Above the ${LATE_KILL_MARK}% mark` };
+  }
 
-  // Early kills are the gates working, so they carry no status; kills once Development starts are
-  // flagged above the mark. One test drives the tone, the icon and the hint.
-  const lateKills = shown(killRates.inDevelopment);
-  const lateKillsOnTrack = lateKills !== null && lateKills <= LATE_KILL_MARK;
-  // Over 60% is emerald: on a whole percent, 61 and up.
-  const onTimeTone = percentTone(shown(onTimeGateRate), 61, 40);
-  // A tile that flags its value says what mark it missed (A-29).
-  const onTimeHint = {
-    emerald: 'Above the 60% mark (PrismOS convention)',
-    amber: 'At or below the 60% mark (PrismOS convention)',
-    rose: 'Below the 40% floor (PrismOS convention)',
-    slate: undefined,
-  }[onTimeTone];
+  const hits = sharePercent(hitRate);
+  let hitVerdict = NO_VERDICT;
+  if (hits !== null && hitRate.of >= MIN_CASES) {
+    hitVerdict =
+      hits >= AVERAGE_HIT_RATE
+        ? { tone: 'success', mark: `At or above the ${AVERAGE_HIT_RATE}% average` }
+        : { tone: 'warning', mark: `Below the ${AVERAGE_HIT_RATE}% average` };
+  }
 
-  // Hit-rate bands: Cooper benchmark "best-in-class >50% meet financial
-  // objectives" (Winning at New Products 5th ed.). Below 30% indicates
-  // systemic over-optimism; 30-50% acceptable; >50% strong.
-  const hitRateTone = percentTone(shown(hitRate), 50, 30);
+  // The on-time rate reads the gate reviews: none until they load.
+  const onTime = hydrated ? sharePercent(onTimeGateRate) : null;
 
-  // PrismOS convention, not Cooper's: 80+ emerald, 50-79 amber, below 50 rose.
-  const balanceTone = percentTone(balance?.scorePercent ?? null, 80, 50);
-  const balanceHint = {
-    emerald: 'At or above the 80% mark (PrismOS convention)',
-    amber: 'Below the 80% mark (PrismOS convention)',
-    rose: 'Below the 50% floor (PrismOS convention)',
-    slate: undefined,
-  }[balanceTone];
-
-  // NPVI bands (IRI/Cooper 2024), shared with the methodology calculator.
-  const npviPercent = shown(npvi);
-  const npviTone = npviPercent === null ? 'slate' : NPVI_TONE[npviBand(npviPercent)];
-
-  const projectedNpviPercent = shown(projectedNpvi);
-  const projectedNpviTone = projectedNpviPercent === null ? 'slate' : NPVI_TONE[npviBand(projectedNpviPercent)];
-
-  // TTM has no target to meet (Cooper notes top-quartile firms launch ~40% faster than median, but
-  // gives no industry anchor), so it carries no status: slate, with no icon.
-  const ttmTone: KpiCardProps['tone'] = 'slate';
+  // The range is for a five-year window, and says what is usual, not what is good.
+  const npviVerdict: Verdict = npviLookbackYears === NPVI_TYPICAL.years ? { tone: 'neutral', mark: NPVI_MARK } : NO_VERDICT;
+  const npviPercent = npvi === null ? null : Math.round(npvi * 100);
+  const projectedPercent = projectedNpvi === null ? null : Math.round(projectedNpvi * 100);
 
   // A tile with no data is left out: a dash plus setup text tells the reader nothing.
-  // With no project killed, launched or active, there is no kill rate to show.
-  const tiles: (KpiCardProps & { key: string })[] = [
-    ...(metrics.activeCount + metrics.killedCount + metrics.launchedCount === 0
-      ? []
-      : [{
-          key: 'kill-early',
-          title: 'Killed Before Development',
-          value: formatPercent(killRates.beforeDevelopment * 100, 0),
-          tone: 'slate' as const,
-          citations: CITATIONS.killRate,
-          definition: 'The share of all projects killed before Development started.',
-        }]),
-    ...(lateKills === null
-      ? []
-      : [{
-          key: 'kill-late',
-          title: 'Killed in Development or Later',
-          value: formatPercent(lateKills, 0),
-          tone: lateKillsOnTrack ? ('emerald' as const) : ('amber' as const),
-          hint: lateKillsOnTrack ? `At or below the ${LATE_KILL_MARK}% mark` : `Above the ${LATE_KILL_MARK}% mark`,
-          citations: CITATIONS.killRate,
-          definition: 'The share of projects that reached Development and were killed there or later.',
-        }]),
-    ...(hitRate === null
-      ? []
-      : [{
-          key: 'hit',
-          title: 'Hit Rate',
-          value: formatPercent(hitRate * 100, 0),
-          tone: hitRateTone,
-          hint: 'Projects meeting financial objectives (Cooper: >50% strong)',
-          citations: CITATIONS.hitRate,
-          definition: 'The share of launched projects whose post-launch review met their targets.',
-        }]),
-    ...(onTimeGateRate === null
-      ? []
-      : [{
-          key: 'on-time',
-          title: 'On-Time Gate Rate',
-          value: formatPercent(onTimeGateRate * 100, 0),
-          tone: onTimeTone,
-          hint: onTimeHint,
-          citations: CITATIONS.onTimeGateRate,
-          definition: 'The share of gates reached on or before their planned date.',
-        }]),
-    ...(balance === null
-      ? []
-      : [{
-          key: 'balance',
-          title: 'Pipeline Balance',
-          value: `${balance.scorePercent}%`,
-          tone: balanceTone,
-          hint: balanceHint,
-          citations: CITATIONS.strategicBuckets,
-          definition: "How closely each strategic bucket's share of the spending still ahead matches its target; 100% is every bucket on target.",
-        }]),
-    ...(npviPercent === null
-      ? []
-      : [{
-          key: 'npvi',
-          title: 'NPVI',
-          value: formatPercent(npviPercent, 0),
-          tone: npviTone,
-          hint: `Revenue from products launched in the last ${npviLookbackYears} years (best-in-class: ${NPVI_BEST_IN_CLASS})`,
-          citations: CITATIONS.npvi,
-          definition: 'The share of annual revenue that comes from products launched within the lookback period.',
-        }]),
-    ...(projectedNpviPercent === null
-      ? []
-      : [{
-          key: 'projected-npvi',
-          title: 'Projected NPVI',
-          value: formatPercent(projectedNpviPercent, 0),
-          tone: projectedNpviTone,
-          hint: `Active projects launching in the next ${npviLookbackYears} years (best-in-class: ${NPVI_BEST_IN_CLASS})`,
-          citations: CITATIONS.projectedNpvi,
-          definition: 'NPVI as it would be once the projects with a planned launch date have launched.',
-        }]),
-    ...(ttm.medianActualDays === null
-      ? []
-      : [{
-          key: 'ttm',
-          title: 'Median TTM',
-          value: `${ttm.medianActualDays}d`,
-          tone: ttmTone,
-          citations: CITATIONS.ttm,
-          definition: 'The median number of days from a project being created to its launch, over launched projects.',
-        }]),
-  ];
+  const tiles: (KpiCardProps & { key: string })[] = [];
+  const tile = (key: string, { tone, mark }: Verdict, basis: string, card: Omit<KpiCardProps, 'tone' | 'hint'>) =>
+    tiles.push({ key, ...card, tone, hint: [basis, mark].filter(Boolean).join('. ') });
+
+  if (early !== null) {
+    tile('kill-early', NO_VERDICT, `${killRates.beforeDevelopment.count} of ${cases(killRates.beforeDevelopment.of, 'project', 'projects')}`, {
+      title: 'Killed Before Development',
+      value: formatPercent(early, 0),
+      citations: CITATIONS.killRate,
+      definition: 'The share of all projects killed before Development started.',
+    });
+  }
+  if (late !== null) {
+    tile('kill-late', lateVerdict, `${killRates.inDevelopment.count} of ${cases(killRates.inDevelopment.of, 'project', 'projects')} that reached it`, {
+      title: 'Killed in Development or Later',
+      value: formatPercent(late, 0),
+      citations: CITATIONS.killRate,
+      definition: 'The share of projects that reached Development and were killed there or later.',
+    });
+  }
+  if (hits !== null) {
+    tile('hit', hitVerdict, `${hitRate.count} of ${cases(hitRate.of, 'launch', 'launches')}`, {
+      title: 'Hit Rate',
+      value: formatPercent(hits, 0),
+      citations: CITATIONS.hitRate,
+      definition: 'The share of launched projects whose post-launch review met their targets.',
+    });
+  }
+  if (onTime !== null) {
+    tile('on-time', NO_VERDICT, `${onTimeGateRate.count} of ${cases(onTimeGateRate.of, 'gate', 'gates')}`, {
+      title: 'On-Time Gate Rate',
+      value: formatPercent(onTime, 0),
+      citations: CITATIONS.onTimeGateRate,
+      definition: 'The share of gates reached on or before their planned date.',
+    });
+  }
+  if (balance !== null) {
+    tile('balance', NO_VERDICT, `${cases(balance.projectCount, 'project', 'projects')} against ${cases(strategicBuckets.length, 'target', 'targets')}`, {
+      title: 'Pipeline Balance',
+      value: `${balance.scorePercent}%`,
+      citations: CITATIONS.strategicBuckets,
+      definition: "How closely each strategic bucket's share of the spending still ahead matches its target; 100% is every bucket on target.",
+    });
+  }
+  if (npviPercent !== null) {
+    // New products cannot sell more than the whole business: the annual sales in Settings are too low.
+    const impossible = npviPercent > 100;
+    const salesFrom =
+      launches === 0 ? '' : recorded === launches ? '. Sales from post-launch reviews' : recorded === 0 ? '. Sales read from forecast cash flow' : `. Sales from ${recorded} of ${launches} reviews, else forecast cash flow`;
+    tile(
+      'npvi',
+      impossible ? NO_VERDICT : npviVerdict,
+      impossible
+        ? "New products' sales pass the annual sales in Settings"
+        : `${cases(launches, 'launch', 'launches')} in the last ${npviLookbackYears} years${salesFrom}`,
+      {
+        title: 'NPVI',
+        value: impossible ? NO_VALUE : formatPercent(npviPercent, 0),
+        citations: CITATIONS.npvi,
+        definition: 'The share of annual revenue that comes from products launched within the lookback period.',
+      },
+    );
+  }
+  if (projectedPercent !== null) {
+    tile(
+      'projected-npvi',
+      npviVerdict,
+      `${cases(planned, 'launch', 'launches')} planned in the next ${npviLookbackYears} years, each weighed by its chance. Sales read from forecast cash flow`,
+      {
+        title: 'Projected NPVI',
+        value: formatPercent(projectedPercent, 0),
+        citations: CITATIONS.projectedNpvi,
+        definition: 'NPVI as it would be once the projects with a planned launch date have launched.',
+      },
+    );
+  }
+  // TTM has no target to meet, so it carries no status.
+  if (ttm.medianActualDays !== null) {
+    tile('ttm', NO_VERDICT, cases(ttm.completedTtm.length, 'launch', 'launches'), {
+      title: 'Months to Market (Median)',
+      value: String(monthsIn(ttm.medianActualDays)),
+      citations: CITATIONS.ttm,
+      definition: "The median time from a project's start to its launch, over launched projects.",
+    });
+  }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 print:grid-cols-3 *:break-inside-avoid">
       {tiles.map(({ key, ...tile }, index) => (
         <KpiCard key={key} {...tile} index={index} />
       ))}

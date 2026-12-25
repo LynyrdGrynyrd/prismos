@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEMO_SET_INDEX, findDemoSet } from '../demo-set-index';
+import { DEMO_SET_INDEX, findDemoSet, shownDemoSet } from '../demo-set-index';
 import { DEMO_SETS } from '../demo-sets';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
@@ -13,8 +13,9 @@ import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
 import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
 import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
 import { DEFAULT_GATE_DELIVERABLES, GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
-import { getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation';
+import { getCanvasCompletionStatus } from '@/modules/prism/model';
 import { conditionStatus } from '@/modules/gates/model/gate-conditions';
+import { isThreshold } from '@/modules/gates/model/gate-criteria';
 import { monitorProject } from '@/modules/gates/model/gate-monitor';
 import {
   ScorecardRecordSchema,
@@ -49,13 +50,30 @@ describe('demo sets', () => {
   });
 
   it('names the same sets, in the same order, in the index the dashboard loads', () => {
-    expect(DEMO_SET_INDEX).toEqual(DEMO_SETS.map(({ id, label, portfolio }) => ({ id, label, portfolioId: portfolio.id })));
+    expect(DEMO_SET_INDEX).toEqual(
+      DEMO_SETS.map(({ id, label, portfolio, projects, objectives }) => ({
+        id,
+        label,
+        portfolioId: portfolio.id,
+        projectIds: projects.map((project) => project.id),
+        objectiveIds: objectives.map((objective) => objective.id),
+      })),
+    );
   });
 
   it('finds each set by its portfolio, and nothing else', () => {
     expect(findDemoSet(materials.portfolio.id)?.label).toBe(materials.label);
     expect(findDemoSet(cooper.portfolio.id)?.label).toBe(cooper.label);
     expect(findDemoSet('imported-portfolio')).toBeUndefined();
+  });
+
+  it('calls a portfolio sample data only while it holds a project of the set', () => {
+    const own = { id: 'my-project' };
+    expect(shownDemoSet(materials.portfolio.id, materials.projects)?.label).toBe(materials.label);
+    expect(shownDemoSet(materials.portfolio.id, [own, materials.projects[0]!])?.label).toBe(materials.label);
+    expect(shownDemoSet(materials.portfolio.id, [own])).toBeUndefined();
+    expect(shownDemoSet('imported-portfolio', materials.projects)).toBeUndefined();
+    expect(shownDemoSet(undefined, [])).toBeUndefined();
   });
 
   it('scores all 18 demo evaluations 7 of 7, so re-deriving keeps every total and Ps', () => {
@@ -71,7 +89,7 @@ describe('demo sets', () => {
     expect(calculateAllPrism(flagship, DEFAULT_PS_MODEL)).toMatchObject({ totalScore: expect.closeTo(74.4, 1), ps: expect.closeTo(68.5, 1) });
   });
 
-  it("scores every demo evaluation on Cooper's sub-factor wording, spread where its notes say (P-14)", () => {
+  it("scores every demo evaluation on Cooper's sub-factor wording, spread where its notes say", () => {
     const evaluations = DEMO_SETS.flatMap((set) => set.projects.flatMap((p) => p.prismEvaluations));
     expect(evaluations.every((evaluation) => evaluation.criteriaVersion === 2)).toBe(true);
     // The flagship: a written sourcing rule makes the need clear (CNL2), but few makers have it (CNL3).
@@ -89,7 +107,7 @@ describe('demo sets', () => {
     expect(groupStats!.debateZones).toEqual(['LMS']);
   });
 
-  it('gives the flagship a sample AI jury of 3 models that leaves its team score alone (P-03)', () => {
+  it('gives the flagship a sample AI jury of 3 models that leaves its team score alone', () => {
     const flagship = materials.projects.find((p) => p.id === 'proj-hffr-pa6')!.prismEvaluations[0]!;
     const runs = flagship.raters.filter((r) => r.type === 'ai-generated');
     expect(runs.map((r) => [r.name, r.model])).toEqual([
@@ -108,12 +126,13 @@ describe('demo sets', () => {
     expect(flagship.calculations).toMatchObject({ totalScore: expect.closeTo(74.4, 1), ps: expect.closeTo(68.5, 1) });
   });
 
-  it('splits the materials buckets by resources remaining: Incremental 8.5%, Pipeline Balance 59%', () => {
+  it('splits the materials buckets by the cost still ahead: Incremental 9.1%, Pipeline Balance 59%', () => {
     const { buckets, excluded } = calculateBucketAllocation(materials.projects, materials.portfolio.settings.strategicBuckets);
     expect(buckets.map((b) => [b.bucketName, Number(b.actualPercent?.toFixed(1))])).toEqual([
-      ['Incremental', 8.5],
-      ['Adjacent', 60.1],
-      ['Transformational', 31.4],
+      // By hand from each project's costs less its spend: $1.18M, $9.03M and $2.75M of $12.96M.
+      ['Incremental', 9.1],
+      ['Adjacent', 69.7],
+      ['Transformational', 21.2],
       ['Radical', 0],
     ]);
     expect(excluded).toEqual({ aiAdoption: 1, onHold: 1, otherUnit: 0, noBucket: 0 });
@@ -121,7 +140,7 @@ describe('demo sets', () => {
   });
 
   it.each([materials, cooper].flatMap((set) => (['2', '3'] as const).map((gate) => [set.id, gate, set] as const)))(
-    "%s asks Gate %s for Cooper's 65-point PRISM score, as the defaults do (P-07)",
+    "%s asks Gate %s for Cooper's 65-point PRISM score, as the defaults do",
     (_id, gate, set) => {
       const shouldMeet = set.portfolio.settings.gateTemplates[gate]?.shouldMeet ?? [];
       expect(shouldMeet).toContain('PRISM score ≥ 65');
@@ -137,7 +156,7 @@ describe('demo sets', () => {
     }
   });
 
-  it.each(DEMO_SETS)('$label puts every project at a gate its process variant has (A-16)', ({ projects }) => {
+  it.each(DEMO_SETS)('$label puts every project at a gate its process variant has', ({ projects }) => {
     for (const project of projects) {
       expect(gatesFor(project.processVariant), `${project.id} (${project.processVariant})`).toContain(project.gateNumber);
     }
@@ -153,7 +172,7 @@ describe('specialty-materials demo', () => {
 
   const { projects, portfolio } = materials;
   const active = projects.filter((p) => p.status !== 'killed' && p.status !== 'completed');
-  // The AI Formulation Assistant (S-12) has no newness, readiness, markets or PRISM: SPARK scores it.
+  // The AI Formulation Assistant has no newness, readiness, markets or PRISM: SPARK scores it.
   const activeProducts = active.filter(isProductProject);
 
   it('carries two Conditional Gos, each waiting on a customer stage: HFFR open, chemically recycled PE overdue', () => {
@@ -173,7 +192,7 @@ describe('specialty-materials demo', () => {
     ]);
   });
 
-  it('flags four projects for a gate review on 2026-12-10, chemically recycled PE drifting from its Gate 3 plan (G-11)', () => {
+  it('flags four projects for a gate review on 2026-12-10, chemically recycled PE drifting from its Gate 3 plan', () => {
     const flagged = materials.projects.flatMap((stored) => {
       const project = { ...stored, financials: calculateAllFinancials(stored.financials, stored.gateNumber) };
       const signals = monitorProject(project, materials.gateReviews, '2026-12-10')?.signals ?? [];
@@ -182,9 +201,17 @@ describe('specialty-materials demo', () => {
     expect(flagged).toEqual([
       ['proj-long-glass-pp', ['score-below', 'gate-date-passed']],
       ['proj-laser-mark', ['score-below']],
-      ['proj-chem-recycled-pe', ['ecv-drop', 'pi-drop', 'gate-date-passed', 'conditions-overdue', 'mrl-lag']],
-      ['proj-strain-pigment', ['score-below', 'hold-age']],
+      ['proj-chem-recycled-pe', ['red-flag', 'ecv-drop', 'pi-drop', 'gate-date-passed', 'conditions-overdue', 'mrl-lag']],
+      ['proj-strain-pigment', ['ecv-negative', 'score-below', 'hold-age']],
     ]);
+  });
+
+  it('leaves money already spent out of the ECV and the PI', () => {
+    const chemPe = projects.find((p) => p.id === 'proj-chem-recycled-pe')!.financials;
+    // $50K of Development left: 0.5 x (0.7 x (0.6 x 26,333,716 - 1.5M) - 1.2M) - 50K, over $2.75M still to spend.
+    expect(chemPe.ecv).toBeCloseTo(0.5 * (0.7 * (0.6 * chemPe.pv - 1_500_000) - 1_200_000) - 50_000, 0);
+    expect(chemPe.resourcesRemaining).toBe(2_750_000);
+    expect(chemPe.productivityIndex).toBeCloseTo(1.58, 2);
   });
 
   it('stores the numbers the formulas give', () => {
@@ -196,17 +223,8 @@ describe('specialty-materials demo', () => {
     }
   });
 
-  /** Stored before the per-variant map (G-02); the owner kept stored demo gates as they are. */
-  const GATES_BEFORE_THE_MAP = new Set([
-    'proj-bio-tpe',
-    'proj-long-glass-pp',
-    'proj-strain-pigment',
-    'proj-low-voc-interior',
-  ]);
-
   it('puts each project at the gate that opens its stage in its variant', () => {
     for (const project of projects) {
-      if (GATES_BEFORE_THE_MAP.has(project.id)) continue;
       expect(project.gateNumber, project.id).toBe(openingGate(project.processVariant, project.stage));
     }
   });
@@ -236,13 +254,13 @@ describe('specialty-materials demo', () => {
     expect(portfolio.settings).not.toHaveProperty('okrs');
     for (const project of projects) {
       for (const id of project.okrIds ?? []) expect(okrIds, `${project.id} -> ${id}`).toContain(id);
-      // A key result belongs to an objective the project names (S-07).
+      // A key result belongs to an objective the project names.
       const named = materials.objectives.filter((objective) => project.okrIds?.includes(objective.id));
       for (const id of project.keyResultIds ?? []) {
         expect(named.flatMap((o) => o.keyResults.map((kr) => kr.id)), `${project.id} -> ${id}`).toContain(id);
       }
     }
-    // The S-05 links: six projects serve a key result, and okr-speed stays uncovered.
+    // Six projects serve a key result, and okr-speed stays uncovered.
     expect(projects.filter((p) => (p.keyResultIds?.length ?? 0) > 0)).toHaveLength(6);
     expect(projects.some((p) => p.okrIds?.includes('okr-speed'))).toBe(false);
     expect(projects.some((p) => p.customerQualifications?.some((q) => q.trials.length > 0))).toBe(true);
@@ -252,16 +270,16 @@ describe('specialty-materials demo', () => {
     }
   });
 
-  it('gives every project at Gate 2 or later the brief its gate and variant require (U-16)', () => {
+  it('gives every project past Gate 2 the brief its gate and variant require', () => {
     const atGate2 = materials.projects.filter((p) => p.gateNumber >= 2 && isProductProject(p));
-    expect(atGate2).toHaveLength(9);
+    expect(atGate2).toHaveLength(7);
     for (const project of atGate2) {
       const status = getCanvasCompletionStatus(project, project.gateNumber);
       expect([project.id, status.scope, status.missing]).toEqual([project.id, `commercial-${project.processVariant}`, []]);
     }
   });
 
-  it("records the flagship's Gate 3 and Gate 4 reviews with its team, that gate's deliverables done and a rationale (U-16)", () => {
+  it("records the flagship's Gate 3 and Gate 4 reviews with its team, that gate's deliverables done and a rationale", () => {
     const flagship = materials.projects.find((p) => p.id === 'proj-hffr-pa6')!;
     const reviews = materials.gateReviews.filter((r) => r.projectId === flagship.id).map((r) => GateReviewRecordSchema.parse(r));
     expect(reviews.map((r) => r.gateNumber)).toEqual([3, 4]);
@@ -281,7 +299,7 @@ describe('specialty-materials demo', () => {
     expect(targets).toBe(100);
   });
 
-  it("scores HFFR PA6's Value-Based Scorecard for the gate its review decides, with NPV the one disagreement (S-09)", () => {
+  it("scores HFFR PA6's Value-Based Scorecard for the gate its review decides, with NPV the one disagreement", () => {
     expect(materials.scorecards.map((s) => s.kind)).toEqual(['vbs-2023', 'spark-2025']);
     const record = materials.scorecards.find((s) => s.kind === 'vbs-2023');
     expect(ScorecardRecordSchema.safeParse(record).success).toBe(true);
@@ -293,7 +311,7 @@ describe('specialty-materials demo', () => {
     expect(vbsDisagreements(record!.raters)).toEqual(['R1']);
   });
 
-  it('scores the AI Formulation Assistant with SPARK for the gate its review decides, positive, split on data (S-11, S-12)', () => {
+  it('scores the AI Formulation Assistant with SPARK for the gate its review decides, positive, split on data', () => {
     const tool = projects.find((p) => p.trackType === 'ai-adoption')!;
     expect(projects.filter((p) => p.trackType === 'ai-adoption')).toEqual([tool]);
     expect([tool.processVariant, tool.stage, tool.gateNumber, tool.financials.ecv]).toEqual(['rapid', 'development', 2, null]);
@@ -313,18 +331,19 @@ describe('Cooper demo review text', () => {
 
   it("quotes SynFlow's PRISM score, not a Ps the app never shows", () => {
     const { rationale, shouldMeet } = review('proj-synflow-valve', 1);
-    const text = [rationale, ...shouldMeet.map((c) => c.notes ?? '')].join('\n');
+    const text = [rationale, ...shouldMeet.map((c) => ('notes' in c ? c.notes : ''))].join('\n');
     expect(calculateAllPrism(evaluation('proj-synflow-valve'), DEFAULT_PS_MODEL).totalScore).toBe(44);
     expect(text).toContain('PRISM score 44 confirms poor fit');
     expect(text).not.toMatch(/22%/);
   });
 
-  it("quotes Robo-Crop's two debate zones with the spreads the app shows", () => {
+  it("quotes Robo-Crop's debate zone with the spread the app shows, the 2.24 Cooper printed", () => {
     const stats = calculateAllPrism(evaluation('proj-robo-crop'), DEFAULT_PS_MODEL).groupStats!;
-    expect(stats.debateZones).toEqual(['LMS', 'LTS']);
+    expect(stats.debateZones).toEqual(['LTS']);
+    expect(stats.standardDeviations['LTS']).toBeCloseTo(2.24, 2);
+    expect(stats.standardDeviations['LMS']).toBeCloseTo(1.5, 2);
     const { rationale } = review('proj-robo-crop', 2);
     expect(rationale).toContain(`Leverages Technological Strengths (σ=${stats.standardDeviations['LTS']!.toFixed(2)})`);
-    expect(rationale).toContain(`Leverages Marketing Strengths (σ=${stats.standardDeviations['LMS']!.toFixed(2)})`);
   });
 
   it("quotes Robo-Crop's group, TAM and LEC Ps as the app shows them", () => {
@@ -333,4 +352,9 @@ describe('Cooper demo review text', () => {
     const group = calculateAllPrism(ev, DEFAULT_PS_MODEL).ps!;
     expect(review('proj-robo-crop', 3).rationale).toContain(`Ps ${formatPs(group)} (TAM ${formatPs(ps('TAM'))}, LEC ${formatPs(ps('LEC'))})`);
   });
+});
+
+it.each(DEMO_SETS.flatMap((set) => set.gateReviews))('$id answers a threshold Yes or No, not with a score', (review) => {
+  const scored = (review.shouldMeet ?? []).filter((answer) => isThreshold(answer.criterion) && 'score' in answer);
+  expect(scored).toEqual([]);
 });

@@ -45,7 +45,7 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
 }: PrismStageFunnelChartProps) {
   const { data, headline, notes } = useMemo(() => {
     // Count active product projects (not killed/completed, not AI adoption) per stage, optionally filtered by type
-    // An AI-adoption project has no innovation type, so a type filter never takes it in (S-12).
+    // An AI-adoption project has no innovation type, so a type filter never takes it in.
     const ofType = projects.filter(
       (p) => !filterType || (isProductProject(p) && p.innovationType.toLowerCase() === filterType.toLowerCase()),
     );
@@ -74,10 +74,9 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
 
     const total = active.length;
     const busiest = chartData.filter((d) => d.busiest).map((d) => d.label);
-    // One project is in its stage, not "most" in it, and a tie at one is "one each" (A-38).
-    let hl = most === 1 ? `${total} Active, One Each in ${AND.format(busiest)}` : `${total} Active, Most in ${AND.format(busiest)}`;
-    if (total === 0) hl = 'No Active Projects';
-    else if (total === 1) hl = `1 Active, in ${busiest[0]}`;
+    let hl = `${total} Open, ${busiest.length === 1 ? most : `${most === 1 ? 'One' : most} Each`} in ${AND.format(busiest)}`;
+    if (total === 0) hl = 'No Open Projects';
+    else if (total === 1) hl = `1 Open, in ${busiest[0]}`;
 
     return { data: chartData, headline: hl, notes: aiAdoptionNote(activeAiAdoptionCount(ofType)) ?? undefined };
   }, [projects, filterType]);

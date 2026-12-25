@@ -22,19 +22,22 @@ test('an AI-adoption project is created on RAPID, listed in the pipeline and lef
   await dialog.getByRole('button', { name: 'Add Project' }).click();
   await expect(dialog).toBeHidden();
 
-  // The new project opens: RAPID's stage name and process, Gate 2 passed.
+  // The new project opens: RAPID's stage name and process, Gate 3 ahead and no ECV.
+  const summary = page.getByRole('region', { name: 'Summary' });
   await expect(page.getByRole('heading', { level: 1, name: NAME })).toBeVisible();
-  await expect(page.getByText('Acquisition and Testing (Stage 2)')).toBeVisible();
-  await expect(page.getByText(/^Gate 2 · Next: Gate 3 · RAPID process$/)).toBeVisible();
+  await expect(summary.getByText('Acquisition and Testing (Stage 2)')).toBeVisible();
+  await expect(summary.getByText('AI Adoption track · RAPID process')).toBeVisible();
+  await expect(summary.getByText('Gate 3', { exact: true })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText(/^Gate 2 · Next: Gate 3 · RAPID process$/)).toBeVisible();
+  await expect(summary.getByText('Gate 3', { exact: true })).toBeVisible();
+  await expect(summary.getByText('Not computed for AI-adoption projects')).toBeVisible();
 
   await page.goto('/pipeline');
   const row = page.getByRole('row').filter({ hasText: NAME });
   await expect(row.getByText('RAPID', { exact: true })).toBeVisible();
 
-  await page.goto('/dashboard');
+  await page.goto('/portfolio');
   const map = page.getByRole('figure', { name: /Projects? (Is a|Are) Pearls?$/ });
   await expect(map).toBeVisible();
   // The demo's AI Formulation Assistant and this one.

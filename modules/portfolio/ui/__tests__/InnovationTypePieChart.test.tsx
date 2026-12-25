@@ -18,12 +18,12 @@ describe('InnovationTypePieChart', () => {
     expect(screen.getByRole('heading', { name: 'Incremental Leads: 2 of 3 Projects' })).toBeInTheDocument();
   });
 
-  it('says one type has every project instead of saying it leads (A-38)', () => {
+  it('says one type has every project instead of saying it leads', () => {
     render(<InnovationTypePieChart projects={projects.slice(0, 2) as never} />);
     expect(screen.getByRole('heading', { name: 'All 2 Projects Are Incremental' })).toBeInTheDocument();
   });
 
-  it('says what the one project is instead of "1 of 1 Projects" (A-38)', () => {
+  it('says what the one project is instead of "1 of 1 Projects"', () => {
     render(<InnovationTypePieChart projects={projects.slice(2) as never} />);
     expect(screen.getByRole('heading', { name: 'The One Project Is Adjacent' })).toBeInTheDocument();
   });
@@ -46,12 +46,12 @@ describe('InnovationTypePieChart', () => {
     expect(screen.getByRole('heading', { name: 'Incremental, Adjacent, and Radical Tie at 1 Project Each' })).toBeInTheDocument();
   });
 
-  it('prints each share at its bar and links the bar to the active projects of that type', () => {
+  it('prints each count at its bar and links the bar to the open projects of that type', () => {
     render(<InnovationTypePieChart projects={projects as never} />);
 
     const list = screen.getByRole('list', { name: 'Incremental Leads: 2 of 3 Projects' });
     const links = within(list).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Incremental67%', 'Adjacent33%']);
+    expect(links.map((link) => link.textContent)).toEqual(['Incremental2', 'Adjacent1']);
     const query = new URL(links[0]?.getAttribute('href') ?? '', 'http://x').searchParams;
     expect(query.get('type')).toBe('incremental');
     expect(query.getAll('status')).toEqual(['active', 'on-hold', 'red-flag']);
@@ -69,7 +69,7 @@ describe('InnovationTypePieChart', () => {
   it('says so when nothing is active', () => {
     render(<InnovationTypePieChart projects={[]} />);
 
-    expect(screen.getByRole('heading', { name: 'No Active Projects by Type' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No Open Projects by Type' })).toBeInTheDocument();
   });
 
   it('has no axe violations', async () => {

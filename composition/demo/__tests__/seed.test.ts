@@ -5,7 +5,8 @@ import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 
 import { DEMO_SETS } from '../demo-sets';
-import { DEMO_SEEDED_SETTING, seedFirstVisit } from '../seed';
+import { DEMO_SEEDED_SETTING } from '@/composition/data/setting-keys';
+import { seedFirstVisit } from '../seed';
 
 function stored(key: string): unknown {
   return JSON.parse(window.localStorage.getItem(key) ?? 'null');

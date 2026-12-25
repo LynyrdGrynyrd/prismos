@@ -10,14 +10,14 @@ import { PrismScoringView } from '../PrismScoringView';
 describe('PrismScoringView', () => {
   beforeEach(() => useStore.setState({ prismProjects: [] }));
 
-  it('names a missing project in a level-1 heading, with a way back (U-13)', async () => {
+  it('names a missing project in a level-1 heading, with a way back', async () => {
     const { container } = render(<PrismScoringView projectId="proj-missing" />);
     expect(screen.getByRole('heading', { level: 1, name: 'Project not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Pipeline' })).toHaveAttribute('href', '/pipeline');
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('scores an AI-adoption project with SPARK: no PRISM score, Ps, AI rater or prompt, and no PRISM evaluation made (S-11)', async () => {
+  it('scores an AI-adoption project with SPARK: no PRISM score, Ps, AI rater or prompt, and no PRISM evaluation made', async () => {
     const tool = makeProject({ id: 'ai', name: 'Formulation Copilot', trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2 });
     useStore.setState({ prismProjects: [tool], scorecards: [] });
     const { container } = render(<PrismScoringView projectId="ai" />);
@@ -31,7 +31,7 @@ describe('PrismScoringView', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  // D-01: the page made an evaluation on load; now the first score, AI rater or group session does.
+  // The page made an evaluation on load; now the first score, AI rater or group session does.
   it('makes no evaluation until one is needed, and the Group tab and Add AI Rater still open on an unscored project', async () => {
     const user = userEvent.setup();
     useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });
@@ -53,7 +53,17 @@ describe('PrismScoringView', () => {
     expect(screen.queryByText('Loading evaluation...')).toBeNull();
   });
 
-  it('lets a viewer read the scores but not change them (D-02)', async () => {
+  it('shows one Add AI Rater button on the Group tab: the panel owns it there', async () => {
+    const user = userEvent.setup();
+    useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });
+    render(<PrismScoringView projectId="p1" />);
+
+    await user.click(await screen.findByRole('tab', { name: 'Group' }));
+    await screen.findByRole('heading', { name: 'Team Score' });
+    expect(screen.getAllByRole('button', { name: 'Add AI Rater' })).toHaveLength(1);
+  });
+
+  it('lets a viewer read the scores but not change them', async () => {
     useStore.setState({ prismProjects: [makeProject({ id: 'p1' })], viewerRole: 'viewer' });
     onTestFinished(() => useStore.setState({ viewerRole: null }));
     render(<PrismScoringView projectId="p1" />);
@@ -70,7 +80,7 @@ describe('PrismScoringView', () => {
     await waitFor(() => expect(useStore.getState().prismProjects[0]!.prismEvaluations).toHaveLength(1));
   });
 
-  it('makes no evaluation when a viewer opens the Group tab (D-02)', async () => {
+  it('makes no evaluation when a viewer opens the Group tab', async () => {
     const user = userEvent.setup();
     useStore.setState({ prismProjects: [makeProject({ id: 'p1' })], viewerRole: 'viewer' });
     onTestFinished(() => useStore.setState({ viewerRole: null }));
@@ -80,7 +90,7 @@ describe('PrismScoringView', () => {
     expect(screen.getByText('No scores yet.')).toBeInTheDocument();
   });
 
-  it('keeps a viewer’s copied prompt and research out of the evaluation (D-02)', async () => {
+  it('keeps a viewer’s copied prompt and research out of the evaluation', async () => {
     const user = userEvent.setup();
     useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });
     render(<PrismScoringView projectId="p1" />);
@@ -94,7 +104,30 @@ describe('PrismScoringView', () => {
     expect(stage1).toBeDisabled();
   });
 
-  it('shows no Group Mode callout of helper text on the Group tab (B-28)', async () => {
+  // The server takes an evaluator's own entry and nothing else, so nothing here may try to save more.
+  it('lets an evaluator score and add AI runs, but not keep prompts or research, or take a run off', async () => {
+    const user = userEvent.setup();
+    const run = { id: 'ai-1', name: 'Claude run 1', type: 'ai-generated' as const, model: 'Claude' };
+    const now = '2026-12-01T00:00:00.000Z';
+    const evaluation = {
+      id: 'e1', projectId: 'p1', name: 'Initial Evaluation', mode: 'individual' as const, raters: [run], raterScores: [],
+      calculations: { mainScores: {}, scoredCriteria: 0, totalScore: null, ps: null, psModel: 'lookup' as const }, createdAt: now, updatedAt: now,
+    };
+    useStore.setState({ prismProjects: [makeProject({ id: 'p1', prismEvaluations: [evaluation] })], viewerRole: 'evaluator', viewer: { id: 'eve', name: 'Eve' } });
+    onTestFinished(() => useStore.setState({ viewerRole: null, viewer: null }));
+    render(<PrismScoringView projectId="p1" />);
+
+    expect((await screen.findAllByRole('button', { name: 'Score 7 of 10' }))[0]).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Generate AI Prompt' }));
+    expect(await screen.findByRole('tab', { name: 'Stage 1 research' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('tab', { name: 'Group' }));
+    expect(await screen.findByRole('button', { name: 'Add AI Rater' })).toBeEnabled();
+    expect(screen.getAllByText('Claude run 1').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull();
+  });
+
+  it('shows no Group Mode callout of helper text on the Group tab', async () => {
     const user = userEvent.setup();
     useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });
     render(<PrismScoringView projectId="p1" />);
@@ -103,7 +136,7 @@ describe('PrismScoringView', () => {
     expect(screen.queryByText(/enables multi-rater PRISM evaluation/)).toBeNull();
   });
 
-  it.each(['Generate AI Prompt', 'Add AI Rater'])('returns focus to %s when its dialog closes (B-10)', async (name) => {
+  it.each(['Generate AI Prompt', 'Add AI Rater'])('returns focus to %s when its dialog closes', async (name) => {
     const user = userEvent.setup();
     useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });
     render(<PrismScoringView projectId="p1" />);
@@ -137,7 +170,7 @@ describe('PrismScoringView — Undo last score', () => {
     expect(undo).toBeDisabled();
   });
 
-  it('is not offered to a viewer, who cannot score (D-02)', () => {
+  it('is not offered to a viewer, who cannot score', () => {
     useStore.setState({ prismProjects: [makeProject({ id: 'p1' })], viewerRole: 'viewer' });
     onTestFinished(() => useStore.setState({ viewerRole: null }));
     render(<PrismScoringView projectId="p1" />);

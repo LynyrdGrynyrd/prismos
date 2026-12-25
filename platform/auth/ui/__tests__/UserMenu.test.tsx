@@ -79,7 +79,7 @@ describe('UserMenu', () => {
       expect(screen.getByText('A')).toBeInTheDocument();
     });
 
-    // D-17 (WCAG 2.5.3): the accessible name holds the name shown on the button.
+    // WCAG 2.5.3: the accessible name holds the name shown on the button.
     it.each([
       [{ name: 'Alice Director', email: 'alice@example.com' }, 'Alice Director'],
       [{ name: '', email: 'bob@example.com' }, 'bob@example.com'],
@@ -90,7 +90,7 @@ describe('UserMenu', () => {
       expect(button).toHaveTextContent(shown);
     });
 
-    // D-18: the circle sits in the sidebar, whose text is white in light (1.10:1 on bg-muted); the
+    // The circle sits in the sidebar, whose text is white in light (1.10:1 on bg-muted); the
     // initial sets its own color, foreground on muted, about 12:1 in both themes (app/globals.css).
     it('draws the initial in the foreground color on its muted circle', () => {
       renderWithSession({ name: 'Dana Owner', email: 'dana@example.com' });
@@ -108,7 +108,7 @@ describe('UserMenu', () => {
     });
   });
 
-  // D-24: one name for the page, and a client-side link that keeps the app loaded.
+  // One name for the page, and a client-side link that keeps the app loaded.
   it('opens the Security page through a Next link', async () => {
     renderWithSession({ name: 'Alice', email: 'alice@example.com' });
     await userEvent.setup().click(screen.getByRole('button', { name: /account menu/ }));
@@ -118,7 +118,7 @@ describe('UserMenu', () => {
     expect(item).toHaveAttribute('data-next-link');
   });
 
-  // D-06: sign-out was a client navigation, so Back showed the previous user's data from memory.
+  // Sign-out was a client navigation, so Back showed the previous user's data from memory.
   describe('sign-out', () => {
     const location = Object.getOwnPropertyDescriptor(window, 'location');
     let replace: ReturnType<typeof vi.fn>;

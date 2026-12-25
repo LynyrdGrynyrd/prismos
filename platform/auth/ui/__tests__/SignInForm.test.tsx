@@ -74,7 +74,7 @@ describe('SignInForm', () => {
       expect(screen.getByRole('button', { name: /^sign in$/i })).toBeInTheDocument();
     });
 
-    // D-22: the divider's label sits on the card, so it takes the card's color, not the page's.
+    // The divider's label sits on the card, so it takes the card's color, not the page's.
     it('draws the Or label on the card color', () => {
       renderForm();
       expect(screen.getByText('Or')).toHaveClass('bg-card');
@@ -86,7 +86,7 @@ describe('SignInForm', () => {
       expect(screen.getByRole('button', { name: /passkey/i })).toBeInTheDocument();
     });
 
-    // D-16: once an account exists, sign-up takes an invite link, so the page does not offer it.
+    // Once an account exists, sign-up takes an invite link, so the page does not offer it.
     it('links to sign-up only while the owner can still sign up', () => {
       const { unmount } = renderForm();
       expect(screen.queryByRole('link', { name: /sign up/i })).toBeNull();
@@ -97,7 +97,7 @@ describe('SignInForm', () => {
   });
 
   describe('validation', () => {
-    // D-08: each message is tied to its field, so a screen reader reads it with the field.
+    // Each message is tied to its field, so a screen reader reads it with the field.
     it('marks each empty field invalid and describes it by its message', async () => {
       const { container } = render(<main><SignInForm signUpOpen={false} /></main>);
       await userEvent.setup().click(screen.getByRole('button', { name: /^sign in$/i }));
@@ -112,7 +112,7 @@ describe('SignInForm', () => {
       expect(await axe(container)).toHaveNoViolations();
     });
 
-    // D-08: the server judges the password; sign-in has no length rule of its own.
+    // The server judges the password; sign-in has no length rule of its own.
     it('sends a short password to the server', async () => {
       mockSearchParamsGet.mockReturnValue(null);
       mockSignInEmail.mockResolvedValue({});
@@ -152,7 +152,7 @@ describe('SignInForm', () => {
     it.each([
       [null, '/sign-in/two-factor'],
       ['/projects/p 1', '/sign-in/two-factor?callbackUrl=%2Fprojects%2Fp%201'],
-    ])('sends a two-factor account with callbackUrl %s to the code page (X-05)', async (callbackUrl, page) => {
+    ])('sends a two-factor account with callbackUrl %s to the code page', async (callbackUrl, page) => {
       mockSearchParamsGet.mockImplementation((key: string) => (key === 'callbackUrl' ? callbackUrl : null));
       mockSignInEmail.mockResolvedValue({ data: { twoFactorRedirect: true, twoFactorMethods: ['totp'] }, error: null });
       renderForm();
@@ -162,7 +162,7 @@ describe('SignInForm', () => {
       await waitFor(() => expect(mockPush).toHaveBeenCalledExactlyOnceWith(page));
     });
 
-    it('goes to the dashboard, not another site, when callbackUrl points off-site (X-06)', async () => {
+    it('goes to the dashboard, not another site, when callbackUrl points off-site', async () => {
       mockSearchParamsGet.mockImplementation((key: string) => (key === 'callbackUrl' ? '//evil.example' : null));
       mockSignInEmail.mockResolvedValue({});
       renderForm();
@@ -201,7 +201,7 @@ describe('SignInForm', () => {
 
       await fillAndSubmit('user@example.com', 'wrongpassword');
 
-      // D-08: on the form, announced, not in a toast that goes away.
+      // On the form, announced, not in a toast that goes away.
       expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
       expect(mockToastError).not.toHaveBeenCalled();
       expect(mockPush).not.toHaveBeenCalled();
@@ -218,7 +218,7 @@ describe('SignInForm', () => {
       expect(mockPush).not.toHaveBeenCalled();
     });
 
-    // D-11: `disabled` while busy dropped keyboard focus to <body>.
+    // `disabled` while busy dropped keyboard focus to <body>.
     it('keeps Sign In focused while it signs in, and ignores a second press', async () => {
       let release = () => {};
       mockSignInEmail.mockImplementation(
@@ -274,7 +274,7 @@ describe('SignInForm', () => {
       expect(mockPush).not.toHaveBeenCalled();
     });
 
-    // D-28: "Auth cancelled" did not say that this device may have no passkey for the site.
+    // "Auth cancelled" did not say that this device may have no passkey for the site.
     it.each(['ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY', 'AUTH_CANCELLED'])('says how to go on when the browser ceremony fails (%s)', async (code) => {
       mockSearchParamsGet.mockReturnValue(null);
       mockSignInPasskey.mockResolvedValue({

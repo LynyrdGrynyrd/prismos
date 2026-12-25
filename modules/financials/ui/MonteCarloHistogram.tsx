@@ -13,15 +13,17 @@ import { cn } from '@/shared/lib/utils';
 
 export interface MonteCarloHistogramProps {
   result: MonteCarloResult;
+  /** What the runs vary and what they leave out: the title alone reads as the project's own chance. */
+  notes: string;
 }
 
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
-export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
+export function MonteCarloHistogram({ result, notes }: MonteCarloHistogramProps) {
   const { histogram, p10, p50, p90, probabilityPositive, iterations } = result;
-  // Plain HTML (U-31): the bins are equal and span lo to hi, so a dollar value sits at its share of
+  // Plain HTML: the bins are equal and span lo to hi, so a dollar value sits at its share of
   // that span, and bars, lines and ticks all place by percent; text stays crisp at any width.
   // Bins at or above $0 carry the color, so the colored area is the share the title states.
   const bins = useMemo(
@@ -47,6 +49,7 @@ export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
     <ChartFrame
       title={title}
       subtitle="Runs by ECV ($); lines mark P10, P50 (median) and P90"
+      notes={notes}
       table={{
         columns: [{ label: 'ECV range' }, { label: 'Runs', numeric: true }],
         rows: histogram.map((bin) => [
@@ -78,7 +81,7 @@ export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
           {ticks.map((tick) => (
             <span
               key={tick}
-              className="absolute top-0.5 -translate-x-1/2 whitespace-nowrap text-[11px] text-muted-foreground"
+              className="absolute top-0.5 -translate-x-1/2 whitespace-nowrap text-xs text-muted-foreground"
               style={{ left: `${at(tick)}%` }}
             >
               {formatCurrencyTick(tick)}
@@ -95,7 +98,7 @@ function Line({ at, label, className }: { at: number; label?: string; className:
   return (
     <div className={cn('absolute inset-y-0', className)} style={{ left: `${at}%` }}>
       {label && (
-        <span className="absolute -top-5 -translate-x-1/2 text-[11px] text-foreground">{label}</span>
+        <span className="absolute -top-5 -translate-x-1/2 text-xs text-foreground">{label}</span>
       )}
     </div>
   );

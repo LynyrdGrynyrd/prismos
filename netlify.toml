@@ -1,6 +1,9 @@
 [build]
-  command = "npm run build"
+  # The commit goes into the build so /api/health can say which one is live.
+  command = "NEXT_PUBLIC_GIT_SHA=$COMMIT_REF npm run build"
   publish = ".next"
+  # A change to docs, markdown or tests only skips the build (exit 0); see the script.
+  ignore = "bash ./scripts/netlify-skip-build.sh"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"

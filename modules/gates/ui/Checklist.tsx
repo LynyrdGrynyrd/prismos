@@ -1,15 +1,14 @@
 'use client';
 
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { AlertTriangle, Check, Minus, type LucideIcon } from 'lucide-react';
 import { Input } from '@/shared/ui/input';
-import { NO_VALUE } from '@/shared/lib/format-utils';
-import { ChecklistAnswerSchema, type ChecklistAnswer, type ChecklistItem } from '@/modules/gates/model/checklist';
-import { radioArrowIndex } from '@/shared/lib/radio-arrow';
+import { ChecklistAnswerSchema, type ChecklistAnswer, type ChecklistDraft, type ChecklistItem } from '@/modules/gates/model/checklist';
+import { RadioPills } from './RadioPills';
 
 const ANSWER: Record<ChecklistAnswer, { label: string; Icon: LucideIcon; iconClass: string }> = {
-  yes: { label: 'Yes', Icon: Check, iconClass: 'text-emerald-600 dark:text-emerald-400' },
-  no: { label: 'No', Icon: AlertTriangle, iconClass: 'text-[var(--viz-warning)]' },
+  yes: { label: 'Yes', Icon: Check, iconClass: 'text-success' },
+  no: { label: 'No', Icon: AlertTriangle, iconClass: 'text-warning' },
   'not-applicable': { label: 'Not applicable', Icon: Minus, iconClass: 'text-muted-foreground' },
 };
 
@@ -24,103 +23,62 @@ export function ChecklistAnswerLabel({ answer }: { answer: ChecklistAnswer }) {
   );
 }
 
-/** The answers being given, by item id; a note is kept only with an answer. */
-export type ChecklistDraft = Partial<Record<string, { answer: ChecklistAnswer; note: string }>>;
+const OPTIONS = ChecklistAnswerSchema.options.map((answer) => ({ value: answer, label: ANSWER[answer].label }));
 
-/** The answered items, in the checklist's order, with trimmed notes. */
-export function checklistEntries<Id extends string>(
-  items: readonly { id: Id }[],
-  draft: ChecklistDraft,
-): { item: Id; answer: ChecklistAnswer; note?: string }[] {
-  return items.flatMap(({ id }) => {
-    const given = draft[id];
-    if (!given) return [];
-    const note = given.note.trim();
-    return [{ item: id, answer: given.answer, ...(note ? { note } : {}) }];
-  });
+/** "2 of 7 answered". */
+export function answeredCount(items: readonly ChecklistItem[], draft: ChecklistDraft): string {
+  return `${items.filter(({ id }) => draft[id]).length} of ${items.length} answered`;
 }
 
 /**
- * A gate checklist (supply and vulnerability, G-12; eco-design, G-13): each question Yes, No or Not
+ * A gate checklist (supply and vulnerability, or eco-design): each question Yes, No or Not
  * applicable; a note field opens once a question is answered, and clicking the answer again clears
- * it. Each question is one tab stop; the arrows move its answer. Unanswered questions are fine; it
- * never blocks the decision. `children` follow the questions inside the fieldset.
+ * it. Unanswered questions are fine; it never blocks the decision. `children` follow the questions
+ * inside the group.
  */
 export function ChecklistFieldset({
-  legend,
+  label,
   idPrefix,
   items,
   value,
   onChange,
   children,
 }: {
-  legend: string;
+  label: string;
   idPrefix: string;
   items: readonly ChecklistItem[];
   value: ChecklistDraft;
   onChange: (next: ChecklistDraft) => void;
   children?: ReactNode;
 }) {
-  const buttons = useRef<Record<string, HTMLButtonElement | null>>({});
-  if (items.length === 0) return null;
-
   const choose = (id: string, answer: ChecklistAnswer | null) => {
     const { [id]: given, ...rest } = value;
     onChange(answer === null ? rest : { ...rest, [id]: { answer, note: given?.note ?? '' } });
   };
-  const options = ChecklistAnswerSchema.options;
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, id: string, index: number) => {
-    const to = radioArrowIndex(event.key, index, options.length);
-    if (to === null) return;
-    event.preventDefault();
-    const next = options[to]!;
-    choose(id, next);
-    buttons.current[`${id}:${next}`]?.focus();
-  };
 
   return (
-    <fieldset className="flex flex-col gap-3">
-      <legend className="mb-2 text-sm font-medium">{legend}</legend>
-      {items.map(({ id, label }) => {
+    <fieldset aria-label={label} className="flex flex-col gap-3">
+      {items.map(({ id, label: question }) => {
         const given = value[id];
         return (
-          <div key={id} className="grid gap-2 sm:grid-cols-[12rem_1fr] sm:items-center">
+          <div key={id} className="grid gap-x-4 gap-y-2 sm:grid-cols-[1fr_auto] sm:items-center">
             <span id={`${idPrefix}-${id}`} className="text-sm">
-              {label}
+              {question}
             </span>
-            <div role="radiogroup" aria-labelledby={`${idPrefix}-${id}`} className="flex flex-wrap gap-1.5">
-              {options.map((answer, index) => {
-                const selected = given?.answer === answer;
-                return (
-                  <button
-                    key={answer}
-                    ref={(button) => {
-                      buttons.current[`${id}:${answer}`] = button;
-                    }}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    tabIndex={(given ? selected : index === 0) ? 0 : -1}
-                    onClick={() => choose(id, selected ? null : answer)}
-                    onKeyDown={(event) => onKeyDown(event, id, index)}
-                    className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
-                      selected
-                        ? 'border-foreground bg-foreground text-background'
-                        : 'border-input bg-background text-muted-foreground hover:border-muted-foreground'
-                    }`}
-                  >
-                    {ANSWER[answer].label}
-                  </button>
-                );
-              })}
-            </div>
+            <RadioPills
+              clearable
+              aria-labelledby={`${idPrefix}-${id}`}
+              options={OPTIONS}
+              value={given?.answer ?? null}
+              onChange={(answer) => choose(id, answer)}
+            />
             {given && (
               <Input
-                aria-label={`${label} note`}
+                aria-label={`${question} note`}
                 placeholder="Note"
                 value={given.note}
                 onChange={(event) => onChange({ ...value, [id]: { ...given, note: event.target.value } })}
-                className="h-8 text-xs sm:col-start-2"
+                className="h-8 text-xs sm:col-span-2"
               />
             )}
           </div>
@@ -128,35 +86,5 @@ export function ChecklistFieldset({
       })}
       {children}
     </fieldset>
-  );
-}
-
-/** Recorded answers as a table: question, answer and note, in the order recorded. */
-export function ChecklistAnswersTable({
-  items,
-  entries,
-}: {
-  items: readonly ChecklistItem[];
-  entries: readonly { item: string; answer: ChecklistAnswer; note?: string }[];
-}) {
-  return (
-    <table className="w-full text-left">
-      <thead className="sr-only">
-        <tr>
-          <th scope="col">Question</th>
-          <th scope="col">Answer</th>
-          <th scope="col">Note</th>
-        </tr>
-      </thead>
-      <tbody>
-        {entries.map(({ item, answer, note }) => (
-          <tr key={item} className="border-t">
-            <td className="py-1 pr-3">{items.find((i) => i.id === item)!.label}</td>
-            <td className="py-1 pr-3"><ChecklistAnswerLabel answer={answer} /></td>
-            <td className="py-1 text-muted-foreground">{note ?? NO_VALUE}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }

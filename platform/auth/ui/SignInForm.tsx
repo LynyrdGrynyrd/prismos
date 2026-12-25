@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { authClient } from '@/platform/auth/auth-client';
 import { safeCallbackUrl } from '@/platform/auth/safe-callback-url';
@@ -19,8 +19,9 @@ import {
 } from '@/shared/ui/card';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { PENDING_CLASS, usePending } from './use-pending';
+import { FieldError } from '@/shared/components/FieldError';
 
-// Sign-in checks only that the fields are filled: the server judges the password (D-08).
+// Sign-in checks only that the fields are filled: the server judges the password.
 const signInSchema = z.object({
   email: z.string().min(1, 'Email is required').email('Invalid email'),
   password: z.string().min(1, 'Password is required'),
@@ -31,17 +32,17 @@ type SignInFormData = z.infer<typeof signInSchema>;
 /**
  * The browser fails a cancelled prompt and a missing passkey alike (NotAllowedError), and Better
  * Auth reports every failed ceremony as "Auth cancelled" with AUTH_CANCELLED or a WebAuthn ERROR_*
- * code. Say what happened and what to do instead (D-28).
+ * code. Say what happened and what to do instead.
  */
 const PASSKEY_NOT_USED = 'No passkey was used. Sign in with your password, or try again.';
 const isCeremonyFailure = (code: string | undefined) => code === 'AUTH_CANCELLED' || code?.startsWith('ERROR_') === true;
 
-/** `signUpOpen`: the owner's account does not exist yet, so the sign-up link can lead somewhere (D-16). */
+/** `signUpOpen`: the owner's account does not exist yet, so the sign-up link can lead somewhere. */
 export function SignInForm({ signUpOpen }: { signUpOpen: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { pending: isLoading, run } = usePending();
-  // A refused sign-in stays on the form, announced, until the next try (D-08).
+  // A refused sign-in stays on the form, announced, until the next try.
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
@@ -66,7 +67,7 @@ export function SignInForm({ signUpOpen }: { signUpOpen: boolean }) {
           return;
         }
         const callbackUrl = searchParams.get('callbackUrl');
-        // A two-factor account finishes on the code page, which keeps where it was going (X-05).
+        // A two-factor account finishes on the code page, which keeps where it was going.
         if (signedIn && 'twoFactorRedirect' in signedIn) {
           router.push(callbackUrl ? `/sign-in/two-factor?callbackUrl=${encodeURIComponent(callbackUrl)}` : '/sign-in/two-factor');
           return;
@@ -112,7 +113,7 @@ export function SignInForm({ signUpOpen }: { signUpOpen: boolean }) {
               {...register('email')}
             />
             {errors.email && (
-              <p id="email-error" className="text-sm text-destructive">{errors.email.message}</p>
+              <FieldError id="email-error">{errors.email.message}</FieldError>
             )}
           </div>
           <div className="space-y-2">
@@ -126,7 +127,7 @@ export function SignInForm({ signUpOpen }: { signUpOpen: boolean }) {
               {...register('password')}
             />
             {errors.password && (
-              <p id="password-error" className="text-sm text-destructive">{errors.password.message}</p>
+              <FieldError id="password-error">{errors.password.message}</FieldError>
             )}
           </div>
           {formError && (

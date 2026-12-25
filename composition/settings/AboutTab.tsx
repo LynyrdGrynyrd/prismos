@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { Separator } from '@/shared/ui/separator';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
-import { APP_VERSION } from './settings-constants';
+import { APP_BUILD } from '@/shared/lib/app-version';
 
 export function AboutTab() {
   return (
@@ -18,7 +18,7 @@ export function AboutTab() {
         <div className="grid gap-3 text-sm">
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">Version</span>
-            <Badge variant="secondary">{APP_VERSION}</Badge>
+            <Badge variant="secondary">{APP_BUILD}</Badge>
           </div>
           <Separator />
           <div className="flex items-center justify-between">
@@ -47,7 +47,7 @@ export function AboutTab() {
               href="https://github.com/LynyrdGrynyrd/prismos"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-sm font-medium text-navy-800 underline hover:no-underline dark:text-slate-300"
+              className="inline-flex items-center gap-1 text-sm font-medium text-primary underline hover:no-underline"
             >
               GitHub
               <ExternalLink className="h-3 w-3" />
@@ -55,9 +55,9 @@ export function AboutTab() {
           </div>
         </div>
 
-        <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs dark:border-amber-800 dark:bg-amber-950">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-          <p className="text-amber-800 dark:text-amber-200">
+        <div className="mt-4 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden="true" />
+          <p className="text-warning">
             {PS_DISCLAIMER}
           </p>
         </div>

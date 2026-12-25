@@ -5,7 +5,7 @@ import { TotpQrCode } from '../TotpQrCode';
 
 const URI = 'otpauth://totp/PrismOS:dana%40example.test?secret=JBSWY3DPEHPK3PXP&issuer=PrismOS';
 
-// D-15: the setup step's QR code holds exactly the modules of the URI, dark on a white quiet zone.
+// The setup step's QR code holds exactly the modules of the URI, dark on a white quiet zone.
 describe('TotpQrCode', () => {
   it('draws one dark square per dark module of the encoded URI, on white', () => {
     render(<TotpQrCode uri={URI} />);

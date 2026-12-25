@@ -23,7 +23,7 @@ async function replace(label: string, value: string) {
   await userEvent.type(input, value);
 }
 
-describe('BucketTargetsCard (S-03, S-06)', () => {
+describe('BucketTargetsCard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useStore.setState((state) => ({
@@ -75,7 +75,7 @@ describe('BucketTargetsCard (S-03, S-06)', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Bucket targets saved'));
   });
 
-  it('does not say saved when the write is refused (C-17)', async () => {
+  it('does not say saved when the write is refused', async () => {
     updateBucketTargets.mockImplementationOnce(() => Promise.resolve(false));
     render(<BucketTargetsCard />);
     await replace('Incremental (%)', '20');
@@ -92,7 +92,7 @@ describe('BucketTargetsCard (S-03, S-06)', () => {
     expect(updateBucketTargets).not.toHaveBeenCalled();
   });
 
-  it('flags each target outside 0-100 on its own field, not as a bad total (A-17)', async () => {
+  it('flags each target outside 0-100 on its own field, not as a bad total', async () => {
     render(<BucketTargetsCard />);
     await replace('Incremental (%)', '105');
     await replace('Adjacent (%)', '-5');
@@ -111,13 +111,13 @@ describe('BucketTargetsCard (S-03, S-06)', () => {
     expect(updateBucketTargets).not.toHaveBeenCalled();
   });
 
-  it('shows a total that is not whole with its decimals, so 100.4 does not read as 100 (A-17)', async () => {
+  it('shows a total that is not whole with its decimals, so 100.4 does not read as 100', async () => {
     render(<BucketTargetsCard />);
     await replace('Incremental (%)', '30.4');
     expect(screen.getByText('Total: 100.4% (must be 100%)')).toBeInTheDocument();
   });
 
-  it('flags an emptied field once Save is tried (A-17)', async () => {
+  it('flags an emptied field once Save is tried', async () => {
     render(<BucketTargetsCard />);
     await userEvent.clear(screen.getByLabelText('Adjacent (%)'));
     expect(screen.getByLabelText('Adjacent (%)')).toHaveAttribute('aria-invalid', 'false');
@@ -125,7 +125,7 @@ describe('BucketTargetsCard (S-03, S-06)', () => {
     expect(screen.getByLabelText('Adjacent (%)')).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('lines the inputs up in one label column (A-32)', () => {
+  it('lines the inputs up in one label column', () => {
     render(<BucketTargetsCard />);
     const rows = ['Incremental (%)', 'Transformational (%)'].map((label) => screen.getByLabelText(label).parentElement!);
     for (const row of rows) expect(row).toHaveClass('grid-cols-subgrid');

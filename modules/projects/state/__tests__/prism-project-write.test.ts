@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppStore } from '@/composition/store/index';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import { localStorageDAL } from '@/composition/data/dal-client';
-import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { DalHttpError, OutdatedPageError, StorageFullError } from '@/composition/data/dal-http-error';
+import { deriveFinancials } from '@/modules/projects/model';
+import { settleProject } from '@/modules/projects/model/project-lifecycle';
+import type { PrismEvaluationModel, PrismProject, ProjectRisk } from '@/modules/projects/model';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { useStore } from '@/composition/store/index';
 import {
@@ -11,8 +14,10 @@ import {
   flushQueuedPrismProjectWrites,
   persistPrismProjectUpdate,
   resetPrismProjectWriteQueueForTests,
+  saveProjectNow,
   updateProject,
 } from '../prism-project-write';
+import { savesSettled } from '@/composition/store/shared-records';
 
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));
@@ -70,6 +75,12 @@ function makeProject(id: string, name = `Project ${id}`): PrismProject {
   };
 }
 
+const risk = (id: string): ProjectRisk => ({ id, title: id, category: 'technical', likelihood: 'low', impact: 'low', status: 'open', createdAt: '2026-01-01T00:00:00.000Z' });
+const evaluation = (id: string): PrismEvaluationModel => ({
+  id, projectId: 'proj-1', name: id, mode: 'individual', raters: [], raterScores: [], criteriaVersion: 2,
+  calculations: { mainScores: {}, scoredCriteria: 0, totalScore: null, ps: null, psModel: 'lookup' }, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+});
+
 describe('prism-project-write', () => {
   let localStorage: ReturnType<typeof makeLocalStorageMock>;
 
@@ -101,7 +112,7 @@ describe('prism-project-write', () => {
     vi.advanceTimersByTime(1);
     await Promise.resolve();
 
-    expect(localStorage.setItem).toHaveBeenCalledTimes(1);
+    expect(localStorage.setItem.mock.calls.filter(([key]) => key === 'prismos-prism-projects')).toHaveLength(1);
     expect(JSON.parse(localStorage._store['prismos-prism-projects'])).toMatchObject([
       { id: 'proj-1', name: 'Draft B' },
     ]);
@@ -172,7 +183,7 @@ describe('prism-project-write', () => {
     expect(error).toHaveBeenCalled();
   });
 
-  it('refuses a track its process variant does not serve, and moves both together (S-12)', () => {
+  it('refuses a track its process variant does not serve, and moves both together', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     useStore.setState({ prismProjects: [makeProject('proj-1')] });
 
@@ -227,6 +238,7 @@ describe('prism-project-write', () => {
         upsert: vi.fn(),
       },
       gateReviews: {
+        record: vi.fn(async () => undefined),
         list: vi.fn(),
         listByProject: vi.fn(),
         get: vi.fn(),
@@ -286,7 +298,7 @@ describe('prism-project-write', () => {
     expect(update).toHaveBeenCalledWith('proj-2', expect.objectContaining({ name: 'Draft C' }));
   });
 
-  // D-04, D-09, D-05: a refused save said "Project updated", kept the unsaved value on screen,
+  // A refused save said "Project updated", kept the unsaved value on screen,
   // and lost it on reload.
   describe('a refused save', () => {
     function refuseWith(error: unknown): void {
@@ -309,7 +321,7 @@ describe('prism-project-write', () => {
     });
 
     it('puts the stored copy back and says the change was undone', async () => {
-      refuseWith(Object.assign(new Error('DAL API error 500'), { status: 500 }));
+      refuseWith(new DalHttpError('DAL API error 500', 500));
 
       expect(await editAndSave()).toBe(false);
 
@@ -317,8 +329,21 @@ describe('prism-project-write', () => {
       expect(toast.error).toHaveBeenCalledWith('“Stored” could not be saved, so the change was undone.');
     });
 
+    it('goes back to the last good save, not to the copy loaded before it', async () => {
+      await editAndSave();
+      refuseWith(new DalHttpError('DAL API error 500', 500));
+      updateProject(useStore.setState, 'proj-1', (project) => {
+        project.name = 'Refused';
+      });
+
+      expect(await flushQueuedPrismProjectWrites()).toBe(false);
+
+      expect(useStore.getState().prismProjects[0]).toMatchObject({ name: 'Renamed' });
+      expect(toast.error).toHaveBeenCalledWith('“Renamed” could not be saved, so the change was undone.');
+    });
+
     it('names a refusal for the role', async () => {
-      refuseWith(Object.assign(new Error('DAL API error 403'), { status: 403 }));
+      refuseWith(new DalHttpError('DAL API error 403', 403));
 
       await editAndSave();
 
@@ -326,7 +351,7 @@ describe('prism-project-write', () => {
     });
 
     it('offers to sign in when the session has ended', async () => {
-      refuseWith(Object.assign(new Error('DAL API error 401'), { status: 401 }));
+      refuseWith(new DalHttpError('DAL API error 401', 401));
 
       await editAndSave();
 
@@ -338,7 +363,7 @@ describe('prism-project-write', () => {
 
     it('shows the version someone else saved', async () => {
       const theirs = { ...makeProject('proj-1', 'Theirs'), updatedAt: '2026-12-14T09:00:00.000Z' };
-      refuseWith(Object.assign(new Error('DAL API error 409'), { status: 409, current: theirs }));
+      refuseWith(new DalHttpError('DAL API error 409', 409, theirs));
 
       await editAndSave();
 
@@ -346,8 +371,108 @@ describe('prism-project-write', () => {
       expect(toast.error).toHaveBeenCalledWith('Someone else changed “Theirs”, so your change was not saved. Their version is shown.');
     });
 
+    // Olivia changed the Launch cost; Devon's Testing cost, on the same page, was refused and gone.
+    describe('made while someone else changed another part of the project', () => {
+      const stored = () => useStore.getState().prismProjects[0]!;
+      /** The DAL refuses the first save over `theirs`, then takes the next. */
+      function changedBy(theirs: PrismProject) {
+        const update = vi.fn().mockRejectedValueOnce(new DalHttpError('DAL API error 409', 409, theirs)).mockResolvedValue(undefined);
+        setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update } });
+        return update;
+      }
+      const theirVersion = (change: Partial<PrismProject>, financials: Partial<PrismProject['financials']> = {}): PrismProject =>
+        settleProject({ ...stored(), ...change, financials: { ...stored().financials, ...financials } }, stored(), '2026-12-14T09:00:00.000Z');
+      const save = (edit: (project: PrismProject) => void) => {
+        updateProject(useStore.setState, 'proj-1', edit);
+        return flushQueuedPrismProjectWrites();
+      };
+
+      it('is saved on top of theirs, with the results worked out from both', async () => {
+        const update = changedBy(theirVersion({ risks: [risk('theirs')] }, { commercializationCost: 111 }));
+
+        expect(
+          await save((project) => {
+            project.financials.validationCost = 222;
+            project.risks = [risk('mine')];
+          }),
+        ).toBe(true);
+
+        const both = { financials: { commercializationCost: 111, validationCost: 222 }, risks: [{ id: 'theirs' }, { id: 'mine' }] };
+        expect(update).toHaveBeenCalledTimes(2);
+        expect(update).toHaveBeenLastCalledWith('proj-1', expect.objectContaining({ financials: expect.objectContaining(both.financials) }));
+        expect(stored()).toMatchObject(both);
+        expect(stored().financials).toEqual(deriveFinancials(stored()));
+        expect(toast.error).not.toHaveBeenCalled();
+      });
+
+      it('is no clash of scores when only their results were worked out again', async () => {
+        await save((project) => { project.prismEvaluations = [evaluation('e1')]; });
+        const derived = { ...evaluation('e1'), calculations: { ...evaluation('e1').calculations, scoredCriteria: 1 } };
+        changedBy(theirVersion({ lead: 'Theirs', prismEvaluations: [derived] }));
+        useStore.setState({ prismProjects: [{ ...stored(), prismEvaluations: [derived] }] });
+        expect(await save((project) => { project.sponsor = 'Mine'; })).toBe(true);
+        expect(stored()).toMatchObject({ lead: 'Theirs', sponsor: 'Mine', prismEvaluations: [derived] });
+      });
+
+      it('takes along the edits made meanwhile, and what was cleared stays cleared', async () => {
+        await save((project) => { project.targetLaunchDate = '2027-05-01'; });
+        const update = changedBy(theirVersion({ lead: 'Theirs' }));
+        updateProject(useStore.setState, 'proj-1', (project) => { delete project.targetLaunchDate; });
+        const saving = flushQueuedPrismProjectWrites();
+        updateProject(useStore.setState, 'proj-1', (project) => { project.sponsor = 'A second later'; });
+
+        expect(await saving).toBe(true);
+        expect(update).toHaveBeenLastCalledWith('proj-1', expect.objectContaining({ lead: 'Theirs', sponsor: 'A second later' }));
+        expect(stored()).not.toHaveProperty('targetLaunchDate');
+      });
+
+      it.each<[string, Partial<PrismProject>, (project: PrismProject) => void]>([
+        ['the same field', { name: 'Theirs' }, (project) => { project.name = 'Mine'; }],
+        ['the PRISM scores on both sides', { prismEvaluations: [evaluation('theirs')] }, (project) => { project.prismEvaluations = [evaluation('mine')]; }],
+        ['where the project stands', { stage: 'testing' }, (project) => { project.status = 'on-hold'; }],
+      ])('is refused when both changed %s', async (_what, theirs, edit) => {
+        const version = theirVersion(theirs);
+        const update = changedBy(version);
+        expect(await save(edit)).toBe(false);
+        expect(update).toHaveBeenCalledOnce();
+        expect(stored()).toMatchObject(theirs);
+        expect(toast.error).toHaveBeenCalledWith(`Someone else changed “${version.name}”, so your change was not saved. Their version is shown.`);
+      });
+
+      it('is refused when both corrected one year of the cash flows, and keeps theirs once', async () => {
+        const update = changedBy(theirVersion({}, { cashFlows: [{ year: 1, amount: 2 }] }));
+        expect(await save((project) => { project.financials.cashFlows = [{ year: 1, amount: 3 }]; })).toBe(false);
+        expect(update).toHaveBeenCalledOnce();
+        expect(stored().financials.cashFlows).toEqual([{ year: 1, amount: 2 }]);
+      });
+
+      it('gives up when every try meets another change', async () => {
+        const theirs = theirVersion({ lead: 'Theirs' });
+        const update = vi.fn().mockRejectedValue(new DalHttpError('DAL API error 409', 409, theirs));
+        setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update } });
+        expect(await save((project) => { project.sponsor = 'Mine'; })).toBe(false);
+        expect(update).toHaveBeenCalledTimes(4);
+        expect(stored()).toEqual(theirs);
+        expect(toast.error).toHaveBeenCalledOnce();
+      });
+
+      it('is refused behind a gate decision that was: it holds the stage the decision moved', async () => {
+        const theirs = theirVersion({ lead: 'Theirs' });
+        const refused = new DalHttpError('DAL API error 409', 409, theirs);
+        const update = vi.fn().mockRejectedValue(refused);
+        setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update } });
+        const decided = saveProjectNow({ ...stored(), stage: 'testing', gateNumber: 4 }, () => Promise.reject(refused));
+        updateProject(useStore.setState, 'proj-1', (project) => { project.sponsor = 'On top'; });
+
+        expect(await Promise.all([decided, flushQueuedPrismProjectWrites()])).toEqual([false, false]);
+        expect(update).toHaveBeenCalledOnce();
+        expect(stored()).toMatchObject({ lead: 'Theirs', stage: theirs.stage });
+        expect(stored().sponsor).not.toBe('On top');
+      });
+    });
+
     it('drops a later edit that built on the refused one', async () => {
-      const update = vi.fn().mockRejectedValueOnce(Object.assign(new Error('DAL API error 500'), { status: 500 })).mockResolvedValue(undefined);
+      const update = vi.fn().mockRejectedValueOnce(new DalHttpError('DAL API error 500', 500)).mockResolvedValue(undefined);
       setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update } });
 
       const saving = editAndSave();
@@ -362,11 +487,103 @@ describe('prism-project-write', () => {
       expect(useStore.getState().prismProjects[0]).toMatchObject({ name: 'Stored', description: 'Description for Stored' });
     });
 
+    // A slow server answered the first save with an error after taking the second, which holds both
+    // changes: the screen went back to neither, and the next edit wrote that over the server's copy.
+    it('leaves the answer to a later save on its way, which carries both changes', async () => {
+      let fail = () => {};
+      let store = () => {};
+      const update = vi
+        .fn()
+        .mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = () => reject(new DalHttpError('DAL API error 500', 500)); }))
+        .mockImplementationOnce(() => new Promise<void>((resolve) => { store = resolve; }));
+      setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update } });
+
+      const first = editAndSave();
+      updateProject(useStore.setState, 'proj-1', (project) => {
+        project.description = 'Edited a second later';
+      });
+      const second = flushQueuedPrismProjectWrites();
+      fail();
+      await Promise.resolve();
+      store();
+
+      expect(await Promise.all([first, second])).toEqual([true, true]);
+      expect(useStore.getState().prismProjects[0]).toMatchObject({ name: 'Renamed', description: 'Edited a second later' });
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it('puts back the stored copy, once, when the later save fails too', async () => {
+      refuseWith(new DalHttpError('DAL API error 500', 500));
+      const first = editAndSave();
+      updateProject(useStore.setState, 'proj-1', (project) => {
+        project.description = 'Edited a second later';
+      });
+
+      expect(await Promise.all([first, flushQueuedPrismProjectWrites()])).toEqual([false, false]);
+      expect(useStore.getState().prismProjects[0]).toMatchObject({ name: 'Stored', description: 'Description for Stored' });
+      expect(toast.error).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      [new StorageFullError(true, null), '“Stored” could not be saved, so the change was undone. This browser\'s storage is full. To make room, delete the copy under Previous Data in Settings, Data Management.'],
+      [new StorageFullError(false, null), '“Stored” could not be saved, so the change was undone. This browser\'s storage is full.'],
+      [new OutdatedPageError(), '“Stored” was not saved: a newer version of PrismOS has saved your data. Reload this page to update it.'],
+    ])('says what stands in the way: %s', async (error, message) => {
+      refuseWith(error);
+      await editAndSave();
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(message);
+      expect(useStore.getState().prismProjects[0]).toMatchObject({ name: 'Stored' });
+    });
+
     it('resolves true when every save went through', async () => {
       setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update: vi.fn().mockResolvedValue(undefined) } });
 
       expect(await editAndSave()).toBe(true);
       expect(toast.error).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('as the page closes', () => {
+    const leaves = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+    beforeEach(async () => {
+      localStorage._store['prismos-prism-projects'] = JSON.stringify([makeProject('proj-1')]);
+      setDAL(localStorageDAL);
+      await useStore.getState().loadPrismData();
+    });
+    afterEach(() => vi.unstubAllEnvs());
+
+    // An amount saves when its field is left, and closing the page with the caret in it left it nowhere.
+    it('a field that saves when it is left is left first, then the queue goes', () => {
+      const input = document.body.appendChild(document.createElement('input'));
+      input.addEventListener('blur', () => updateProject(useStore.setState, 'proj-1', (project) => { project.name = 'Typed last'; }));
+      input.focus();
+
+      window.dispatchEvent(new Event('pagehide'));
+      input.remove();
+
+      expect(JSON.parse(localStorage._store['prismos-prism-projects']!)).toMatchObject([{ name: 'Typed last' }]);
+    });
+
+    it("asks before leaving while a team's save has no answer, and sends what is still queued", async () => {
+      vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
+      let answer = () => {};
+      const update = vi.fn(() => new Promise<void>((resolve) => { answer = resolve; }));
+      setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update } });
+      expect(leaves()).toBe(true);
+
+      updateProject(useStore.setState, 'proj-1', (project) => { project.name = 'Queued'; });
+      expect(leaves()).toBe(false);
+      expect(update).toHaveBeenCalledOnce();
+
+      answer();
+      await savesSettled();
+      expect(leaves()).toBe(true);
+    });
+
+    it('never asks with the data in this browser, where a save is done at once', () => {
+      updateProject(useStore.setState, 'proj-1', (project) => { project.name = 'Queued'; });
+      expect(leaves()).toBe(true);
     });
   });
 });

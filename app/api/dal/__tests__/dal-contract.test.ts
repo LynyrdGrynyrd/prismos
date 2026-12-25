@@ -18,10 +18,6 @@ vi.mock('@/db/client', () => ({
 }));
 
 vi.mock('@/app/api/dal/_helpers', () => ({
-  requireDirector: vi.fn(async () => ({
-    user: { userId: 'u1', role: 'director' },
-    error: null,
-  })),
   requirePermission: vi.fn(async () => ({
     user: { userId: 'u1', role: 'director' },
     error: null,
@@ -174,8 +170,6 @@ const scenarioA: Scenario = {
   id: 'contract-scenario-a',
   name: 'Contract Scenario A',
   includedProjectIds: [projectA.id],
-  resourceConstraint: 1000000,
-  resourceUnit: 'dollars',
   createdAt: '2026-04-10T00:00:00.000Z',
   updatedAt: '2026-04-10T00:00:00.000Z',
 };
@@ -244,7 +238,7 @@ const scorecardA: ScorecardRecord = {
   updatedAt: '2026-12-02T11:00:00.000Z',
 };
 
-// Every schema key set, each to a value its column must keep, so a dropped column shows (X-04).
+// Every schema key set, each to a value its column must keep, so a dropped column shows.
 const fullProject: PrismProject = {
   ...clone(projectA),
   id: 'contract-project-full',
@@ -257,6 +251,7 @@ const fullProject: PrismProject = {
   marketNewness: 'new',
   killedAt: '2026-05-02T14:30:00.000Z',
   completedAt: '2026-05-03T09:15:00.000Z',
+  startDate: '2025-11-03',
   stageChangedAt: '2026-04-20T09:00:00.000Z',
   nextGateDate: '2026-09-01',
   gateReviewRequestedAt: '2026-04-25',
@@ -287,6 +282,20 @@ const fullProject: PrismProject = {
       ],
     },
   ],
+  risks: [
+    {
+      id: 'risk-1',
+      title: 'Second-source resin fails the haze spec',
+      category: 'supply',
+      likelihood: 'medium',
+      impact: 'high',
+      owner: 'Purchasing lead',
+      mitigation: 'Qualify a second grade in Q2',
+      reviewDate: '2026-04-15',
+      status: 'open',
+      createdAt: '2026-02-01T00:00:00.000Z',
+    },
+  ],
   mrl: 6,
   scaleUpStage: 'pilot',
   endMarkets: ['packaging', 'healthcare'],
@@ -305,7 +314,7 @@ const fullIdea: IdeaModel = {
   status: 'declined',
   score: 7.5,
   promotedToProjectId: 'contract-project-full',
-  declineReason: 'Overlaps an active project',
+  declineReason: 'Overlaps an open project',
   prismEvaluationId: 'eval-idea-1',
   reviewNotes: 'Revisit after the pilot',
   reviewedAt: '2026-04-12T09:30:00.000Z',
@@ -375,8 +384,6 @@ function normalizeScenario(scenario: Scenario | null) {
     id: scenario.id,
     name: scenario.name,
     includedProjectIds: scenario.includedProjectIds,
-    resourceConstraint: scenario.resourceConstraint,
-    resourceUnit: scenario.resourceUnit,
   };
 }
 
@@ -590,7 +597,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect((await dal.projects.list()).map((project) => project.id)).toEqual([projectB.id]);
   });
 
-  contract('projects', 'round-trips every field of a fully populated project, and clears an absent one (X-04)', async () => {
+  contract('projects', 'round-trips every field of a fully populated project, and clears an absent one', async () => {
     const { dal } = harness;
     expect(Object.keys(fullProject).sort()).toEqual(Object.keys(PrismProjectSchema.shape).sort());
 
@@ -602,7 +609,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.projects.get(fullProject.id)).toStrictEqual(revived);
   });
 
-  contract('projects', "round-trips an evaluation's criteria version, and its absence (P-14)", async () => {
+  contract('projects', "round-trips an evaluation's criteria version, and its absence", async () => {
     const { dal } = harness;
     const [scored] = clone(projectA).prismEvaluations;
     if (!scored) throw new Error('Contract project A has no evaluation');
@@ -665,14 +672,14 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     ]);
 
     // A recorded decision itself stays as recorded (the API refuses a change to it); its notes can change.
-    await dal.gateReviews.update(gateReviewA.id, { ...clone(gateReviewA), rationale: 'Revised after the plant trial.' });
-    expect((await dal.gateReviews.get(gateReviewA.id))?.rationale).toBe('Revised after the plant trial.');
+    await dal.gateReviews.update(gateReviewA.id, { ...clone(gateReviewA), minutesSummary: 'Revised after the plant trial.' });
+    expect((await dal.gateReviews.get(gateReviewA.id))?.minutesSummary).toBe('Revised after the plant trial.');
 
     await dal.gateReviews.delete(gateReviewA.id);
     expect(await dal.gateReviews.get(gateReviewA.id)).toBeNull();
   });
 
-  contract('ideas', 'round-trips every field of a fully populated idea (X-04)', async () => {
+  contract('ideas', 'round-trips every field of a fully populated idea', async () => {
     const { dal } = harness;
     expect(Object.keys(fullIdea).sort()).toEqual(Object.keys(IdeaModelSchema.shape).sort());
 
@@ -680,7 +687,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.ideas.get(fullIdea.id)).toStrictEqual(fullIdea);
   });
 
-  contract('scenarios', 'round-trips every field of a fully populated scenario (X-04)', async () => {
+  contract('scenarios', 'round-trips every field of a fully populated scenario', async () => {
     const { dal } = harness;
     expect(Object.keys(fullScenario).sort()).toEqual(Object.keys(ScenarioSchema.shape).sort());
 
@@ -797,7 +804,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(stored).not.toHaveProperty('keyResultIds');
   });
 
-  contract('postLaunchReviews', 'round-trips every field of a fully populated post-launch review (X-04)', async () => {
+  contract('postLaunchReviews', 'round-trips every field of a fully populated post-launch review', async () => {
     const { dal } = harness;
     expect(Object.keys(fullPostLaunchReview).sort()).toEqual(Object.keys(PostLaunchReviewSchema.shape).sort());
 

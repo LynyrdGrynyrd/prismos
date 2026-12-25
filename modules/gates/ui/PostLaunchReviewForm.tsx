@@ -1,11 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useForm, useWatch, Controller, type Control } from 'react-hook-form';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useForm, useWatch, Controller, type Control, type DefaultValues } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from '@/shared/lib/zod';
 import { toast } from 'sonner';
-import { CheckCircle, AlertTriangle, Clock } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import {
@@ -20,132 +19,160 @@ import { MoneyInput } from '@/shared/components/MoneyInput';
 import { Label } from '@/shared/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
 import { Textarea } from '@/shared/ui/textarea';
-import { Card, CardContent } from '@/shared/ui/card';
-import {
-  calculateRevenueVariance,
-  calculateCostVariance,
-  calculateTimeVariance,
-} from '@/modules/gates/model/value-realization';
-import { approvedBaseline, type PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import type { ChecklistDraft } from '@/modules/gates/model/checklist';
 import { POST_LAUNCH_ECO_CHECK_ITEMS } from '@/modules/gates/model/eco-design';
-import { DiscardDraftConfirm } from './DiscardDraftConfirm';
-import { ChecklistFieldset, checklistEntries, type ChecklistDraft } from './Checklist';
-import { formatPercent, labelize, todayIso } from '@/shared/lib/format-utils';
+import {
+  PostLaunchDraftSchema,
+  draftResults,
+  ecoDraftOf,
+  enteredReview,
+  newPostLaunchDraft,
+  postLaunchDraftOf,
+  type PostLaunchDraft,
+} from '@/modules/gates/model/post-launch-draft';
+import { PostLaunchReviewTypeSchema, approvedBaseline, type PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import { launchResults } from '@/modules/gates/model/value-realization';
+import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
+import { labelize, todayIso } from '@/shared/lib/format-utils';
 import { radioArrowIndex } from '@/shared/lib/radio-arrow';
-import { applyPatch } from '@/shared/lib/patch';
-import { focusPageHeading } from '@/shared/lib/focus';
+import { applyPatch, changesBetween } from '@/shared/lib/patch';
+import { FieldError, RequiredMark } from '@/shared/components/FieldError';
+import { useOpenerFocus } from '@/shared/hooks/use-opener-focus';
+import { REVIEWER_NAME_KEY } from '@/platform/storage/client-storage';
+import { ChecklistFieldset } from './Checklist';
+import { focusFirstError } from './focus-first-error';
+import { LaunchResults } from './LaunchResults';
 
 type NewPostLaunchReview = Omit<PostLaunchReview, 'id' | 'createdAt' | 'updatedAt'>;
-
-const REVIEW_TYPES = ['initial', 'final'] as const;
-
-const PostLaunchReviewFormSchema = z.object({
-  projectedRevenue12m: z.string().optional(),
-  actualRevenue12m: z.string().optional(),
-  projectedTotalCost: z.string().optional(),
-  actualTotalCost: z.string().optional(),
-  targetLaunchDate: z.string().optional(),
-  actualLaunchDate: z.string().optional(),
-  reviewType: z.enum(REVIEW_TYPES, { error: 'Choose a review type' }),
-  metFinancialObjectives: z.enum(['true', 'false'], { error: 'Choose yes or no' }),
-  teamDeliveredAsPromised: z.enum(['true', 'false', '']).optional(),
-  gateApprovedEcv: z.string().optional(),
-  lessonsLearned: z.string().optional(),
-  retrospectiveNotes: z.string().optional(),
-  lessonTagsRaw: z.string().optional(),
-  reviewedBy: z.string().min(1, 'Reviewer name is required'),
-  reviewedAt: z.string().min(1, 'Review date is required'),
-});
-
-type FormValues = z.infer<typeof PostLaunchReviewFormSchema>;
-
-function parseOptionalNumber(value: string | undefined): number | undefined {
-  if (!value || value.trim() === '') return undefined;
-  const n = parseFloat(value);
-  return isNaN(n) ? undefined : n;
-}
-
-const REVIEWER_KEY = 'prismos-reviewer-name';
-
 type MoneyFieldName = 'projectedRevenue12m' | 'actualRevenue12m' | 'projectedTotalCost' | 'actualTotalCost' | 'gateApprovedEcv';
+type ChoiceFieldName = 'reviewType' | 'metFinancialObjectives' | 'teamDeliveredAsPromised';
+
+const YES_NO = [
+  { value: 'true', label: 'Yes' },
+  { value: 'false', label: 'No' },
+] as const;
+const REVIEW_TYPES = PostLaunchReviewTypeSchema.options.map((type) => ({ value: type, label: labelize(type) }));
 
 /** A dollar field of the review: grouped digits on screen, the plain number as text in the form. */
-function MoneyField({ control, name, placeholder, className }: {
-  control: Control<FormValues>;
+function MoneyField({ control, name, label, placeholder = '0', className }: {
+  control: Control<PostLaunchDraft>;
   name: MoneyFieldName;
-  placeholder: string;
+  label: string;
+  placeholder?: string;
   className?: string;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={name}>{label}</Label>
+      <Controller
+        control={control}
+        name={name}
+        render={({ field }) => (
+          <MoneyInput
+            ref={field.ref}
+            id={name}
+            name={field.name}
+            placeholder={placeholder}
+            {...(className === undefined ? {} : { className })}
+            value={field.value ?? ''}
+            onChange={(value) => field.onChange(String(value))}
+            onBlur={field.onBlur}
+          />
+        )}
+      />
+    </div>
+  );
+}
+
+/** One question answered by radio buttons. */
+function ChoiceField({ control, name, label, options, required = false }: {
+  control: Control<PostLaunchDraft>;
+  name: ChoiceFieldName;
+  label: string;
+  options: readonly { value: string; label: string }[];
+  required?: boolean;
 }) {
   return (
     <Controller
       control={control}
       name={name}
-      render={({ field }) => (
-        <MoneyInput
-          ref={field.ref}
-          id={name}
-          name={field.name}
-          placeholder={placeholder}
-          {...(className === undefined ? {} : { className })}
-          value={field.value ?? ''}
-          onChange={(value) => field.onChange(String(value))}
-          onBlur={field.onBlur}
-        />
+      render={({ field, fieldState: { error } }) => (
+        <div className="space-y-2">
+          <Label>
+            {label} {required && <RequiredMark />}
+          </Label>
+          <RadioGroup
+            value={field.value ?? ''}
+            onValueChange={field.onChange}
+            className="flex gap-4"
+            aria-label={label.replace(/\?$/, '')}
+            aria-required={required}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${name}-error` : undefined}
+          >
+            {options.map((option, index) => (
+              <div key={option.value} className="flex items-center gap-2">
+                <RadioGroupItem
+                  value={option.value}
+                  id={`${name}-${option.value}`}
+                  // The first arrow on the radio focused as the dialog opens moved focus without
+                  // choosing: the arrow chooses the radio it moves to.
+                  onKeyDown={(event) => {
+                    const to = radioArrowIndex(event.key, index, options.length);
+                    if (to !== null) field.onChange(options[to]!.value);
+                  }}
+                />
+                <Label htmlFor={`${name}-${option.value}`}>{option.label}</Label>
+              </div>
+            ))}
+          </RadioGroup>
+          {error && <FieldError id={`${name}-error`}>{error.message}</FieldError>}
+        </div>
       )}
     />
   );
-}
-
-/** Days late or early: "On time", "3d early", "5d late". */
-function scheduleVarianceLabel(daysDelta: number): string {
-  if (daysDelta === 0) return 'On time';
-  return daysDelta < 0 ? `${Math.abs(daysDelta)}d early` : `${daysDelta}d late`;
 }
 
 interface Props {
   projectId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The recorded review to correct; a new one when left out. Its type, which acted on the project, stays. */
+  review?: PostLaunchReview;
 }
 
-export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
-  const { project, gateReviews, addPostLaunchReview } = useStore(
+export function PostLaunchReviewForm({ projectId, open, onOpenChange, review }: Props) {
+  const { project, gateReviews, addPostLaunchReview, updatePostLaunchReview } = useStore(
     useShallow((s) => ({
       project: s.prismProjects.find((p) => p.id === projectId),
       gateReviews: s.gateReviews,
       addPostLaunchReview: s.addPostLaunchReview,
+      updatePostLaunchReview: s.updatePostLaunchReview,
     })),
   );
+  // An edited review keeps the baseline it was written against.
   const baseline = useMemo(
-    () => approvedBaseline(gateReviews.filter((review) => review.projectId === projectId)),
-    [gateReviews, projectId],
+    () =>
+      review?.gateApprovedEcv !== undefined && review.gateApprovedAt !== undefined
+        ? { ecv: review.gateApprovedEcv, gate: review.gateApprovedAt }
+        : approvedBaseline(gateReviews.filter((r) => r.projectId === projectId)),
+    [gateReviews, projectId, review],
   );
   const baselineEcv = baseline === null ? '' : String(baseline.ecv);
-  // The project's own plan starts the review: its target launch date and planned development cost.
-  const plannedLaunch = project?.targetLaunchDate ?? '';
-  const plannedDevCost = project && project.financials.devCost > 0 ? String(project.financials.devCost) : '';
-  // Eco-design answers for the launch and after (G-13); closing the form drops them.
-  const ecoItems = POST_LAUNCH_ECO_CHECK_ITEMS;
-  const [ecoDraft, setEcoDraft] = useState<ChecklistDraft>({});
+  const defaults = (reviewedBy: string): DefaultValues<PostLaunchDraft> =>
+    review ? postLaunchDraftOf(review) : newPostLaunchDraft(project, baseline, reviewedBy, todayIso());
+
+  // Eco-design answers for the launch and after; closing the form drops them.
+  const recordedEco = ecoDraftOf(review);
+  const [ecoEdits, setEcoEdits] = useState<ChecklistDraft | null>(null);
+  const ecoDraft = ecoEdits ?? recordedEco;
   const close = () => {
-    setEcoDraft({});
+    setEcoEdits(null);
     onOpenChange(false);
   };
-  // Opened from a plain button, not a DialogTrigger: Radix would return focus to <body> (B-09).
-  const opener = useRef<HTMLElement | null>(null);
+  // Opened from a plain button, not a DialogTrigger: Radix would return focus to <body>.
+  const { opener, focusHandlers: openerFocus } = useOpenerFocus({ fallbackToHeading: true });
   const content = useRef<HTMLDivElement>(null);
-  // Once anything is entered, a stray click outside leaves the review open, and Escape, the close
-  // button or Cancel ask before the draft goes (B-18).
-  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
-  const requestClose = () => {
-    if (isDirty || Object.keys(ecoDraft).length > 0) setConfirmingDiscard(true);
-    else close();
-  };
-
-  const savedReviewer =
-    typeof window !== 'undefined'
-      ? (window.localStorage.getItem(REVIEWER_KEY) ?? '')
-      : '';
 
   const {
     register,
@@ -153,118 +180,71 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     handleSubmit,
     reset,
     resetField,
-    formState: { errors, isDirty, isSubmitting, isSubmitSuccessful },
-  } = useForm<FormValues>({
-    resolver: zodResolver(PostLaunchReviewFormSchema),
-    defaultValues: {
-      projectedRevenue12m: '',
-      actualRevenue12m: '',
-      projectedTotalCost: plannedDevCost,
-      actualTotalCost: '',
-      targetLaunchDate: plannedLaunch,
-      actualLaunchDate: '',
-      teamDeliveredAsPromised: '',
-      gateApprovedEcv: baselineEcv,
-      lessonsLearned: '',
-      retrospectiveNotes: '',
-      lessonTagsRaw: '',
-      reviewedBy: savedReviewer,
-      reviewedAt: todayIso(),
-    },
+    setError,
+    formState: { defaultValues: openedWith, errors, isDirty, isSubmitting, isSubmitSuccessful, submitCount },
+  } = useForm<PostLaunchDraft>({
+    resolver: zodResolver(PostLaunchDraftSchema),
+    defaultValues: defaults(''),
+    // focusFirstError does it, for the radio groups too.
+    shouldFocusError: false,
   });
+
+  // Once anything is entered, a stray click outside leaves the review open, and Escape, the close
+  // button or Cancel ask before the draft goes.
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const touched = isDirty || JSON.stringify(ecoDraft) !== JSON.stringify(recordedEco);
+  const requestClose = () => {
+    if (touched) setConfirmingDiscard(true);
+    else close();
+  };
 
   // Gate reviews can load after the form mounts.
   useEffect(() => {
-    resetField('gateApprovedEcv', { defaultValue: baselineEcv });
-  }, [baselineEcv, resetField]);
+    if (!review) resetField('gateApprovedEcv', { defaultValue: baselineEcv });
+  }, [baselineEcv, resetField, review]);
 
-  // The plan can change between openings.
-  useEffect(() => {
-    resetField('targetLaunchDate', { defaultValue: plannedLaunch });
-    resetField('projectedTotalCost', { defaultValue: plannedDevCost });
-  }, [plannedLaunch, plannedDevCost, resetField]);
-
-  // Each opening starts a new review.
-  useEffect(() => {
-    if (open) reset();
-  }, [open, reset]);
-
-  const watched = useWatch({
-    control,
-    name: [
-      'projectedRevenue12m',
-      'actualRevenue12m',
-      'projectedTotalCost',
-      'actualTotalCost',
-      'targetLaunchDate',
-      'actualLaunchDate',
-    ],
+  // Each opening starts again from the plan, or the recorded review, as it is then.
+  const start = useEffectEvent(() => {
+    reset(defaults(window.localStorage.getItem(REVIEWER_NAME_KEY) ?? ''));
   });
+  useEffect(() => {
+    if (open) start();
+  }, [open]);
 
-  const variances = useMemo(() => {
-    const [projRev, actRev, projCost, actCost, tgtDate, actDate] = watched;
+  const entered = useWatch({ control });
+  const results = launchResults(draftResults(entered));
 
-    const revProj = parseOptionalNumber(projRev);
-    const revAct = parseOptionalNumber(actRev);
-    const costProj = parseOptionalNumber(projCost);
-    const costAct = parseOptionalNumber(actCost);
+  const form = useRef<HTMLFormElement>(null);
+  const showErrors = useEffectEvent(() => {
+    if (!isSubmitSuccessful) focusFirstError(form.current);
+  });
+  useEffect(() => {
+    if (submitCount > 0) showErrors();
+  }, [submitCount]);
 
-    const revenue =
-      revProj != null && revAct != null
-        ? calculateRevenueVariance(revAct, revProj)
-        : null;
-
-    const cost =
-      costProj != null && costAct != null
-        ? calculateCostVariance(costAct, costProj)
-        : null;
-
-    const time =
-      tgtDate && actDate
-        ? calculateTimeVariance(actDate, tgtDate)
-        : null;
-
-    return { revenue, cost, time };
-  }, [watched]);
-
-  const onSubmit = handleSubmit((values) => {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(REVIEWER_KEY, values.reviewedBy);
+  const onSubmit = handleSubmit(async (values) => {
+    const fields = enteredReview(values, ecoDraft, baseline);
+    let saved: boolean;
+    if (review) {
+      // Only what this form changed: the review may have been corrected elsewhere since it opened.
+      const opened = enteredReview(openedWith as PostLaunchDraft, recordedEco, baseline);
+      const { reviewType: _reviewType, ...patch } = changesBetween(opened, fields);
+      saved = await updatePostLaunchReview(review.id, patch);
+    } else {
+      // Required fields first; an empty optional input leaves its key out.
+      const { reviewType, metFinancialObjectives, reviewedBy, reviewedAt } = fields;
+      saved = await addPostLaunchReview(
+        applyPatch<NewPostLaunchReview>({ projectId, reviewType, metFinancialObjectives, reviewedBy, reviewedAt }, fields),
+      );
     }
-
-    const tags = values.lessonTagsRaw
-      ? values.lessonTagsRaw
-          .split(',')
-          .map((t) => t.trim())
-          .filter(Boolean)
-      : undefined;
-
-    const gateApprovedEcv = parseOptionalNumber(values.gateApprovedEcv);
-    const ecoCheck = checklistEntries(ecoItems, ecoDraft);
-    // Required fields first; an empty optional input leaves its key out.
-    addPostLaunchReview(applyPatch<NewPostLaunchReview>({
-      projectId,
-      reviewType: values.reviewType,
-      metFinancialObjectives: values.metFinancialObjectives === 'true',
-      reviewedBy: values.reviewedBy,
-      reviewedAt: values.reviewedAt,
-    }, {
-      projectedRevenue12m: parseOptionalNumber(values.projectedRevenue12m),
-      actualRevenue12m: parseOptionalNumber(values.actualRevenue12m),
-      projectedTotalCost: parseOptionalNumber(values.projectedTotalCost),
-      actualTotalCost: parseOptionalNumber(values.actualTotalCost),
-      targetLaunchDate: values.targetLaunchDate || undefined,
-      actualLaunchDate: values.actualLaunchDate || undefined,
-      teamDeliveredAsPromised: values.teamDeliveredAsPromised ? values.teamDeliveredAsPromised === 'true' : undefined,
-      gateApprovedEcv,
-      gateApprovedAt: baseline !== null && gateApprovedEcv === baseline.ecv ? baseline.gate : undefined,
-      lessonsLearned: values.lessonsLearned || undefined,
-      retrospectiveNotes: values.retrospectiveNotes || undefined,
-      lessonTags: tags,
-      ecoCheck: ecoCheck.length > 0 ? ecoCheck : undefined,
-    }));
-
-    toast.success(values.reviewType === 'final' ? 'Post-launch review submitted. Project complete.' : 'Post-launch review submitted.');
+    if (!saved) {
+      // It has said why. An error, so the form counts as not submitted and can be sent again.
+      setError('root', { type: 'refused' });
+      return;
+    }
+    window.localStorage.setItem(REVIEWER_NAME_KEY, values.reviewedBy);
+    if (review) toast.success('Post-launch review updated.');
+    else toast.success(values.reviewType === 'final' ? 'Post-launch review submitted. Project complete.' : 'Post-launch review submitted.');
     close();
   });
 
@@ -274,218 +254,70 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
         <DialogContent
           ref={content}
           className="max-h-[90vh] max-w-2xl overflow-y-auto"
-          onOpenAutoFocus={() => {
-            opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-          }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            // A Final review removes the banner that opened the form: then the page heading (B-09).
-            if (opener.current?.isConnected) opener.current.focus();
-            else focusPageHeading();
-          }}
+          // A Final review removes the banner that opened the form: then the page heading.
+          {...openerFocus}
           onInteractOutside={(event) => {
-            if (isDirty || Object.keys(ecoDraft).length > 0) event.preventDefault();
+            if (touched) event.preventDefault();
           }}
         >
           <DialogHeader>
-            <DialogTitle>Post-Launch Review</DialogTitle>
+            <DialogTitle>{review ? `Edit ${labelize(review.reviewType)} Post-Launch Review` : 'Post-Launch Review'}</DialogTitle>
             {project && (
               <p className="text-sm text-muted-foreground">{project.name}</p>
             )}
           </DialogHeader>
 
-          <form onSubmit={onSubmit} className="space-y-6 pt-2" aria-label="Post-launch review form">
+          <form ref={form} onSubmit={onSubmit} className="space-y-6 pt-2" aria-label="Post-launch review form" noValidate>
+            {!review && <ChoiceField control={control} name="reviewType" label="Review type" options={REVIEW_TYPES} required />}
 
-            {/* Review type */}
-            <div className="space-y-2">
-              <Label>
-                Review type <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
-              </Label>
-              <Controller
-                name="reviewType"
-                control={control}
-                render={({ field }) => (
-                  <RadioGroup
-                    value={field.value ?? ''}
-                    onValueChange={field.onChange}
-                    className="flex gap-4"
-                    aria-label="Review type"
-                  >
-                    {REVIEW_TYPES.map((type, index) => (
-                      <div key={type} className="flex items-center gap-2">
-                        <RadioGroupItem
-                          value={type}
-                          id={`reviewType-${type}`}
-                          // The first arrow on the radio focused as the dialog opens moved focus
-                          // without choosing (B-31): the arrow chooses the radio it moves to.
-                          onKeyDown={(event) => {
-                            const to = radioArrowIndex(event.key, index, REVIEW_TYPES.length);
-                            if (to !== null) field.onChange(REVIEW_TYPES[to]);
-                          }}
-                        />
-                        <Label htmlFor={`reviewType-${type}`}>{labelize(type)}</Label>
-                      </div>
-                    ))}
-                  </RadioGroup>
-                )}
-              />
-              {errors.reviewType && (
-                <p className="text-xs text-destructive" role="alert">
-                  {errors.reviewType.message}
-                </p>
-              )}
-            </div>
-
-            {/* Revenue */}
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium">Revenue — 12-month ($)</legend>
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="projectedRevenue12m">Projected</Label>
-                  <MoneyField control={control} name="projectedRevenue12m" placeholder="0" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="actualRevenue12m">Actual</Label>
-                  <MoneyField control={control} name="actualRevenue12m" placeholder="0" />
-                </div>
+                <MoneyField control={control} name="projectedRevenue12m" label="Projected" />
+                <MoneyField control={control} name="actualRevenue12m" label="Actual" />
               </div>
             </fieldset>
 
-            {/* Cost */}
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium">Development Cost ($)</legend>
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="projectedTotalCost">Projected</Label>
-                  <MoneyField control={control} name="projectedTotalCost" placeholder="0" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="actualTotalCost">Actual</Label>
-                  <MoneyField control={control} name="actualTotalCost" placeholder="0" />
-                </div>
+                <MoneyField control={control} name="projectedTotalCost" label="Projected" />
+                <MoneyField control={control} name="actualTotalCost" label="Actual" />
               </div>
             </fieldset>
 
-            {/* Launch date */}
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium">Launch Date</legend>
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="targetLaunchDate">Target</Label>
-                  <Input id="targetLaunchDate" type="date" {...register('targetLaunchDate')} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="actualLaunchDate">Actual</Label>
-                  <Input id="actualLaunchDate" type="date" {...register('actualLaunchDate')} />
-                </div>
+                {([['targetLaunchDate', 'Target'], ['actualLaunchDate', 'Actual']] as const).map(([name, label]) => (
+                  <div key={name} className="space-y-1.5">
+                    <Label htmlFor={name}>{label}</Label>
+                    <Input
+                      id={name}
+                      type="date"
+                      {...register(name)}
+                      aria-invalid={errors[name] ? true : undefined}
+                      aria-describedby={errors[name] ? `${name}-error` : undefined}
+                    />
+                    {errors[name] && <FieldError id={`${name}-error`}>{errors[name].message}</FieldError>}
+                  </div>
+                ))}
               </div>
             </fieldset>
 
-            {/* Live variance cards */}
-            {(variances.revenue || variances.cost || variances.time) && (
-              <div className="grid grid-cols-3 gap-3">
-                {variances.revenue && variances.revenue.variancePercent != null && (
-                  <VarianceCard
-                    label="Revenue Variance"
-                    value={formatPercent(variances.revenue.variancePercent * 100)}
-                    positive={variances.revenue.variancePercent >= 0}
-                    icon={
-                      variances.revenue.variancePercent >= 0
-                        ? <CheckCircle className="h-4 w-4" aria-hidden="true" />
-                        : <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                    }
-                  />
-                )}
-                {variances.cost && variances.cost.variancePercent != null && (
-                  <VarianceCard
-                    label="Cost Variance"
-                    value={formatPercent(variances.cost.variancePercent * 100)}
-                    positive={variances.cost.variancePercent <= 0}
-                    icon={
-                      variances.cost.variancePercent <= 0
-                        ? <CheckCircle className="h-4 w-4" aria-hidden="true" />
-                        : <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                    }
-                  />
-                )}
-                {variances.time && (
-                  <VarianceCard
-                    label="Schedule Variance"
-                    value={scheduleVarianceLabel(variances.time.daysDelta)}
-                    positive={variances.time.onTime}
-                    icon={<Clock className="h-4 w-4" aria-hidden="true" />}
-                  />
-                )}
-              </div>
-            )}
+            <LaunchResults results={results} />
 
-            {/* Met financial objectives */}
-            <div className="space-y-2">
-              <Label>
-                Met financial objectives?{' '}
-                <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
-              </Label>
-              <Controller
-                name="metFinancialObjectives"
-                control={control}
-                render={({ field }) => (
-                  <RadioGroup
-                    value={field.value ?? ''}
-                    onValueChange={field.onChange}
-                    className="flex gap-4"
-                    aria-label="Met financial objectives"
-                  >
-                    <div className="flex items-center gap-2">
-                      <RadioGroupItem value="true" id="metFin-yes" />
-                      <Label htmlFor="metFin-yes">Yes</Label>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <RadioGroupItem value="false" id="metFin-no" />
-                      <Label htmlFor="metFin-no">No</Label>
-                    </div>
-                  </RadioGroup>
-                )}
-              />
-              {errors.metFinancialObjectives && (
-                <p className="text-xs text-destructive" role="alert">
-                  {errors.metFinancialObjectives.message}
-                </p>
-              )}
-            </div>
+            <ChoiceField control={control} name="metFinancialObjectives" label="Met financial objectives?" options={YES_NO} required />
+            <ChoiceField control={control} name="teamDeliveredAsPromised" label="Team delivered as promised?" options={YES_NO} />
 
-            {/* Team delivered */}
-            <div className="space-y-2">
-              <Label>Team delivered as promised?</Label>
-              <Controller
-                name="teamDeliveredAsPromised"
-                control={control}
-                render={({ field }) => (
-                  <RadioGroup
-                    value={field.value ?? ''}
-                    onValueChange={field.onChange}
-                    className="flex gap-4"
-                    aria-label="Team delivered as promised"
-                  >
-                    <div className="flex items-center gap-2">
-                      <RadioGroupItem value="true" id="team-yes" />
-                      <Label htmlFor="team-yes">Yes</Label>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <RadioGroupItem value="false" id="team-no" />
-                      <Label htmlFor="team-no">No</Label>
-                    </div>
-                  </RadioGroup>
-                )}
-              />
-            </div>
+            <MoneyField
+              control={control}
+              name="gateApprovedEcv"
+              label="Gate-Approved ECV ($, optional)"
+              placeholder="ECV at Investment Case gate"
+              className="w-60"
+            />
 
-            {/* Gate approved ECV */}
-            <div className="space-y-1.5">
-              <Label htmlFor="gateApprovedEcv">Gate-Approved ECV ($, optional)</Label>
-              <MoneyField control={control} name="gateApprovedEcv" placeholder="ECV at Investment Case gate" className="w-60" />
-            </div>
-
-            {/* Lessons learned */}
             <div className="space-y-1.5">
               <Label htmlFor="lessonsLearned">Lessons Learned</Label>
               <Textarea
@@ -496,7 +328,6 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
               />
             </div>
 
-            {/* Retrospective notes */}
             <div className="space-y-1.5">
               <Label htmlFor="retrospectiveNotes">Retrospective Notes</Label>
               <Textarea
@@ -507,7 +338,6 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
               />
             </div>
 
-            {/* Lesson tags */}
             <div className="space-y-1.5">
               <Label htmlFor="lessonTagsRaw">Lesson Tags (comma-separated)</Label>
               <Input
@@ -517,56 +347,55 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
               />
             </div>
 
-            <ChecklistFieldset legend="Eco-design" idPrefix="eco" items={ecoItems} value={ecoDraft} onChange={setEcoDraft} />
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Eco-design</p>
+              <ChecklistFieldset
+                label="Eco-design"
+                idPrefix="eco"
+                items={POST_LAUNCH_ECO_CHECK_ITEMS}
+                value={ecoDraft}
+                onChange={setEcoEdits}
+              />
+            </div>
 
-            {/* Reviewer */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="reviewedBy">
-                  Reviewer Name <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                  Reviewer Name <RequiredMark />
                 </Label>
                 <Input
                   id="reviewedBy"
                   placeholder="Your name"
                   {...register('reviewedBy')}
+                  aria-required
+                  aria-invalid={errors.reviewedBy ? true : undefined}
                   aria-describedby={errors.reviewedBy ? 'reviewedBy-error' : undefined}
                 />
-                {errors.reviewedBy && (
-                  <p id="reviewedBy-error" className="text-xs text-destructive" role="alert">
-                    {errors.reviewedBy.message}
-                  </p>
-                )}
+                {errors.reviewedBy && <FieldError id="reviewedBy-error">{errors.reviewedBy.message}</FieldError>}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="reviewedAt">
-                  Review Date <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                  Review Date <RequiredMark />
                 </Label>
                 <Input
                   id="reviewedAt"
                   type="date"
-                  aria-describedby={errors.reviewedAt ? 'reviewedAt-error' : undefined}
                   {...register('reviewedAt')}
+                  aria-required
+                  aria-invalid={errors.reviewedAt ? true : undefined}
+                  aria-describedby={errors.reviewedAt ? 'reviewedAt-error' : undefined}
                 />
-                {errors.reviewedAt && (
-                  <p id="reviewedAt-error" className="text-xs text-destructive" role="alert">
-                    {errors.reviewedAt.message}
-                  </p>
-                )}
+                {errors.reviewedAt && <FieldError id="reviewedAt-error">{errors.reviewedAt.message}</FieldError>}
               </div>
             </div>
 
-            {/* Actions */}
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="ghost" onClick={requestClose}>
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={isSubmitting || isSubmitSuccessful}
-                className="bg-navy-800 text-white hover:bg-navy-800/90"
-              >
+              <Button type="submit" disabled={isSubmitting || isSubmitSuccessful}>
                 <CheckCircle className="mr-2 h-4 w-4" aria-hidden="true" />
-                Submit Review
+                {review ? 'Save Review' : 'Submit Review'}
               </Button>
             </div>
           </form>
@@ -580,36 +409,5 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
         returnFocus={() => (content.current?.isConnected ? content.current.focus() : opener.current?.focus())}
       />
     </>
-  );
-}
-
-interface VarianceCardProps {
-  label: string;
-  value: string;
-  positive: boolean;
-  icon: React.ReactNode;
-}
-
-function VarianceCard({ label, value, positive, icon }: VarianceCardProps) {
-  return (
-    <Card
-      className={
-        positive
-          ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950'
-          : 'border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-950'
-      }
-    >
-      <CardContent className="flex flex-col items-center gap-1 p-3 text-center">
-        <span className={positive ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}>{icon}</span>
-        <span className="text-xs text-muted-foreground">{label}</span>
-        <span
-          className={`text-sm font-semibold ${
-            positive ? 'text-emerald-800 dark:text-emerald-200' : 'text-red-800 dark:text-red-200'
-          }`}
-        >
-          {value}
-        </span>
-      </CardContent>
-    </Card>
   );
 }

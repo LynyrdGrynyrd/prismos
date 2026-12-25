@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { contrastViolations } from './axe';
 
-// U-18: one slim first-visit strip; the KPIs start within the first screen.
+// One slim first-visit strip; the KPIs start within the first screen.
 test.describe('First-visit strip', () => {
-  // The spec's 200px leaves ~48px for the strip; its agreed content needs ~150px at 375 (710px before U-18).
+  // The spec's 200px leaves ~48px for the strip; its agreed content needs ~150px at 375 (710px once).
   test('at 375px the KPI row starts within 350px of the page top', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/dashboard');
@@ -45,7 +45,7 @@ test.describe('First-visit strip', () => {
     const strip = page.getByRole('status').filter({ hasText: 'Sample data: Specialty Materials.' });
     await strip.getByRole('button', { name: 'Dismiss' }).click();
     await expect(strip).toHaveCount(0);
-    await expect(page.getByRole('heading', { level: 1, name: 'Portfolio Dashboard' })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeFocused();
     await page.reload();
     await expect(page.locator('#tour-kpi-cards')).toBeVisible();
     await expect(page.getByText('Sample data: Specialty Materials.')).toHaveCount(0);

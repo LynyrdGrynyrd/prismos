@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductRoadmapTimeline } from '../ProductRoadmapTimeline';
@@ -25,14 +25,14 @@ function timeline() {
 }
 
 describe('ProductRoadmapTimeline', () => {
-  it('with no launch dates, keeps its frame and says so in the title, with no instructions (A-28)', () => {
+  it('with no launch dates, keeps its frame and says so in the title, with no instructions', () => {
     render(<ProductRoadmapTimeline projects={[withDates('a', 'incremental', '2024-01-01T00:00:00Z')]} />);
     expect(screen.getByRole('figure', { name: 'No Projects With a Launch Date' })).toBeInTheDocument();
     expect(screen.queryByText(/Set a Target Launch Date/i)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Table' })).toBeNull();
   });
 
-  // A-10: projected bars at 55% fill measured 1.5-2.5:1 against the card; marks need 3:1.
+  // Projected bars at 55% fill measured 1.5-2.5:1 against the card; marks need 3:1.
   it('draws a projected bar as a full-strength dashed outline, a launched one solid', () => {
     render(
       <ProductRoadmapTimeline
@@ -77,7 +77,7 @@ describe('ProductRoadmapTimeline', () => {
     expect(screen.getByText('Transformational')).toBeInTheDocument();
   });
 
-  it('pins lane and project names to the left edge of the scrolling timeline, so they stay in view (A-01)', () => {
+  it('pins lane and project names to the left edge of the scrolling timeline, so they stay in view', () => {
     render(
       <ProductRoadmapTimeline
         projects={[
@@ -158,12 +158,12 @@ describe('ProductRoadmapTimeline', () => {
       expect(barEnd).toBeLessThan(lineX("Q2 '27"));
     });
 
-    it('names its SVG with the chart title (A-27)', () => {
+    it('names its SVG with the chart title', () => {
       render(<ProductRoadmapTimeline projects={[withDates('sooner', 'incremental', '2025-01-01T00:00:00Z', '2027-02-15')]} />);
       expect(screen.getByRole('img', { name: "Next Launch: sooner, Q1 '27" })).toBe(timeline());
     });
 
-    it('dates each bar as the table does, on the calendar day stored, west of UTC too (A-26)', () => {
+    it('dates each bar as the table does, on the calendar day stored, west of UTC too', () => {
       vi.stubEnv('TZ', 'America/Los_Angeles');
       try {
         render(
@@ -227,7 +227,7 @@ describe('ProductRoadmapTimeline', () => {
     expect(screen.getByText(/project-with-a-really-…|…/)).toBeInTheDocument();
   });
 
-  it('on a phone cuts names to 12 characters, keeping the full name as a title (U-27)', () => {
+  it('on a phone cuts names to 12 characters, keeping the full name as a title', () => {
     const wide = window.innerWidth;
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 });
     try {
@@ -278,5 +278,65 @@ describe('ProductRoadmapTimeline', () => {
     );
     const svg = timeline();
     expect(within(svg).getByText("Q1 '24")).toBeInTheDocument();
+  });
+
+  describe('the room it has', () => {
+    const { ResizeObserver: real } = globalThis;
+    afterEach(() => {
+      globalThis.ResizeObserver = real;
+    });
+
+    /** Draws in a box this wide; returns the width of the drawing beside the names. */
+    function drawnWidth(width: number): number {
+      const box = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+      globalThis.ResizeObserver = class {
+        fit: ResizeObserverCallback;
+        constructor(fit: ResizeObserverCallback) {
+          this.fit = fit;
+        }
+        observe() {
+          this.fit([], this);
+        }
+        unobserve() {}
+        disconnect() {}
+      };
+      // 18 quarters, from Q1 2024 to Q2 2028.
+      const { container, unmount } = render(<ProductRoadmapTimeline projects={[withDates('Long', 'adjacent', '2024-01-15T00:00:00Z', '2028-05-01')]} />);
+      const svg = container.querySelector('svg[role="img"]')!;
+      const drawn = Number(svg.getAttribute('width'));
+      unmount();
+      box.mockRestore();
+      return drawn;
+    }
+
+    it('shows every quarter without scrolling when they fit, and scrolls when they would be too narrow to read', () => {
+      expect(drawnWidth(1100) + 180).toBeLessThanOrEqual(1100);
+      expect(drawnWidth(500) + 180).toBeGreaterThan(500);
+      expect(drawnWidth(4000)).toBe(drawnWidth(5000));
+    });
+  });
+
+  it('prints every quarter and bar within the paper, naming as many quarters as fit', () => {
+    // 30 quarters: far wider than a page at the width they have on screen.
+    render(<ProductRoadmapTimeline projects={[withDates('Long', 'adjacent', '2022-01-15T00:00:00Z', '2029-05-01')]} />);
+    const labels = () => within(timeline()).getAllByText(/^Q\d '\d\d$/);
+    expect(labels()).toHaveLength(31);
+    act(() => void window.dispatchEvent(new Event('beforeprint')));
+    const names = screen.getByText('Long').closest('svg')!;
+    const width = Number(timeline().getAttribute('width'));
+    expect(Number(names.getAttribute('width')) + width).toBeLessThanOrEqual(664);
+    const bar = timeline().querySelector('rect')!;
+    expect(Number(bar.getAttribute('x')) + Number(bar.getAttribute('width'))).toBeLessThan(width);
+    const at = labels().map((label) => Number(label.getAttribute('x')));
+    expect(at.length).toBeGreaterThan(5);
+    for (const [i, x] of at.entries()) expect((at[i + 1] ?? width + 4) - x).toBeGreaterThanOrEqual(44);
+    act(() => void window.dispatchEvent(new Event('afterprint')));
+    expect(labels()).toHaveLength(31);
+  });
+
+  it('starts a bar at the start date someone entered, not on the day the record was made', () => {
+    const project = { ...withDates('Older', 'adjacent', '2026-06-01T00:00:00Z', '2028-05-01'), startDate: '2024-02-01' };
+    render(<ProductRoadmapTimeline projects={[project]} />);
+    expect(screen.getByText("Q1 '24")).toBeInTheDocument();
   });
 });

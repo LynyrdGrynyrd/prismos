@@ -2,11 +2,11 @@
 
 import { useMemo, useState } from 'react';
 import { Button } from '@/shared/ui/button';
-import { calculateEcvForGate, GATE_2_PAYOFF_NOTE } from '@/modules/financials/model';
+import { calculateEcvForGate, GATE_2_PAYOFF_NOTE, GATE_ECV_FORMULA } from '@/modules/financials/model';
 import { formatCurrencyShort, formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import { EcvResult } from './EcvResult';
 import { copyValues } from './copy-values';
-import { amountError, CalculatorField, probabilityError } from './CalculatorField';
+import { amountError, CalculatorField, probabilityError, typedNumber } from './CalculatorField';
 
 type Gate = 2 | 3 | 4 | 5;
 
@@ -18,10 +18,9 @@ const GATE_LABELS: Record<Gate, string> = {
 };
 
 const GATE_FORMULAS: Record<Gate, string> = {
-  5: 'ECV = S × Pc − C',
-  4: 'ECV = S × Pc × Pv − C × Pv − V',
-  3: 'ECV = S × Ps − C × Pt − V × Pd − D   where Pt = Pd × Pv, Ps = Pc × Pt',
-  2: 'ECV = S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F',
+  ...GATE_ECV_FORMULA,
+  3: `${GATE_ECV_FORMULA[3]}   where Pt = Pd × Pv, Ps = Pc × Pt`,
+  2: `${GATE_ECV_FORMULA[2]}   where Pt = Pd × Pv, Ps = Pc × Pt`,
 };
 
 type FieldId = 'ecvg-s' | 'ecvg-pc' | 'ecvg-pv' | 'ecvg-pd' | 'ecvg-pf' | 'ecvg-c' | 'ecvg-v' | 'ecvg-d' | 'ecvg-f';
@@ -75,17 +74,17 @@ export function EcvGateCalculator() {
     setValues(prev => ({ ...prev, [id]: v }));
   }
 
-  // Only the gate's own fields count: a hidden field cannot be fixed (C-13).
+  // Only the gate's own fields count: a hidden field cannot be fixed.
   const errors = Object.fromEntries(
     FIELDS_BY_GATE[gate].map((f) => [f.id, f.isCurrency ? amountError(values[f.id]) : probabilityError(values[f.id])]),
   ) as Partial<Record<FieldId, string | null>>;
   const invalid = Object.values(errors).some((error) => error !== null);
 
   const parsed = useMemo(
-    // parseFloat gives NaN for blank or invalid input; the memos below check for it. A probability is typed as a percent.
+    // typedNumber gives NaN for blank or invalid input; the memos below check for it. A probability is typed as a percent.
     () =>
       Object.fromEntries(
-        Object.entries(values).map(([id, v]) => [id, PERCENT_IDS.has(id) ? parseFloat(v) / 100 : parseFloat(v)]),
+        Object.entries(values).map(([id, v]) => [id, PERCENT_IDS.has(id) ? typedNumber(v) / 100 : typedNumber(v)]),
       ) as Record<FieldId, number>,
     [values],
   );
@@ -104,25 +103,20 @@ export function EcvGateCalculator() {
     const required = FIELDS_BY_GATE[gate].map(f => parsed[f.id]);
     if (invalid || required.some(n => isNaN(n))) return null;
 
-    // Pass zeroed-out values for unused params — calculateEcvForGate ignores them per gate
-    return calculateEcvForGate(
-      gate,
-      isNaN(s)  ? 0 : s,
-      isNaN(pc) ? 0 : pc,
-      isNaN(pd) ? 0 : pd,
-      isNaN(pv) ? 0 : pv,
-      isNaN(pf) ? 0 : pf,
-      isNaN(c)  ? 0 : c,
-      isNaN(v)  ? 0 : v,
-      isNaN(d)  ? 0 : d,
-      isNaN(f)  ? 0 : f,
-    );
+    // The gate's formula ignores the inputs it doesn't use, so a hidden field counts as 0.
+    const orZero = (n: number) => (isNaN(n) ? 0 : n);
+    return calculateEcvForGate(gate, {
+      s: orZero(s), pc: orZero(pc), pd: orZero(pd), pv: orZero(pv), pf: orZero(pf),
+      c: orZero(c), v: orZero(v), d: orZero(d), f: orZero(f),
+    });
   }, [gate, invalid, parsed]);
 
   const derivedPt = useMemo(() => {
     const pd = parsed['ecvg-pd'];
     const pv = parsed['ecvg-pv'];
-    if (gate < 3 || invalid || isNaN(pd) || isNaN(pv)) return null;
+    // Gates 2 and 3 are written in Pt and Ps. At Gate 4 development has passed and the formula uses
+    // Pc × Pv; at Gate 5 only Pc is left, so the Pd and Pv fields are hidden there.
+    if (gate > 3 || invalid || isNaN(pd) || isNaN(pv)) return null;
     return pd * pv;
   }, [gate, invalid, parsed]);
 
@@ -140,12 +134,11 @@ export function EcvGateCalculator() {
 
   return (
     <div className="space-y-6">
-      <style>{`@keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }`}</style>
 
       {/* Gate selector */}
       <div className="space-y-2">
         <p id="ecvg-gate-label" className="text-sm font-medium leading-none">Gate</p>
-        {/* Toggle buttons in a named group: the selected gate is pressed, not only filled (C-14). */}
+        {/* Toggle buttons in a named group: the selected gate is pressed, not only filled. */}
         <div role="group" aria-labelledby="ecvg-gate-label" className="flex flex-wrap gap-2">
           <Button
             variant="outline"
@@ -169,14 +162,14 @@ export function EcvGateCalculator() {
             </Button>
           ))}
         </div>
-        {/* Why Gate 1 is off, for the button alone rather than as helper text (C-27). */}
+        {/* Why Gate 1 is off, for the button alone rather than as helper text. */}
         <span id="ecvg-gate1-note" className="sr-only">
           Too early for ECV: use the PRISM scorecard only.
         </span>
       </div>
 
       {/* Active formula */}
-      <div className="rounded-md bg-muted px-4 py-3 font-mono text-sm text-muted-foreground" style={{ animation: 'fadeIn 200ms ease' }}>
+      <div className="rounded-md bg-muted px-4 py-3 font-mono text-sm text-muted-foreground animate-in fade-in slide-in-from-top-1 duration-200">
         {GATE_FORMULAS[gate]}
         {gate === 2 ? <p className="mt-2 font-sans text-xs">{GATE_2_PAYOFF_NOTE}</p> : null}
       </div>
@@ -184,7 +177,7 @@ export function EcvGateCalculator() {
       {/* Conditional inputs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {FIELDS_BY_GATE[gate].map(field => (
-          <div key={field.id} style={{ animation: 'fadeIn 200ms ease' }}>
+          <div key={field.id} className="animate-in fade-in slide-in-from-top-1 duration-200">
             <CalculatorField
               id={field.id}
               label={field.label}
@@ -202,8 +195,8 @@ export function EcvGateCalculator() {
       </div>
 
       {/* Derived probabilities */}
-      {gate >= 3 && (derivedPt !== null || derivedPs !== null) && (
-        <div className="rounded-md border bg-muted/50 px-4 py-3 text-sm space-y-1" style={{ animation: 'fadeIn 200ms ease' }}>
+      {(derivedPt !== null || derivedPs !== null) && (
+        <div className="rounded-md border bg-muted/50 px-4 py-3 text-sm space-y-1 animate-in fade-in slide-in-from-top-1 duration-200">
           <p className="font-medium text-muted-foreground mb-1.5">Derived Probabilities</p>
           {derivedPt !== null && (
             <div className="flex justify-between">

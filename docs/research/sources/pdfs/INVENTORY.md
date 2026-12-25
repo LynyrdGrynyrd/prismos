@@ -129,3 +129,26 @@
 | ITONICS-2024-Open-Innovation-Flyer.pdf | ITONICS: open innovation capabilities flyer |
 | ITONICS-2024-Portfolio-Product-Info.pdf | ITONICS: portfolio management module product sheet |
 | ITONICS-2024-Web-Clipper-Flyer.pdf | ITONICS: web clipper browser extension flyer |
+
+## Builder Packet v2.2 (2026-12-15)
+
+The NewProd sources and the literature pass's open PDFs; the packet's text files are in `../builder-packet-v2/`. Cooper 1981 and Cooper 1992 are listed above.
+
+| File | Description |
+|------|-------------|
+| Cooper-Using-NewProd.pdf | Cooper 1985, JPIM 2:34-44, "Selecting Winning New Product Projects: Using the NewProd System" (image-only scan) |
+| Bloemendal-NewProd-Revisited.pdf | Bloemendal 2010, Utrecht University course paper; its coefficient table is misaligned, do not cite it for coefficients |
+| bronnenberg-vanengelen-1988.pdf | Bronnenberg & van Engelen 1988, R&D Management 18(4):321-332, a Dutch test of NewProd (open, University of Twente) |
+| yoo-2023-prediction-of-smes-r-d-performances.pdf | Literature pass lane A: predicting SMEs' R&D performance |
+| bianchi-2020-agile-stage-gate-and-their-combination.pdf | Lane B: agile, stage-gate and their combination |
+| karlstrom-2006-integrating-agile-software-development-into-stage-gate.pdf | Lane B: integrating agile development into a stage-gate process |
+| fuegener-2025-project-portfolio-selection-with-strategic-buckets.pdf | Lane C: portfolio selection with strategic buckets |
+| loch-2008-diagnosing-unforeseeable-uncertainty-in-a-new-venture.pdf | Lane C: diagnosing unforeseeable uncertainty in a new venture |
+| bcg-2025-most-innovative-companies-2025.pdf | Lane D: BCG Most Innovative Companies 2025 |
+| innovation-leader-2020-benchmarking-innovation-impact-2020.pdf | Lane D: Innovation Leader, Benchmarking Innovation Impact 2020 |
+| planview-2018-6th-product-portfolio-management-benchmark-study.pdf | Lane D: Planview 6th product portfolio management benchmark study |
+| planview-2023-project-to-product-state-of-the-industry-report.pdf | Lane D: Planview project-to-product state of the industry 2023 |
+| colson-2017-cross-validation-for-the-classical.pdf | Lane E: cross-validation for the classical model of structured expert judgment |
+| hemming-2018-a-practical-guide-to-structured-expert-elicitation.pdf | Lane E: the IDEA protocol guide (three-step format for event probabilities) |
+| mellers-2014-psychological-strategies-for-winning-a.pdf | Lane E: psychological strategies for winning a geopolitical forecasting tournament |
+| park-2021-curbing-cost-overruns-in-infrastructure.pdf | Lane E: curbing cost overruns with reference-class forecasting |

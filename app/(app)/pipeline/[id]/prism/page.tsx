@@ -3,7 +3,7 @@ import { HydrationGate } from '@/composition/providers/HydrationGate';
 import { PrismScoringView } from '@/modules/prism/ui/PrismScoringView';
 
 export const metadata: Metadata = {
-  // PRISM, or SPARK for an AI-adoption project (S-11): the server cannot tell which.
+  // PRISM, or SPARK for an AI-adoption project: the server cannot tell which.
   title: 'Project Scoring | PrismOS',
 };
 

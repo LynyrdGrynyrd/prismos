@@ -73,12 +73,12 @@ function MarketBar({ y, height, payload }: { y: number; height: number; payload:
   );
 }
 
-/** `compact` rows fit the review pack on two printed pages (A-24). */
+/** `compact` rows fit the review pack on two printed pages. */
 export function EndMarketEcvChart({ projects, compact = false }: { projects: PrismProject[]; compact?: boolean }) {
   const { markets, excluded } = calculateEcvByEndMarket(projects);
   const aiNote = aiAdoptionNote(activeAiAdoptionCount(projects));
   if (markets.length === 0) {
-    return <ChartFrame title="No Active Project Has Both an End Market and an ECV" notes={aiNote ?? undefined}>{null}</ChartFrame>;
+    return <ChartFrame title="No Open Project Has Both an End Market and an ECV" notes={aiNote ?? undefined}>{null}</ChartFrame>;
   }
 
   const total = markets.reduce((sum, m) => sum + m.ecv, 0);
@@ -103,9 +103,9 @@ export function EndMarketEcvChart({ projects, compact = false }: { projects: Pri
   const ticks = Array.from({ length: Math.round((last - first) / step) + 1 }, (_, i) => first + i * step);
 
   const notes = [
-    'Active projects with an ECV. A project’s ECV is split evenly across its end markets.',
+    'Open projects with an ECV. A project’s ECV is split evenly across its end markets.',
     excluded > 0 &&
-      `${excluded} active project${excluded === 1 ? '' : 's'} without an ECV or an end market ${excluded === 1 ? 'is' : 'are'} not counted.`,
+      `${excluded} open project${excluded === 1 ? '' : 's'} without an ECV or an end market ${excluded === 1 ? 'is' : 'are'} not counted.`,
     aiNote,
   ]
     .filter(Boolean)
@@ -134,6 +134,8 @@ export function EndMarketEcvChart({ projects, compact = false }: { projects: Pri
           <YAxis
             type="category"
             dataKey="name"
+            // Every market keeps its name: Recharts drops labels it thinks too close.
+            interval={0}
             width={100}
             tickLine={false}
             axisLine={false}

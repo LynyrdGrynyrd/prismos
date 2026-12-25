@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-/** The public case study (U-33): the flagship worked through at Gate 4, from the static sample data. */
+/** The public case study: the flagship worked through at Gate 4, from the static sample data. */
 test.describe('Case study', () => {
   test('the landing hero opens it: one h1, no console errors, and its links reach the project and the dashboard', async ({ page }) => {
     const errors: string[] = [];
@@ -13,7 +13,7 @@ test.describe('Case study', () => {
     await expect(page).toHaveTitle('Case Study | PrismOS');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Case Study: Halogen-Free Flame-Retardant PA6');
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-    await expect(page.getByText('ECV (Gate 4)', { exact: true }).locator('xpath=following-sibling::dd[1]')).toHaveText('$8.1M');
+    await expect(page.getByText('ECV (Gate 4)', { exact: true }).locator('xpath=following-sibling::dd[1]')).toHaveText('$8.3M');
 
     await page.getByRole('link', { name: 'Open the project' }).click();
     await expect(page).toHaveURL(/\/pipeline\/proj-hffr-pa6$/);
@@ -22,7 +22,7 @@ test.describe('Case study', () => {
     await page.goto('/case-study');
     await page.getByRole('link', { name: 'Open the dashboard' }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Portfolio Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
     expect(errors).toEqual([]);
   });
 

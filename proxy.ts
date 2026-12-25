@@ -4,9 +4,9 @@ import { getAuthenticatedUserForMiddleware } from '@/platform/auth/auth-session-
 import { safeCallbackUrl } from '@/platform/auth/safe-callback-url';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
-// Pages for a visitor without a session; a signed-in one is sent on to where they were going (D-16).
+// Pages for a visitor without a session; a signed-in one is sent on to where they were going.
 const SIGNED_OUT_ROUTES = new Set(['/sign-in', '/sign-up']);
-// The two-factor step comes after the password and before the session (X-05).
+// The two-factor step comes after the password and before the session.
 const TWO_FACTOR_ROUTE = '/sign-in/two-factor';
 
 function createNonce() {
@@ -21,9 +21,11 @@ function createNonce() {
 }
 
 function createCsp(nonce: string) {
+  // React's development build evals; the production one never does.
+  const evalInDevelopment = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${evalInDevelopment}`,
     // Inline styles stay allowed: sonner and Radix inject <style> elements
     // without a nonce. Scripts carry the real protection.
     "style-src 'self' 'unsafe-inline'",
@@ -89,7 +91,8 @@ export default async function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
-    // Exclude: auth API, DAL API (has its own auth), health and readiness probes, and static files
-    '/((?!api/auth|api/dal|api/health|api/ready|_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
+    // Exclude: auth API, DAL API (has its own auth), health and readiness probes, and the files in public/,
+    // which all sit at the root: an extension deeper down is a project id, and that page needs both checks.
+    '/((?!api/auth|api/dal|api/health|api/ready|_next|[^/?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
   ],
 };

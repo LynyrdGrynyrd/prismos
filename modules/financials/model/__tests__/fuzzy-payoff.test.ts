@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateFuzzyPayoff } from '../fuzzy-payoff';
+import { calculateFuzzyPayoff, isFuzzyRangeOrdered } from '../fuzzy-payoff';
 
 describe('calculateFuzzyPayoff', () => {
   describe('Case 1: all-positive (a - alpha > 0)', () => {
@@ -54,6 +54,15 @@ describe('calculateFuzzyPayoff', () => {
         npvOptimistic: 18,
       });
       expect(result.rov).toBeGreaterThan(0);
+    });
+
+    // a = 1, alpha = 3, beta = 3. E(A+) = 1 + 0/6 + (3 - 1)^3 / (6 x 3^2) = 31/27; the area above 0
+    // is 1 - (3 - 1)^2 / (3 x 6) = 7/9.
+    it('weighs the positive side by hand: mean 31/27, share 7/9', () => {
+      const result = calculateFuzzyPayoff({ npvPessimistic: -2, npvMostLikely: 1, npvOptimistic: 4 });
+      expect(result.possibilisticMeanPositive).toBeCloseTo(31 / 27, 12);
+      expect(result.positiveAreaFraction).toBeCloseTo(7 / 9, 12);
+      expect(result.rov).toBeCloseTo((31 / 27) * (7 / 9), 12);
     });
 
     it('possibilisticMean uses correct formula', () => {
@@ -158,5 +167,19 @@ describe('calculateFuzzyPayoff', () => {
         expect(result.possibilisticMean).toBeCloseTo(a + (beta - alpha) / 6);
       }
     });
+  });
+});
+
+describe('isFuzzyRangeOrdered: pessimistic below optimistic, most likely between them', () => {
+  it.each([
+    [-2, 5, 15, true],
+    [0, 0, 10, true],
+    [0, 10, 10, true],
+    [10, 10, 10, false],
+    [5, 4, 10, false],
+    [0, 11, 10, false],
+    [10, 5, 0, false],
+  ])('reads %s / %s / %s as %s', (npvPessimistic, npvMostLikely, npvOptimistic, ordered) => {
+    expect(isFuzzyRangeOrdered({ npvPessimistic, npvMostLikely, npvOptimistic })).toBe(ordered);
   });
 });

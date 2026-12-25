@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useIsMobile } from '@/shared/hooks/use-mobile';
-import { isProductProject, type InnovationType, type PrismProject } from '@/modules/projects/model';
+import { isProductProject, PROJECT_LANE_LABELS, PROJECT_LANES, projectLane, projectStart, type PrismProject, type ProjectLane } from '@/modules/projects/model';
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { formatDate } from '@/shared/lib/format-utils';
+import { PAPER_WIDTH, usePrinting } from './use-printing';
 
 const DATE = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
@@ -23,8 +24,9 @@ interface PositionedProject {
   launchLabel: string;
 }
 
-/** Pixel width per quarter. */
-const QUARTER_WIDTH = 80;
+/** Pixels per quarter: as wide as fits the box with every quarter in view, between these; past that it scrolls. */
+const QUARTER_WIDTH_MIN = 44;
+const QUARTER_WIDTH_MAX = 80;
 const ROW_HEIGHT = 32;
 const ROW_GAP = 6;
 const HEADER_HEIGHT = 28;
@@ -32,18 +34,6 @@ const LABEL_COL_WIDTH = 180;
 /** On a phone the label column narrows so the bars have room. */
 const LABEL_COL_WIDTH_NARROW = 112;
 const PADDING_X = 8;
-
-/** A lane per innovation type, and one for AI-adoption projects, which have none (S-12). */
-type Lane = InnovationType | 'ai-adoption';
-const LANES: Lane[] = ['incremental', 'adjacent', 'transformational', 'radical', 'ai-adoption'];
-const LANE_LABELS: Record<Lane, string> = {
-  incremental: 'Incremental',
-  adjacent: 'Adjacent',
-  transformational: 'Transformational',
-  radical: 'Radical',
-  'ai-adoption': 'AI Adoption',
-};
-const laneOf = (project: PrismProject): Lane => (isProductProject(project) ? project.innovationType : 'ai-adoption');
 
 function quarterStart(date: Date): Date {
   const month = date.getMonth();
@@ -61,7 +51,8 @@ function quarterLabel(date: Date): string {
 export function ProductRoadmapTimeline({ projects }: Props) {
   // Read once per mount: the title and today line need a stable "now".
   const [now] = useState(() => Date.now());
-  const narrow = useIsMobile();
+  const printing = usePrinting();
+  const narrow = useIsMobile() && !printing;
   const labelCol = narrow ? LABEL_COL_WIDTH_NARROW : LABEL_COL_WIDTH;
   const nameLimit = narrow ? 12 : 24;
   const scroller = useRef<HTMLDivElement>(null);
@@ -73,21 +64,31 @@ export function ProductRoadmapTimeline({ projects }: Props) {
       .filter((p) => Boolean(p.targetLaunchDate) || Boolean(p.actualLaunchDate))
       .map((p) => {
         const launch = p.actualLaunchDate ?? p.targetLaunchDate!;
-        const startMs = new Date(p.createdAt).getTime();
+        const startMs = new Date(projectStart(p)).getTime();
         return {
           project: p,
           startMs,
           endMs: new Date(launch).getTime(),
           isLaunched: Boolean(p.actualLaunchDate),
           startLabel: DATE.format(startMs),
-          // A launch date is a day on the user's calendar (A-26).
+          // A launch date is a day on the user's calendar.
           launchLabel: formatDate(launch),
         };
       })
       .filter((p) => p.endMs > p.startMs);
   }, [projects]);
 
-  // Layout depends on the projects, not on the label column or scrolling.
+  const drawn = positioned.length > 0;
+  const [boxWidth, setBoxWidth] = useState(0);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setBoxWidth(el.clientWidth));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [drawn]);
+
+  // Layout depends on the projects and the room there is, not on scrolling.
   const layout = useMemo(() => {
     if (positioned.length === 0) return null;
 
@@ -108,31 +109,35 @@ export function ProductRoadmapTimeline({ projects }: Props) {
     quarters.push(nextQuarter(quarters[quarters.length - 1]!));
 
     const totalRangeMs = quarters[quarters.length - 1]!.getTime() - quarters[0]!.getTime();
-    const chartWidth = quarters.length * QUARTER_WIDTH;
+    const roomIn = (width: number) => (width - labelCol - PADDING_X * 2) / quarters.length;
+    const room = boxWidth === 0 ? QUARTER_WIDTH_MAX : Math.max(QUARTER_WIDTH_MIN, Math.floor(roomIn(boxWidth)));
+    // Paper does not scroll: every quarter fits it, however narrow.
+    const quarterWidth = Math.min(QUARTER_WIDTH_MAX, printing ? roomIn(PAPER_WIDTH) : room);
+    const chartWidth = quarters.length * quarterWidth;
     const firstQuarterMs = quarters[0]!.getTime();
     // The last entry closes the range: time spans the gaps between quarter lines,
     // one fewer than the quarters. chartWidth keeps room for the closing label.
     const xForMs = (ms: number) =>
-      ((ms - firstQuarterMs) / totalRangeMs) * (quarters.length - 1) * QUARTER_WIDTH;
+      ((ms - firstQuarterMs) / totalRangeMs) * (quarters.length - 1) * quarterWidth;
 
-    const grouped: Record<Lane, PositionedProject[]> = {
+    const grouped: Record<ProjectLane, PositionedProject[]> = {
       incremental: [],
       adjacent: [],
       transformational: [],
       radical: [],
       'ai-adoption': [],
     };
-    for (const p of positioned) grouped[laneOf(p.project)].push(p);
+    for (const p of positioned) grouped[projectLane(p.project)].push(p);
 
     type RowLayout =
       | { kind: 'group'; label: string; y: number }
       | { kind: 'project'; project: PositionedProject; y: number };
     const rows: RowLayout[] = [];
     let yCursor = HEADER_HEIGHT;
-    for (const group of LANES) {
+    for (const group of PROJECT_LANES) {
       const projectsInGroup = grouped[group];
       if (projectsInGroup.length === 0) continue;
-      rows.push({ kind: 'group', label: LANE_LABELS[group], y: yCursor });
+      rows.push({ kind: 'group', label: PROJECT_LANE_LABELS[group], y: yCursor });
       yCursor += ROW_HEIGHT;
       for (const project of projectsInGroup) {
         rows.push({ kind: 'project', project, y: yCursor });
@@ -143,12 +148,13 @@ export function ProductRoadmapTimeline({ projects }: Props) {
 
     return {
       quarters,
+      quarterWidth,
       xForMs,
       rows,
       svgHeight: yCursor + 8,
       timeWidth: chartWidth + PADDING_X * 2,
     };
-  }, [positioned]);
+  }, [positioned, boxWidth, labelCol, printing]);
 
   // Open on now: today's line a third of the way in, when the timeline is wider than its box.
   const todayInRange =
@@ -160,10 +166,13 @@ export function ProductRoadmapTimeline({ projects }: Props) {
     if (el && todayInRange && !userScrolled.current) el.scrollLeft = Math.max(0, todayX - (el.clientWidth - labelCol) / 3);
   }, [todayInRange, todayX, labelCol]);
 
-  // Nothing to plot: the frame and its title say so, with no empty timeline or table (A-28).
+  // Nothing to plot: the frame and its title say so, with no empty timeline or table.
   if (!layout) return <ChartFrame title="No Projects With a Launch Date">{null}</ChartFrame>;
 
-  const { quarters, xForMs, rows, svgHeight, timeWidth } = layout;
+  const { quarters, quarterWidth, xForMs, rows, svgHeight, timeWidth } = layout;
+  // Quarters too narrow on paper for each to be named: every second one is, or every third.
+  const nameEvery = Math.ceil(QUARTER_WIDTH_MIN / quarterWidth);
+  const isNamed = (idx: number) => idx % nameEvery === 0 && (quarters.length - idx) * quarterWidth + PADDING_X >= QUARTER_WIDTH_MIN;
 
   // A projected launch whose date has passed leads the title; otherwise the next one does.
   const projected = positioned.filter((p) => !p.isLaunched);
@@ -190,7 +199,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
           let status = 'Projected';
           if (p.isLaunched) status = 'Launched';
           else if (p.endMs < now) status = 'Past target';
-          return [p.project.name, LANE_LABELS[laneOf(p.project)], p.startLabel, p.launchLabel, status];
+          return [p.project.name, PROJECT_LANE_LABELS[projectLane(p.project)], p.startLabel, p.launchLabel, status];
         }),
       }}
     >
@@ -201,13 +210,13 @@ export function ProductRoadmapTimeline({ projects }: Props) {
         onTouchStart={() => (userScrolled.current = true)}
         onPointerDown={() => (userScrolled.current = true)}
         onKeyDown={() => (userScrolled.current = true)}
-        className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring print:overflow-visible"
         tabIndex={0}
         role="region"
         aria-label="Product roadmap"
       >
         <div className="flex w-max items-start">
-          {/* The names stick to the left edge while the quarters and bars scroll under them (A-01). */}
+          {/* The names stick to the left edge while the quarters and bars scroll under them. */}
           <svg aria-hidden="true" width={labelCol} height={svgHeight} className="sticky left-0 z-10 shrink-0 bg-card text-xs">
             {rows.map((row, idx) =>
               row.kind === 'group' ? (
@@ -246,7 +255,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
           >
             {/* Quarter header */}
             {quarters.map((q, idx) => {
-              const x = idx * QUARTER_WIDTH + PADDING_X;
+              const x = idx * quarterWidth + PADDING_X;
               return (
                 <g key={`q-${q.getTime()}`}>
                   <line
@@ -258,9 +267,11 @@ export function ProductRoadmapTimeline({ projects }: Props) {
                     strokeWidth={1}
                     strokeDasharray="2 3"
                   />
-                  <text x={x + 4} y={HEADER_HEIGHT - 8} fill="currentColor" className="fill-muted-foreground">
-                    {quarterLabel(q)}
-                  </text>
+                  {isNamed(idx) && (
+                    <text x={x + 4} y={HEADER_HEIGHT - 8} fill="currentColor" className="fill-muted-foreground">
+                      {quarterLabel(q)}
+                    </text>
+                  )}
                 </g>
               );
             })}
@@ -300,7 +311,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
                   height={ROW_HEIGHT - 12}
                   rx={4}
                   ry={4}
-                  // A projected bar is a dashed outline in full color: a faded fill fell under 3:1 (A-10).
+                  // A projected bar is a dashed outline in full color: a faded fill fell under 3:1.
                   fill={isLaunched ? color : 'var(--color-card)'}
                   stroke={color}
                   strokeWidth={isLaunched ? 0 : 2}

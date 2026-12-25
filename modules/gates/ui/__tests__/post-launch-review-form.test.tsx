@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { PrismProject } from '@/modules/projects/model';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 
 // Polyfill ResizeObserver — required by Radix UI Dialog in jsdom
 global.ResizeObserver = class ResizeObserver {
@@ -18,6 +19,7 @@ global.ResizeObserver = class ResizeObserver {
 // ---------------------------------------------------------------------------
 
 const mockAddPostLaunchReview = vi.fn();
+const mockUpdatePostLaunchReview = vi.fn();
 
 let mockProject: PrismProject | undefined;
 let mockGateReviews: GateReviewRecord[] = [];
@@ -28,6 +30,7 @@ vi.mock('@/composition/store', () => ({
       prismProjects: mockProject ? [mockProject] : [],
       gateReviews: mockGateReviews,
       addPostLaunchReview: mockAddPostLaunchReview,
+      updatePostLaunchReview: mockUpdatePostLaunchReview,
     }),
 }));
 
@@ -134,7 +137,8 @@ function renderForm(open = true) {
 
 describe('PostLaunchReviewForm', () => {
   beforeEach(() => {
-    mockAddPostLaunchReview.mockReset();
+    mockAddPostLaunchReview.mockReset().mockResolvedValue(true);
+    mockUpdatePostLaunchReview.mockReset().mockResolvedValue(true);
     mockProject = { ...BASE_PROJECT };
     mockGateReviews = [];
   });
@@ -176,21 +180,78 @@ describe('PostLaunchReviewForm', () => {
     expect(noOptions.length).toBeGreaterThanOrEqual(1);
   });
 
-  it('shows live variance cards when both projected and actual revenue are entered', async () => {
+  /** The live results, as "label text" with whether each reads as good news. */
+  const against = async (fields: Record<string, string>) => {
+    renderForm();
+    for (const [id, value] of Object.entries(fields)) fireEvent.change(document.getElementById(id)!, { target: { value } });
+    const list = await screen.findByRole('list', { name: 'Against the plan' });
+    return within(list).getAllByRole('listitem').map((item) => {
+      expect(item.querySelector('svg')).not.toBeNull();
+      return [item.textContent, item.querySelector('.text-success') !== null];
+    });
+  };
+  const PLAN = { projectedRevenue12m: '1000000', projectedTotalCost: '500000', targetLaunchDate: '2026-02-01' };
+
+  it('shows less revenue, a cost overrun and a late launch as bad news, in words', async () => {
+    expect(await against({ ...PLAN, actualRevenue12m: '800000', actualTotalCost: '600000', actualLaunchDate: '2026-02-06' })).toEqual([
+      ['Revenue20.0% below plan', false],
+      ['Development cost20.0% over plan', false],
+      ['Launch date5 days late', false],
+    ]);
+  });
+
+  it('shows more revenue, a saving and an early launch as good news', async () => {
+    expect(await against({ ...PLAN, actualRevenue12m: '1200000', actualTotalCost: '450000', actualLaunchDate: '2026-01-27' })).toEqual([
+      ['Revenue20.0% above plan', true],
+      ['Development cost10.0% under plan', true],
+      ['Launch date5 days early', true],
+    ]);
+  });
+
+  it('refuses the year 27 a date field makes of "27", in each of its dates', async () => {
     const user = userEvent.setup();
     renderForm();
+    const dates = [screen.getByLabelText('Target'), document.getElementById('actualLaunchDate')!, screen.getByLabelText(/Review Date/)];
+    for (const date of dates) fireEvent.change(date, { target: { value: '0027-01-15' } });
+    await user.click(screen.getByRole('button', { name: /submit review/i }));
+    for (const date of dates) await waitFor(() => expect(date).toHaveAccessibleDescription('Enter a year from 2000 to 2099'));
+    expect(mockAddPostLaunchReview).not.toHaveBeenCalled();
+  });
 
-    // Revenue fieldset — get inputs by placeholder
-    const projInputs = screen.getAllByPlaceholderText('0');
-    // projInputs[0] = projected revenue, [1] = actual revenue
-    await user.clear(projInputs[0]!);
-    await user.type(projInputs[0]!, '1000000');
-    await user.clear(projInputs[1]!);
-    await user.type(projInputs[1]!, '1200000');
+  it('brings the first error into view and focuses it, a radio group too', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(screen.getByRole('button', { name: /submit review/i }));
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Initial' })).toHaveFocus());
+    expect(screen.getByRole('radiogroup', { name: 'Review type' })).toHaveAccessibleDescription('Choose a review type');
+    for (const name of ['Review type', 'Met financial objectives']) {
+      expect(screen.getByRole('radiogroup', { name })).toHaveAttribute('aria-required', 'true');
+    }
+    for (const name of [/Reviewer Name/, /Review Date/]) expect(screen.getByLabelText(name)).toHaveAttribute('aria-required', 'true');
+  });
 
-    await waitFor(() => {
-      expect(screen.getByText('Revenue Variance')).toBeInTheDocument();
-    });
+  it('corrects a recorded review, and clears a field that is emptied', async () => {
+    const user = userEvent.setup();
+    const recorded: PostLaunchReview = {
+      id: 'plr-1', projectId: 'proj-pl', reviewType: 'final', metFinancialObjectives: true, actualRevenue12m: 1_200_000,
+      lessonsLearned: 'Sample earlier.', reviewedBy: 'Jane Reviewer', reviewedAt: '2027-02-01',
+      createdAt: '2027-02-01T00:00:00.000Z', updatedAt: '2027-02-01T00:00:00.000Z',
+    };
+    render(<PostLaunchReviewForm projectId="proj-pl" open onOpenChange={vi.fn()} review={recorded} />);
+    expect(screen.getByRole('dialog', { name: 'Edit Final Post-Launch Review' })).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Review type' })).toBeNull();
+    expect(screen.getByLabelText('Actual', { selector: '#actualRevenue12m' })).toHaveValue('1,200,000');
+
+    fireEvent.change(screen.getByLabelText('Lessons Learned'), { target: { value: 'Sample two months earlier.' } });
+    await user.clear(screen.getByLabelText('Actual', { selector: '#actualRevenue12m' }));
+    await user.click(screen.getByRole('button', { name: 'Save Review' }));
+
+    await waitFor(() => expect(mockUpdatePostLaunchReview).toHaveBeenCalledOnce());
+    const [id, patch] = mockUpdatePostLaunchReview.mock.calls[0]!;
+    expect(id).toBe('plr-1');
+    // Only what was changed here, so a correction made elsewhere since the form opened stays.
+    expect(patch).toStrictEqual({ lessonsLearned: 'Sample two months earlier.', actualRevenue12m: undefined });
+    expect(mockAddPostLaunchReview).not.toHaveBeenCalled();
   });
 
   it('Submit calls addPostLaunchReview with required fields', async () => {
@@ -304,6 +365,31 @@ describe('PostLaunchReviewForm', () => {
     expect(screen.getByRole('radio', { name: 'Initial' })).not.toBeChecked();
   });
 
+  it('offers the last reviewer and today on the next opening', async () => {
+    window.localStorage.removeItem('prismos-reviewer-name');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T15:00:00'));
+    try {
+      const user = userEvent.setup();
+      const { rerender } = renderForm();
+      await user.type(screen.getByLabelText(/Reviewer Name/), 'Jane Reviewer');
+      await user.click(screen.getByRole('radio', { name: 'Initial' }));
+      await user.click(within(screen.getByRole('radiogroup', { name: /met financial objectives/i })).getByRole('radio', { name: 'Yes' }));
+      await user.click(screen.getByRole('button', { name: /submit review/i }));
+      await waitFor(() => expect(mockAddPostLaunchReview).toHaveBeenCalledOnce());
+
+      rerender(<PostLaunchReviewForm projectId="proj-pl" open={false} onOpenChange={vi.fn()} />);
+      vi.setSystemTime(new Date('2026-12-11T09:00:00'));
+      rerender(<PostLaunchReviewForm projectId="proj-pl" open onOpenChange={vi.fn()} />);
+
+      expect(screen.getByLabelText(/Reviewer Name/)).toHaveValue('Jane Reviewer');
+      expect(screen.getByLabelText(/Review Date/)).toHaveValue('2026-12-11');
+    } finally {
+      vi.useRealTimers();
+      window.localStorage.removeItem('prismos-reviewer-name');
+    }
+  });
+
   it('records one review when Submit is clicked twice', async () => {
     const user = userEvent.setup();
     renderForm();
@@ -356,9 +442,9 @@ describe('PostLaunchReviewForm', () => {
   });
 });
 
-describe('PostLaunchReviewForm eco-design check (G-13)', () => {
+describe('PostLaunchReviewForm eco-design check', () => {
   beforeEach(() => {
-    mockAddPostLaunchReview.mockReset();
+    mockAddPostLaunchReview.mockReset().mockResolvedValue(true);
     mockProject = { ...BASE_PROJECT };
     mockGateReviews = [];
   });
@@ -398,7 +484,7 @@ describe('PostLaunchReviewForm eco-design check (G-13)', () => {
     expect(within(group('Environmental impact tracked')).getByRole('radio', { name: 'Yes' })).toHaveAttribute('aria-checked', 'false');
   });
 
-  it('returns focus to the button that opened it when it closes (B-09)', async () => {
+  it('returns focus to the button that opened it when it closes', async () => {
     const user = userEvent.setup();
     function Opener() {
       const [open, setOpen] = useState(false);
@@ -419,7 +505,7 @@ describe('PostLaunchReviewForm eco-design check (G-13)', () => {
     await waitFor(() => expect(opener).toHaveFocus());
   });
 
-  // B-09: a Final review removes the banner that opened the form, and focus fell to <body>.
+  // A Final review removes the banner that opened the form, and focus fell to <body>.
   it('focuses the page heading when the button that opened it is gone', async () => {
     const user = userEvent.setup();
     function Opener() {
@@ -449,7 +535,7 @@ describe('PostLaunchReviewForm eco-design check (G-13)', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Robo-Picker' })).toHaveFocus());
   });
 
-  describe('a draft is not lost by accident (B-18)', () => {
+  describe('a draft is not lost by accident', () => {
     // Radix listens once the dialog has mounted, and dismisses on the click that follows.
     const clickOutside = async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -497,7 +583,7 @@ describe('PostLaunchReviewForm eco-design check (G-13)', () => {
     });
   });
 
-  it('chooses the review type on the first arrow from the radio focused as it opens (B-31)', async () => {
+  it('chooses the review type on the first arrow from the radio focused as it opens', async () => {
     const user = userEvent.setup();
     render(<PostLaunchReviewForm projectId="proj-pl" open onOpenChange={vi.fn()} />);
     const initial = screen.getByRole('radio', { name: 'Initial' });

@@ -11,12 +11,11 @@ import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
-import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
 import { PRISM_CRITERIA_VERSION } from '@/modules/projects/model/prism-evaluation';
 import type { PrismEvaluationModel } from '@/modules/projects/model/prism-evaluation';
 import { raterScores, type Scores, type Spread } from './demo-scores';
-import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
-import { deriveFinancials } from '@/modules/projects/model/project-lifecycle';
+import { beforeSpending, calculateAllFinancials } from '@/modules/financials/model';
+import { derived, inputs } from './demo-financials';
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 import { gateSnapshot } from '@/modules/gates/model/decision-outcome';
@@ -50,11 +49,6 @@ function evaluation(
     createdAt: scoredAt,
     updatedAt: scoredAt,
   };
-}
-
-/** Financial inputs; PV, ECV and the rest are derived when the set is built. */
-function inputs(financials: Omit<ProjectFinancials, 'pv' | 'ecv'>): ProjectFinancials {
-  return { ...financials, pv: 0, ecv: null };
 }
 
 const flows = (...amounts: number[]) => amounts.map((amount, i) => ({ year: i + 1, amount }));
@@ -99,7 +93,7 @@ const pcrColor: PrismProject = {
   technologyNewness: 'familiar',
   marketNewness: 'base',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: sold to the same bottle makers (LMS1); shade matching is the lab's strength (LMS2 +1); the
     // strategy has led with virgin-resin colors, so a PCR pitch is newer (LMS3 -1). CNL: makers name the
     // shade drift exactly (CNL2 +1); only those past 30% PCR face it yet (CNL3 -1). EF: the pigments are
@@ -120,8 +114,6 @@ const pcrColor: PrismProject = {
     probabilityDevelopmentSuccess: 1,
     probabilityValidationSuccess: 1,
     probabilityCommercialSuccess: 0.85,
-    resourcesRemaining: 450000,
-    resourcesRemainingUnit: 'dollars',
     plannedCostByStage: { development: 300000, testing: 200000 },
     actualCostByStage: { development: 340000, testing: 230000 },
   }),
@@ -198,7 +190,7 @@ const hffrNylon: PrismProject = {
   technologyNewness: 'new',
   marketNewness: 'familiar',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: sold through the current compounds channel (LMS1); applications engineering at the customer
     // is a strength (LMS2 +1); the strategy sells on price and performance, this grade on compliance
     // (LMS3 -1). CNL: halogen-free is a written sourcing rule (CNL2 +1); buyers are battery-pack and
@@ -207,9 +199,9 @@ const hffrNylon: PrismProject = {
     // fees (EF2 -1). The team splits on LMS (σ over 1.5, a debate zone): Tomás counts on the compounds
     // channel, Kenji doubts it sells a compliance grade. Each criterion's mean, so the total and Ps, is unchanged.
     evaluation('proj-hffr-pa6', 'Gate 4 Review', '2026-08-12T10:00:00Z', { LMS: [0, 1, -1], CNL: [0, 1, -1], EF: [1, -1] }, [
-      { id: 'rater-th', name: 'Tomás Herrera', scores: [8, 6, 8, 8, 8, 5, 7] },
+      { id: 'rater-th', name: 'Tomás Herrera', scores: [8, 6, 9, 8, 8, 5, 7] },
       { id: 'rater-kw', name: 'Kenji Watanabe', scores: [8, 8, 5, 8, 9, 7, 8] },
-      { id: 'rater-ab', name: 'Aisha Bello', scores: [7, 8, 7, 7, 8, 7, 7] },
+      { id: 'rater-ab', name: 'Aisha Bello', scores: [7, 8, 6, 7, 8, 7, 7] },
     ], [
       { id: 'ai-hffr-claude', model: 'Claude', scores: [7, 6, 6, 7, 7, 5, 6] },
       { id: 'ai-hffr-perplexity', model: 'Perplexity Pro', scores: [7, 7, 6, 7, 8, 5, 6] },
@@ -227,8 +219,6 @@ const hffrNylon: PrismProject = {
     probabilityDevelopmentSuccess: 1,
     probabilityValidationSuccess: 0.8,
     probabilityCommercialSuccess: 0.7,
-    resourcesRemaining: 1550000,
-    resourcesRemainingUnit: 'dollars',
     plannedCostByStage: { development: 1200000, testing: 500000 },
     actualCostByStage: { development: 1350000, testing: 210000 },
   }),
@@ -263,6 +253,12 @@ const hffrNylon: PrismProject = {
   sustainability: ['safer-chemistry'],
   okrIds: ['okr-electrify'],
   keyResultIds: ['okr-electrify-kr-1'],
+  risks: [
+    {
+      id: 'risk-hffr-listing', title: 'The UL 94 listing slips past Gate 5', category: 'regulatory', likelihood: 'medium', impact: 'medium',
+      owner: 'Kenji Watanabe', mitigation: 'File on the rev C data now; keep a lab slot in January.', reviewDate: '2027-01-29', status: 'open', createdAt: '2026-08-13T09:00:00Z',
+    },
+  ],
 };
 
 const antimicrobial: PrismProject = {
@@ -301,7 +297,7 @@ const antimicrobial: PrismProject = {
   marketNewness: 'new',
   prismEvaluations: [
     // Three raters split on marketing leverage (3 vs 6-7): a debate zone to settle at the gate.
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: masterbatch technical service carries over (LMS2 +1); reusable medical devices sit outside
     // the current marketing strategy (LMS3 -1). CNL: cracking from disinfectant wipes is documented in
     // device makers' complaints (CNL2 +1); reusable-device housings are a small base (CNL3 -1). EF:
@@ -324,8 +320,6 @@ const antimicrobial: PrismProject = {
     probabilityDevelopmentSuccess: 0.7,
     probabilityValidationSuccess: 0.75,
     probabilityCommercialSuccess: 0.8,
-    resourcesRemaining: 1600000,
-    resourcesRemainingUnit: 'dollars',
   }),
   tags: ['masterbatch', 'healthcare', 'antimicrobial'],
   createdAt: '2025-06-16T09:00:00Z',
@@ -365,7 +359,7 @@ const bioTpe: PrismProject = {
     competitiveLandscape: 'Bio-based TPEs on the market trade feel or PP bonding for bio content, which has kept brand owners on fossil grades.',
   },
   stage: 'business-case',
-  gateNumber: 3,
+  gateNumber: 2,
   innovationType: 'adjacent',
   status: 'active',
   trl: 4,
@@ -383,7 +377,7 @@ const bioTpe: PrismProject = {
   technologyNewness: 'familiar',
   marketNewness: 'familiar',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: soft-touch overmolding support is a strength (LMS2 +1); bio-based claims are a new message
     // for the strategy (LMS3 -1). CNL: brand targets are 2030 goals, not yet specs (CNL2 -1); many brand
     // owners hold such targets (CNL3 +1). EF: consumer grips need no approvals (both at the criterion
@@ -403,8 +397,6 @@ const bioTpe: PrismProject = {
     probabilityDevelopmentSuccess: 0.75,
     probabilityValidationSuccess: 0.8,
     probabilityCommercialSuccess: 0.7,
-    resourcesRemaining: 1100000,
-    resourcesRemainingUnit: 'dollars',
   }),
   tags: ['tpe', 'bio-based', 'consumer'],
   createdAt: '2025-10-06T09:00:00Z',
@@ -443,7 +435,7 @@ const longGlassPp: PrismProject = {
     valueProposition: 'About 40% lighter than stamped-steel seat frames and battery trays, with several steel parts molded as one.',
   },
   stage: 'scoping',
-  gateNumber: 2,
+  gateNumber: 1,
   innovationType: 'adjacent',
   status: 'active',
   trl: 4,
@@ -461,7 +453,7 @@ const longGlassPp: PrismProject = {
   technologyNewness: 'new',
   marketNewness: 'familiar',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: structural design support for metal replacement is not yet a strength (LMS2 -1);
     // lightweighting is the stated mobility strategy (LMS3 +1). CNL: EV platform weight targets are
     // explicit (CNL2 +1); few Tier 1s redesign seat frames and trays at once (CNL3 -1). EF: no approvals
@@ -481,8 +473,6 @@ const longGlassPp: PrismProject = {
     probabilityDevelopmentSuccess: 0.6,
     probabilityValidationSuccess: 0.75,
     probabilityCommercialSuccess: 0.5,
-    resourcesRemaining: 2650000,
-    resourcesRemainingUnit: 'dollars',
   }),
   tags: ['compound', 'lightweighting', 'ev'],
   createdAt: '2026-01-12T09:00:00Z',
@@ -519,7 +509,7 @@ const laserMark: PrismProject = {
   technologyNewness: 'base',
   marketNewness: 'familiar',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: sold to the current cable and connector accounts on the current strategy (all at the criterion
     // score). CNL: makers live with inkjet and have not priced the saving (CNL2 -1); every black cable
     // jacket and housing is a candidate (CNL3 +1). EF: the additive is already cleared (both at the
@@ -539,8 +529,6 @@ const laserMark: PrismProject = {
     probabilityDevelopmentSuccess: 0.8,
     probabilityValidationSuccess: 0.85,
     probabilityCommercialSuccess: 0.7,
-    resourcesRemaining: 530000,
-    resourcesRemainingUnit: 'dollars',
   }),
   tags: ['additive', 'laser-marking'],
   createdAt: '2026-09-21T09:00:00Z',
@@ -586,7 +574,7 @@ const chemRecycledPe: PrismProject = {
   technologyNewness: 'new',
   marketNewness: 'familiar',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: film grades are a thin line in this business's sales (LMS2 -1); circular-content grades are
     // the strategy's centerpiece (LMS3 +1). CNL: recycled-content commitments are public and specific,
     // and pouch makers are many (all at the criterion score). EF: food contact needs a no-objection
@@ -608,8 +596,6 @@ const chemRecycledPe: PrismProject = {
     probabilityDevelopmentSuccess: 0.5,
     probabilityValidationSuccess: 0.7,
     probabilityCommercialSuccess: 0.6,
-    resourcesRemaining: 3600000,
-    resourcesRemainingUnit: 'dollars',
     plannedCostByStage: { development: 1800000 },
     actualCostByStage: { development: 2350000 },
     budgetVarianceNote: 'Two extra pilot runs after gel and odor failures.',
@@ -639,6 +625,16 @@ const chemRecycledPe: PrismProject = {
   sustainability: ['recycled-content'],
   okrIds: ['okr-circular'],
   keyResultIds: ['okr-circular-kr-2'],
+  risks: [
+    {
+      id: 'risk-cpe-gels', title: 'Gels and odor keep missing the film spec', category: 'technical', likelihood: 'medium', impact: 'high',
+      owner: 'Ingrid Holm', mitigation: 'Run a new feedstock lot with a finer melt filter before Gate 4.', reviewDate: '2027-02-15', status: 'open', createdAt: '2026-06-04T09:00:00Z',
+    },
+    {
+      id: 'risk-cpe-feedstock', title: 'One certified feedstock supplier', category: 'supply', likelihood: 'medium', impact: 'medium',
+      owner: 'Priya Natarajan', mitigation: 'Qualify a second pyrolysis-oil source.', reviewDate: '2027-03-15', status: 'open', createdAt: '2026-02-25T09:00:00Z',
+    },
+  ],
 };
 
 const strainPigment: PrismProject = {
@@ -651,7 +647,7 @@ const strainPigment: PrismProject = {
     targetMarket: 'Makers of pipe fittings and safety equipment that need to show hidden overload damage.',
     valueProposition: 'Parts change color where they were overstressed, so inspectors find hidden damage without tools.',
   },
-  stage: 'scoping',
+  stage: 'business-case',
   gateNumber: 2,
   innovationType: 'radical',
   status: 'on-hold',
@@ -667,12 +663,12 @@ const strainPigment: PrismProject = {
   technologyNewness: 'new',
   marketNewness: 'new',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: the color-development lab is the core strength (LMS2 +1); safety indication is a new message
     // for the strategy (LMS3 -1). CNL: inspectors ask for it, but no spec requires it (CNL2 -1); pipe
     // fittings and safety equipment are a broad base (CNL3 +1). EF: safety-equipment standards need the
     // part re-certified (both at the criterion score).
-    evaluation('proj-strain-pigment', 'Gate 2 Review', '2026-04-08T10:00:00Z', { LMS: [0, 1, -1], CNL: [0, -1, 1] }, [
+    evaluation('proj-strain-pigment', 'Gate 3 Review', '2026-04-08T10:00:00Z', { LMS: [0, 1, -1], CNL: [0, -1, 1] }, [
       { id: 'rater-cd', name: 'Claire Dubois', scores: [5, 4, 6, 4, 5, 3, 4] },
     ]),
   ],
@@ -687,8 +683,6 @@ const strainPigment: PrismProject = {
     probabilityDevelopmentSuccess: 0.4,
     probabilityValidationSuccess: 0.6,
     probabilityCommercialSuccess: 0.5,
-    resourcesRemaining: 2600000,
-    resourcesRemainingUnit: 'dollars',
   }),
   tags: ['pigment', 'smart-materials'],
   createdAt: '2025-11-17T09:00:00Z',
@@ -727,7 +721,7 @@ const uvStabilizer: PrismProject = {
   technologyNewness: 'base',
   marketNewness: 'base',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: weathering data and service built the launch (LMS2 +1); outdoor furniture is a seasonal side
     // market for the strategy (LMS3 -1). CNL: warranty claims for chalking name the problem (CNL2 +1);
     // PP furniture makers are a modest base (CNL3 -1). EF: the stabilizers are already cleared (both at
@@ -747,9 +741,9 @@ const uvStabilizer: PrismProject = {
     probabilityDevelopmentSuccess: 1,
     probabilityValidationSuccess: 1,
     probabilityCommercialSuccess: 1,
-    resourcesRemaining: 100000,
-    resourcesRemainingUnit: 'dollars',
     npvi: 0.06,
+    plannedCostByStage: { development: 280000, testing: 150000, launch: 300000 },
+    actualCostByStage: { development: 290000, testing: 140000, launch: 200000 },
   }),
   tags: ['additive', 'uv', 'launched'],
   createdAt: '2024-05-06T09:00:00Z',
@@ -790,7 +784,7 @@ const lowVocInterior: PrismProject = {
     technicalApproach: 'PP compound with low-emission stabilizers and vacuum venting on the compounding line, tested to the lead automaker\'s odor and fogging specs.',
   },
   stage: 'business-case',
-  gateNumber: 3,
+  gateNumber: 1,
   innovationType: 'incremental',
   status: 'killed',
   trl: 5,
@@ -803,7 +797,7 @@ const lowVocInterior: PrismProject = {
   technologyNewness: 'base',
   marketNewness: 'familiar',
   prismEvaluations: [
-    // Sub-factor scores (P-14).
+    // Sub-factor scores.
     // LMS: no history selling to automaker interior teams (LMS2 -1); low-emission grades fit the
     // mobility strategy (LMS3 +1). CNL: odor and fogging limits are written specs (CNL2 +1); one lead
     // automaker, as the rest use in-house grades (CNL3 -1). EF: no approvals beyond the automaker's tests
@@ -823,8 +817,6 @@ const lowVocInterior: PrismProject = {
     probabilityDevelopmentSuccess: 0.8,
     probabilityValidationSuccess: 0.8,
     probabilityCommercialSuccess: 0.25,
-    resourcesRemaining: 800000,
-    resourcesRemainingUnit: 'dollars',
   }),
   tags: ['compound', 'automotive', 'killed'],
   createdAt: '2025-08-11T09:00:00Z',
@@ -845,7 +837,7 @@ const lowVocInterior: PrismProject = {
 };
 
 /**
- * The demo's AI-adoption project (S-12, owner decision 11): a licensed tool at RAPID Stage 2,
+ * The demo's AI-adoption project: a licensed tool at RAPID Stage 2,
  * Acquisition and Testing, past Gate 2. It has no ECV, and the product charts leave it out.
  * Innovation type and TRL are the stored defaults the track hides.
  */
@@ -881,8 +873,6 @@ const formulationAssistant: PrismProject = {
     probabilityDevelopmentSuccess: 0.7,
     probabilityValidationSuccess: 0.75,
     probabilityCommercialSuccess: 0.7,
-    resourcesRemaining: 240000,
-    resourcesRemainingUnit: 'dollars',
   }),
   tags: ['ai', 'formulation'],
   createdAt: '2026-05-04T09:00:00Z',
@@ -902,7 +892,7 @@ export const MATERIALS_PROJECTS: PrismProject[] = [
   uvStabilizer,
   lowVocInterior,
   formulationAssistant,
-].map((project) => ({ ...project, financials: deriveFinancials(project) }));
+].map(derived);
 
 // ---------------------------------------------------------------------------
 // Ideas
@@ -924,7 +914,7 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Food-contact compliance letter issued', met: true },
     ],
     shouldMeet: [
-      { criterion: 'ECV exceeds hurdle', score: 8 },
+      { criterion: 'ECV comfortably above $0', score: 8 },
       { criterion: 'Plant trial scheduled', score: 9 },
     ],
     resourcesCommitted: true,
@@ -970,10 +960,12 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { id: 'att-hffr-g3-kw', name: 'Kenji Watanabe', role: 'Applications Engineer', signedOff: true },
     ],
     deliverables: [
-      { id: 'del-hffr-g3-0', label: 'Full business case', required: true, complete: true },
-      { id: 'del-hffr-g3-1', label: 'Project charter', required: true, complete: true },
-      { id: 'del-hffr-g3-2', label: 'Resource plan', required: true, complete: true },
-      { id: 'del-hffr-g3-3', label: 'Risk assessment', required: true, complete: true },
+      { id: 'del-hffr-g3-0', label: 'Detailed market study (VoC)', required: true, complete: true },
+      { id: 'del-hffr-g3-1', label: 'Detailed technical assessment', required: true, complete: true },
+      { id: 'del-hffr-g3-2', label: 'Full business case', required: true, complete: true },
+      { id: 'del-hffr-g3-3', label: 'Project charter', required: true, complete: true },
+      { id: 'del-hffr-g3-4', label: 'Resource plan', required: true, complete: true },
+      { id: 'del-hffr-g3-5', label: 'Risk assessment', required: true, complete: true },
     ],
     mustMeet: [
       { criterion: 'Lab prototype meets target spec', met: true },
@@ -981,8 +973,8 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Scale-up route defined', met: true },
     ],
     shouldMeet: [
-      { criterion: 'ECV above portfolio hurdle', score: 8 },
-      { criterion: 'MRL ≥ 4', score: 6 },
+      { criterion: 'PI ranks well against the other projects', score: 8 },
+      { criterion: 'MRL ≥ 4', met: true },
     ],
     resourcesCommitted: true,
     committedFtes: 4,
@@ -1014,8 +1006,9 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
     ],
     deliverables: [
       { id: 'del-hffr-g4-0', label: 'Validated prototype', required: true, complete: true },
-      { id: 'del-hffr-g4-1', label: 'Market launch plan', required: true, complete: true },
-      { id: 'del-hffr-g4-2', label: 'Updated financial projections', required: true, complete: true },
+      { id: 'del-hffr-g4-1', label: 'Test plan', required: true, complete: true },
+      { id: 'del-hffr-g4-2', label: 'Market launch plan', required: true, complete: true },
+      { id: 'del-hffr-g4-3', label: 'Updated financial projections', required: true, complete: true },
     ],
     mustMeet: [
       { criterion: 'Customer lab trials passed', met: true },
@@ -1023,7 +1016,7 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'UL 94 V-0 listing filed', met: true },
     ],
     shouldMeet: [
-      { criterion: 'ECV exceeds hurdle', score: 9 },
+      { criterion: 'ECV comfortably above $0', score: 9 },
       { criterion: 'Plant trial scheduled', score: 7 },
     ],
     resourcesCommitted: true,
@@ -1048,7 +1041,7 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Freedom to operate checked', met: true },
       { criterion: 'Target spec agreed with a lead customer', met: true },
     ],
-    shouldMeet: [{ criterion: 'ECV positive', score: 7 }],
+    shouldMeet: [{ criterion: 'ECV > $0', met: true }],
     resourcesCommitted: true,
     committedFtes: 2,
     committedBudget: 110000,
@@ -1071,8 +1064,8 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Scale-up route defined', met: true },
     ],
     shouldMeet: [
-      { criterion: 'PRISM Ps ≥ 60%', score: 6 },
-      { criterion: 'MRL ≥ 4', score: 5 },
+      { criterion: 'PRISM score ≥ 65', met: true },
+      { criterion: 'MRL ≥ 4', met: true },
     ],
     resourcesCommitted: true,
     committedFtes: 3,
@@ -1128,8 +1121,8 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Scale-up route defined', met: true },
     ],
     shouldMeet: [
-      { criterion: 'ECV above portfolio hurdle', score: 5 },
-      { criterion: 'MRL ≥ 4', score: 4 },
+      { criterion: 'PI ranks well against the other projects', score: 5 },
+      { criterion: 'MRL ≥ 4', met: true },
     ],
     resourcesCommitted: true,
     committedFtes: 4,
@@ -1137,11 +1130,12 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
     rationale: 'Strategic bet on food-contact recycled content, on condition of a plant trial at the converter; feedstock consistency is the risk to watch.',
     prismEvaluationId: 'eval-proj-chem-recycled-pe',
     decidedBy: 'Portfolio Review Board',
-    // The plan agreed at Gate 3 (G-11): Pd was 0.7 before the gel and odor failures cut it to 0.5.
+    // The plan agreed at Gate 3: Pd was 0.7 before the gel and odor failures cut it to 0.5.
     snapshot: gateSnapshot(
       {
         ...chemRecycledPe,
-        financials: calculateAllFinancials({ ...chemRecycledPe.financials, probabilityDevelopmentSuccess: 0.7 }, 3),
+        // Before Development had spent anything.
+        financials: calculateAllFinancials({ ...beforeSpending(chemRecycledPe.financials), probabilityDevelopmentSuccess: 0.7 }, 3),
       },
       '2026-02-24T10:00:00.000Z',
     ),
@@ -1149,9 +1143,9 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
     updatedAt: '2026-02-24',
   },
   {
-    id: 'gd-strain-g2',
+    id: 'gd-strain-g3',
     projectId: 'proj-strain-pigment',
-    gateNumber: 2,
+    gateNumber: 3,
     reviewDate: '2026-04-08',
     decision: 'hold',
     attendees: [],
@@ -1161,7 +1155,7 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Freedom to operate checked', met: false },
       { criterion: 'Target spec agreed with a lead customer', met: false },
     ],
-    shouldMeet: [{ criterion: 'ECV positive', score: 2 }],
+    shouldMeet: [{ criterion: 'ECV > $0', met: false }],
     resourcesCommitted: false,
     rationale: 'Hold until the university files its patent; no spend beyond the feasibility study.',
     prismEvaluationId: 'eval-proj-strain-pigment',
@@ -1204,7 +1198,7 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Lead customer sampling agreed', met: false },
       { criterion: 'Scale-up route defined', met: true },
     ],
-    shouldMeet: [{ criterion: 'ECV above portfolio hurdle', score: 1 }],
+    shouldMeet: [{ criterion: 'PI ranks well against the other projects', score: 1 }],
     resourcesCommitted: false,
     rationale: 'The lead automaker chose an in-house grade and Pc fell to 25%. Two FTEs move to the HFFR PA6 plant trials.',
     prismEvaluationId: 'eval-proj-low-voc-interior',
@@ -1279,15 +1273,15 @@ const MATERIALS_SETTINGS: PortfolioSettings = {
     },
     '2': {
       mustMeet: ['Voice-of-customer with ≥8 customers', 'Freedom to operate checked', 'Target spec agreed with a lead customer'],
-      shouldMeet: ['ECV positive', 'PRISM score ≥ 65', 'Raw-material supply identified'],
+      shouldMeet: ['ECV > $0', 'PRISM score ≥ 65', 'Raw-material supply identified'],
     },
     '3': {
       mustMeet: ['Lab prototype meets target spec', 'Lead customer sampling agreed', 'Scale-up route defined'],
-      shouldMeet: ['ECV above portfolio hurdle', 'PRISM score ≥ 65', 'MRL ≥ 4'],
+      shouldMeet: ['PI ranks well against the other projects', 'PRISM score ≥ 65', 'MRL ≥ 4'],
     },
     '4': {
       mustMeet: ['Customer lab trials passed', 'Pilot batch in spec', 'Regulatory file complete (food contact, UL, ISO 10993 as needed)'],
-      shouldMeet: ['ECV exceeds hurdle', 'Plant trial scheduled', 'Margin target met'],
+      shouldMeet: ['ECV comfortably above $0', 'Plant trial scheduled', 'Margin target met'],
     },
     '5': {
       mustMeet: ['Customer spec approval', 'Production scale-up validated', 'Sales and technical service trained'],
@@ -1296,7 +1290,7 @@ const MATERIALS_SETTINGS: PortfolioSettings = {
   },
 };
 
-/** A demo key result: fictional numbers, like the rest of the materials demo (S-05). */
+/** A demo key result: fictional numbers, like the rest of the materials demo. */
 function kr(id: string, title: string, unit: string, baseline: number, target: number, current: number): KeyResult {
   return { id, title, unit, baseline, target, current, dueDate: null };
 }
@@ -1306,7 +1300,7 @@ function objective(id: string, title: string, sortOrder: number, keyResults: Key
 }
 
 /**
- * The portfolio's objectives (S-04, numbers from S-05). Today's project links stay at the objective:
+ * The portfolio's objectives. Today's project links stay at the objective:
  * okr-speed has none behind it, the finding the OKR coverage card reports.
  */
 export const MATERIALS_OBJECTIVES: Objective[] = [
@@ -1340,7 +1334,7 @@ export const MATERIALS_PORTFOLIO: Portfolio = {
 };
 
 /**
- * The Value-Based Scorecard for HFFR PA6 at Gate 5, the gate its review decides (S-09): three
+ * The Value-Based Scorecard for HFFR PA6 at Gate 5, the gate its review decides: three
  * fictional gatekeepers who agree on strategy and the win factors and split on NPV (8, 6, 3), so NPV
  * is flagged as a disagreement.
  */
@@ -1374,7 +1368,7 @@ export const MATERIALS_SCORECARDS: ScorecardRecord[] = [
     createdAt: '2026-11-18T15:00:00Z',
     updatedAt: '2026-11-18T15:00:00Z',
   },
-  // SPARK for the AI Formulation Assistant at Gate 3, Go to Pilots, which its review decides (S-11):
+  // SPARK for the AI Formulation Assistant at Gate 3, Go to Pilots, which its review decides:
   // 69.8, positive, with the gatekeepers split on data availability and quality (8, 4, 3).
   {
     id: 'scorecard-ai-formulation-g3',

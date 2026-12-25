@@ -8,9 +8,9 @@ interface StoredProject {
   id: string;
   name: string;
   prismEvaluations: Array<{
-    raters: unknown[];
+    raters: Array<{ id: string; name: string }>;
     calculations: { totalScore: number | null };
-    raterScores: Array<{ criterionScores: Array<{ subFactorScores: Array<{ score: number }> }> }>;
+    raterScores: Array<{ raterId: string; criterionScores: Array<{ subFactorScores: Array<{ score: number }> }> }>;
   }>;
 }
 
@@ -35,15 +35,26 @@ async function storedProjects(page: Page): Promise<StoredProject[]> {
   );
 }
 
+/** Opens every criterion of the card on screen and gives all 20 sub-factors one score. */
+async function scoreWholeCard(page: Page, score: number) {
+  // count() does not wait: let the form render before counting closed criteria.
+  await expect(page.getByText('0 of 7 scored')).toBeVisible();
+  const closed = page.getByRole('button', { name: /Weight \d+%/, expanded: false });
+  while ((await closed.count()) > 0) await closed.first().click();
+  const groups = page.getByRole('toolbar', { name: / score$/ });
+  await expect(groups).toHaveCount(20);
+  for (const group of await groups.all()) await group.getByRole('button', { name: `Score ${score} of 10` }).click();
+}
+
 async function averagePs(page: Page): Promise<string> {
-  await page.goto('/dashboard');
-  // The value follows the KPI card's label row (U-21).
+  await page.goto('/portfolio');
+  // The value follows the KPI card's label row.
   const value = page.getByText('Average Ps').locator('xpath=../following-sibling::p[1]');
   await expect(value).toBeVisible();
   return value.innerText();
 }
 
-/** An AI-PRISM answer scoring every sub-factor the same, with any other sections (P-04). */
+/** An AI-PRISM answer scoring every sub-factor the same, with any other sections. */
 function aiAnswer(score: number, sections: object = {}): string {
   const ids = PRISM_CRITERIA.flatMap((c) => c.subFactors.map((sf) => sf.id));
   return JSON.stringify({ scores: Object.fromEntries(ids.map((id) => [id, score])), ...sections });
@@ -106,15 +117,7 @@ test.describe('PRISM scoring', () => {
     const id = await addProject(page, 'E2E Full PRISM');
 
     await page.goto(`/pipeline/${id}/prism`);
-    // count() does not wait: let the form render before counting closed criteria.
-    await expect(page.getByText('0 of 7 scored')).toBeVisible();
-    const closed = page.getByRole('button', { name: /Weight \d+%/, expanded: false });
-    while ((await closed.count()) > 0) await closed.first().click();
-    const groups = page.getByRole('toolbar', { name: / score$/ });
-    await expect(groups).toHaveCount(20);
-    for (const group of await groups.all()) {
-      await group.getByRole('button', { name: 'Score 6 of 10' }).click();
-    }
+    await scoreWholeCard(page, 6);
     await expect(page.getByText('60.0', { exact: true })).toBeVisible();
     await expect(page.getByText('49%', { exact: true })).toBeVisible();
 
@@ -129,6 +132,79 @@ test.describe('PRISM scoring', () => {
     await page.goto(`/pipeline/${id}`);
     await expect(page.getByText('60.0', { exact: true })).toBeVisible();
     await expect(psCard(page)).toContainText('49%');
+  });
+
+  test("two people score one project on one laptop: the team's score is their mean, and each card is its own", async ({ page }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(message.text());
+    });
+    const id = await addProject(page, 'E2E Team PRISM');
+    const evaluation = async () => (await storedProjects(page)).find((p) => p.id === id)?.prismEvaluations.at(-1);
+    const cardOf = async (name: string) => {
+      const stored = await evaluation();
+      const rater = stored?.raters.find((r) => r.name === name);
+      return stored?.raterScores.find((rs) => rs.raterId === rater?.id)?.criterionScores.flatMap((c) => c.subFactorScores.map((sf) => sf.score));
+    };
+
+    await page.goto(`/pipeline/${id}/prism`);
+    await page.getByLabel('Whose card is this?').fill('Ana');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('region', { name: 'Ana’s PRISM card' })).toBeVisible();
+    await scoreWholeCard(page, 8);
+    await expect(page.getByText('80.0', { exact: true })).toBeVisible();
+
+    // One person's score is not the team's yet.
+    await page.getByRole('tab', { name: 'Group' }).click();
+    const team = page.getByRole('region', { name: 'Team Score' });
+    await expect(team.getByText('Needs a second rater')).toBeVisible();
+    await team.getByRole('button', { name: 'Add Rater' }).click();
+    await team.getByLabel('New rater’s name').fill('Ben');
+    await page.keyboard.press('Enter');
+    await expect(team.getByRole('listitem')).toContainText('Ben');
+    await team.getByRole('button', { name: 'Open Ben’s card' }).click();
+
+    // Ben scores without seeing Ana's.
+    const ben = page.getByRole('region', { name: 'Ben’s PRISM card' });
+    await expect(ben.getByText('Team score hidden until this card is complete')).toBeVisible();
+    await expect(page.getByText('80.0', { exact: true })).toHaveCount(0);
+    await scoreWholeCard(page, 5);
+    await expect(ben.getByText('50.0', { exact: true })).toBeVisible();
+    await expect(ben.getByText('65.0', { exact: true })).toBeVisible();
+    await expect.poll(async () => (await evaluation())?.calculations.totalScore).toBeCloseTo(65, 5);
+    expect(await cardOf('Ana')).toEqual(Array<number>(20).fill(8));
+
+    await page.reload();
+    await page.getByRole('tab', { name: 'Group' }).click();
+    await expect(team.getByText('65.0', { exact: true })).toBeVisible();
+    await expect(team.getByText('Mean of 2 raters')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Scores by rater' }).getByRole('row', { name: /^Product Advantage/ }).getByRole('cell')).toHaveText(['8.0', '5.0', '1.50']);
+    expect(await cardOf('Ana')).toEqual(Array<number>(20).fill(8));
+    expect(await cardOf('Ben')).toEqual(Array<number>(20).fill(5));
+
+    await page.goto(`/pipeline/${id}`);
+    await expect(page.getByText('65.0', { exact: true })).toBeVisible();
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('on a sample project a score goes on the card named on screen, and removing a rater can be undone', async ({ page }) => {
+    const raters = async () =>
+      (await storedProjects(page)).find((p) => p.id === 'proj-hffr-pa6')!.prismEvaluations.at(-1)!;
+    await page.goto('/pipeline/proj-hffr-pa6/prism');
+    const before = await raters();
+    await page.getByRole('group', { name: 'PRISM raters' }).getByRole('button', { name: /^Kenji Watanabe/ }).click();
+    await expect(page.getByRole('region', { name: 'Kenji Watanabe’s PRISM card' })).toBeVisible();
+    await page.getByRole('toolbar', { name: / score$/ }).first().getByRole('button', { name: 'Score 1 of 10' }).click();
+    const kenji = before.raters.find((r) => r.name === 'Kenji Watanabe')!.id;
+    const others = (evaluation: Awaited<ReturnType<typeof raters>>) => evaluation.raterScores.filter((rs) => rs.raterId !== kenji);
+    await expect.poll(async () => (await raters()).raterScores.find((rs) => rs.raterId === kenji)!.criterionScores[0]!.subFactorScores[0]!.score).toBe(1);
+    expect(others(await raters())).toEqual(others(before));
+
+    await page.getByRole('button', { name: 'Remove Kenji Watanabe' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Rater' }).click();
+    await expect.poll(async () => (await raters()).raters.length).toBe(before.raters.length - 1);
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect.poll(async () => (await raters()).raters.map((r) => r.id)).toEqual(before.raters.map((r) => r.id));
   });
 
   // UX review 2026-12-15: a tap saved at once, with no way back.
@@ -165,7 +241,7 @@ test.describe('PRISM scoring', () => {
   test('the PRISM estimate and the ECV Ps carry different names', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6');
     await expect(psCard(page)).toContainText(
-      'Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.',
+      'Ps approximation from examples Cooper published (2025), never checked against outcomes. The exact algorithm was not disclosed.',
     );
 
     await page.goto('/pipeline/proj-hffr-pa6/financials');
@@ -173,7 +249,7 @@ test.describe('PRISM scoring', () => {
     await expect(page.getByText('Ps (PRISM estimate)')).toHaveCount(0);
   });
 
-  test("the AI jury's consensus sits beside the team's score and never moves it (P-03)", async ({ page }) => {
+  test("the AI jury's consensus sits beside the team's score and never moves it", async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6/prism');
     await page.getByRole('tab', { name: 'Group' }).click();
     await expect(page.getByRole('heading', { name: 'AI Consensus 66.4, 8.0 Below the Team' })).toBeVisible();
@@ -200,7 +276,7 @@ test.describe('PRISM scoring', () => {
     await expect(psCard(page)).toContainText('69%');
   });
 
-  // P-14: scores saved before Cooper's wording keep their numbers and say so.
+  // Scores saved before Cooper's wording keep their numbers and say so.
   test('an evaluation saved on the earlier wording keeps its score and is marked', async ({ page }) => {
     await page.evaluate(() => {
       const projects = JSON.parse(localStorage.getItem('prismos-prism-projects') ?? '[]') as Array<{ id: string; prismEvaluations: Array<{ criteriaVersion?: number }> }>;
@@ -218,7 +294,7 @@ test.describe('PRISM scoring', () => {
   });
 });
 
-// P-05: a run keeps the prompt it answered and the output as pasted, read-only, across a reload.
+// A run keeps the prompt it answered and the output as pasted, read-only, across a reload.
 test.describe('AI audit trail', () => {
   test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
@@ -248,7 +324,7 @@ test.describe('AI audit trail', () => {
     await expect(page.getByRole('dialog', { name: 'Output pasted from Mistral' })).toContainText('"scores"');
   });
 
-  // P-04: the AI-PRISM sections survive a reload and open by keyboard; a stated Ps changes nothing.
+  // The AI-PRISM sections survive a reload and open by keyboard; a stated Ps changes nothing.
   test('a run keeps its bear case and risk register, and its stated Ps is ignored', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6/prism');
     await page.getByRole('tab', { name: 'Group' }).click();

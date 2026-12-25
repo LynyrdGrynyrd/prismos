@@ -15,46 +15,59 @@ function overlap(a: Box, b: Box) {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }
 
+const bubble = (id: string, cx: number, cy: number, r: number, text: string, flagged = false) => ({ id, cx, cy, r, text, flagged });
+
 describe('placeBubbleLabels', () => {
-  // A status bubble is labeled before bigger plain ones, and falls back to its status alone.
-  it('keeps a status label on a crowded strip, before a bigger plain bubble', () => {
-    const strip: Box = { left: 0, top: 0, right: 200, bottom: 30 };
-    const labels = placeBubbleLabels(
-      [
-        { id: 'plain', cx: 100, cy: 15, r: 10, text: 'PPPPPPPPPP' },
-        { id: 'flagged', cx: 190, cy: 15, r: 3, text: 'Beta', status: 'Red Flag' },
-      ],
-      strip,
+  it('puts a lone label right of its bubble', () => {
+    expect(placeBubbleLabels([bubble('a', 100, 100, 10, 'Alpha')], plot, [])).toEqual({
+      placed: [{ id: 'a', text: 'Alpha', x: 114, y: 100, anchor: 'start' }],
+      key: [],
+    });
+  });
+
+  it('places a flagged label before a bigger plain one, and the bigger of two plain ones first', () => {
+    const order = placeBubbleLabels(
+      [bubble('small', 100, 40, 3, 'Small'), bubble('big', 100, 120, 12, 'Big'), bubble('flagged', 100, 200, 3, 'Beta · Red Flag', true)],
+      plot,
+      [],
+    ).placed.map(({ id }) => id);
+    expect(order).toEqual(['flagged', 'big', 'small']);
+  });
+
+  it('never loses a name: one with no room goes to the key under the number beside its bubble', () => {
+    const tiny: Box = { left: 0, top: 0, right: 60, bottom: 40 };
+    const { placed, key } = placeBubbleLabels(
+      [bubble('right', 40, 20, 5, 'Strain-Indicating Pigment System'), bubble('left', 10, 20, 5, 'Halogen-Free Flame-Retardant PA6 · Red Flag', true)],
+      tiny,
       [],
     );
-    expect(labels.find((l) => l.id === 'flagged')?.text).toBe('Red Flag');
-    expect(labels.find((l) => l.id === 'plain')?.anchor).toBe('end');
+    // Numbered from left to right, whichever was tried first.
+    expect(key).toEqual([
+      { id: 'left', text: 'Halogen-Free Flame-Retardant PA6 · Red Flag' },
+      { id: 'right', text: 'Strain-Indicating Pigment System' },
+    ]);
+    expect(placed.map(({ id, text }) => [id, text])).toEqual([['left', '1'], ['right', '2']]);
   });
 
-  it('names the bubble beside its status when there is room', () => {
-    const [label] = placeBubbleLabels([{ id: 'b', cx: 100, cy: 100, r: 5, text: 'Beta', status: 'On Hold' }], plot, []);
-    expect(label?.text).toBe('Beta · On Hold');
+  it('names or numbers every bubble of a crowd, with no two labels over each other', () => {
+    const crowd = Array.from({ length: 28 }, (_, i) => bubble(`p${i}`, 200 + (i % 7) * 18, 100 + Math.floor(i / 7) * 22, 4 + (i % 3), `Project Number ${i}`, i % 9 === 0));
+    const { placed, key } = placeBubbleLabels(crowd, plot, []);
+    expect(new Set(placed.map(({ id }) => id)).size).toBe(28);
+    for (const { id, text } of placed) {
+      const name = `Project Number ${id.slice(1)}`;
+      expect(text === name || key[Number(text) - 1]?.text === name, `${id}: ${text}`).toBe(true);
+    }
+    const boxes = placed.filter((label) => !crowd.some((b) => b.cx === label.x && b.cy === label.y)).map(boxOf);
+    boxes.forEach((box, i) => boxes.slice(i + 1).forEach((other) => expect(overlap(box, other)).toBe(false)));
   });
 
-  it('puts a lone label right of its bubble', () => {
-    const [label] = placeBubbleLabels([{ id: 'a', cx: 100, cy: 100, r: 10, text: 'Alpha' }], plot, []);
-    expect(label).toEqual({ id: 'a', text: 'Alpha', x: 114, y: 100, anchor: 'start' });
-  });
+  it('moves left at the plot edge, and keeps clear of every bubble', () => {
+    const { placed } = placeBubbleLabels([bubble('a', 480, 100, 10, 'Alpha')], plot, []);
+    expect(placed[0]).toMatchObject({ anchor: 'end', x: 466 });
 
-  it.each([
-    ['side by side', { cx: 210, cy: 150 }],
-    ['stacked', { cx: 200, cy: 160 }],
-  ])('gives two bubbles 10 px apart (%s) labels that do not overlap, or drops one', (_, position) => {
-    const bubbles = [
-      { id: 'a', cx: 200, cy: 150, r: 4, text: 'Long-Glass PP for Metal Replacement' },
-      { id: 'b', ...position, r: 3, text: 'Strain-Indicating Pigment System' },
-    ];
-    const placed = placeBubbleLabels(bubbles, plot, []);
-    expect(placed.length).toBeGreaterThan(0);
-    const [first, second] = placed.map(boxOf);
-    if (first && second) expect(overlap(first, second)).toBe(false);
-    for (const box of placed.map(boxOf)) {
-      for (const b of bubbles) {
+    const pair = [bubble('a', 200, 150, 4, 'Long-Glass PP for Metal Replacement'), bubble('b', 200, 160, 3, 'Strain-Indicating Pigment System')];
+    for (const box of placeBubbleLabels(pair, plot, []).placed.map(boxOf)) {
+      for (const b of pair) {
         const dx = Math.max(box.left - b.cx, 0, b.cx - box.right);
         const dy = Math.max(box.top - b.cy, 0, b.cy - box.bottom);
         expect(dx * dx + dy * dy).toBeGreaterThanOrEqual(b.r * b.r);
@@ -62,30 +75,8 @@ describe('placeBubbleLabels', () => {
     }
   });
 
-  it('labels the bigger bubble first', () => {
-    // Both want the same spot right of them; only one fits, and it goes to the bigger bubble.
-    const placed = placeBubbleLabels(
-      [
-        { id: 'small', cx: 440, cy: 150, r: 4, text: 'Small' },
-        { id: 'big', cx: 440, cy: 162, r: 12, text: 'Big' },
-      ],
-      { ...plot, right: 480 },
-      [],
-    );
-    expect(placed[0]?.id).toBe('big');
-  });
-
-  it('moves left at the plot edge, then drops a label that fits nowhere', () => {
-    const [left] = placeBubbleLabels([{ id: 'a', cx: 480, cy: 100, r: 10, text: 'Alpha' }], plot, []);
-    expect(left).toMatchObject({ anchor: 'end', x: 466 });
-
-    const tiny: Box = { left: 0, top: 0, right: 40, bottom: 40 };
-    expect(placeBubbleLabels([{ id: 'a', cx: 20, cy: 20, r: 10, text: 'Halogen-Free Flame-Retardant PA6' }], tiny, [])).toEqual([]);
-  });
-
   it('keeps clear of an obstacle such as a quadrant name', () => {
     const quadrantName: Box = { left: 110, top: 90, right: 200, bottom: 110 };
-    const [label] = placeBubbleLabels([{ id: 'a', cx: 100, cy: 100, r: 6, text: 'Alpha' }], plot, [quadrantName]);
-    expect(label?.anchor).toBe('end');
+    expect(placeBubbleLabels([bubble('a', 100, 100, 6, 'Alpha')], plot, [quadrantName]).placed[0]?.anchor).toBe('end');
   });
 });

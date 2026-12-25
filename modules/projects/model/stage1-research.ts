@@ -1,7 +1,7 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 
 /**
- * The Stage 1 tasks PrismOS prompts for (P-06), in the order the steps run, with Table 1's
+ * The Stage 1 tasks PrismOS prompts for, in the order the steps run, with Table 1's
  * description of each. The team picks which tasks to run and Table 1 sets no order; customer voice
  * comes second so the technical and supply steps can use the customers' needs.
  *
@@ -47,7 +47,7 @@ export type Stage1StepId = Stage1Step['id'];
 export const STAGE1_PASTED_MAX = 20_000;
 /**
  * Reviewed findings go into the PRISM prompt, and a copied prompt is kept only up to 60,000
- * characters (P-05): four steps at 10,000 leave room for the longest project brief.
+ * characters: four steps at 10,000 leave room for the longest project brief.
  */
 export const STAGE1_REVIEWED_MAX = 10_000;
 

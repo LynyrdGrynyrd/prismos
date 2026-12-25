@@ -1,0 +1,89 @@
+# NewProd Census — every published piece of Cooper's NewProd model, with extracted numbers
+
+Lane 1 deliverable, 2026-12-15. Legal routes only. Downloaded full texts are the owner's copies, not in this repository (all %PDF-verified). "As printed" means transcribed from the original text; secondary-source numbers are flagged **[secondary]**.
+
+## Bottom line for the re-make
+
+**The model IS re-makeable from the published record — almost.** Cooper (1981, IEEE TEM) prints: the full 48-item questionnaire (Appendix, pp. 60–61), the 13-factor structure with **every variable's factor loadings** (Table II), the 8-factor regression equation with all coefficients and constant (Table III), the confusion matrix (Table IV), and the probability conversion (footnote 9). Bronnenberg & van Engelen (1988) independently re-prints the same equation and validation table. The one missing layer: the **factor-score coefficient matrix** (the exact weights that turn 48 item ratings into 13 factor scores) is *not* printed — the paper says factor scores were "determined from the original 48 variables and the factor score coefficients" without tabulating them. A re-make must approximate factor scores from the published loadings (standard practice: regression/Bartlett scores refit, or loading-weighted composites) and should disclose that substitution.
+
+---
+
+## 1. Publication census
+
+| # | Publication | DOI (verified via Crossref unless noted) | Access status |
+|---|---|---|---|
+| 1 | Cooper, R.G. (1979). "Identifying industrial new product success: Project NewProd." *Industrial Marketing Management* 8(2), 124–135 | 10.1016/0019-8501(79)90052-X | Closed (Unpaywall: no OA). ResearchGate hosts a related full text (the 1980 Research Management version, #4). Library route: interlibrary loan — Elsevier IMM backfile |
+| 2 | Cooper, R.G. (1979). "The Dimensions of Industrial New Product Success and Failure." *Journal of Marketing* 43(3), 93–103 | 10.1177/002224297904300310 | Closed (Unpaywall: no OA). Library route: interlibrary loan (JM is widely held) |
+| 3 | Cooper, R.G. (1980). "Project NewProd: Factors in New Product Success." *European Journal of Marketing* 14(5/6), 277–292 | 10.1108/EUM0000000004906 | Closed. Source of the outcome base rates (§4) via McMaster's scholarly summary + Lane A |
+| 4 | Cooper, R.G. (1980). "How to Identify Potential New Product Winners." *Research Management* 23(5), 10–19 (reprint of #1; "This article first appeared in Industrial Marketing Management, April 1979") | DOI not verified in this pass | **Full text visible on ResearchGate** (publication 284194133) — 15 factors version, conceptual model Fig. 1. Not downloaded (ResearchGate ToS route = read on site) |
+| 5 | Cooper, R.G. (1981). "An Empirically Derived New Product Project Selection Model." *IEEE Transactions on Engineering Management* EM-28(3), 54–61 (journal pagination per issue; article pages show 54–61) | DOI not verified in this pass | **FULL TEXT HELD** — owner's copy (`Cooper-1981-Empirically-Derived-New-Product-Selection-Model.pdf`, 8 pp.). **This is the master source: it contains the complete model** (§2) |
+| 6 | Cooper, R.G. (1982). "New product success in industrial firms." *Industrial Marketing Management* 11, 215–223 | 10.1016/0019-8501(82)90052-9 | Closed; not yet pursued — likely a summary/extension piece |
+| 7 | Cooper, R.G. (1985). "Selecting Winning New Product Projects: Using the NewProd System." *Journal of Product Innovation Management* 2(1), 34–44 | 10.1111/1540-5885.210034 | Closed (Unpaywall: no OA). The "NewProd System" practitioner version — how firms used it, evaluator confidence ratings (see #11). Library route: interlibrary loan (Wiley JPIM) |
+| 8 | Cooper, R.G. (1992). "The NewProd System: The Industry Experience." *Journal of Product Innovation Management* 9(2), 113–127 | 10.1016/0737-6782(92)90003-U (Crossref) / 10.1111/1540-5885.920113 (Crossref alt record) | **HELD but image-only** — owner's copy (`Cooper-1992-NewProd-System-Industry-Experience.pdf`, 16 pp. scan, no text layer; pdftotext yields ~0). McMaster experts page abstract (verified): "an update on the NewProd model… first described in this journal in 1985… reviews the model's original development and describes subsequent modifications… validation results from North America and Europe, revealing a predictive ability of **73–84%**. An actual case study demonstrates NewProd in use, complete with computer output graphics and analysis." **OCR of this scan (OCR pending) is the single highest-value next extraction** |
+| 9 | Bronnenberg, B.J. & van Engelen, J.M.L. (1988). "A Dutch Test with the NewProd Model." *R&D Management* 18(4), 321–332 | 10.1111/j.1467-9310.1988.tb00607.x | **FULL TEXT HELD** — OA via University of Twente repository (owner's copy, not in this repository; Unpaywall OA confirmed). Independent re-print of the equation + Canadian validation, plus the Dutch test and the threshold/veto modification (§3) |
+| 10 | Sharma, S. & Mahajan, V. (1980). "Early Warning Indicators of Business Failure." *Journal of Marketing* 44(4), 80–88 (pages per the article's own running heads) | DOI not verified in this pass | Full text visible via Scribd copy — the contemporary JM *discussion* of Cooper 1979: "managers… given a list of **77 potential causes**… degree (0–10 scale)… factor analyzed… **Discriminant analysis showed 11 dimensions** to be significant… **about 84% of the products correctly classified**… the estimated discriminant function can be used to predict success or failure." Note the 77-item / 11-dimension framing differs from Cooper 1981's 48-variable / 13-factor framing — Sharma & Mahajan describe the 1979 JM analysis; Cooper 1981 describes the screening-model build. Both are in the record; do not conflate |
+| 11 | Cooper, R.G. (n.d.). "Using NewProd." Practitioner guide (owner's copy, `Cooper-Using-NewProd.pdf`) | — | **HELD but image-only** (no text layer). Expected content per Bloemendal (#12) and the 1985 paper: the operating procedure — evaluators rate 48 questions 0–10 **plus a 0–10 confidence level per question**; software combines stakeholder scores. OCR pending with #8 |
+| 12 | Bloemendal, E. (2010). "The NewProd System Revisited." Utrecht University, Course Method Engineering (student course paper — **not peer-reviewed**) | — | **FULL TEXT HELD** (owner's copy, not in this repository; 11 pp.). Useful procedural summary (48 questions + confidence levels; 80 determinants → 13 factors → 8 significant; ~84% cross-validated). **WARNING: its Table 1 misaligns coefficients to factors** (it assigns 1.138 to "Economic advantage", 0.801 to "company-project fit", 0.722 to "Technological compatibility" — none of which matches the original mapping in §2). Do not build from Bloemendal's table |
+| 13 | DanProd (Danish Technological Institute model) | — | **No independent publication found** (Crossref sweep negative; Lane A same). Cooper 2023 (EMR) describes it as a Danish-government-funded DTI initiative available to client firms; its algorithm/accuracy were never published in the peer-reviewed record located. Census verdict: DanProd is a dead end for re-making — proprietary, unpublished |
+| 14 | Assmus, G. (1975). "Newprod: The Design and Implementation of a New Product Model." *Journal of Marketing* 39(1), 16–23 | 10.1177/002224297503900104 | **Namesake, NOT Cooper** — an earlier, unrelated "Newprod" model (Assmus). Recorded so the re-make never cites it by mistake |
+
+Also held by the owner (not NewProd, not extracted): a curated Cooper library, where #5, #8 and #11 came from; its PRISM-era papers are covered by the Cooper registry and PRISM harvest lanes.
+
+---
+
+## 2. The model as published — Cooper (1981), the master extraction
+
+**Sample & method** (pp. 55–56): mailed questionnaire to 177 randomly selected Canadian industrial firms active in product development; 103 firms replied (69% effective response). Each manager selected two recent projects (one commercial success, one failure) and rated both on **48 variables** (agree/disagree, 0–10 scales; full item list in the Appendix, pp. 60–61) and rated commercial success on a **−5 to +5 scale** (degree to which profitability exceeded/fell short of the minimum acceptable). Final data: **102 successes + 93 failures = 195 projects**.
+
+**Factor structure** (Table I, p. 56; loadings in Table II, pp. 57–58): principal factors, Varimax rotation; **13 factors, eigenvalues > 1.0, explaining 69.3% of variance**. Variance explained by factor: (1) Newness to the Firm 19.6; (2) Overall Project/Company Resource Compatibility 17.2; (3) Product Superiority and Uniqueness 12.3; (4) Market Competitiveness 11.3; (5) Product Technical Complexity and Magnitude 8.9; (6) Product Uniqueness and Innovativeness (First to Market) 6.1; (7) Competitive Strength 4.9; (8) Market Need, Growth and Size 4.8; (9) Product Determateness 3.6; (10) Production and Technological Newness 3.4; (11) Technical Resource Compatibility 2.9; (12) Product Customness/Specialization 2.7; (13) Economic Advantage of Product (lack of) 2.1.
+**Table II prints the loading of every one of the 48 variables on its factor(s)** — e.g. Factor 3 (PSU): "Superior to competing products" 0.845, "Product had unique features" 0.772, "higher quality than competitors" 0.745, "did unique task for customer" 0.538, "let customer reduce his costs" 0.431, "Highly innovative product, new to market" 0.422. The full 48-row loading table is in the held PDF (pp. 57–58) — transcribe from there for the re-make; it is too long to reproduce reliably in this census.
+
+**The screening equation** (Table III, p. 58 — 8 of 13 factors entered; solution truncated where adjusted R² peaked):
+
+```
+Product Score (PS) = 1.744·PSU + 1.138·RC + 0.801·MN − 0.772·ED − 0.354·NF
+                   + 0.342·TC − 0.301·MC − 0.225·PC + 0.328
+```
+PSU = Product Superiority & Uniqueness; RC = Overall Project/Co. Resource Compatibility; MN = Market Need, Growth & Size; ED = Economic (Dis)Advantage of Product; NF = Newness to the Firm; TC = Technological Resource Compatibility; MC = Market Competitiveness; PC = Product Customness/Specialization.
+Model stats as printed: R² = 0.420, adjusted R² = 0.395, F(8,186) = 16.83, Std. Error = 2.73. Standardized coefficients printed alongside (PSU 0.463, RC 0.307, MN 0.199, ED −0.179, NF −0.956 *[as printed in both 1981 and 1988 — an order of magnitude off its neighbours; treat as a probable original typo]*, TC 0.088, MC 0.080, PC −0.054). F-values: 68.7 / 30.0 / 12.5 / 10.2 / 2.9 / 2.5 / 2.0 / 0.9. All predictors significant at 0.10 except PC.
+Cooper notes linear discriminant analysis was tried and had "somewhat inferior predictive ability" to this regression — **the shipped NewProd is a regression, not the discriminant function of the 1979 JM paper's framing**.
+
+**Classification & validation** (Table IV, p. 58; text p. 58): predicted success = PS > 0, predicted failure = PS < 0 ("Positive is success; negative is failure"). Confusion matrix on the 195: predicted-success row 90 correct / 19 wrong (82.6% P(success | predicted success)); predicted-failure row 12 wrong / 74 correct (86.0%); totals 102 actual successes, 93 actual failures → **164/195 = 84.1% overall accuracy** (cross-split-half validation: two half-sample models scored 85.6% and 82.7% on held-out halves; mean error 2.47 on the −5…+5 scale). P(failure | predicted success) = 17.4%; P(success | predicted failure) = 14.0%.
+
+**Probability conversion** (p. 59 + footnote 9): "The product score's distance from the zero point yields the probability of success or failure… the computed t value, using a prediction interval of 2.73, yields the probabilities." I.e. t = PS / 2.73 against the t-distribution gives P(success) — the model's own (crude, normality-assuming) score→probability map, and the direct ancestor of the PRISM Ps problem.
+
+**Scoring procedure for a new project** (p. 59): (1) measure the 48 characteristics for the project (0–10 ratings); (2) reduce to the 13 factors using factor-score coefficients; (3) compute the Product Score from the 8-factor regression equation; (4) classify by sign, probability by distance from zero. In the commercial NewProd System (1985/1992, and #11), multiple evaluators complete the questionnaire and also rate their **confidence (0–10) per question**; scores are combined across evaluators.
+
+**The 48 items** (Appendix, pp. 60–61, grouped as printed): Resource Compatibility (8 items: financial, R&D, engineering, marketing-research, management, production, salesforce/distribution, advertising/promotion adequacy); Newness to Firm (7: product class, customer type, customer needs, production process, technology, distribution/salesforce, advertising type, competitors — 8 as printed incl. "competitors totally new"); Nature of Product (~12: unique features, superiority, cost reduction, unique task, quality, price vs competitors, first-to-market, innovativeness, high technology, big-ticket, technical complexity, idea source, spec clarity, technical-solution clarity, custom vs standard, defensive vs offensive, investment magnitude); Nature of Market (~15: mass market, need level, potential-only demand, market size, growth, homogeneity, competitiveness, price competition, competitor count, dominant competitor, loyalty, satisfaction with incumbents, frequent competitor introductions, dynamic needs, government regulation role). *Count note:* sources variously say the item pool began at 77 (Sharma & Mahajan, describing the 1979 study) or 80 (Bloemendal **[secondary]**); the **48** is the final measured set in Cooper 1981 — that is the number the re-make implements.
+
+---
+
+## 3. Bronnenberg & van Engelen (1988) — independent re-print + Dutch test
+
+- Re-prints Cooper's Table 1 (= 1981 Table III) verbatim — same 8 coefficients, constant 0.328, R² 0.420 — and the Canadian validation as their Table 2 (same 90/19/12/74 matrix). Their summary of the build: 103 corporations, 102 successes / 93 failures, **48 variables on 0–10 ranked scales**, factor analysis → 13 dimensions (69.3% variance), 8 entered the regression (their pp. 321–323).
+- **Worked scoring arithmetic (theirs, p. 323 ff.):** a project's Product Score is "calculated by summarizing the elements of the regression equation and a constant of 0.328"; they also walk an example with "the multiple regression equation of 2.73" (the std. error) in the probability context — the only worked numeric example of the scoring pipeline in the accessible record.
+- **Their critique (why the Dutch test matters):** (i) the Canadian data were gathered *a posteriori* (outcomes known when rated) — reliability/validity bias; (ii) ratings and outcomes are subjective; (iii) MRA assumes a normally distributed product score, but clear-cut-only sampling makes it bimodal. Validation "extremely good… partly due to" clear-cut sampling.
+- **Their modification — the threshold/veto variant:** because "the product score is a simple combination of the various factors," they introduced **a threshold value for each factor: a project with any factor below threshold is deemed a failure**, regardless of total score. On their Dutch sample this variant classified **18 of 19** correctly (n = 19 — tiny; report with the caveat attached, as Lane A does).
+
+## 4. Base rates (Cooper 1980, EJM — via McMaster summary, corroborated by Lane A)
+
+Of every 100 products **developed**: 21.9 killed before launch, 18.7 commercial failures, **59.4 successful**. Also the source of the funnel line: ~58 ideas → 2 reach commercialisation → 1 succeeds. And the 1992 update's validation range across North American and European applications: **73–84% predictive ability** (McMaster abstract) — the 84% is the Canadian figure from split-half cross-validation within the 195-case build sample (each half's model tested on the other half; 85.6% / 82.7%, pooled 84.1%) — not an external holdout; later/in-field applications ran lower.
+
+## 5. What is still missing, and the exact routes to it
+
+| Gap | Route |
+|---|---|
+| Cooper 1992 full text (modifications + case study with computer output) | **Held as an image-only scan** — OCR it. No new acquisition needed |
+| "Using NewProd" operating guide | Same — held, image-only, OCR with the 1992 paper |
+| Cooper 1979 JM + 1979 IMM + 1985 JPIM full texts | Closed everywhere online (Unpaywall-verified for all three). Library route: **interlibrary loan** — JM 43(3) and JPIM 2(1) are standard holdings; IMM 8(2) via e-journal or ILL. The 1981 IEEE paper already held supersedes them for the equation itself; these three add the 1979 discriminant framing (JM) and the commercial system's operating detail (JPIM 1985) |
+| Factor-score coefficient matrix (48 items → 13 factor scores) | **Not published in any located source** — checked 1981 (mentions but doesn't tabulate), 1988 (same). This is a genuine publication gap, not an access gap. Re-make must approximate from Table II loadings and disclose it |
+| DanProd algorithm | Never published (proprietary DTI product). Closed permanently |
+| Cooper 1979's original 77-item list | The JM paper itself (library route above) is the only candidate source; Sharma & Mahajan confirm the 77-item instrument existed |
+
+## 6. Files held (owner's copies, not in this repository)
+
+- `Cooper-1981-Empirically-Derived-New-Product-Selection-Model.pdf` — 8 pp., full text layer (owner's copy; not in this repository)
+- `Cooper-1992-NewProd-System-Industry-Experience.pdf` — 16 pp., image-only scan (owner's copy; not in this repository)
+- `Cooper-Using-NewProd.pdf` — image-only scan (owner's copy; not in this repository)
+- `Bloemendal-NewProd-Revisited.pdf` — 11 pp., full text (owner's copy, not in this repository; student paper, coefficient table unreliable)
+- `bronnenberg-vanengelen-1988-dutch-test-newprod.pdf` — OA, University of Twente repository (Unpaywall-verified OA)

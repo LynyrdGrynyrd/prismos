@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { calculatePs } from '../prism-calculator';
-import { DEFAULT_PS_MODEL, PsModelConfigSchema, psModelLabel } from '../ps-model';
+import { DEFAULT_PS_MODEL, PsModelConfigSchema, psBand, psModelLabel } from '../ps-model';
 
-describe('DEFAULT_PS_MODEL (P-09)', () => {
+describe('DEFAULT_PS_MODEL', () => {
   // The owner kept the 2025 conversion (2026-12-09): any change here is a decision, not a fix.
   it('stays the 2025 lookup table: 8 published points and 3 extrapolated (0, 50, 100)', () => {
     expect(DEFAULT_PS_MODEL).toEqual({
@@ -51,5 +51,18 @@ describe('PsModelConfigSchema: a stored model without its parameters', () => {
     const linear = { type: 'linear', linear: { slope: 1, intercept: 0 } } as const;
     expect(PsModelConfigSchema.parse(linear)).toEqual(linear);
     expect(PsModelConfigSchema.parse(DEFAULT_PS_MODEL)).toEqual(DEFAULT_PS_MODEL);
+  });
+});
+
+describe('psBand: the band of a Ps as shown, a whole percent', () => {
+  it.each([
+    [59.6, 'high'],
+    [59.4, 'moderate'],
+    [39.6, 'moderate'],
+    [39.4, 'low'],
+    [0, 'low'],
+    [100, 'high'],
+  ] as const)('reads %s as %s', (ps, band) => {
+    expect(psBand(ps)).toBe(band);
   });
 });

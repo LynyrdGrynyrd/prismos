@@ -19,7 +19,7 @@ const CALCULATORS = [
   ['Fuzzy Pay-Off', FuzzyPayoffCalculator],
 ] as const;
 
-/** Copy Values says whether the copy worked, and never copies "N/A" or "undefined" (C-15). */
+/** Copy Values says whether the copy worked, and never copies "N/A" or "undefined". */
 describe('calculator Copy Values', () => {
   beforeEach(() => {
     toastSuccess.mockClear();

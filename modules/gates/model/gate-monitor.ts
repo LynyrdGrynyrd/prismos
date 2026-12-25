@@ -1,5 +1,6 @@
 import { PRISM_GATE_CUTOFF } from '@/modules/prism/model';
-import { isProductProject, mrlLag, type PrismProject } from '@/modules/projects/model';
+import { beforeSpending, isOverEstimate } from '@/modules/financials/model';
+import { calculateBudgetVariance, deriveFinancials, getStageLabel, isProductProject, missingCosts, mrlLag, noEcvReason, type PrismProject } from '@/modules/projects/model';
 import { latestSparkResult, sparkPositive, type ScorecardRecord } from '@/modules/strategy/model';
 import { gateSnapshot, reviewGate } from './decision-outcome';
 import { conditionStatus, projectConditions } from './gate-conditions';
@@ -19,16 +20,19 @@ export const PS_DROP_LIMIT = 0.1;
  */
 export const HOLD_LIMIT_MONTHS = 3;
 
-/** One reason to call a gate review between gates, value signals first. */
+/** One reason to call a gate review between gates: someone raised the red flag, then the value signals. */
 export type GateSignal =
+  | { kind: 'red-flag' }
   | { kind: 'ecv-negative' }
-  /** `change` is the fraction of the plan, negative. */
-  | { kind: 'ecv-drop'; change: number }
-  | { kind: 'pi-drop'; change: number }
+  /** `change` is the fraction of the plan, negative. `spentCounted`: money spent since is counted, so the ECV from today is another figure. */
+  | { kind: 'ecv-drop'; change: number; spentCounted: boolean }
+  | { kind: 'pi-drop'; change: number; spentCounted: boolean }
   /** `change` is in Ps, a fraction: -0.12 is 12 points down. */
   | { kind: 'ps-drop'; change: number }
+  /** `stage` is its name. `costsAhead` counts what is left of it as free, so the ECV and PI look better than they are. */
+  | { kind: 'stage-over-estimate'; stage: string }
   | { kind: 'score-below'; score: number }
-  /** An AI-adoption project's latest SPARK total, below 65 (S-11). */
+  /** An AI-adoption project's latest SPARK total, below 65. */
   | { kind: 'spark-below'; score: number }
   | { kind: 'next-gate-date-passed'; date: string }
   | { kind: 'gate-date-passed'; gate: number; date: string }
@@ -36,18 +40,51 @@ export type GateSignal =
   | { kind: 'hold-age'; since: string }
   | { kind: 'mrl-lag'; lag: number };
 
+/** One line a gate meeting reads before it decides: a signal, or a fact that is no call for a review by itself. */
+export type AgendaItem =
+  | GateSignal
+  /** Stages compared with their plan, by name; `percent` over it, negative under. */
+  | { kind: 'budget'; stages: string; percent: number }
+  /** `missing` says which ("Testing cost not entered"): the ECV counts them as free. */
+  | { kind: 'costs-not-entered'; missing: string }
+  /** Trials failed at customers that have passed none since. */
+  | { kind: 'trials-failed'; count: number };
+
 export interface GateMonitorReading {
   /** The plan agreed at the gate that opened the current stage: its latest Go or Conditional Go with a snapshot. */
   plan: { review: GateReviewRecord; snapshot: GateSnapshot } | null;
-  /** The same numbers today. */
+  /** The same numbers on today's estimates, with the money spent since put back, so plan and now compare. */
   now: GateSnapshot;
+  /** What the project is worth from today: money already spent is out of it. */
+  fromToday: Pick<GateSnapshot, 'ecv' | 'pi'>;
+  /** Whether money has been spent since, so that `now` and `fromToday` differ. */
+  spentCounted: boolean;
   signals: GateSignal[];
+  /** The one list the project page, the gate review form and the one-pager show: the signals, the budget and the failed trials. */
+  agenda: AgendaItem[];
 }
 
 /** How far below plan, as a fraction of it, when it is more than `limit` below; null otherwise or with no positive plan. */
 function dropBelow(plan: number | null, now: number | null, limit: number): number | null {
   if (plan === null || now === null || plan <= 0) return null;
   return now < plan * (1 - limit) ? (now - plan) / plan : null;
+}
+
+/** The costs the ECV at `gate` lacks, the budget off plan, and the trials failed since each customer last passed one. */
+function meetingFacts(project: PrismProject, gate: number): AgendaItem[] {
+  const facts: AgendaItem[] = [];
+  const missing = noEcvReason(project, gate) === null ? missingCosts(project) : null;
+  if (missing !== null) facts.push({ kind: 'costs-not-entered', missing });
+  const { status, stages, variancePercent } = calculateBudgetVariance(project);
+  if ((status === 'over-budget' || status === 'under-budget') && variancePercent !== null) {
+    facts.push({ kind: 'budget', stages: stages.map((s) => getStageLabel(s, project.processVariant)).join(' and '), percent: variancePercent });
+  }
+  const failed = (project.customerQualifications ?? []).flatMap(({ trials }) => {
+    const passed = trials.filter((t) => t.result === 'pass').map((t) => t.date).sort().at(-1) ?? '';
+    return trials.filter((t) => t.result === 'fail' && t.date > passed);
+  });
+  if (failed.length > 0) facts.push({ kind: 'trials-failed', count: failed.length });
+  return facts;
 }
 
 /** The ISO date `months` calendar months on, falling on the last day of a shorter month. */
@@ -58,7 +95,7 @@ function monthsAfter(isoDate: string, months: number): string {
 }
 
 /**
- * Watches a project between gates (G-11): what has moved against the plan agreed at its last Go,
+ * Watches a project between gates: what has moved against the plan agreed at its last Go,
  * and what is late. Only for a project a gate review can still decide (active, red-flag or on
  * hold, with a gate closing its stage); null otherwise. The signals advise a review; they decide
  * nothing. The plan is compared only at the gate it was agreed at, so both use one ECV formula.
@@ -83,20 +120,28 @@ export function monitorProject(
   const own = reviews.filter((r) => r.projectId === project.id).toSorted(byRecorded);
   const planReview = own.findLast((r) => isGoDecision(r.decision) && r.snapshot?.gateNumber === project.gateNumber);
   const plan = planReview?.snapshot ? { review: planReview, snapshot: planReview.snapshot } : null;
-  const now = gateSnapshot(project, today);
-  const signals: GateSignal[] = [];
+  const { ecv: ecvToday, productivityIndex: piToday } = project.financials;
+  const asPlanned = { ...project, financials: beforeSpending(project.financials) };
+  const now = gateSnapshot({ ...asPlanned, financials: deriveFinancials(asPlanned) }, today);
+  const spentCounted = ecvToday !== null && now.ecv !== null && Math.round(ecvToday - now.ecv) !== 0;
+  const signals: GateSignal[] = project.status === 'red-flag' ? [{ kind: 'red-flag' }] : [];
 
+  // Below $0 from here on, money spent already left out: the strongest reason to stop.
+  const negative = ecvToday !== null && ecvToday < 0;
+  if (negative) signals.push({ kind: 'ecv-negative' });
   if (plan) {
     const { ecv, pi, ps } = plan.snapshot;
     const ecvChange = dropBelow(ecv, now.ecv, ECV_DROP_LIMIT);
-    if (ecv !== null && ecv >= 0 && now.ecv !== null && now.ecv < 0) signals.push({ kind: 'ecv-negative' });
-    else if (ecvChange !== null) signals.push({ kind: 'ecv-drop', change: ecvChange });
+    if (ecvChange !== null && !negative) signals.push({ kind: 'ecv-drop', change: ecvChange, spentCounted });
     const piChange = dropBelow(pi, now.pi, PI_DROP_LIMIT);
-    if (piChange !== null) signals.push({ kind: 'pi-drop', change: piChange });
+    if (piChange !== null) signals.push({ kind: 'pi-drop', change: piChange, spentCounted });
     // Rounded, so that a drop of exactly 0.10 (0.8 to 0.7, 0.10000000000000009 in floating point) is not past it.
     if (ps !== null && now.ps !== null && Math.round((ps - now.ps) * 1e6) / 1e6 > PS_DROP_LIMIT) {
       signals.push({ kind: 'ps-drop', change: now.ps - ps });
     }
+  }
+  if (isOverEstimate(project.financials, project.stage)) {
+    signals.push({ kind: 'stage-over-estimate', stage: getStageLabel(project.stage, project.processVariant) });
   }
   if (now.prismScore !== null && now.prismScore < PRISM_GATE_CUTOFF) {
     signals.push({ kind: 'score-below', score: now.prismScore });
@@ -122,5 +167,5 @@ export function monitorProject(
   const lag = mrlLag(project);
   if (lag !== null) signals.push({ kind: 'mrl-lag', lag });
 
-  return { plan, now, signals };
+  return { plan, now, fromToday: { ecv: ecvToday, pi: piToday ?? null }, spentCounted, signals, agenda: [...signals, ...meetingFacts(project, gate)] };
 }

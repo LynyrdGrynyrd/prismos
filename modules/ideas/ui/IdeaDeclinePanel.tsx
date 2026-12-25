@@ -3,10 +3,11 @@
 import { useEffect, useRef } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Textarea } from '@/shared/ui/textarea';
+import { FieldError } from '@/shared/components/FieldError';
 
 interface IdeaDeclinePanelProps {
   declineReason: string;
-  /** Shown under the reason and tied to it (C-06). */
+  /** Shown under the reason and tied to it. */
   error?: string | undefined;
   onCancel: () => void;
   onConfirm: () => void;
@@ -21,7 +22,7 @@ export function IdeaDeclinePanel({
   onDeclineReasonChange,
 }: IdeaDeclinePanelProps) {
   const reason = useRef<HTMLTextAreaElement>(null);
-  // The Decline button that opened the panel is gone: the reason is the next thing to fill (C-04).
+  // The Decline button that opened the panel is gone: the reason is the next thing to fill.
   useEffect(() => reason.current?.focus(), []);
 
   return (
@@ -40,9 +41,9 @@ export function IdeaDeclinePanel({
         rows={2}
       />
       {error && (
-        <p id="decline-reason-error" className="text-xs text-destructive">
+        <FieldError id="decline-reason-error">
           {error}
-        </p>
+        </FieldError>
       )}
       <div className="flex gap-2">
         <Button

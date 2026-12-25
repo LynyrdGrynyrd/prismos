@@ -1,0 +1,223 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useShallow } from 'zustand/shallow';
+import { Plus } from 'lucide-react';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/shared/ui/alert-dialog';
+import { SectionHeader } from '@/shared/components/SectionHeader';
+import { StatusBadge } from '@/shared/components/StatusBadge';
+import { STATUS_TONE } from '@/shared/components/status-tone';
+import { cn } from '@/shared/lib/utils';
+import { formatDate, labelize, todayIso } from '@/shared/lib/format-utils';
+import { useStore } from '@/composition/store';
+import { allows } from '@/platform/auth/permissions';
+import { newRisk, openRisksBySeverity, type ProjectRisk } from '@/modules/projects/model';
+import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
+import { RiskBandBadge } from './RiskBandBadge';
+import { RiskForm } from './RiskForm';
+
+/** The project's risk register: open risks, most severe first, then the closed ones. Every change saves at once. */
+export function RiskRegisterCard({ projectId }: { projectId: string }) {
+  const { project, updatePrismProject } = useStore(
+    useShallow((state) => ({
+      project: state.prismProjects.find((p) => p.id === projectId),
+      updatePrismProject: state.updatePrismProject,
+    })),
+  );
+  // Every change saves the project, which takes edit:projects, as the API has it.
+  const canEdit = useStore((state) => allows(state.viewerRole, 'edit:projects'));
+  const [adding, setAdding] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<ProjectRisk | null>(null);
+  // An action that removes the focused control sends focus to the control named by its data-focus-key.
+  const card = useRef<HTMLDivElement>(null);
+  const pendingFocus = useRef<string | null>(null);
+  const focusNext = (key: string) => {
+    pendingFocus.current = key;
+  };
+  useEffect(() => {
+    if (pendingFocus.current === null) return;
+    const key = pendingFocus.current;
+    pendingFocus.current = null;
+    Array.from(card.current?.querySelectorAll<HTMLElement>('[data-focus-key]') ?? [])
+      .find((element) => element.dataset['focusKey'] === key)
+      ?.focus();
+  });
+
+  if (!project) return null;
+  const risks = project.risks ?? [];
+  const listed = [...openRisksBySeverity(risks), ...risks.filter((risk) => risk.status === 'closed')];
+  const today = todayIso();
+  const empty = risks.length === 0 && !adding;
+
+  const save = (next: ProjectRisk[]) => updatePrismProject(projectId, { risks: next });
+  /** Closes a form once its risk is stored. One a refused save took off the screen stays in the form, to save again. */
+  const saveForm = async (next: ProjectRisk[], close: () => void) => {
+    save(next);
+    const stored = await flushQueuedPrismProjectWrites();
+    if (stored || useStore.getState().prismProjects.find((p) => p.id === projectId)?.risks === next) close();
+  };
+  const change = (id: string, edit: (risk: ProjectRisk) => ProjectRisk) =>
+    save(risks.map((risk) => (risk.id === id ? edit(risk) : risk)));
+
+  return (
+    <Card ref={card}>
+      {/* An empty register is its title row alone, so it takes one line of the page. */}
+      <CardHeader className={cn('flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-4', !empty && 'pb-2')}>
+        <SectionHeader title="Risks" className="mb-0 flex-1" />
+        {empty && <p className="text-sm text-muted-foreground">None recorded</p>}
+        {canEdit && !adding && (
+          <Button data-focus-key="add-risk" size="sm" variant="outline" onClick={() => setAdding(true)}>
+            <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+            Add risk
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent className={empty ? 'hidden' : 'flex flex-col gap-4 p-4 pt-0'}>
+        {adding && (
+          <RiskForm
+            onCancel={() => {
+              focusNext('add-risk');
+              setAdding(false);
+            }}
+            onSave={(fields) =>
+              saveForm([...risks, { id: crypto.randomUUID(), ...newRisk(fields, new Date().toISOString()) }], () => {
+                focusNext('add-risk');
+                setAdding(false);
+              })
+            }
+          />
+        )}
+
+        {listed.length > 0 && (
+          <ul className="flex flex-col divide-y">
+            {listed.map((risk) => {
+              const open = risk.status === 'open';
+              if (editingId === risk.id) {
+                return (
+                  <li key={risk.id} className="py-3">
+                    <RiskForm
+                      risk={risk}
+                      onCancel={() => {
+                        focusNext(`edit:${risk.id}`);
+                        setEditingId(null);
+                      }}
+                      onSave={(fields) =>
+                        saveForm(risks.map((r) => (r.id === risk.id ? { id: r.id, status: r.status, createdAt: r.createdAt, ...fields } : r)), () => {
+                          focusNext(`edit:${risk.id}`);
+                          setEditingId(null);
+                        })
+                      }
+                    />
+                  </li>
+                );
+              }
+              const reviewDue = open && risk.reviewDate !== undefined && risk.reviewDate <= today;
+              const DueIcon = STATUS_TONE.warning.Icon;
+              return (
+                <li key={risk.id} className="flex flex-col gap-1 py-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    {/* At least 15rem for the title: on a phone the actions wrap below it. */}
+                    <div className="flex min-w-0 flex-[1_1_15rem] flex-wrap items-center gap-2">
+                      {open ? <RiskBandBadge risk={risk} /> : <StatusBadge tone="neutral">Closed</StatusBadge>}
+                      <span className={cn('font-medium', !open && 'text-muted-foreground')}>{risk.title}</span>
+                    </div>
+                    {canEdit && (
+                      <div className="flex gap-1">
+                        <Button
+                          data-focus-key={`edit:${risk.id}`}
+                          size="sm"
+                          variant="ghost"
+                          className="h-8"
+                          aria-label={`Edit ${risk.title}`}
+                          onClick={() => setEditingId(risk.id)}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          data-focus-key={`status:${risk.id}`}
+                          size="sm"
+                          variant="ghost"
+                          className="h-8"
+                          aria-label={`${open ? 'Close' : 'Reopen'} ${risk.title}`}
+                          onClick={() => {
+                            change(risk.id, (r) => ({ ...r, status: open ? 'closed' : 'open' }));
+                            focusNext(`status:${risk.id}`);
+                          }}
+                        >
+                          {open ? 'Close' : 'Reopen'}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-8"
+                          aria-label={`Remove ${risk.title}`}
+                          onClick={() => setRemoving(risk)}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {[
+                      labelize(risk.category),
+                      `Likelihood ${labelize(risk.likelihood)}`,
+                      `Impact ${labelize(risk.impact)}`,
+                      ...(risk.owner ? [`Owner ${risk.owner}`] : []),
+                    ].join(' · ')}
+                  </p>
+                  {risk.reviewDate !== undefined &&
+                    (reviewDue ? (
+                      <p className={cn('flex items-center gap-1 text-xs', STATUS_TONE.warning.text)}>
+                        <DueIcon className="h-3 w-3" aria-hidden="true" />
+                        Review due {formatDate(risk.reviewDate)}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">Review {formatDate(risk.reviewDate)}</p>
+                    ))}
+                  {risk.mitigation && <p className="text-sm">Mitigation: {risk.mitigation}</p>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
+          {removing && (
+            <AlertDialogContent
+              onCloseAutoFocus={(event) => {
+                // Its Remove button is gone or kept: either way, focus lands on Add risk, not <body>,
+                // or on the add form's first field while that form stands in Add risk's place.
+                event.preventDefault();
+                card.current?.querySelector<HTMLElement>('[data-focus-key="add-risk"], form[aria-label="Add risk"] input')?.focus();
+              }}
+            >
+              <AlertDialogHeader>
+                <AlertDialogTitle>Remove {removing.title}?</AlertDialogTitle>
+                <AlertDialogDescription>It leaves the register.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction variant="destructive" onClick={() => save(risks.filter((r) => r.id !== removing.id))}>
+                  Remove
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          )}
+        </AlertDialog>
+      </CardContent>
+    </Card>
+  );
+}

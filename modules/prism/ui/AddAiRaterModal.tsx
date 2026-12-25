@@ -4,7 +4,7 @@
  * AddAiRaterModal — lets users paste structured AI output as a new PRISM rater.
  *
  * Two tabs:
- *   1. "Paste JSON"   — parse AiScoresJsonSchema, validate 20 sub-factor IDs, keep the AI-PRISM sections (P-04)
+ *   1. "Paste JSON"   — parse AiScoresJsonSchema, validate 20 sub-factor IDs, keep the AI-PRISM sections
  *   2. "Manual Entry" — 7 accordion sections, ScoreButtonGroup per sub-factor
  *
  * On save: calls addPrismRaterWithScores from prism-evaluation-slice.
@@ -30,28 +30,25 @@ import { Textarea } from '@/shared/ui/textarea';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { ScoreAnchors } from '@/shared/components/ScoreAnchors';
 import { cn } from '@/shared/lib/utils';
-import { raterResult } from '@/modules/prism/model/prism-calculator';
+import { raterResult, toCriterionScores } from '@/modules/prism/model/prism-calculator';
 import { CORE_STUDY_MODELS } from '@/modules/prism/model/ai-jury';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import type { CriterionDefinition } from '@/modules/prism/model/prism-criteria';
-import { AI_MODEL_NAME_MAX, AI_RUN_PASTE_MAX, AiRunOutputSchema, AiScoresJsonSchema } from '@/modules/projects/model';
-import type { AiRunOutput, PrismRater, PrismRaterScores, CriterionScore } from '@/modules/projects/model';
-import { AI_RUN_OUTPUT_SECTION_LABELS, parseAiRunOutput, type AiRunOutputSection } from '@/modules/prism/model/ai-run-output';
+import { AI_MODEL_NAME_MAX, AI_RUN_PASTE_MAX, AiRunOutputSchema } from '@/modules/projects/model';
+import type { PrismRater, PrismRaterScores } from '@/modules/projects/model';
+import { AI_RUN_OUTPUT_SECTION_LABELS, SUB_FACTOR_IDS, parseAiScoresPaste, type AiScoresPaste } from '@/modules/prism/model/ai-run-output';
 import type { PsModelConfig } from '@/modules/prism/model/ps-model';
 import { latestPrompt } from '@/modules/prism/model/prompt-records';
 import type { PrismPromptRecord } from '@/modules/projects/model';
 import { formatDate } from '@/shared/lib/format-utils';
+import { useOpenerFocus } from '@/shared/hooks/use-opener-focus';
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
-/** Canonical ordered list of all 20 sub-factor IDs. */
-const ALL_SUB_FACTOR_IDS: readonly string[] = PRISM_CRITERIA.flatMap((c) =>
-  c.subFactors.map((sf) => sf.id),
-);
 
 // ---------------------------------------------------------------------------
 // Props
@@ -68,33 +65,7 @@ export interface AddAiRaterModalProps {
 // Parse status types
 // ---------------------------------------------------------------------------
 
-type ParseStatus =
-  | { kind: 'idle' }
-  | { kind: 'parsing' }
-  | {
-      kind: 'success';
-      scores: Record<string, number>;
-      count: number;
-      /** The AI-PRISM sections kept (P-04), and those dropped or ignored. */
-      output: AiRunOutput;
-      dropped: AiRunOutputSection[];
-      ignored: string[];
-    }
-  | { kind: 'error'; message: string };
-
-// ---------------------------------------------------------------------------
-// Helper: build CriterionScores array from a flat scores map
-// ---------------------------------------------------------------------------
-
-function buildCriterionScores(scores: Record<string, number>): CriterionScore[] {
-  return PRISM_CRITERIA.map((criterion) => ({
-    criterionId: criterion.id,
-    subFactorScores: criterion.subFactors.flatMap((sf) => {
-      const score = scores[sf.id];
-      return score === undefined ? [] : [{ subFactorId: sf.id, score }];
-    }),
-  })).filter((cs) => cs.subFactorScores.length > 0);
-}
+type ParseStatus = { kind: 'idle' } | { kind: 'parsing' } | AiScoresPaste;
 
 // ---------------------------------------------------------------------------
 // Helper: compute live Ps from a flat scores map + psModel
@@ -107,7 +78,7 @@ function computeLivePs(scores: Record<string, number>, psModel: PsModelConfig): 
   // AI run no score.
   return raterResult(
     { id: PREVIEW_RATER_ID, name: 'preview', type: 'ai-generated' },
-    [{ raterId: PREVIEW_RATER_ID, criterionScores: buildCriterionScores(scores) }],
+    [{ raterId: PREVIEW_RATER_ID, criterionScores: toCriterionScores(scores) }],
     psModel,
   ).ps;
 }
@@ -132,22 +103,23 @@ export function AddAiRaterModal({
   projectId,
   evaluationId,
 }: AddAiRaterModalProps) {
-  const { prismProjects, portfolioSettings, addPrismRaterWithScores } = useStore(
+  const { viewer, prismProjects, portfolioSettings, addPrismRaterWithScores } = useStore(
     useShallow((s) => ({
+      viewer: s.viewer,
       prismProjects: s.prismProjects,
       portfolioSettings: s.portfolioSettings,
       addPrismRaterWithScores: s.addPrismRaterWithScores,
     })),
   );
-  // Opened from a plain button: Radix would return focus to <body> when it closes (B-10).
-  const opener = useRef<HTMLElement | null>(null);
+  // Opened from a plain button: Radix would return focus to <body> when it closes.
+  const { focusHandlers: openerFocus } = useOpenerFocus();
 
   const evaluation = useMemo(
     () => prismProjects.find((p) => p.id === projectId)?.prismEvaluations.find((e) => e.id === evaluationId),
     [prismProjects, projectId, evaluationId],
   );
   const raters = evaluation?.raters ?? [];
-  // The prompt this run answers (P-05): the newest copy for a paste, none for manual entry,
+  // The prompt this run answers: the newest copy for a paste, none for manual entry,
   // until the user picks one.
   const prompts = (evaluation?.prompts ?? []).toSorted((a, b) => b.copiedAt.localeCompare(a.copiedAt));
   const [promptChoice, setPromptChoice] = useState<string | null>(null);
@@ -198,7 +170,7 @@ export function AddAiRaterModal({
     }
     setParseStatus({ kind: 'parsing' });
     parseTimerRef.current = setTimeout(() => {
-      parseAiJson(value, setParseStatus);
+      setParseStatus(parseAiScoresPaste(value));
     }, 300);
   }, []);
 
@@ -227,9 +199,10 @@ export function AddAiRaterModal({
       id: raterId,
       name: raterName.trim() || defaultName,
       type: 'ai-generated',
+      ...(viewer && { userId: viewer.id }),
       model: modelName,
       scoredAt: now,
-      // The audit record: what this run answered and what it said, read-only once saved (P-05).
+      // The audit record: what this run answered and what it said, read-only once saved.
       aiRun: {
         source: activeTab,
         promptId: answered?.id ?? null,
@@ -243,7 +216,7 @@ export function AddAiRaterModal({
     };
     const raterScores: PrismRaterScores = {
       raterId,
-      criterionScores: buildCriterionScores(scoresToSave),
+      criterionScores: toCriterionScores(scoresToSave),
     };
 
     addPrismRaterWithScores(projectId, evaluationId, rater, raterScores);
@@ -260,6 +233,7 @@ export function AddAiRaterModal({
     jsonText,
     projectId,
     evaluationId,
+    viewer,
     addPrismRaterWithScores,
     onOpenChange,
   ]);
@@ -268,14 +242,7 @@ export function AddAiRaterModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-0 overflow-hidden p-0"
-        onOpenAutoFocus={() => {
-          opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        }}
-        onCloseAutoFocus={(event) => {
-          if (!opener.current?.isConnected) return;
-          event.preventDefault();
-          opener.current.focus();
-        }}
+        {...openerFocus}
       >
         <DialogHeader className="border-b px-6 py-4">
           <div className="flex items-center justify-between gap-4 pr-6">
@@ -283,7 +250,7 @@ export function AddAiRaterModal({
             {livePs !== null && (
               <Badge
                 variant="secondary"
-                className="shrink-0 bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"
+                className="shrink-0 bg-warning/10 text-warning"
               >
                 {PS_PRISM_LABEL} {formatPs(livePs)}
               </Badge>
@@ -358,7 +325,7 @@ export function AddAiRaterModal({
                 <Label htmlFor="ai-json-paste">Paste AI JSON response</Label>
                 <Textarea
                   id="ai-json-paste"
-                  // The stored copy keeps at most AI_RUN_PASTE_MAX characters (P-05).
+                  // The stored copy keeps at most AI_RUN_PASTE_MAX characters.
                   maxLength={AI_RUN_PASTE_MAX}
                   value={jsonText}
                   onChange={(e) => handleJsonChange(e.target.value)}
@@ -431,7 +398,7 @@ function ParseStatusDisplay({ status }: { status: ParseStatus }) {
         id="ai-json-status"
         role="alert"
         aria-live="polite"
-        className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800/40 dark:bg-red-900/20 dark:text-red-300"
+        className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
       >
         <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>{status.message}</span>
@@ -441,9 +408,9 @@ function ParseStatusDisplay({ status }: { status: ParseStatus }) {
 
   return (
     <div id="ai-json-status" className="space-y-3" aria-live="polite">
-      <div className="flex items-center gap-2 text-sm font-medium text-green-700 dark:text-green-400">
+      <div className="flex items-center gap-2 text-sm font-medium text-success">
         <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-        {status.count}/{ALL_SUB_FACTOR_IDS.length} scores parsed
+        {status.count}/{SUB_FACTOR_IDS.length} scores parsed
       </div>
       {Object.keys(status.output).length > 0 && (
         <p className="text-sm">
@@ -452,7 +419,7 @@ function ParseStatusDisplay({ status }: { status: ParseStatus }) {
       )}
       {status.dropped.length > 0 && (
         <p className="flex items-center gap-2 text-sm">
-          <AlertTriangle role="img" aria-label="Warning" className="h-4 w-4 shrink-0 text-[var(--viz-warning)]" />
+          <AlertTriangle role="img" aria-label="Warning" className="h-4 w-4 shrink-0 text-warning" />
           Not kept, not in the expected form: {status.dropped.map((s) => AI_RUN_OUTPUT_SECTION_LABELS[s]).join(', ')}
         </p>
       )}
@@ -505,7 +472,7 @@ function ScorePreviewTable({ scores }: { scores: Record<string, number> }) {
                       {val === n ? (
                         <span
                           aria-label={`Selected score ${n}`}
-                          className="inline-flex h-4 w-4 items-center justify-center rounded bg-navy-800 text-[10px] font-bold leading-none text-white ring-1 ring-white/40"
+                          className="inline-flex h-5 min-w-5 items-center justify-center rounded bg-primary px-0.5 text-xs font-bold leading-none text-primary-foreground ring-1 ring-white/40"
                         >
                           {n}
                         </span>
@@ -555,7 +522,7 @@ function ManualCriterionAccordion({
       >
         <div>
           <p className="font-semibold">{criterion.name}</p>
-          <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">
             Weight {(criterion.weight * 10).toFixed(0)}%
           </p>
         </div>
@@ -594,92 +561,4 @@ function ManualCriterionAccordion({
       )}
     </div>
   );
-}
-
-// ---------------------------------------------------------------------------
-// parseAiJson — validates JSON, checks sub-factor IDs, sets parse status
-// ---------------------------------------------------------------------------
-
-const SUB_FACTOR_NAMES = new Map(PRISM_CRITERIA.flatMap((c) => c.subFactors.map((sf) => [sf.id, sf.name] as const)));
-
-/**
- * The pasted JSON's first problem in plain words, not Zod's (B-23): which score is out of range,
- * and how many sub-factor scores are still missing.
- */
-function schemaErrorMessage(issues: readonly { path: readonly PropertyKey[] }[], parsed: unknown): string {
-  const [where, id] = issues[0]?.path ?? [];
-  const scores = typeof parsed === 'object' && parsed !== null && 'scores' in parsed ? parsed.scores : undefined;
-  if (where !== 'scores' || typeof scores !== 'object' || scores === null) {
-    return 'Expected a JSON object with a "scores" object of sub-factor scores, e.g. {"scores": {"PA1": 8, ...}}.';
-  }
-  const given = Object.keys(scores).filter((key) => SUB_FACTOR_NAMES.has(key)).length;
-  const missing = ALL_SUB_FACTOR_IDS.length - given;
-  const name = typeof id === 'string' ? SUB_FACTOR_NAMES.get(id) : undefined;
-  const score = typeof id === 'string' ? `${id}${name ? ` (${name})` : ''}: the score must be a number from 0 to 10.` : 'Each score must be a number from 0 to 10.';
-  return missing > 0 ? `${score} ${missing} of ${ALL_SUB_FACTOR_IDS.length} scores are missing.` : score;
-}
-
-function parseAiJson(
-  text: string,
-  setStatus: (s: ParseStatus) => void,
-): void {
-  // Detect plain text (no JSON structure)
-  const trimmed = text.trim();
-  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
-    setStatus({
-      kind: 'error',
-      message:
-        'Plain text detected — paste the full JSON object with a "scores" key, e.g. {"scores": {"PA1": 8, ...}}',
-    });
-    return;
-  }
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(trimmed);
-  } catch {
-    setStatus({
-      kind: 'error',
-      message:
-        text.length >= AI_RUN_PASTE_MAX
-          ? `Cut off at ${AI_RUN_PASTE_MAX.toLocaleString('en-US')} characters: ask the model for a shorter answer.`
-          : 'Invalid JSON — check for missing commas, unquoted keys, or trailing commas.',
-    });
-    return;
-  }
-
-  const result = AiScoresJsonSchema.safeParse(parsed);
-  if (!result.success) {
-    setStatus({ kind: 'error', message: schemaErrorMessage(result.error.issues, parsed) });
-    return;
-  }
-
-  const { scores } = result.data;
-
-  // Validate sub-factor IDs
-  const parsedIds = Object.keys(scores);
-  const expectedSet = new Set(ALL_SUB_FACTOR_IDS);
-
-  const extra = parsedIds.filter((id) => !expectedSet.has(id));
-
-  if (parsedIds.length === 0) {
-    setStatus({ kind: 'error', message: 'No scores: the "scores" object is empty.' });
-    return;
-  }
-
-  if (extra.length > 0) {
-    setStatus({
-      kind: 'error',
-      message: `Unrecognized sub-factor IDs: ${extra.join(', ')}. Expected only PRISM sub-factor IDs (PA1-PA3, MA1-MA3, LMS1-LMS3, LTS1-LTS3, CNL1-CNL3, TF1-TF3, EF1-EF2).`,
-    });
-    return;
-  }
-
-  // Partial scores are allowed: the count shows the gap.
-  setStatus({
-    kind: 'success',
-    scores,
-    count: parsedIds.length,
-    ...parseAiRunOutput(result.data),
-  });
 }

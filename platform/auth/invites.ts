@@ -1,17 +1,11 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { and, eq, gt, isNull, lt, or } from 'drizzle-orm';
-import type { LibSQLDatabase } from 'drizzle-orm/libsql';
-import type * as schema from '@/db/schema';
+import type { Db } from '@/db/client';
 import { inviteTokens } from '@/db/schema';
-import { z } from '@/shared/lib/zod';
-import { normalizeRole, UserRoleSchema, type UserRole } from './auth-user';
+import { normalizeRole, type UserRole } from './auth-user';
 
-/** How long an invite link works (X-05; a PrismOS convention). */
+/** How long an invite link works (a PrismOS convention). */
 export const INVITE_DAYS = 7;
-
-export const InviteRequestSchema = z.object({ role: UserRoleSchema });
-
-type Db = LibSQLDatabase<typeof schema>;
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { PRISM_CRITERIA } from '../modules/prism/model/prism-criteria';
 
-// U-10: no page scrolls sideways at the widths people use (WCAG 1.4.10 reflow).
+// No page scrolls sideways at the widths people use (WCAG 1.4.10 reflow).
 // Wide content (a formula, a tab list, a table) scrolls in its own region instead.
 const FLAGSHIP = '/pipeline/proj-hffr-pa6';
 const CASES = [
@@ -93,7 +93,7 @@ test('each PRISM criterion row keeps its score inside the card at 320px', async 
 });
 
 // A 1-10 row takes its columns from its own width: at 1024px the form column is narrow beside the
-// results, so it keeps rows of 5 there too. 32px is the touch-target floor for small controls (U-09).
+// results, so it keeps rows of 5 there too. 32px is the touch-target floor for small controls.
 for (const width of [320, 700, 1024, 1280]) {
   test(`each PRISM score button stays in its column, 32px or wider, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -127,7 +127,7 @@ for (const width of [320, 700, 1024, 1280]) {
   });
 }
 
-// A 0-10 VBS row (S-09) is one row of 11 once its card has room, never ten and a lone 10, and its
+// A 0-10 VBS row is one row of 11 once its card has room, never ten and a lone 10, and its
 // buttons stay 32px or wider at every width.
 for (const width of [320, 768, 1280]) {
   test(`each VBS score row fits without a lone 10, 32px or wider, at ${width}px`, async ({ page }) => {
@@ -158,12 +158,10 @@ for (const width of [320, 768, 1280]) {
   });
 }
 
-test('the landing header keeps Launch App at 375px, with GitHub as a named icon', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 900 });
+test('the landing page shows its one button without scrolling at 375px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/');
-  const launch = page.getByRole('banner').getByRole('link', { name: 'Launch App' });
-  await expect(launch).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole('banner').getByRole('link', { name: 'GitHub' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('link', { name: 'Open the sample portfolio' })).toBeInViewport({ ratio: 1 });
 });
 
 test('the PRISM formula scrolls in its own named region at 390px', async ({ page }) => {
@@ -175,9 +173,9 @@ test('the PRISM formula scrolls in its own named region at 390px', async ({ page
   await expect(formula).toBeFocused();
 });
 
-// U-11: text-only zoom to 200% (WCAG 1.4.4). Cards stack sooner and long values wrap, so no
+// Text-only zoom to 200% (WCAG 1.4.4). Cards stack sooner and long values wrap, so no
 // page scrolls sideways and no figure is cut off.
-for (const route of ['/pipeline', `${FLAGSHIP}/prism`, '/methodology/prism', `${FLAGSHIP}/financials`]) {
+for (const route of ['/pipeline', FLAGSHIP, `${FLAGSHIP}/prism`, '/methodology/prism', `${FLAGSHIP}/financials`]) {
   test(`${route} fits with text at 200% on a 1440px screen`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(route);
@@ -223,31 +221,24 @@ for (const route of ['/pipeline', `${FLAGSHIP}/prism`, '/methodology/prism', `${
   });
 }
 
-test('the financials show the gate ECV and no ECV Two-Factor (U-25)', async ({ page }) => {
+test('the financials show the gate ECV and no ECV Two-Factor', async ({ page }) => {
   await page.goto(`${FLAGSHIP}/financials`);
-  await expect(page.getByText(/Gate-Specific ECV/)).toBeVisible();
+  await expect(page.getByText('Gate 4 formula')).toBeVisible();
   await expect(page.getByText('ECV Two-Factor')).toHaveCount(0);
 });
 
-// UX review 2026-12-15: on a phone the Pipeline table scrolls in its own region and the project
-// names scrolled away with it. The Name column stays put while the rest scrolls.
-test('the Pipeline keeps each project name in view when its table scrolls at 375px', async ({ page }) => {
+// On a phone the pipeline lists each project's stage, ECV and PI with nothing to scroll sideways to.
+test('the Pipeline shows stage, ECV and PI for each project at 375px', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/pipeline');
-  const table = page.getByRole('table');
-  const name = table.getByRole('cell', { name: /Halogen-Free Flame-Retardant PA6/ });
-  await expect(name).toBeVisible();
-  // Bring the row into the viewport first: a point below the fold hit-tests as nothing.
-  await name.evaluate((cell) => cell.scrollIntoView({ block: 'center', inline: 'nearest' }));
-  await table.evaluate((el) => {
-    const region = el.parentElement!;
-    region.scrollLeft = region.scrollWidth;
-  });
-  const inView = await name.evaluate((cell) => {
-    const region = cell.closest('table')!.parentElement!.getBoundingClientRect();
-    const box = cell.getBoundingClientRect();
-    const hit = document.elementFromPoint(box.left + 8, box.top + box.height / 2);
-    return box.left >= region.left - 1 && box.left < region.right && hit !== null && cell.contains(hit);
-  });
-  expect(inView).toBe(true);
+  const row = page.getByRole('row').filter({ hasText: 'Halogen-Free Flame-Retardant PA6' });
+  await expect(row.getByText('Testing', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(row.getByText('Active', { exact: true }).filter({ visible: true })).toBeVisible();
+  // The name's cell, the ECV and the PI, all inside the screen.
+  const cells = row.getByRole('cell');
+  await expect(cells).toHaveCount(3);
+  await expect(cells.nth(1)).toHaveText(/^\$\d/);
+  await expect(cells.nth(2)).toHaveText(/^\d+\.\d\d$/);
+  const box = (await cells.nth(2).boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(375);
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
-import type { PrismProject } from '@/modules/projects/model';
+import { deriveFinancials, type PrismProject } from '@/modules/projects/model';
 import { gateSnapshot } from '../decision-outcome';
 import type { GateReviewDecision, GateReviewRecord, GateSnapshot } from '../gate-review';
 import { monitorProject } from '../gate-monitor';
@@ -35,7 +35,7 @@ function scored(totalScore: number | null, ps: number | null): Pick<PrismProject
   };
 }
 
-/** The fixture project's own numbers as the plan, with these overrides (the project now: ECV 1,112,500, PI 1.1125). */
+/** The fixture project's own numbers as the plan, with these overrides (the project now: ECV 1,112,500 over 1,800,000 still to spend, PI 0.618). */
 function plan(overrides: Partial<GateSnapshot>, project: PrismProject = makeProject()): GateReviewRecord {
   return review('plan', 'go', { snapshot: { ...gateSnapshot(project, '2026-02-24T10:00:00.000Z'), ...overrides } });
 }
@@ -44,7 +44,7 @@ function signals(project: PrismProject, reviews: GateReviewRecord[] = []) {
   return monitorProject(project, reviews, TODAY)?.signals;
 }
 
-describe('monitorProject (G-11)', () => {
+describe('monitorProject', () => {
   it('watches only projects a gate review can still decide', () => {
     expect(monitorProject(makeProject({ status: 'killed' }), [], TODAY)).toBeNull();
     expect(monitorProject(makeProject({ status: 'completed' }), [], TODAY)).toBeNull();
@@ -83,16 +83,46 @@ describe('monitorProject (G-11)', () => {
     expect(signal && 'change' in signal ? signal.change : null).toBeCloseTo(-0.2054, 3);
   });
 
-  it('flags ECV turned negative, once', () => {
-    const project = makeProject();
-    project.financials = { ...project.financials, ecv: -50000, productivityIndex: -0.05 };
+  /** The fixture with these financials, derived as the store keeps them. */
+  function withFinancials(financials: Partial<PrismProject['financials']>): PrismProject {
+    const base = makeProject();
+    const project = { ...base, financials: { ...base.financials, ...financials } };
+    return { ...project, financials: deriveFinancials(project) };
+  }
+
+  it('flags a negative ECV once, with or without a plan', () => {
+    const project = withFinancials({ probabilityCommercialSuccess: 0.1 });
+    expect(project.financials.ecv).toBeCloseTo(-887_500, 0);
     expect(signals(project, [plan({ ecv: 1000, pi: null })])).toEqual([{ kind: 'ecv-negative' }]);
-    expect(signals(project, [plan({ ecv: -10000, pi: null })])).toEqual([]);
+    expect(signals(project)).toEqual([{ kind: 'ecv-negative' }]);
+  });
+
+  it('does not call an ECV of exactly $0 negative', () => {
+    const project = makeProject();
+    project.financials = { ...project.financials, ecv: 0 };
+    expect(signals(project)).toEqual([]);
   });
 
   it('flags PI down more than 20% from plan, not at 20%', () => {
-    expect(signals(makeProject(), [plan({ pi: 1.390625 })])).toEqual([]);
-    expect(signals(makeProject(), [plan({ pi: 1.4 })])?.map((s) => s.kind)).toEqual(['pi-drop']);
+    expect(signals(makeProject(), [plan({ pi: 0.772 })])).toEqual([]);
+    expect(signals(makeProject(), [plan({ pi: 0.78 })])?.map((s) => s.kind)).toEqual(['pi-drop']);
+  });
+
+  it('compares with the plan on the same footing: money spent since does not make up for a worse outlook', () => {
+    // Pd has slipped from 62.5% to 40% while $500K of Development was spent. From today the project looks
+    // better than ever; on the plan's footing it is 8M x 0.192 - 500K x 0.32 - 700K x 0.4 - 600K = $496K.
+    const project = withFinancials({ probabilityDevelopmentSuccess: 0.4, actualCostByStage: { development: 500_000 } });
+    const reading = monitorProject(project, [plan({ pi: null })], TODAY)!;
+    expect(reading.fromToday.ecv).toBeCloseTo(996_000, 0);
+    expect(reading.now.ecv).toBeCloseTo(496_000, 0);
+    expect(reading.signals.map((s) => s.kind)).toEqual(['ecv-drop']);
+  });
+
+  it('counts an overrun as spent, not as the estimate it broke', () => {
+    const project = withFinancials({ actualCostByStage: { development: 900_000 } });
+    const reading = monitorProject(project, [], TODAY)!;
+    expect(project.financials.ecv).toBeCloseTo(1_112_500 + 600_000, 0);
+    expect(reading.now.ecv).toBeCloseTo(1_112_500 - 300_000, 0);
   });
 
   it('flags Ps down more than 0.10 when 7 of 7 are scored then and now', () => {
@@ -111,7 +141,7 @@ describe('monitorProject (G-11)', () => {
     expect(signals(makeProject(scored(null, null)))).toEqual([]);
   });
 
-  it('reads an AI-adoption project’s latest SPARK total, below 65, and no PRISM score (S-11)', () => {
+  it('reads an AI-adoption project’s latest SPARK total, below 65, and no PRISM score', () => {
     // RAPID Stage 2 (development): Gate 3 decides it. A leftover PRISM evaluation from another track is ignored.
     const tool = makeProject({ ...scored(40, 30), trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2 });
     const spark = (gateNumber: number, score: number): ScorecardRecord => ({
@@ -173,6 +203,27 @@ describe('monitorProject (G-11)', () => {
     expect(signals(held)).toEqual([]);
   });
 
+  it('flags the stage under way once it has spent more than its estimate, since the rest of it then counts as free', () => {
+    const spent = (amount: number, stage: PrismProject['stage'] = 'development') =>
+      signals(withFinancials({ actualCostByStage: { [stage]: amount } }));
+    // The fixture is in Development, estimated at $600K.
+    expect(spent(600_000)).toEqual([]);
+    expect(spent(600_001)).toEqual([{ kind: 'stage-over-estimate', stage: 'Development' }]);
+    // A finished stage has nothing left to count: its overrun is the budget line's.
+    expect(spent(5_000_000, 'business-case')).toEqual([]);
+  });
+
+  it('flags a red flag first, as someone has already asked for the review', () => {
+    expect(signals(makeProject({ status: 'red-flag', trl: 6, mrl: 4 }))?.map((s) => s.kind)).toEqual(['red-flag', 'mrl-lag']);
+  });
+
+  it('says whether money spent since the plan is counted in a drop', () => {
+    const slipped = { probabilityDevelopmentSuccess: 0.4 };
+    const drops = (project: PrismProject) => signals(project, [plan({ pi: null })]);
+    expect(drops(withFinancials(slipped))).toMatchObject([{ kind: 'ecv-drop', spentCounted: false }]);
+    expect(drops(withFinancials({ ...slipped, actualCostByStage: { development: 500_000 } }))).toMatchObject([{ kind: 'ecv-drop', spentCounted: true }]);
+  });
+
   it('flags MRL lagging TRL by 2 or more', () => {
     expect(signals(makeProject({ trl: 6, mrl: 4 }))).toEqual([{ kind: 'mrl-lag', lag: 2 }]);
     expect(signals(makeProject({ trl: 6, mrl: 5 }))).toEqual([]);
@@ -186,5 +237,48 @@ describe('monitorProject (G-11)', () => {
       'next-gate-date-passed',
       'mrl-lag',
     ]);
+  });
+});
+
+describe('the agenda of a gate meeting', () => {
+  const agenda = (project: PrismProject, reviews: GateReviewRecord[] = []) => monitorProject(project, reviews, TODAY)?.agenda;
+  const inTesting = (planned: number, actual: number) => {
+    const base = makeProject({ stage: 'testing', gateNumber: 4 });
+    return { ...base, financials: { ...base.financials, plannedCostByStage: { development: planned }, actualCostByStage: { development: actual } } };
+  };
+  const trials = (...results: ['pass' | 'fail' | 'pending', string][]): Pick<PrismProject, 'customerQualifications'> => ({
+    customerQualifications: [{ id: 'q', customer: 'Converter', stage: 'lab-trial', trials: results.map(([result, date], i) => ({ id: `t${i}`, date, grade: 'A', result })) }],
+  });
+
+  it('is the signals, then the budget, then the failed trials', () => {
+    const project = { ...inTesting(100_000, 130_000), ...trials(['fail', '2026-06-01'], ['fail', '2026-08-01'], ['pending', '2026-11-01']), trl: 6, mrl: 4 };
+    expect(agenda(project)).toEqual([
+      { kind: 'mrl-lag', lag: 2 },
+      { kind: 'budget', stages: 'Development', percent: 30 },
+      { kind: 'trials-failed', count: 2 },
+    ]);
+    // Neither is a reason of the monitor's own: the dashboard lists signals only.
+    expect(signals(project)).toEqual([{ kind: 'mrl-lag', lag: 2 }]);
+  });
+
+  it('names the costs the ECV lacks, where there is an ECV', () => {
+    const blank = makeProject({ financials: { ...makeProject().financials, validationCost: 0 } });
+    expect(agenda(blank)).toEqual([{ kind: 'costs-not-entered', missing: 'Testing cost not entered' }]);
+    expect(signals(blank)).toEqual([]);
+    expect(agenda({ ...blank, financials: { ...blank.financials, cashFlows: [] } })).toEqual([]);
+    expect(agenda({ ...blank, financials: { ...blank.financials, zeroCosts: ['validationCost'] } })).toEqual([]);
+  });
+
+  it('carries a budget under plan too, and none within 5% of it', () => {
+    expect(agenda(inTesting(100_000, 80_000))).toEqual([{ kind: 'budget', stages: 'Development', percent: -20 }]);
+    expect(agenda(inTesting(100_000, 104_000))).toEqual([]);
+  });
+
+  it('drops a failed trial once the same customer passes a later one', () => {
+    expect(agenda(makeProject(trials(['fail', '2026-06-01'], ['pass', '2026-08-01'])))).toEqual([]);
+    expect(agenda(makeProject(trials(['pass', '2026-06-01'], ['fail', '2026-08-01'])))).toEqual([{ kind: 'trials-failed', count: 1 }]);
+    const [passed] = trials(['pass', '2026-08-01']).customerQualifications!;
+    const [failed] = trials(['fail', '2026-06-01']).customerQualifications!;
+    expect(agenda(makeProject({ customerQualifications: [{ ...passed!, id: 'other' }, failed!] }))).toEqual([{ kind: 'trials-failed', count: 1 }]);
   });
 });

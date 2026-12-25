@@ -24,7 +24,7 @@ function Harness({ initial, onValue }: { initial: number | string; onValue: (v: 
   );
 }
 
-describe('MoneyInput (U-24)', () => {
+describe('MoneyInput', () => {
   it('shows grouped digits, keeps the text as typed while focused, and regroups on blur', async () => {
     const user = userEvent.setup();
     const onValue = vi.fn();
@@ -89,13 +89,31 @@ describe('MoneyInput (U-24)', () => {
     expect(onValue).toHaveBeenLastCalledWith(5);
   });
 
-  it('ignores keystrokes that cannot be part of an amount, as a number field does', async () => {
+  it.each([
+    ['1.2M', 1_200_000],
+    ['500k', 500_000],
+    ['2b', 2_000_000_000],
+    ['1.1m', 1_100_000],
+    ['1e6', 1_000_000],
+    ['.5', 0.5],
+    ['1,234.5', 1234.5],
+  ])('reads %s as an amount', async (text, amount) => {
     const user = userEvent.setup();
     const onValue = vi.fn();
     render(<Harness initial="" onValue={onValue} />);
-    await user.type(screen.getByLabelText('Cost'), '12abc3');
-    expect(screen.getByLabelText('Cost')).toHaveValue('123');
-    expect(onValue).toHaveBeenLastCalledWith(123);
+    await user.type(screen.getByLabelText('Cost'), text);
+    expect(onValue).toHaveBeenLastCalledWith(amount);
+  });
+
+  it.each(['1,5', '1.000.000', '12abc3', 'about 5', '1,2345', '-', '.', '1MM'])('hands over “%s” as typed, never as another amount', async (text) => {
+    const user = userEvent.setup();
+    const onValue = vi.fn();
+    render(<Harness initial="" onValue={onValue} />);
+    await user.click(screen.getByLabelText('Cost'));
+    await user.paste(text);
+    expect(onValue).toHaveBeenLastCalledWith(text.replace(/\s/g, ''));
+    await user.tab();
+    expect(screen.getByLabelText('Cost')).toHaveValue(text.replace(/\s/g, ''));
   });
 
   it('takes a pasted amount with a currency sign', async () => {

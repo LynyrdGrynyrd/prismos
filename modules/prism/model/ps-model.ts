@@ -5,7 +5,7 @@
  * @see docs/research/14-ps-reconstruction.md for full Ps model reconstruction analysis.
  */
 
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { PsModelTypeSchema } from '@/modules/projects/model';
 
 const PsModelShapeSchema = z.object({
@@ -66,7 +66,7 @@ export function psModelLabel(type: string): string {
  * score/probability pairs printed in his 2025 figures.
  *
  * UI REQUIREMENT: Always display this disclaimer near any Ps output:
- *   "Ps approximation based on published validation data (Cooper, 2025).
+ *   "Ps approximation from examples Cooper published (2025), never checked against outcomes.
  *    The exact algorithm was not disclosed."
  *
  * Points (score → Ps %), sorted by score:
@@ -151,3 +151,17 @@ export const DEFAULT_PS_MODEL: PsModelConfig = {
  * Cooper says "high standard deviation items" become the discussion agenda.
  */
 export const DEBATE_ZONE_THRESHOLD = 1.5;
+
+/** Ps bands: a PrismOS convention on the Ps scale, not Cooper's (his gate cut-off is on the PRISM score, 65). */
+export const PS_HIGH_FROM = 60;
+export const PS_MODERATE_FROM = 40;
+
+export type PsBand = 'high' | 'moderate' | 'low';
+
+/** A Ps's band, read on the whole percent the screens show (AGENTS.md): 59.6 shows 60% and is high, 39.6 shows 40% and is moderate. */
+export function psBand(ps: number): PsBand {
+  const shown = Math.round(ps);
+  if (shown >= PS_HIGH_FROM) return 'high';
+  if (shown >= PS_MODERATE_FROM) return 'moderate';
+  return 'low';
+}

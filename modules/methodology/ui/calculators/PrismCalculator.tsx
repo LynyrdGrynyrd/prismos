@@ -19,12 +19,13 @@ import {
   PS_PRISM_LABEL,
   calculateAllPrism,
   formatPs,
+  toCriterionScores,
 } from '@/modules/prism/model';
 import { copyToClipboard } from '@/shared/lib/clipboard';
 import { getPsTone } from '@/modules/prism/ui/PsDisplay';
 import { isPrismComplete } from '@/modules/projects/model';
 
-/** Every sub-factor starts at 5: a what-if tool that is always 7 of 7 scored, so P-02 does not apply. */
+/** Every sub-factor starts at 5: a what-if tool that is always 7 of 7 scored, so it always has a total. */
 const DEFAULT_SCORE = 5;
 const WHAT_IF = 'what-if';
 
@@ -51,10 +52,7 @@ export function PrismCalculator() {
           raterScores: [
             {
               raterId: WHAT_IF,
-              criterionScores: PRISM_CRITERIA.map((criterion) => ({
-                criterionId: criterion.id,
-                subFactorScores: criterion.subFactors.map((sf) => ({ subFactorId: sf.id, score: scores[sf.id] ?? DEFAULT_SCORE })),
-              })),
+              criterionScores: toCriterionScores(scores),
             },
           ],
         },
@@ -65,7 +63,7 @@ export function PrismCalculator() {
   // Every sub-factor always holds a score; a gap means the build-up above no longer matches the criteria.
   if (!isPrismComplete(calculations)) throw new Error('The PRISM calculator left a sub-factor unscored.');
   const { mainScores, totalScore: total, ps } = calculations;
-  const tone = getPsTone(Math.round(ps));
+  const tone = getPsTone(ps);
 
   function setScore(sfId: string, value: number) {
     setScores((prev) => ({ ...prev, [sfId]: value }));
@@ -91,7 +89,7 @@ export function PrismCalculator() {
     <div className="flex flex-col gap-6">
       {/* Summary */}
       <div className="flex flex-col gap-1">
-        {/* Announced as it changes with a score (C-32). */}
+        {/* Announced as it changes with a score. */}
         <div aria-live="polite" className="flex flex-col gap-1">
           <p className="text-3xl font-bold text-foreground">
             Total PRISM Score: {total.toFixed(1)} / 100

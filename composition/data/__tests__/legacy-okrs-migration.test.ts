@@ -43,7 +43,7 @@ afterAll(() => older.close());
 
 const withoutTimes = ({ createdAt: _c, updatedAt: _u, ...objective }: Objective) => objective;
 
-describe(`migration ${MIGRATION} (S-04)`, () => {
+describe(`migration ${MIGRATION}`, () => {
   it('turns settings OKRs into objectives as objectivesFromLegacyOkrs does, and keeps one already moved', async () => {
     const dal = createDrizzleDAL(older.db);
     const converted = objectivesFromLegacyOkrs(OKRS, DEMO_PORTFOLIO.id, '2026-12-12T00:00:00.000Z');

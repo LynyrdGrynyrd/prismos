@@ -48,7 +48,7 @@ function resetStore() {
 function makeMockDal() {
   const projectsUpdate = vi.fn(async () => undefined);
   const postLaunchCreate = vi.fn(async (review: PostLaunchReview) => review);
-  const postLaunchUpdate = vi.fn(async () => undefined);
+  const postLaunchUpdate = vi.fn(async (_id: string, _review: PostLaunchReview) => undefined);
   const postLaunchDelete = vi.fn(async () => undefined);
 
   const dal = {
@@ -67,6 +67,7 @@ function makeMockDal() {
       delete: vi.fn(async () => undefined),
     },
     gateReviews: {
+      record: vi.fn(async () => undefined),
       list: vi.fn(async () => []),
       listByProject: vi.fn(async () => []),
       get: vi.fn(async () => null),
@@ -139,6 +140,28 @@ describe('post-launch-review-slice', () => {
     vi.unstubAllEnvs();
   });
 
+  // A failed read used to mark the reviews loaded and empty: every count built on them then read as fact.
+  it('leaves the reviews unloaded after a failed read, and reads again on the next load', async () => {
+    const { dal } = makeMockDal();
+    const list = vi.fn()
+      .mockRejectedValueOnce(new Error('503'))
+      .mockResolvedValueOnce([EXISTING_REVIEW]);
+    dal.postLaunchReviews.list = list;
+    setDAL(dal);
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    useStore.setState({ isPostLaunchReviewsHydrated: false });
+
+    await useStore.getState().loadPostLaunchReviews();
+    expect(useStore.getState().isPostLaunchReviewsHydrated).toBe(false);
+    expect(consoleError).toHaveBeenCalledTimes(1);
+
+    await useStore.getState().loadPostLaunchReviews();
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(useStore.getState().isPostLaunchReviewsHydrated).toBe(true);
+    expect(useStore.getState().postLaunchReviews).toEqual([EXISTING_REVIEW]);
+    consoleError.mockRestore();
+  });
+
   it('persists parent prism project flags when adding a review in DB mode', async () => {
     const { dal, spies } = makeMockDal();
     setDAL(dal);
@@ -171,7 +194,7 @@ describe('post-launch-review-slice', () => {
     });
   });
 
-  it('writes the launch date to the project; an Initial review leaves it open (G-06)', async () => {
+  it('writes the launch date to the project; an Initial review leaves it open', async () => {
     const { dal, spies } = makeMockDal();
     setDAL(dal);
     const project = { ...BASE_PROJECT, stage: 'post-launch' as const, status: 'active' as const };
@@ -193,7 +216,7 @@ describe('post-launch-review-slice', () => {
     expect(spies.projectsUpdate).toHaveBeenCalledWith(project.id, expect.objectContaining({ actualLaunchDate: '2026-02-03' }));
   });
 
-  it('completes the project on a Final review, and records when (G-06)', async () => {
+  it('completes the project on a Final review, and records when', async () => {
     const { dal, spies } = makeMockDal();
     setDAL(dal);
     const project = { ...BASE_PROJECT, stage: 'post-launch' as const, status: 'active' as const };
@@ -245,7 +268,41 @@ describe('post-launch-review-slice', () => {
     });
   });
 
-  it('reopens the project when its last Final review is deleted (G-06)', async () => {
+  it('clears an emptied field, and carries a corrected launch date to the project', async () => {
+    const { dal, spies } = makeMockDal();
+    setDAL(dal);
+    useStore.setState({
+      prismProjects: [{ ...BASE_PROJECT, actualLaunchDate: '2026-02-03' }],
+      postLaunchReviews: [{ ...EXISTING_REVIEW, lessonsLearned: 'Sample earlier.', actualLaunchDate: '2026-02-03' }],
+    });
+
+    useStore.getState().updatePostLaunchReview(EXISTING_REVIEW.id, { lessonsLearned: undefined, actualLaunchDate: '2026-03-01' });
+
+    await waitFor(() => expect(spies.postLaunchUpdate).toHaveBeenCalledTimes(1));
+    const saved = spies.postLaunchUpdate.mock.calls[0]![1];
+    expect(saved).not.toHaveProperty('lessonsLearned');
+    expect(saved).toMatchObject({ actualLaunchDate: '2026-03-01' });
+    expect(useStore.getState().prismProjects[0]).toMatchObject({ actualLaunchDate: '2026-03-01' });
+  });
+
+  it('keeps the verdict of the review that stands when another is corrected or deleted', () => {
+    const { dal } = makeMockDal();
+    setDAL(dal);
+    const initial: PostLaunchReview = { ...EXISTING_REVIEW, id: 'plr-initial', reviewType: 'initial', metFinancialObjectives: false, reviewedAt: '2026-06-01' };
+    const final: PostLaunchReview = { ...EXISTING_REVIEW, id: 'plr-final', reviewType: 'final', metFinancialObjectives: true, reviewedAt: '2027-02-01' };
+    useStore.setState({
+      prismProjects: [{ ...BASE_PROJECT, stage: 'post-launch', status: 'completed', postLaunchReviewComplete: true, hitRateMet: true }],
+      postLaunchReviews: [initial, final],
+    });
+
+    useStore.getState().updatePostLaunchReview('plr-initial', { metFinancialObjectives: false, lessonsLearned: 'Sample earlier.' });
+    expect(useStore.getState().prismProjects[0]).toMatchObject({ hitRateMet: true });
+
+    useStore.getState().deletePostLaunchReview('plr-final');
+    expect(useStore.getState().prismProjects[0]).toMatchObject({ hitRateMet: false, status: 'active', postLaunchReviewComplete: true });
+  });
+
+  it('reopens the project when its last Final review is deleted', async () => {
     const { dal, spies } = makeMockDal();
     setDAL(dal);
     const final: PostLaunchReview = { ...EXISTING_REVIEW, id: 'plr-final', reviewType: 'final' };

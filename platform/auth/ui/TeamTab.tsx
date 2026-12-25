@@ -31,7 +31,7 @@ async function fetchOpenInvites(): Promise<OpenInvite[] | null> {
 }
 
 /**
- * Settings › Team, for a director in DB mode (X-05): the members (D-19); invite someone by link
+ * Settings › Team, for a director in DB mode: the members; invite someone by link
  * with a role, see the open invites, revoke one. A link is shown once: only its token's hash is stored.
  */
 export function TeamTab() {
@@ -43,7 +43,7 @@ export function TeamTab() {
   const openList = useRef<HTMLElement>(null);
   const linkField = useRef<HTMLInputElement>(null);
 
-  /** Reloads the list; `focusRow` then focuses that row's Revoke, or Create invite when none is left (D-11). */
+  /** Reloads the list; `focusRow` then focuses that row's Revoke, or Create invite when none is left. */
   async function load(focusRow?: number) {
     const list = await fetchOpenInvites();
     if (!list) return;
@@ -57,7 +57,7 @@ export function TeamTab() {
     void fetchOpenInvites().then((list) => list && setInvites(list));
   }, []);
 
-  // A new link takes focus, so it is read out and selected for copying (D-12).
+  // A new link takes focus, so it is read out and selected for copying.
   useEffect(() => {
     if (created) linkField.current?.focus();
   }, [created]);
@@ -118,7 +118,7 @@ export function TeamTab() {
         </Button>
         {created && (
           <div className="flex flex-col gap-2">
-            {/* Named for the role it grants: the radio above may have moved on since (D-19). */}
+            {/* Named for the role it grants: the radio above may have moved on since. */}
             <Label htmlFor="invite-link">{roleLabel(created.role)} invite link</Label>
             <div className="flex gap-2">
               <Input ref={linkField} id="invite-link" readOnly value={created.link} onFocus={(event) => event.target.select()} />

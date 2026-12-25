@@ -12,7 +12,10 @@
  * Reads (GET) require only authentication → all three roles: 200, anon: 401.
  * Mutations check a specific permission → roles without that permission: 403.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AuthenticatedUser } from '@/platform/auth/auth-user';
 import type { UserRole } from '@/platform/auth/permissions';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 
@@ -39,23 +42,24 @@ vi.mock('@/platform/auth/invites', async (importOriginal) => ({
   revokeInvite: vi.fn().mockResolvedValue(true),
 }));
 
-// Members too (D-19).
+// Members too.
 vi.mock('@/platform/auth/members', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/platform/auth/members')>()),
   listMembers: vi.fn().mockResolvedValue([]),
-  setMemberRole: vi.fn().mockResolvedValue(true),
-  removeMember: vi.fn().mockResolvedValue(true),
+  setMemberRole: vi.fn().mockResolvedValue('done'),
+  removeMember: vi.fn().mockResolvedValue('done'),
 }));
 
 // Minimal DAL stub – every method succeeds with an empty/stub value so
 // status codes come from auth checks alone, not from DAL errors.
 vi.mock('@/composition/data/dal-server', () => ({
   createDrizzleDAL: vi.fn(() => ({
+    unreadRecords: () => 0,
     projects: {
       list: vi.fn().mockResolvedValue([]),
       create: vi.fn().mockResolvedValue({ id: 'p1' }),
       get: vi.fn().mockResolvedValue({ id: 'p1' }),
-      update: vi.fn().mockResolvedValue(undefined),
+      save: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
     },
     ideas: {
@@ -65,8 +69,8 @@ vi.mock('@/composition/data/dal-server', () => ({
       delete: vi.fn().mockResolvedValue(undefined),
     },
     gateReviews: {
-      listByProject: vi.fn().mockResolvedValue([]),
-      get: vi.fn().mockResolvedValue(null),
+      listByProject: vi.fn().mockResolvedValue([{ id: 'gr1', createdAt: '2026-01-01T00:00:00.000Z' }]),
+      get: vi.fn().mockResolvedValue({ ...DEMO_GATE_REVIEWS[0]!, id: 'gr1' }),
       create: vi.fn().mockResolvedValue({ id: 'gr1' }),
       update: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
@@ -96,6 +100,7 @@ vi.mock('@/composition/data/dal-server', () => ({
       get: vi.fn().mockResolvedValue({ id: 's1' }),
       create: vi.fn().mockResolvedValue({ id: 's1' }),
       update: vi.fn().mockResolvedValue(undefined),
+      saveOwn: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
     },
     portfolio: {
@@ -183,10 +188,10 @@ import { DEMO_GATE_REVIEWS, DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/
 // ---------------------------------------------------------------------------
 type AnonOrRole = UserRole | 'anon';
 
-const USERS: Record<AnonOrRole, { userId: string; role: UserRole } | null> = {
-  director: { userId: 'dir-1', role: 'director' },
-  evaluator: { userId: 'eval-1', role: 'evaluator' },
-  viewer: { userId: 'view-1', role: 'viewer' },
+const USERS: Record<AnonOrRole, AuthenticatedUser | null> = {
+  director: { userId: 'dir-1', name: 'Director', role: 'director' },
+  evaluator: { userId: 'eval-1', name: 'Evaluator', role: 'evaluator' },
+  viewer: { userId: 'view-1', name: 'Viewer', role: 'viewer' },
   anon: null,
 };
 
@@ -218,7 +223,7 @@ const SCORECARD = {
   createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z',
 };
 
-// Records the other write routes accept (X-06 parses every body), so a call that has the permission reaches the DAL.
+// Records the other write routes accept (every body is parsed), so a call that has the permission reaches the DAL.
 const PROJECT = makeProject();
 const IDEA = DEMO_IDEAS[0]!;
 const GATE_REVIEW = DEMO_GATE_REVIEWS[0]!;
@@ -266,16 +271,17 @@ const MATRIX: RouteCase[] = [
     expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
   },
   {
-    label: 'PATCH /projects/[id]  (requires edit:projects)',
+    // An evaluator saves their own PRISM scores this way; the DAL's save decides what else is refused (own-scores.test.ts).
+    label: 'PATCH /projects/[id]  (requires run:prism)',
     handler: projectByIdPATCH,
     buildReq: () =>
       new Request('http://localhost/api/dal/projects/p1', {
         method: 'PATCH',
         body: json({ ...PROJECT, id: 'p1' }),
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': PROJECT.updatedAt },
       }),
     ctx: makeCtx('p1'),
-    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+    expected: { director: 200, evaluator: 200, viewer: 403, anon: 401 },
   },
   {
     label: 'DELETE /projects/[id]  (requires edit:projects)',
@@ -312,7 +318,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/ideas/i1', {
         method: 'PATCH',
         body: json({ ...IDEA, id: 'i1' }),
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': IDEA.updatedAt },
       }),
     ctx: makeCtx('i1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
@@ -335,7 +341,7 @@ const MATRIX: RouteCase[] = [
     expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
   },
   {
-    // A gate review is a decision that moves the project (D-03): only edit:projects records one.
+    // A gate review is a decision that moves the project: only edit:projects records one.
     label: 'POST /gate-reviews  (requires edit:projects)',
     handler: gateReviewsPOST,
     buildReq: () =>
@@ -353,7 +359,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/gate-reviews/gr1', {
         method: 'PATCH',
         body: json({ ...GATE_REVIEW, id: 'gr1' }),
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': GATE_REVIEW.updatedAt },
       }),
     ctx: makeCtx('gr1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
@@ -394,7 +400,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/scenarios/s1', {
         method: 'PATCH',
         body: json(SCENARIO),
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': SCENARIO.updatedAt },
       }),
     ctx: makeCtx('s1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
@@ -438,7 +444,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/post-launch-reviews/pl1', {
         method: 'PATCH',
         body: json({ ...POST_LAUNCH_REVIEW, id: 'pl1' }),
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': POST_LAUNCH_REVIEW.updatedAt },
       }),
     ctx: makeCtx('pl1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
@@ -505,7 +511,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/objectives/o1', {
         method: 'PATCH',
         body: json(OBJECTIVE),
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': OBJECTIVE.updatedAt },
       }),
     ctx: makeCtx('o1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
@@ -556,11 +562,11 @@ const MATRIX: RouteCase[] = [
     expected: { director: 200, evaluator: 200, viewer: 403, anon: 401 },
   },
   {
-    label: 'DELETE /scorecards/[id]  (requires run:prism)',
+    label: 'DELETE /scorecards/[id]  (requires edit:projects)',
     handler: scorecardByIdDELETE,
     buildReq: () => new Request('http://localhost/api/dal/scorecards/s1', { method: 'DELETE' }),
     ctx: makeCtx('s1'),
-    expected: { director: 200, evaluator: 200, viewer: 403, anon: 401 },
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
   },
 
   // ── invites ───────────────────────────────────────────────────────────────
@@ -589,7 +595,7 @@ const MATRIX: RouteCase[] = [
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
   },
 
-  // ── members (D-19) ────────────────────────────────────────────────────────
+  // ── members ────────────────────────────────────────────────────────
   {
     label: 'GET /members  (director only)',
     handler: membersGET,
@@ -665,9 +671,7 @@ const MATRIX: RouteCase[] = [
     expected: { director: 403, evaluator: 403, viewer: 403, anon: 401 },
   },
   {
-    // migration flag is the only currently allowlisted write key; any
-    // authenticated role may set it (no manage:settings required).
-    label: 'PUT /settings  (migration flag – any authenticated role)',
+    label: 'PUT /settings  (requires manage:settings)',
     handler: settingsPUT,
     buildReq: () =>
       new Request('http://localhost/api/dal/settings', {
@@ -675,7 +679,7 @@ const MATRIX: RouteCase[] = [
         body: json({ key: 'prismos-migration-done', value: true }),
         headers: { 'Content-Type': 'application/json' },
       }),
-    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
   },
 ];
 
@@ -687,6 +691,16 @@ const ROLES: AnonOrRole[] = ['director', 'evaluator', 'viewer', 'anon'];
 describe('DAL API authorization matrix', () => {
   beforeEach(() => {
     mockGetAuthenticatedUser.mockReset();
+  });
+
+  it('covers every DAL route, so none answers without its role check under test', () => {
+    const root = path.join(process.cwd(), 'app/api/dal');
+    const routes = fs
+      .readdirSync(root, { recursive: true, encoding: 'utf8' })
+      .filter((file) => path.basename(file) === 'route.ts')
+      .map((file) => '/' + path.dirname(file).split(path.sep).join('/'));
+    const covered = new Set(MATRIX.map(({ label }) => label.split(' ')[1]!.split('?')[0]));
+    expect(routes.filter((route) => !covered.has(route))).toEqual([]);
   });
 
   for (const { label, handler, buildReq, ctx, expected } of MATRIX) {

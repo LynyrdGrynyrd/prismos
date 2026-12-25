@@ -19,7 +19,7 @@
  *      cleaner. This is a PrismOS UX choice.)
  *   3. Only with at least MIN_BUCKET projects in each bucket: predictive accuracy =
  *      highHitRate − lowHitRate, range [-1, 1]. Below that a difference is noise: at 10 a
- *      bucket its 95% interval is still about ±0.44 (handoff block 5 analysis).
+ *      bucket its 95% interval is still about ±0.44.
  *   4. Raw suggested weight = currentWeight × (1 + predictiveAccuracy × 0.5),
  *      clamped to [0.1, 5.0]. The 0.5 adjustment factor is a conservative
  *      smoothing parameter (full adjustment would be too aggressive given
@@ -34,11 +34,11 @@ import { currentEvaluation, isPrismComplete } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
 
 /** PrismOS UX choice (not Cooper-published). High-score bucket cutoff. See file header. */
-const HIGH_SCORE_THRESHOLD = 7;
+export const HIGH_SCORE_THRESHOLD = 7;
 /** PrismOS UX choice (not Cooper-published). Low-score bucket cutoff. See file header. */
-const LOW_SCORE_THRESHOLD = 4;
+export const LOW_SCORE_THRESHOLD = 4;
 /** PrismOS UX choice (not Cooper-published). Conservative smoothing on per-criterion weight delta. See file header. */
-const ADJUSTMENT_FACTOR = 0.5;
+export const ADJUSTMENT_FACTOR = 0.5;
 /** PrismOS UX choice. Floor on each raw suggestion, before the set is scaled to 10, so noisy data cannot zero a criterion. */
 const WEIGHT_MIN = 0.1;
 /** PrismOS UX choice. Ceiling on each raw suggestion, before the set is scaled to 10. */
@@ -46,7 +46,7 @@ const WEIGHT_MAX = 5.0;
 /** PrismOS UX choice. Projects each bucket needs before a criterion gets a difference or a suggestion. */
 export const MIN_BUCKET = 10;
 /** Cooper's PRISM weights sum to 10.0; suggestions are scaled to the same total. */
-const WEIGHT_TOTAL = 10;
+export const WEIGHT_TOTAL = 10;
 
 export interface CriterionRecalibration {
   criterionId: string;

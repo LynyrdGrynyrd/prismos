@@ -3,10 +3,11 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { useRouter } from 'next/navigation';
 import { authClient } from '@/platform/auth/auth-client';
 import { INVITE_HEADER } from '@/platform/auth/invite-header';
+import { PASSWORD_MIN } from '@/platform/auth/password';
 import Link from 'next/link';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -21,23 +22,24 @@ import { PageHeader } from '@/shared/components/PageHeader';
 import type { UserRole } from '@/platform/auth/permissions';
 import { roleLabel } from './role-labels';
 import { PENDING_CLASS, usePending } from './use-pending';
+import { FieldError } from '@/shared/components/FieldError';
 
 const signUpSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   email: z.string().min(1, 'Email is required').email('Invalid email'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  password: z.string().min(PASSWORD_MIN, `Password must be at least ${PASSWORD_MIN} characters`),
 });
 
 type SignUpFormData = z.infer<typeof signUpSchema>;
 
 /**
- * Sign-up: the owner's first account, or an account through a director's invite link (X-05), whose
- * role the title names (D-25).
+ * Sign-up: the owner's first account, or an account through a director's invite link, whose
+ * role the title names.
  */
 export function SignUpForm({ invite }: { invite?: { token: string; role: UserRole } }) {
   const router = useRouter();
   const { pending: isLoading, run } = usePending();
-  // A refused sign-up stays on the form, announced, until the next try (D-08).
+  // A refused sign-up stays on the form, announced, until the next try.
   const [formError, setFormError] = useState<string | null>(null);
 
   const {
@@ -91,7 +93,7 @@ export function SignUpForm({ invite }: { invite?: { token: string; role: UserRol
               {...register('name')}
             />
             {errors.name && (
-              <p id="name-error" className="text-sm text-destructive">{errors.name.message}</p>
+              <FieldError id="name-error">{errors.name.message}</FieldError>
             )}
           </div>
           <div className="space-y-2">
@@ -106,7 +108,7 @@ export function SignUpForm({ invite }: { invite?: { token: string; role: UserRol
               {...register('email')}
             />
             {errors.email && (
-              <p id="email-error" className="text-sm text-destructive">{errors.email.message}</p>
+              <FieldError id="email-error">{errors.email.message}</FieldError>
             )}
           </div>
           <div className="space-y-2">
@@ -120,7 +122,7 @@ export function SignUpForm({ invite }: { invite?: { token: string; role: UserRol
               {...register('password')}
             />
             {errors.password && (
-              <p id="password-error" className="text-sm text-destructive">{errors.password.message}</p>
+              <FieldError id="password-error">{errors.password.message}</FieldError>
             )}
           </div>
           {formError && (

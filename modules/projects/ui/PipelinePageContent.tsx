@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useCallback, useMemo, useRef } from 'react';
-import { useRouter } from 'next/navigation';
-import { Download, Plus, LayoutGrid, TableProperties } from 'lucide-react';
+import { Download, Plus, LayoutGrid, Search, TableProperties } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { useStore } from '@/composition/store';
 import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
@@ -11,19 +10,12 @@ import { PipelineFilterBar } from './PipelineFilterBar';
 import { ProjectGridView } from './ProjectGridView';
 import { PortfolioOnAPageView } from '@/modules/portfolio/ui/PortfolioOnAPageView';
 import { AddPrismProjectModal } from './AddPrismProjectModal';
-import type { InnovationType, PrismProject, PrismProjectStatus, StageGateStage } from '@/modules/projects/model';
-import { getStageLabel, isProductProject, STAGES } from '@/modules/projects/model';
+import type { PrismProject } from '@/modules/projects/model';
+import { getStageLabel, InnovationTypeSchema, isActiveProject, isProductProject, PrismProjectStatusSchema, STAGES } from '@/modules/projects/model';
+import { DEFAULT_VIEW, filterCounts, filterPipeline, isDefaultStatuses, stageFilterValue } from './pipeline-view';
+import { usePipelineView } from './use-pipeline-view';
 import { labelize } from '@/shared/lib/format-utils';
 import { allows } from '@/platform/auth/permissions';
-
-/**
- * The stage a project filters by: its stored stage, apart for RAPID, which names its stages
- * differently (S-12), so "Development" never lists an AI tool's "Acquisition and Testing".
- */
-const RAPID_STAGE = 'rapid:';
-function stageFilterValue(project: Pick<PrismProject, 'stage' | 'processVariant'>): string {
-  return project.processVariant === 'rapid' ? `${RAPID_STAGE}${project.stage}` : project.stage;
-}
 
 /** Stage filter choices named as the table names them, in process order; RAPID's follow at each step. */
 function stageOptions(projects: PrismProject[]) {
@@ -34,35 +26,12 @@ function stageOptions(projects: PrismProject[]) {
     .map(([value, p]) => ({ value, label: getStageLabel(p.stage, p.processVariant) }));
 }
 
-const labelled = (values: string[]) => values.map((value) => ({ value, label: labelize(value) }));
+const labelled = <T extends string>(values: T[]) => values.map((value) => ({ value, label: labelize(value) }));
 
-export function PipelinePageContent({
-  initialStage,
-  initialType,
-  initialStatuses = [],
-}: {
-  initialStage?: StageGateStage;
-  initialType?: InnovationType;
-  initialStatuses?: PrismProjectStatus[];
-}) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [stageFilter, setStageFilter] = useState<string[]>(initialStage ? [initialStage] : []);
-  const [innovationTypeFilter, setInnovationTypeFilter] = useState<string[]>(initialType ? [initialType] : []);
-  const [statusFilter, setStatusFilter] = useState<string[]>(initialStatuses);
-  // A new link (a chart bar, the sidebar, Clear filters) seeds the filters afresh; the view stays.
-  const seeds = JSON.stringify([initialStage, initialType, initialStatuses]);
-  const [seededFrom, setSeededFrom] = useState(seeds);
-  if (seeds !== seededFrom) {
-    setSeededFrom(seeds);
-    setSearchQuery('');
-    setStageFilter(initialStage ? [initialStage] : []);
-    setInnovationTypeFilter(initialType ? [initialType] : []);
-    setStatusFilter(initialStatuses);
-  }
+export function PipelinePageContent() {
+  const [view, changeView] = usePipelineView();
   const [addModalOpen, setAddModalOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<'grid' | 'page'>('grid');
   const prismProjects = useStore((s) => s.prismProjects);
-  const router = useRouter();
 
   const handleExportCsv = useCallback(() => {
     downloadCsv('prismos-pipeline.csv', exportProjectsToCsv(prismProjects));
@@ -70,61 +39,27 @@ export function PipelinePageContent({
 
   const search = useRef<HTMLInputElement>(null);
   const handleClearFilters = useCallback(() => {
-    // Clear filters goes with the filters it cleared: focus the search, not <body> (B-30).
+    // Clear filters goes with the filters it cleared: focus the search, not <body>.
     search.current?.focus();
-    setSearchQuery('');
-    setStageFilter([]);
-    setInnovationTypeFilter([]);
-    setStatusFilter([]);
-    // A chart link's query seeded the filters; drop it too, so a refresh doesn't bring them back.
-    // router.replace, not history.replaceState: Next would restore the seeded page on Forward.
-    if (window.location.search) router.replace('/pipeline', { scroll: false });
-  }, [router]);
+    const { search: text, stages, types, statuses } = DEFAULT_VIEW;
+    changeView({ search: text, stages, types, statuses });
+  }, [changeView]);
 
   const filterOptions = useMemo(() => {
     const stages = stageOptions(prismProjects);
-    // An AI-adoption project's innovation type is a hidden stored default (S-12).
-    const innovationTypes = Array.from(
-      new Set(prismProjects.filter(isProductProject).map((project) => project.innovationType)),
-    ).sort();
-    const statuses = Array.from(new Set(prismProjects.map((project) => project.status))).sort();
-    return { stages, innovationTypes: labelled(innovationTypes), statuses: labelled(statuses) };
+    // An AI-adoption project's innovation type is a hidden stored default.
+    const types = new Set(prismProjects.filter(isProductProject).map((project) => project.innovationType));
+    const statuses = new Set(prismProjects.map((project) => project.status));
+    return {
+      stages,
+      innovationTypes: labelled(InnovationTypeSchema.options.filter((type) => types.has(type))),
+      statuses: labelled(PrismProjectStatusSchema.options.filter((status) => statuses.has(status))),
+    };
   }, [prismProjects]);
 
-  const filteredProjects = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
+  const { shown, ended } = useMemo(() => filterPipeline(prismProjects, view), [prismProjects, view]);
 
-    return prismProjects.filter((project) => {
-      if (
-        query &&
-        !project.name.toLowerCase().includes(query) &&
-        !project.description.toLowerCase().includes(query) &&
-        !project.lead.toLowerCase().includes(query) &&
-        !project.sponsor.toLowerCase().includes(query)
-      ) {
-        return false;
-      }
-
-      if (stageFilter.length > 0 && !stageFilter.includes(stageFilterValue(project))) {
-        return false;
-      }
-
-      if (
-        innovationTypeFilter.length > 0 &&
-        (!isProductProject(project) || !innovationTypeFilter.includes(project.innovationType))
-      ) {
-        return false;
-      }
-
-      if (statusFilter.length > 0 && !statusFilter.includes(project.status)) {
-        return false;
-      }
-
-      return true;
-    });
-  }, [prismProjects, searchQuery, stageFilter, innovationTypeFilter, statusFilter]);
-
-  // Adding a project takes edit:projects in DB mode (D-02).
+  // Adding a project takes edit:projects in DB mode.
   const canAdd = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const addProject = canAdd && (
     <AddPrismProjectModal
@@ -150,28 +85,28 @@ export function PipelinePageContent({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-3">
       <div className="flex justify-end">
-        {/* Wraps on a phone: unwrapped, justify-end pushed the view toggle off the left edge (B-12). */}
+        {/* Wraps on a phone: unwrapped, justify-end pushed the view toggle off the left edge. */}
         <div className="flex flex-wrap items-center justify-end gap-2">
           <div className="flex items-center rounded-md border">
             <Button
-              variant={viewMode === 'grid' ? 'default' : 'ghost'}
+              variant={view.layout === 'grid' ? 'default' : 'ghost'}
               size="sm"
               className="rounded-r-none border-0"
-              onClick={() => setViewMode('grid')}
-              aria-pressed={viewMode === 'grid'}
+              onClick={() => changeView({ layout: 'grid' })}
+              aria-pressed={view.layout === 'grid'}
               aria-label="Grid view"
             >
               <LayoutGrid className="h-4 w-4" />
               <span className="ml-1 hidden sm:inline">Grid</span>
             </Button>
             <Button
-              variant={viewMode === 'page' ? 'default' : 'ghost'}
+              variant={view.layout === 'page' ? 'default' : 'ghost'}
               size="sm"
               className="rounded-l-none border-0"
-              onClick={() => setViewMode('page')}
-              aria-pressed={viewMode === 'page'}
+              onClick={() => changeView({ layout: 'page' })}
+              aria-pressed={view.layout === 'page'}
               aria-label="Portfolio on a Page view"
             >
               <TableProperties className="h-4 w-4" />
@@ -187,14 +122,8 @@ export function PipelinePageContent({
       </div>
 
       <PipelineFilterBar
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        stageFilter={stageFilter}
-        onStageFilterChange={setStageFilter}
-        innovationTypeFilter={innovationTypeFilter}
-        onInnovationTypeFilterChange={setInnovationTypeFilter}
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
+        view={view}
+        onChange={changeView}
         stages={filterOptions.stages}
         innovationTypes={filterOptions.innovationTypes}
         statuses={filterOptions.statuses}
@@ -202,12 +131,46 @@ export function PipelinePageContent({
         searchRef={search}
       />
 
+      <div className="flex flex-wrap items-center gap-x-3 text-sm">
+        <p role="status" className="tabular-nums">
+          {shown.length} of {prismProjects.length} projects
+        </p>
+        {isDefaultStatuses(view.statuses) && ended > 0 && (
+          <Button variant="link" size="sm" className="h-auto p-0" onClick={() => changeView({ statuses: [] })}>
+            Show {ended} killed or completed
+          </Button>
+        )}
+        {view.statuses.length === 0 && shown.some((project) => !isActiveProject(project)) && (
+          <Button variant="link" size="sm" className="h-auto p-0" onClick={() => changeView({ statuses: DEFAULT_VIEW.statuses })}>
+            Hide killed and completed
+          </Button>
+        )}
+      </div>
+
       <div id="tour-pipeline-grid">
-        {/* With no match, either view says so and offers Clear filters, not "No projects yet" (B-14). */}
-        {viewMode === 'grid' || filteredProjects.length === 0 ? (
-          <ProjectGridView projects={filteredProjects} onClearFilters={handleClearFilters} />
+        {shown.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 py-12 text-center text-muted-foreground">
+            <Search className="h-10 w-10" aria-hidden="true" />
+            {filterCounts(view).all > 0 ? (
+              <>
+                <p className="text-sm font-medium">No projects match your filters</p>
+                <Button variant="outline" size="sm" onClick={handleClearFilters}>
+                  Clear filters
+                </Button>
+              </>
+            ) : (
+              <p className="text-sm font-medium">No projects under way</p>
+            )}
+          </div>
+        ) : view.layout === 'grid' ? (
+          <ProjectGridView
+            projects={shown}
+            sort={view.sort}
+            direction={view.direction}
+            onSort={(sort, direction) => changeView({ sort, direction })}
+          />
         ) : (
-          <PortfolioOnAPageView projects={filteredProjects} />
+          <PortfolioOnAPageView projects={shown} />
         )}
       </div>
     </div>

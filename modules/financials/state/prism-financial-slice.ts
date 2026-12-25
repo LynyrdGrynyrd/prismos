@@ -32,7 +32,7 @@ export interface PrismFinancialSlice {
    * Patch is merged into the existing ProjectFinancials. Then calculateAllFinancials
    * is called with the project's gateNumber to recompute PV, ECV, PI, etc.
    *
-   * IMPORTANT: Do not include derived fields (pv, ecv, ecvTwoFactor, productivityIndex, etc.)
+   * IMPORTANT: Do not include derived fields (pv, ecv, productivityIndex, etc.)
    * in the patch — they will be overwritten by the recalculation.
    */
   updateFinancials: (projectId: string, patch: Partial<ProjectFinancials>) => void;

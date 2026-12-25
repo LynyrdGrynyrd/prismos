@@ -27,12 +27,12 @@ export function ideaCardId(id: string): string {
 
 interface PrismIdeaCardProps {
   idea: IdeaModel;
-  onStartReview: (idea: IdeaModel) => void;
-  onOpenReview: (idea: IdeaModel) => void;
+  /** Opens the review dialog: Start Review, Continue Review, or a click on an idea under review. */
+  onReview: (idea: IdeaModel) => void;
   onReopen: (id: string) => void;
 }
 
-/** The idea's status in the shared badge's tones, which define a dark theme too (C-26). */
+/** The idea's status in the shared badge's tones, which define a dark theme too. */
 function IdeaStatusBadge({ status }: { status: IdeaStatus }) {
   switch (status) {
     case 'submitted':
@@ -64,8 +64,7 @@ function IdeaStatusBadge({ status }: { status: IdeaStatus }) {
 
 export function PrismIdeaCard({
   idea,
-  onStartReview,
-  onOpenReview,
+  onReview,
   onReopen,
 }: PrismIdeaCardProps) {
   const submittedDate = new Date(idea.submittedAt).toLocaleDateString('en-US', {
@@ -74,10 +73,10 @@ export function PrismIdeaCard({
     day: 'numeric',
   });
 
-  // Reviews are a director's (manage:ideas), as the API has it (D-02).
+  // Reviews are a director's (manage:ideas), as the API has it.
   const canManage = useStore((s) => allows(s.viewerRole, 'manage:ideas'));
   const isUnderReview = canManage && idea.status === 'under-review';
-  // A decision's record: the reason the decline required, the notes and who decided (C-09).
+  // A decision's record: the reason the decline required, the notes and who decided.
   const isDecided = idea.status === 'promoted' || idea.status === 'declined';
   const reviewed = [idea.reviewedBy && `by ${idea.reviewedBy}`, idea.reviewedAt && formatDate(idea.reviewedAt)]
     .filter(Boolean)
@@ -87,17 +86,17 @@ export function PrismIdeaCard({
     <Card
       id={ideaCardId(idea.id)}
       className={[
-        // A long word in a title, tag or reason wraps instead of widening the page (C-08).
+        // A long word in a title, tag or reason wraps instead of widening the page.
         'flex min-w-0 flex-col [overflow-wrap:anywhere]',
         isUnderReview ? 'cursor-pointer transition-shadow hover:shadow-md' : '',
       ].join(' ')}
       // A mouse shortcut only: the Continue Review button is the keyboard path, so the card
       // itself is not a button (nested interactive controls confuse screen readers).
-      onClick={isUnderReview ? () => onOpenReview(idea) : undefined}
+      onClick={isUnderReview ? () => onReview(idea) : undefined}
     >
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-2">
-          <h2 className="min-w-0 leading-snug font-semibold text-navy-800 dark:text-slate-100">{idea.title}</h2>
+          <h2 className="min-w-0 leading-snug font-semibold text-primary">{idea.title}</h2>
           <div className="shrink-0">
             <IdeaStatusBadge status={idea.status} />
           </div>
@@ -108,7 +107,7 @@ export function PrismIdeaCard({
         <p className="line-clamp-2 text-sm text-muted-foreground">{idea.description}</p>
 
         {idea.score !== undefined && (
-          <p className="text-sm font-medium text-navy-800 dark:text-slate-100">
+          <p className="text-sm font-medium text-primary">
             Score: {idea.score.toFixed(1)}/10
           </p>
         )}
@@ -145,7 +144,7 @@ export function PrismIdeaCard({
             {idea.tags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
               >
                 {tag}
               </span>
@@ -159,10 +158,10 @@ export function PrismIdeaCard({
           <Button
             size="sm"
             variant="outline"
-            className="border-navy-800 text-navy-800 hover:bg-navy-800/10 dark:border-slate-500 dark:text-slate-100"
+            className="border-primary text-primary hover:bg-primary/10"
             onClick={(event) => {
               event.stopPropagation();
-              onStartReview(idea);
+              onReview(idea);
             }}
           >
             Start Review
@@ -173,10 +172,10 @@ export function PrismIdeaCard({
           <Button
             size="sm"
             variant="outline"
-            className="border-navy-800 text-navy-800 hover:bg-navy-800/10 dark:border-slate-500 dark:text-slate-100"
+            className="border-primary text-primary hover:bg-primary/10"
             onClick={(event) => {
               event.stopPropagation();
-              onOpenReview(idea);
+              onReview(idea);
             }}
           >
             Continue Review

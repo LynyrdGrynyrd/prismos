@@ -6,13 +6,13 @@ import { projectCodec } from '../db-codec/project';
 import { createDrizzleDAL } from '../dal-server';
 import { openOlderDatabase, type OlderDatabase } from './older-database';
 
-// The first of four: 0009 adds objectives, 0010 keyResults, 0011 the projects' okrIds column and 0013 (S-07)
+// The first of four: 0009 adds objectives, 0010 keyResults, 0011 the projects' okrIds column and 0013
 // their keyResultIds column.
 const MIGRATION = '0009_add_objectives';
 
 let older: OlderDatabase;
 
-/** A database from before S-04, holding one project, migrated to today. */
+/** A database from an older version, holding one project, migrated to today. */
 beforeAll(async () => {
   older = await openOlderDatabase(MIGRATION);
   await older.insertOlderRow('projects', encodeRecord(projectCodec, makeProject({ id: 'before' })));
@@ -21,7 +21,7 @@ beforeAll(async () => {
 
 afterAll(() => older.close());
 
-describe(`migrations ${MIGRATION} to 0011 (S-04)`, () => {
+describe(`migrations ${MIGRATION} to 0011`, () => {
   it('reads a project saved before them with no objective links', async () => {
     const project = await createDrizzleDAL(older.db).projects.get('before');
     expect(project?.id).toBe('before');

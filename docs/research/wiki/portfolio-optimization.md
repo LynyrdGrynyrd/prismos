@@ -141,13 +141,13 @@ Cooper (2021) identifies three solutions:
 
 | Feature | Status | Notes |
 |---------|--------|-------|
-| Greedy-by-PI optimizer | Shipped (Phase 3) | `modules/scenarios/model/scenario-engine.ts` |
+| Greedy-by-PI optimizer | Shipped (Phase 3) | The default method on Scenarios; `modules/scenarios/model/scenario-engine.ts` |
 | Scenario planning sandbox | Shipped (Phase 3) | Project checklist, live KPIs, delta badges |
 | Strategic Buckets visualization | Shipped | Target vs. actual allocation |
 | PI-based force ranking | Shipped | Portfolio view, sortable by PI |
-| Bubble chart (risk-reward) | Shipped | ScatterChart with ECV, Ps, resources |
+| Bubble chart (risk-reward) | Shipped | The Portfolio Map: PRISM's Ps against the value if the project succeeds (payoff less the costs ahead), as Cooper's diagram sets project value against probability (registry row 56). ECV, the first version's axis, already holds the probability. The quadrant lines, Ps 50% and the median value, are PrismOS's: Cooper prints none |
 | Pipeline gridlock indicator | Not built | Simple count vs. capacity threshold |
-| ILP optimizer | Not built | Phase 5 -- HiGHS WASM recommended |
+| ILP optimizer | Shipped | "Highest total ECV (exact)" on Scenarios, YALPS; `modules/scenarios/model/optimizer-milp.ts` |
 | Bayesian Ps updating | Not built | Phase 5 -- Beta-Bernoulli, trivial math |
 | NSGA-II multi-objective | Not built | Phase 5 -- ~300-500 lines TypeScript |
 | Project synergy matrix | Not built | Phase 5 -- pairwise value adjustments |

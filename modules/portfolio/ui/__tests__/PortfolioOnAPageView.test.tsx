@@ -19,7 +19,7 @@ describe('PortfolioOnAPageView', () => {
     expect(screen.getByText(/no projects yet/i)).toBeInTheDocument();
   });
 
-  it('renders one row per active project with a header column for each stage', () => {
+  it('renders one row per open project with a header column for each stage', () => {
     render(
       <PortfolioOnAPageView
         projects={[
@@ -35,7 +35,7 @@ describe('PortfolioOnAPageView', () => {
     expect(screen.getByRole('columnheader', { name: /project/i })).toBeInTheDocument();
   });
 
-  it('separates killed projects under a Discontinued sub-header', () => {
+  it('separates killed projects under a Killed sub-header', () => {
     render(
       <PortfolioOnAPageView
         projects={[
@@ -44,13 +44,12 @@ describe('PortfolioOnAPageView', () => {
         ]}
       />,
     );
-    expect(screen.getByText('Discontinued')).toBeInTheDocument();
+    expect(screen.getByText('Killed')).toBeInTheDocument();
     expect(screen.getByText('Dead Project')).toBeInTheDocument();
-    // Killed project row gets the discontinued icon
-    expect(screen.getByLabelText(/discontinued/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('killed')).toBeInTheDocument();
   });
 
-  it('opens any project from the keyboard: each row is headed by a link to it (B-14)', async () => {
+  it('opens any project from the keyboard: each row is headed by a link to it', async () => {
     const { container } = render(
       <PortfolioOnAPageView
         projects={[
@@ -67,11 +66,16 @@ describe('PortfolioOnAPageView', () => {
     expect(container.querySelectorAll('td[scope]')).toHaveLength(0);
   });
 
-  it('dims a discontinued row with a text token, not opacity, so its name keeps AA contrast (B-14)', () => {
+  it('dims a killed row with a text token, not opacity, so its name keeps AA contrast', () => {
     render(<PortfolioOnAPageView projects={[project({ id: 'dead', name: 'Dead Project', status: 'killed' })]} />);
     const row = screen.getByRole('row', { name: /Dead Project/ });
     expect(row.className).not.toMatch(/opacity-/);
     expect(screen.getByRole('rowheader', { name: /Dead Project/ })).toHaveClass('text-muted-foreground');
+  });
+
+  it('writes the year in full: "Jun 26" could be a day', () => {
+    render(<PortfolioOnAPageView projects={[project({ stage: 'development', stageChangedAt: '2026-06-15T12:00:00Z' })]} />);
+    expect(screen.getByText('Jun 2026')).toBeInTheDocument();
   });
 
   it('marks past stages with a check icon', () => {
@@ -87,7 +91,7 @@ describe('PortfolioOnAPageView', () => {
     expect(completeMarks.length).toBeGreaterThan(0);
   });
 
-  it('sorts active projects by innovationType then by stage order', () => {
+  it('sorts open projects by innovationType then by stage order', () => {
     render(
       <PortfolioOnAPageView
         projects={[
@@ -106,7 +110,7 @@ describe('PortfolioOnAPageView', () => {
     expect(firstThree).toMatch(/A-Adj.*B-Adj-late.*Z-Trans/);
   });
 
-  it('ticks a RAPID project’s past stages by their RAPID names, and never the scoping it skips (S-12)', () => {
+  it('ticks a RAPID project’s past stages by their RAPID names, and never the scoping it skips', () => {
     render(<PortfolioOnAPageView projects={[project({ id: 'ai', name: 'Copilot', trackType: 'ai-adoption', processVariant: 'rapid', stage: 'testing', gateNumber: 3 })]} />);
     const row = screen.getByRole('row', { name: /Copilot/ });
     expect(within(row).getByLabelText('Acquisition and Testing (Stage 2) complete')).toBeInTheDocument();

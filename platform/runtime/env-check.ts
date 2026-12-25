@@ -26,7 +26,7 @@ export function validateEnv(): void {
 }
 
 /**
- * BETTER_AUTH_URL as DB mode needs it (X-06): set, and https outside localhost, since passkeys need
+ * BETTER_AUTH_URL as DB mode needs it: set, and https outside localhost, since passkeys need
  * a secure origin and are bound to its host. Throws otherwise, so the server stops at start.
  */
 export function readAuthUrl(): URL {

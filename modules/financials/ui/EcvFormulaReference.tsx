@@ -5,8 +5,8 @@ import { ChevronDown, ChevronRight, BookOpen } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
-import { GATE_2_PAYOFF_NOTE, PS_PC_PT_LABEL, derivedSuccess } from '@/modules/financials/model';
-import { NO_VALUE, formatPercent } from '@/shared/lib/format-utils';
+import { GATE_2_PAYOFF_NOTE, GATE_ECV_FORMULA, PS_PC_PT_LABEL, derivedSuccess, ecvInputs } from '@/modules/financials/model';
+import { NO_VALUE, formatCurrency, formatPercent } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // Formula definitions by gate
@@ -23,25 +23,25 @@ const GATE_FORMULAS: GateFormula[] = [
   {
     gate: 5,
     label: 'Gate 5',
-    formula: 'ECV = S x Pc - C',
+    formula: GATE_ECV_FORMULA[5],
     description: 'Pre-launch: only commercialization cost remains.',
   },
   {
     gate: 4,
     label: 'Gate 4',
-    formula: 'ECV = S x Pc x Pv - C x Pv - V',
+    formula: GATE_ECV_FORMULA[4],
     description: 'Post-development: testing/validation still ahead.',
   },
   {
     gate: 3,
     label: 'Gate 3',
-    formula: 'ECV = S x Ps - C x Pt - V x Pd - D',
-    description: 'Development, validation and launch remain. Ps = Pc x Pt, Pt = Pd x Pv.',
+    formula: GATE_ECV_FORMULA[3],
+    description: 'Development, validation and launch remain. Ps = Pc × Pt, Pt = Pd × Pv.',
   },
   {
     gate: 2,
     label: 'Gate 2',
-    formula: 'ECV = S x Ps x Pf - C x Pt x Pf - V x Pd x Pf - D x Pf - F',
+    formula: GATE_ECV_FORMULA[2],
     description: 'Feasibility, development, validation and launch remain.',
   },
   {
@@ -81,12 +81,10 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
 
   const activeFormula = GATE_FORMULAS.find((f) => f.gate === gateNumber) ?? TOO_EARLY_FORMULA;
 
-  const pd = financials.probabilityDevelopmentSuccess;
-  const pv = financials.probabilityValidationSuccess;
-  const pc = financials.probabilityCommercialSuccess;
-  const pf = financials.probabilityFeasibilitySuccess;
+  // The very numbers the ECV was computed from: each cost is what is still ahead of it.
+  const { s, pc, pd, pv, pf, c, v, d, f } = ecvInputs(financials, gateNumber);
   const { pt, ps } = derivedSuccess(pc, pd, pv);
-  const s = financials.pv; // S = payoff = PV of future earnings
+  const { riskReturnRatio } = financials;
 
   return (
     <Card>
@@ -113,8 +111,8 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
       {expanded ? (
         <CardContent id="ecv-formula-panel" className="space-y-4 pt-0">
           {/* Active formula highlight */}
-          <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-950/50">
-            <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+          <div className="rounded-lg border-2 border-warning/40 bg-warning/10 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-warning">
               Active: {activeFormula.label}
             </p>
             <p className="mt-1 font-mono text-sm font-semibold">
@@ -125,25 +123,30 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
             </p>
           </div>
 
-          {/* Current values */}
-          {gateNumber > 1 ? (
+          {/* Current values: none without an ECV, when a payoff of $0 would only be a missing one. */}
+          {financials.ecv !== null ? (
             <div className="rounded-lg border bg-muted/50 p-4">
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Current Values
               </p>
               <div className="grid gap-2 text-xs sm:grid-cols-2">
-                <span><strong>S</strong> (payoff/PV) = ${s.toLocaleString()}</span>
+                <span><strong>S</strong> (payoff, the PV at launch) = {formatCurrency(s)}</span>
                 <span><strong>Pc</strong> (commercial) = {formatPercent(pc * 100)}</span>
                 <span><strong>Pd</strong> (development) = {formatPercent(pd * 100)}</span>
                 <span><strong>Pv</strong> (validation) = {formatPercent(pv * 100)}</span>
                 <span><strong>Pf</strong> (feasibility) = {formatPercent(pf * 100)}</span>
                 <span><strong>Pt</strong> = Pd x Pv = {formatPercent(pt * 100)}</span>
                 <span><strong>{PS_PC_PT_LABEL}</strong> = {formatPercent(ps * 100)}</span>
-                <span><strong>D</strong> (dev cost) = ${financials.devCost.toLocaleString()}</span>
-                <span><strong>C</strong> (comm cost) = ${financials.commercializationCost.toLocaleString()}</span>
-                <span><strong>V</strong> (validation cost) = ${financials.validationCost.toLocaleString()}</span>
-                <span><strong>F</strong> (feasibility cost) = ${financials.feasibilityCost.toLocaleString()}</span>
+                <span><strong>F</strong> (feasibility, still ahead) = {formatCurrency(f)}</span>
+                <span><strong>D</strong> (development, still ahead) = {formatCurrency(d)}</span>
+                <span><strong>V</strong> (testing, still ahead) = {formatCurrency(v)}</span>
+                <span><strong>C</strong> (launch, still ahead) = {formatCurrency(c)}</span>
               </div>
+              {riskReturnRatio !== undefined && (
+                <p className="mt-3 border-t pt-3 text-xs">
+                  <strong>Risk-return ratio</strong>, on the full estimates of D, V and C: (Ps × S − (D + V + C)) / (D + V + C) = {riskReturnRatio.toFixed(2)}
+                </p>
+              )}
             </div>
           ) : null}
 
@@ -158,7 +161,7 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
                   key={f.gate}
                   className={`rounded p-2 text-xs ${
                     f.gate === gateNumber
-                      ? 'bg-amber-100 font-medium dark:bg-amber-950/50'
+                      ? 'bg-warning/10 font-medium'
                       : 'bg-muted/30'
                   }`}
                 >
@@ -171,7 +174,7 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
           </div>
 
           {/* Cooper citation */}
-          <p className="text-[11px] text-muted-foreground italic">
+          <p className="text-xs text-muted-foreground italic">
             Cooper, R.G. (2023). &quot;Expected Commercial Value for New-Product Project Valuation
             When High Uncertainty Exists.&quot; IEEE Engineering Management Review, 51(2), 75–87,
             Appendix B.

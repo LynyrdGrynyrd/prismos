@@ -38,7 +38,8 @@
 ## Literature & Gap Analysis
 
 - [10 — Academic Literature Survey](10-academic-literature-survey.md) — NPD meta-analyses, three schools of thought, unresolved tensions
-- [31 — Literature Pass, 2026-12](31-literature-pass-2026-12.md) — 96 sources beyond Cooper in five lanes (success factors, stage-gate critiques, portfolio science, industry benchmarks, forecasting): confirms product advantage and the 53-61% success base rate, finds no Pf or Pv estimator anywhere, replaces the 30-50% kill-rate band, checks the pass's claims against the app; sources in [sources/literature-pass-2026-12/](sources/literature-pass-2026-12/SYNTHESIS.md)
+- [31 — Literature Pass, 2026-12](31-literature-pass-2026-12.md) — 96 sources beyond Cooper in five lanes (success factors, stage-gate critiques, portfolio science, industry benchmarks, forecasting): confirms product advantage and the 61% launched-product success rate, finds no Pf or Pv estimator anywhere, replaces the 30-50% kill-rate band, checks the pass's claims against the app; sources in [sources/literature-pass-2026-12/](sources/literature-pass-2026-12/SYNTHESIS.md)
+- [32 — Builder Packet v2.2](32-builder-packet-v2.md) — the owner's research agent's packet and its check of the builder's 28 corrections: the Ps refit under both point counts, NewProd's 1981 and 1992 equations and the printed cases that reproduce, how many resolved projects a calibration claim needs, base rates with their denominators, citation corrections; sources in [sources/builder-packet-v2/](sources/builder-packet-v2/README.md)
 - [11 — Consulting Reports Survey](11-consulting-reports-survey.md) — BCG, McKinsey, Deloitte, APQC frameworks; 5 convergent dimensions
 - [12 — Framework Gap Analysis](12-framework-gap-analysis.md) — Covered vs. missing frameworks; 12 gaps identified for future phases
 - [15 — PDMA Handbook Insights](15-pdma-handbook-insights.md) — PDMA 4th Ed. gaps: product roadmap, risk matrix, governance, pipeline gridlock
@@ -75,15 +76,15 @@
 
 ## Entity Wiki Pages
 
-- [wiki/prism-scoring.md](wiki/prism-scoring.md) — Synthesized PRISM reference (Reports 01, 14, 19, 30)
-- [wiki/ecv-formulas.md](wiki/ecv-formulas.md) — Complete ECV + FPOM formula reference (Reports 02, 16, 31)
-- [wiki/stage-gate-process.md](wiki/stage-gate-process.md) — Stage-Gate framework reference (Reports 03, 15, 19, 31)
+- [wiki/prism-scoring.md](wiki/prism-scoring.md) — Synthesized PRISM reference (Reports 01, 14, 19, 30, 32)
+- [wiki/ecv-formulas.md](wiki/ecv-formulas.md) — Complete ECV + FPOM formula reference (Reports 02, 16, 31, 32)
+- [wiki/stage-gate-process.md](wiki/stage-gate-process.md) — Stage-Gate framework reference (Reports 03, 15, 19, 31, 32)
 - [wiki/portfolio-optimization.md](wiki/portfolio-optimization.md) — Optimization approaches & roadmap (Reports 04, 21, 31)
 - [wiki/competitive-landscape.md](wiki/competitive-landscape.md) — Market position summary (Reports 12, 23)
 - [wiki/iso56000-compliance.md](wiki/iso56000-compliance.md) — ISO compliance gap analysis (Reports 17, 22)
 - [wiki/auth-security.md](wiki/auth-security.md) — Auth stack & hardening priorities (Report 20)
 - [wiki/technology-readiness-levels.md](wiki/technology-readiness-levels.md) — TRL 1–9 definitions, stage-gate mapping, PRISM integration (Reports 12, 28)
-- [wiki/data-flywheel.md](wiki/data-flywheel.md) — Data flywheel architecture for continuous ML improvement (Report 26)
+- [wiki/data-flywheel.md](wiki/data-flywheel.md) — Data flywheel architecture for continuous ML improvement (Reports 26, 05, 21, 14, 32)
 - [wiki/vbs-scorecard.md](wiki/vbs-scorecard.md) — Value-Based Scorecard: 2023 items, published weights, cube-root total, ESG integration (Reports 01, 19, 24, 30)
 - [wiki/spark-rapid.md](wiki/spark-rapid.md) — SPARK scorecard and the RAPID process for AI-adoption projects: weights, gates, what PrismOS built (Reports 05, 30)
 - [wiki/resource-allocation.md](wiki/resource-allocation.md) — FTE capacity planning, PLR, time-bucket tracking, dashboard KPIs (Report 25)

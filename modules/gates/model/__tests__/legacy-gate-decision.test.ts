@@ -40,7 +40,7 @@ const FULL: LegacyGateDecision = {
   decidedBy: 'Portfolio Review Board',
 };
 
-describe('fromLegacyGateDecision (G-01)', () => {
+describe('fromLegacyGateDecision', () => {
   it('maps every field of a legacy decision onto a valid review', () => {
     const review = fromLegacyGateDecision('proj-x', FULL);
     expect(review).toEqual({

@@ -7,6 +7,7 @@ import { activeAiAdoptionCount, aiAdoptionNote } from '@/modules/projects/ui/pro
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { BarList } from '@/shared/components/charts/BarList';
+import { wholePercents } from '@/shared/lib/whole-percents';
 
 const AND = new Intl.ListFormat('en', { type: 'conjunction' });
 
@@ -14,8 +15,8 @@ interface BarEntry {
   type: InnovationType;
   name: string;
   value: number;
-  /** Share of active projects, the one number at the bar end. */
-  label: string;
+  /** Share of open projects, for the table. */
+  share: string;
   fill: string;
 }
 
@@ -32,13 +33,13 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
   // projects vanished.
   const bars = useMemo((): BarEntry[] => {
     const active = projects.filter((p) => isActiveProject(p) && isProductProject(p));
-    const total = active.length || 1;
-    return InnovationTypeSchema.options.flatMap((type) => {
-      const count = active.filter((p) => p.innovationType === type).length;
+    const counts = InnovationTypeSchema.options.map((type) => active.filter((p) => p.innovationType === type).length);
+    const shares = wholePercents(counts);
+    return InnovationTypeSchema.options.flatMap((type, i) => {
+      const count = counts[i]!;
       if (count === 0) return [];
       const name = type.charAt(0).toUpperCase() + type.slice(1);
-      const pct = Math.round((count / total) * 100);
-      return [{ type, name, value: count, label: `${pct}%`, fill: INNOVATION_TYPE_COLOR[type].fill }];
+      return [{ type, name, value: count, share: `${shares[i]}%`, fill: INNOVATION_TYPE_COLOR[type].fill }];
     });
   }, [projects]);
 
@@ -46,8 +47,8 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
   const most = Math.max(0, ...bars.map((b) => b.value));
   const leaders = bars.filter((b) => b.value === most).map((b) => b.name);
   let title = `${leaders[0]} Leads: ${most} of ${totalProjects} Projects`;
-  if (totalProjects === 0) title = 'No Active Projects by Type';
-  // One type has them all: it does not lead "1 of 1 Projects" (A-38).
+  if (totalProjects === 0) title = 'No Open Projects by Type';
+  // One type has them all: it does not lead "1 of 1 Projects".
   else if (bars.length === 1) title = totalProjects === 1 ? `The One Project Is ${leaders[0]}` : `All ${totalProjects} Projects Are ${leaders[0]}`;
   else if (leaders.length > 1) title = `${AND.format(leaders)} Tie at ${most} ${most === 1 ? 'Project' : 'Projects'} Each`;
 
@@ -62,7 +63,7 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
       notes={notes}
       table={{
         columns: [{ label: 'Type' }, { label: 'Projects', numeric: true }, { label: 'Share', numeric: true }],
-        rows: bars.map((b) => [b.name, b.value, b.label]),
+        rows: bars.map((b) => [b.name, b.value, b.share]),
       }}
     >
       <BarList
@@ -71,7 +72,7 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
           // The active statuses go along, so the pipeline lists what the bar counted.
           const query = new URLSearchParams({ type: b.type });
           for (const status of ACTIVE_PROJECT_STATUSES) query.append('status', status);
-          return { key: b.type, label: b.name, value: b.value, valueLabel: b.label, color: b.fill, href: `/pipeline?${query}` };
+          return { key: b.type, label: b.name, value: b.value, valueLabel: String(b.value), color: b.fill, href: `/pipeline?${query}` };
         })}
       />
     </ChartFrame>

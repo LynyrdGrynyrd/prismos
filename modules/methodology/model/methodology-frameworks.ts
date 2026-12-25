@@ -5,8 +5,9 @@
  * app feature. Used by both the hub page and individual framework pages.
  */
 
-import { GATE_2_PAYOFF_NOTE } from '@/modules/financials/model';
+import { GATE_2_PAYOFF_NOTE, GATE_ECV_FORMULA } from '@/modules/financials/model';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
+import { SUCCESS_SCREEN_1981, SUCCESS_SCREEN_1992, SUCCESS_SCREEN_DISCLAIMER, SUCCESS_SCREEN_LABEL } from '@/modules/strategy/model';
 
 export type FrameworkCategory = 'cooper' | 'complementary';
 
@@ -55,7 +56,7 @@ export interface MethodologyFramework {
 }
 
 // ---------------------------------------------------------------------------
-// 8 Cooper Frameworks
+// Cooper frameworks
 // ---------------------------------------------------------------------------
 
 const cooperFrameworks: MethodologyFramework[] = [
@@ -66,9 +67,9 @@ const cooperFrameworks: MethodologyFramework[] = [
     category: 'cooper',
     description:
       '7-criterion weighted scorecard predicting new-product success probability.',
-    theory: `PRISM is a seven-criterion, twenty sub-question weighted scorecard for predicting new product success probability. Created by Dr. Robert G. Cooper with AI as co-author, it modernizes Cooper's original NewProd system (1981) — reducing the scoring burden from 48 variables to 20 sub-questions while producing a probability-of-success percentage.
+    theory: `PRISM is a seven-criterion, twenty sub-question weighted scorecard for predicting new product success probability. Created by Dr. Robert G. Cooper with AI as co-author, it modernizes Cooper's original 1981 screening model, reducing the scoring burden from 48 variables to 20 sub-questions while producing a probability-of-success percentage.
 
-Product Advantage is the single highest-weighted factor (weight 2.8 out of 10.0), consistent with Cooper's finding from NewProd that product superiority drives 5x higher success rates. The model scores each criterion 1-10, applies weights, and converts the total weighted score (0-100) to a probability of success (Ps); PrismOS makes that conversion through a lookup table fitted to Cooper's published examples.
+Product Advantage is the single highest-weighted factor (weight 2.8 out of 10.0), consistent with Cooper's finding that product superiority drives 5x higher success rates. The model scores each criterion 1-10, applies weights, and converts the total weighted score (0-100) to a probability of success (Ps); PrismOS makes that conversion through a lookup table fitted to Cooper's published examples.
 
 PrismOS's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall on one straight line, and the lookup table matches every point he published before 2026 within 1.22 points. His 2026 AI-PRISM examples report about 15-18 points more Ps at the same score: 71.26 gives 80%, where the 2025 conversion gives 65%. Cooper has disclosed neither the conversion nor the weights he now uses for each project type, so read Ps as a relative index: neither curve matches the success rates in his back-test.`,
     formula: {
@@ -83,7 +84,7 @@ PrismOS's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall 
         { symbol: 'EF', description: 'Environmental Factors', unit: 'weight 0.4' },
         { symbol: 'Ps', description: 'Probability of success (0–100%)', unit: 'output' },
       ],
-      // The one disclaimer wording, as the calculator below shows it (C-36).
+      // The one disclaimer wording, as the calculator below shows it.
       notes: `Weights sum to 10.0. Score → Ps through a lookup table fitted to Cooper's published 2025 examples, never checked against outcomes. ${PS_DISCLAIMER}`,
     },
     citations: [
@@ -96,7 +97,7 @@ PrismOS's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall 
       },
       {
         text: 'Cooper, R.G. (1981). "An Empirically Derived New Product Project Selection Model." IEEE Transactions on Engineering Management, EM-28(3), 54–61.',
-        doi: '10.1109/TEM.1981.6448589',
+        doi: '10.1109/TEM.1981.6448587',
       },
     ],
     year: 2025,
@@ -117,7 +118,7 @@ This standard form is the one-stage version: one success probability for the who
       main: 'ECV = P_{ts} \\times PV - (D + C)',
       variables: [
         { symbol: 'PV', description: 'Present value of future earnings', unit: '$' },
-        // The one success probability: technical and commercial together, as calculateEcvStandard reads it (C-23).
+        // The one success probability: technical and commercial together, as calculateEcvStandard reads it.
         { symbol: 'Pts', description: 'Overall probability of success (technical and commercial)', unit: '0–1' },
         { symbol: 'D', description: 'Development cost', unit: '$' },
         { symbol: 'C', description: 'Commercialization cost', unit: '$' },
@@ -137,7 +138,7 @@ This standard form is the one-stage version: one success probability for the who
       },
     ],
     year: 2019,
-    tryItHref: '/dashboard',
+    tryItHref: '/portfolio',
     tryItLabel: 'View portfolio ECV',
   },
   {
@@ -171,7 +172,7 @@ By modeling Pts and Pcs independently, portfolio managers can identify which pro
       },
     ],
     year: 2001,
-    tryItHref: '/dashboard',
+    tryItHref: '/portfolio',
     tryItLabel: 'View portfolio ECV',
   },
   {
@@ -199,7 +200,7 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
         { symbol: 'D', description: 'Development cost', unit: '$' },
         { symbol: 'F', description: 'Feasibility cost (Gate 2 only)', unit: '$' },
       ],
-      notes: `Gate 5: ECV = S × Pc − C  |  Gate 4: ECV = S × Pc × Pv − C × Pv − V  |  Gate 2: ECV = S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F  |  Gate 1: Too early — use scorecard only. ${GATE_2_PAYOFF_NOTE} A portfolio total adds project ECVs as if the projects were independent; shared platforms, resources and cannibalization change the sum.`,
+      notes: `Gate 5: ${GATE_ECV_FORMULA[5]}  |  Gate 4: ${GATE_ECV_FORMULA[4]}  |  Gate 2: ${GATE_ECV_FORMULA[2]}  |  Gate 1: Too early — use scorecard only. ${GATE_2_PAYOFF_NOTE} A portfolio total adds project ECVs as if the projects were independent; shared platforms, resources and cannibalization change the sum.`,
     },
     citations: [
       {
@@ -219,7 +220,7 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
       },
     ],
     year: 2023,
-    tryItHref: '/dashboard',
+    tryItHref: '/portfolio',
     tryItLabel: 'View gate-specific ECV',
   },
   {
@@ -237,7 +238,7 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
 
 **Pv, Pf, and any probability the tables do not fit: the modified Delphi.** The project's technical people and invited experts discuss the risks and how they might be overcome, about an hour. Each writes a private estimate, the estimates are posted, and where they differ the group discusses why and votes again, no more than three times. The average is the probability used.
 
-The calculator below gives both tables in Cooper's printed wording, read at 300 dpi, with three printing slips corrected ("probably Insufficient", "distributions system" and "market salesforce knowledge") and the level scores (0, 5 and 10 out of 10) left off the labels.`,
+The calculator below gives both tables in Cooper's printed wording, read at 300 dpi, with three printing slips corrected ("probably Insufficient", "distributions system" and "market salesforce knowledge") and the level scores (0, 5 and 10 out of 10) left off the labels. Above Table 1 it lists published success rates of launched products, the outside view that matches Pc: 61% across industries, 56% in chemicals and 61% in other materials (PDMA, 2012; the sector rows' denominator is assumed from the study's headline measure), with this portfolio's own count from Final post-launch reviews. They set no Pc.`,
     formula: {
       main: 'P_t = 9.0 \\times \\bar{s} + 5.5 \\qquad P_d = \\frac{P_t}{P_v}',
       variables: [
@@ -262,10 +263,70 @@ The calculator below gives both tables in Cooper's printed wording, read at 300 
         text: 'Kleinschmidt, E.J. & Cooper, R.G. (1991). "The Impact of Product Innovativeness on Performance." Journal of Product Innovation Management, 8(4), 240–251.',
         doi: '10.1111/1540-5885.840240',
       },
+      {
+        text: 'Markham, S.K. & Lee, H. (2013). "Product Development and Management Association\'s 2012 Comparative Performance Assessment Study." Journal of Product Innovation Management, 30(3), 408–429.',
+        doi: '10.1111/jpim.12025',
+      },
+      {
+        text: 'Lee, H. & Markham, S.K. (2016). "PDMA Comparative Performance Assessment Study (CPAS): Methods and Future Research Directions." Journal of Product Innovation Management, 33(S1), 3–19. Sector rows quoted from Rutkowski (2022), Table 2.',
+        doi: '10.1111/jpim.12358',
+      },
+      {
+        text: 'Rutkowski, I.P. (2022). "How to Measure the Success or Failure Rate of a New Product Strategy in Competitive Markets." Marketing of Scientific and Research Organizations, 45(3), 27–44. Table 2.',
+        doi: '10.2478/minib-2022-0014',
+      },
     ],
     year: 2023,
     tryItHref: '/pipeline',
     tryItLabel: "Estimate a project's probabilities",
+  },
+  {
+    id: 'success-screen',
+    name: SUCCESS_SCREEN_LABEL,
+    shortName: SUCCESS_SCREEN_LABEL,
+    category: 'cooper',
+    description: "Cooper's 1992 screening equation: nine factors weighted into a product score, then a probability of success.",
+    theory: `Cooper built this screen, his NewProd model, in 1981 from 195 industrial new-product projects, 102 of them successes, and refined it in 1992 after firms had used it. A project's standing on each factor is weighted and summed into a product score: positive leans to success, negative to failure.
+
+**From score to probability.** Cooper converted a score as a t value: t = PS / 2.73, 2.73 being his 1981 regression's standard error. He named no degrees of freedom; PrismOS uses the regression's 186, and a normal curve would differ by under 0.1 points. The 1992 paper prints no conversion of its own, so applying the 1981 rule to the 1992 equation is a PrismOS reading. It gives four of the five probabilities Cooper printed for his Ceram case exactly, and the fifth within 0.8 points.
+
+**How PrismOS takes the ratings.** Cooper's evaluators answered 30 questions, which a matrix he never published reduced to the nine factors. PrismOS asks instead for each factor's percentile among new-product projects and reads it as a normal z-score, also a PrismOS reading: Ceram's factor percentiles give a score of 2.55 against the 2.53 Cooper printed.
+
+**What its record shows.** The 1981 model classified 84% of its 195 projects correctly, by split-half cross-validation within that sample. The 1992 model classified 73% of 179 new projects correctly, where 64% had succeeded. These are classification rates: no study checked whether its probabilities match how often projects succeed, so it is a screen, not an input to ECV.`,
+    formula: {
+      main: 'PS = 0.33 + \\sum_{i=1}^{9} b_i z_i \\qquad P = T_{186}\\left(\\frac{PS}{2.73}\\right)',
+      variables: [
+        ...SUCCESS_SCREEN_1992.factors.map((factor, i) => ({
+          symbol: `z${i + 1}`,
+          description: `${factor.name} (b = ${factor.coefficient}): its percentile among new-product projects, as a normal z-score`,
+          unit: 'z-score',
+        })),
+        { symbol: 'PS', description: 'Product score: positive leans to success, negative to failure', unit: 'score' },
+        { symbol: 'P', description: "Success probability: Student's t at PS / 2.73, on the regression's 186 degrees of freedom", unit: '%' },
+      ],
+      notes: `The 1981 equation, from 195 projects: ${SUCCESS_SCREEN_1981.factors.map((factor) => `${factor.name} ${factor.coefficient}`).join(', ')}; constant ${SUCCESS_SCREEN_1981.constant}. ${SUCCESS_SCREEN_DISCLAIMER}`,
+    },
+    citations: [
+      {
+        text: 'Cooper, R.G. (1981). "An Empirically Derived New Product Project Selection Model." IEEE Transactions on Engineering Management, EM-28(3), 54–61. Table III and footnote 9.',
+        doi: '10.1109/TEM.1981.6448587',
+      },
+      {
+        text: 'Cooper, R.G. (1985). "Selecting Winning New Product Projects: Using the NewProd System." Journal of Product Innovation Management, 2(1), 34–44.',
+        doi: '10.1111/1540-5885.210034',
+      },
+      {
+        text: 'Cooper, R.G. (1992). "The NewProd System: The Industry Experience." Journal of Product Innovation Management, 9(2), 113–127. Table 1 and the Ceram case.',
+        doi: '10.1016/0737-6782(92)90003-U',
+      },
+      {
+        text: 'Bronnenberg, B.J. & van Engelen, J.M.L. (1988). "A Dutch Test with the NewProd Model." R&D Management, 18(4), 321–332.',
+        doi: '10.1111/j.1467-9310.1988.tb00607.x',
+      },
+    ],
+    year: 1992,
+    tryItHref: '/calculators/success-screen',
+    tryItLabel: 'Screen a project',
   },
   {
     id: 'productivity-index',
@@ -284,9 +345,15 @@ Critically, PI divides by resources remaining (investment yet to be made), not t
         { symbol: 'Resources Remaining', description: 'Investment yet to be made (NOT total budget)', unit: '$' },
         { symbol: 'PI', description: 'Productivity Index — value per dollar of future investment', unit: '$/$ ' },
       ],
-      notes: 'Sort all active projects by PI descending. Allocate resources top-down until budget is exhausted. Sunk costs do not appear in this formula. Ranking by PI is optimal only when projects can be funded in part and one resource binds; with whole projects or several limits it is a shortcut, so the Scenarios optimizer also offers an exact MILP.',
+      notes: 'Sort all open projects by PI descending. Allocate resources top-down until budget is exhausted. Sunk costs do not appear in this formula. Ranking by PI is optimal only when projects can be funded in part and one resource binds; with whole projects or several limits it is a shortcut, so the Scenarios optimizer also offers an exact MILP.',
     },
     citations: [
+      {
+        text: 'Cooper, R.G. (2019). "Expected Commercial Value of New-Product Projects." bobcooper.ca, pp. 8–9 (ECV over the investment yet to be made).',
+      },
+      {
+        text: 'Cooper, R.G. & Sommer, A.F. (2023). "Dynamic Portfolio Management for New Product Development." Research-Technology Management, 66(3), 19–31 (rank by PI until resources run out).',
+      },
       {
         text: 'Cooper, R.G., Edgett, S.J., & Kleinschmidt, E.J. (2001). Portfolio Management for New Products. Basic Books, 2nd ed.',
       },
@@ -312,7 +379,7 @@ Critically, PI divides by resources remaining (investment yet to be made), not t
       'Allocate resources by innovation type to ensure strategic balance.',
     theory: `Strategic Buckets is Cooper's method for ensuring portfolio balance by pre-allocating resources across innovation types. Without explicit allocation, portfolios drift toward low-risk incremental projects — safe but insufficient for long-term growth. Strategic Buckets forces deliberate investment in higher-risk, higher-reward innovation.
 
-Management sets percentage allocation targets by innovation type. The industry benchmark is approximately 70% incremental, 20% adjacent, and 10% transformational/radical. The dashboard shows live actual vs. target allocation, and projects are ranked within their respective buckets. This prevents breakthrough projects from being starved of resources by the gravitational pull of incremental work.`,
+Management sets percentage allocation targets by innovation type. A common starting point is 70% incremental, 20% adjacent and 10% transformational (Nagji and Tuff, 2012), which is not Cooper's figure. The Strategy page shows each bucket's share of the spending still ahead beside its target. This prevents breakthrough projects from being starved of resources by the gravitational pull of incremental work.`,
     formula: {
       main: '70\\% \\;\\text{Incremental} \\;|\\; 20\\% \\;\\text{Adjacent} \\;|\\; 10\\% \\;\\text{Transformational}',
       variables: [
@@ -330,9 +397,13 @@ Management sets percentage allocation targets by innovation type. The industry b
         text: 'Cooper, R.G. (2013). "Where Are All the Breakthrough New Products? Using Portfolio Management to Boost Innovation." Research-Technology Management, 56(5), 25–33.',
         doi: '10.5437/08956308X5605005',
       },
+      {
+        text: 'Nagji, B. & Tuff, G. (2012). "Managing Your Innovation Portfolio." Harvard Business Review, 90(5), 66–74.',
+        url: 'https://hbr.org/2012/05/managing-your-innovation-portfolio',
+      },
     ],
     year: 2024,
-    tryItHref: '/pipeline',
+    tryItHref: '/strategy',
     tryItLabel: 'View bucket allocation',
   },
   {
@@ -344,7 +415,7 @@ Management sets percentage allocation targets by innovation type. The industry b
       'Must-meet vs. should-meet criteria at each gate — kill weak projects early.',
     theory: `"Gates with Teeth" is Cooper's principle that gate reviews must be genuine go/kill decision points, not rubber stamps. Research shows that most companies' gate processes suffer from "hollow gates" — meetings where every project passes because gatekeepers lack the courage or criteria to kill weak projects. The result is pipeline gridlock: too many projects competing for too few resources, all moving slowly.
 
-Cooper's solution is a three-layer gate architecture: (1) must-meet criteria that are binary pass/fail — failure on any one is an automatic kill, (2) should-meet criteria that are scored and contribute to the overall gate assessment, and (3) a recommended decision (Go/Conditional Go/Kill/Hold/Recycle) based on the combined assessment. The benchmark kill rate for healthy portfolios is 40-60% of projects killed before Gate 3.`,
+Cooper's solution is a three-layer gate architecture: (1) must-meet criteria that are binary pass/fail — failure on any one is an automatic kill, (2) should-meet criteria that are scored and contribute to the overall gate assessment, and (3) a recommended decision (Go/Conditional Go/Kill/Hold/Recycle) based on the combined assessment. Kill early: once Development starts, most of the money is committed.`,
     formula: {
       main: '\\text{Decision} = f(\\text{Must-Meet}_{\\text{pass/fail}},\\; \\text{Should-Meet}_{\\text{scores}}) \\;\\to\\; \\text{Go | Conditional Go | Kill | Hold | Recycle}',
       variables: [
@@ -356,7 +427,7 @@ Cooper's solution is a three-layer gate architecture: (1) must-meet criteria tha
         { symbol: 'Hold', description: 'Not ready; revisit at next review cycle', unit: 'Decision' },
         { symbol: 'Recycle', description: 'Rework specific deliverables, then re-review', unit: 'Decision' },
       ],
-      notes: 'Kill weak projects before Development: 40–60% of projects should be killed before Gate 3. Once Development starts, kills should stay under 10% (a PrismOS reading of report 03); the average business kills 20.3% of the projects that enter Development and the top quartile 5.0%. The Portfolio page shows both rates. One survey of 120 projects found strictly enforced gate criteria hurt novel products through learning failure, and Conditional Go did not offset it (Sethi & Iqbal 2008).',
+      notes: 'Kill weak projects before Development. Once it starts, kills should stay under 10% (a PrismOS reading of report 03); the average business kills 20.3% of the projects that enter Development and the top quartile 5.0%. The Portfolio page shows both rates. One survey of 120 projects found strictly enforced gate criteria hurt novel products through learning failure, and Conditional Go did not offset it (Sethi & Iqbal 2008).',
     },
     citations: [
       {
@@ -388,7 +459,7 @@ Cooper's solution is a three-layer gate architecture: (1) must-meet criteria tha
       'Percentage of annual sales from new products launched in the last 5 years.',
     theory: `The New Product Vitality Index (NPVI) measures the output effectiveness of an organization's entire innovation program. It answers: "What fraction of our revenue comes from products we launched in the last five years?" This is a lagging indicator — it measures the cumulative result of all portfolio decisions, gate reviews, and resource allocations.
 
-The industry benchmark for top performers is 25-32% of annual sales from new products launched within 5 years. Companies below 20% are typically under-investing in innovation or suffering from pipeline gridlock. NPVI requires launch date and revenue data per product, making it a portfolio-level metric rather than a project-level one.`,
+Cooper and colleagues (2024) call 25-32% typical for a five-year window, and the firms they studied had 22%. NPVI requires launch date and revenue data per product, making it a portfolio-level metric rather than a project-level one.`,
     formula: {
       main: 'NPVI = \\frac{\\text{Revenue from new products (5yr)}}{\\text{Total annual revenue}} \\times 100\\%',
       variables: [
@@ -396,9 +467,12 @@ The industry benchmark for top performers is 25-32% of annual sales from new pro
         { symbol: 'Revenue_total', description: 'Total annual revenue across all products', unit: '$' },
         { symbol: 'NPVI', description: 'New Product Vitality Index', unit: '%' },
       ],
-      notes: 'Best-in-class: 25–32%. Average: 20–25%. Under-performing: <20%. NPVI is a lagging indicator — low scores today reflect portfolio decisions made 2–5 years ago.',
+      notes: 'Typical: 25–32% for a five-year window. NPVI is a lagging indicator — low scores today reflect portfolio decisions made 2–5 years ago.',
     },
     citations: [
+      {
+        text: 'Cooper, R.G., Desai, M., Green, L., & Kleinschmidt, E.J. (2024). "Strategies to Improve Portfolio Management of New Products." Research-Technology Management, 67(1), 55–66, p. 61.',
+      },
       {
         text: 'Cooper, R.G. (2019). "The Drivers of Success in New-Product Development." Industrial Marketing Management, 76, 36–47.',
         doi: '10.1016/j.indmarman.2018.07.005',
@@ -409,7 +483,7 @@ The industry benchmark for top performers is 25-32% of annual sales from new pro
       },
     ],
     year: 2024,
-    tryItHref: '/dashboard',
+    tryItHref: '/portfolio',
     tryItLabel: 'View portfolio KPIs',
   },
 ];
@@ -533,7 +607,7 @@ FPOM is not a Cooper method (it comes from Collan, Fullér and Mezei); it comple
     formula: {
       main: 'ROV = P(A^+) \\times E(A^+)',
       variables: [
-        { symbol: 'P(A⁺)', description: 'Positive area fraction — probability the project has positive NPV', unit: '0–1' },
+        { symbol: 'P(A⁺)', description: 'Positive area fraction: the share of the fuzzy NPV above zero, not a probability', unit: '0–1' },
         { symbol: 'E(A⁺)', description: 'Possibilistic mean of the positive part of the fuzzy NPV', unit: '$' },
         { symbol: 'ROV', description: 'Real Option Value — expected upside from proceeding', unit: '$' },
         { symbol: 'α', description: 'Left spread: most-likely minus pessimistic NPV', unit: '$' },
@@ -553,7 +627,7 @@ FPOM is not a Cooper method (it comes from Collan, Fullér and Mezei); it comple
       },
     ],
     year: 2009,
-    // The calculator sits just above the call to action; a project's Fuzzy Pay-Off tab is the next step (C-30).
+    // The calculator sits just above the call to action; a project's Fuzzy Pay-Off tab is the next step.
     tryItHref: '/pipeline',
     tryItLabel: 'Value a project',
   },
@@ -563,10 +637,10 @@ FPOM is not a Cooper method (it comes from Collan, Fullér and Mezei); it comple
     shortName: 'Ambition Matrix',
     category: 'complementary',
     description:
-      'Nagji & Tuff\'s 70/20/10 framework — the academic source for strategic bucket allocation.',
-    theory: `The Innovation Ambition Matrix, published by Nagji and Tuff in Harvard Business Review (2012), provides the academic foundation for the 70/20/10 resource allocation rule used in Cooper's Strategic Buckets method. It maps innovation initiatives on two dimensions: "where to play" (existing to new markets) and "how to win" (existing to new capabilities).
+      'Nagji & Tuff\'s 70/20/10 framework, a split to start strategic buckets from.',
+    theory: `The Innovation Ambition Matrix, published by Nagji and Tuff in Harvard Business Review (2012), is the source of the 70/20/10 split. Cooper's Strategic Buckets can start from it, but the figures are theirs, not his. It maps innovation initiatives on two dimensions: "where to play" (existing to new markets) and "how to win" (existing to new capabilities).
 
-The matrix identifies three zones — core (incremental), adjacent, and transformational — and recommends allocating roughly 70% of innovation resources to core, 20% to adjacent, and 10% to transformational initiatives. Research shows that top-performing companies maintain this balance consistently. The matrix provides strategic guardrails that prevent portfolios from over-indexing on safe incremental projects at the expense of future growth.`,
+The matrix identifies three zones — core (incremental), adjacent, and transformational — and recommends allocating roughly 70% of innovation resources to core, 20% to adjacent, and 10% to transformational initiatives. The matrix provides strategic guardrails that prevent portfolios from over-indexing on safe incremental projects at the expense of future growth.`,
     formula: {
       main: '70\\% \\;\\text{Core} \\;/\\; 20\\% \\;\\text{Adjacent} \\;/\\; 10\\% \\;\\text{Transformational}',
       variables: [
@@ -579,10 +653,6 @@ The matrix identifies three zones — core (incremental), adjacent, and transfor
     citations: [
       {
         text: 'Nagji, B. & Tuff, G. (2012). "Managing Your Innovation Portfolio." Harvard Business Review, 90(5), 66–74.',
-        url: 'https://hbr.org/2012/05/managing-your-innovation-portfolio',
-      },
-      {
-        text: 'Bansi, N. & Geoff, T. (2012). "Managing Your Innovation Portfolio." Harvard Business Review.',
         url: 'https://hbr.org/2012/05/managing-your-innovation-portfolio',
       },
     ],
@@ -611,6 +681,7 @@ export const CALCULATOR_IDS: ReadonlySet<string> = new Set([
   'ecv-standard',
   'ecv-gate-specific',
   'success-probabilities',
+  'success-screen',
   'productivity-index',
   'npvi',
   'fuzzy-payoff',

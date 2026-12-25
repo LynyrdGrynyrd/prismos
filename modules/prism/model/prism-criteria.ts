@@ -14,7 +14,7 @@
  * RUNTIME ASSERTION: sum(sf.weight for sf in criterion.subFactors) === 10.0 for every criterion
  */
 
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 
 // ---------------------------------------------------------------------------
 // Sub-factor type
@@ -55,7 +55,7 @@ export type CriterionDefinition = z.output<typeof CriterionDefinitionSchema>;
 /**
  * Authoritative PRISM criteria array. Read-only constant — do NOT mutate.
  *
- * Sub-factor names are Cooper's wording (P-14), as listed in docs/research/wiki/prism-scoring.md
+ * Sub-factor names are Cooper's wording, as listed in docs/research/wiki/prism-scoring.md
  * "Complete Sub-Factor Reference"; evaluations scored before it carry no `criteriaVersion`.
  *
  * @see Cooper, R.G. (2026). "Finding the CORE." PDMA kHUB, Table 1 (criteria, sub-criteria, weights).

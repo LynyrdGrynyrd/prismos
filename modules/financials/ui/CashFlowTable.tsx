@@ -1,176 +1,186 @@
 'use client';
 
-import { memo, useState } from 'react';
+import { memo, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { FieldError } from '@/shared/components/FieldError';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
-import { MoneyInput } from '@/shared/components/MoneyInput';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/shared/ui/table';
-import { formatCurrency } from '@/shared/lib/format-utils';
-import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
-
-// ---------------------------------------------------------------------------
-// Props
-// ---------------------------------------------------------------------------
+import { Label } from '@/shared/ui/label';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
+import { NO_VALUE, formatCurrency } from '@/shared/lib/format-utils';
+import { cellsBelow, gridRows, LAST_YEAR, nextYear, parsePastedAmounts, withAmount, type CashFlow, type Cell, type GridRow } from './cash-flow-grid';
+import { AmountField, PercentField } from './saved-field';
 
 export interface CashFlowTableProps {
-  cashFlows: ProjectFinancials['cashFlows'];
+  cashFlows: readonly CashFlow[];
+  discountRate: number;
   pv: number;
-  onAddCashFlow: (cashFlow: { year: number; amount: number }) => void;
-  /** Removes the cash flow at this index of `cashFlows`. */
-  onRemoveCashFlow: (index: number) => void;
+  /** Changes the project's cash flows as they are when it runs: an Undo can come long after the removal. */
+  onEditCashFlows: (edit: (current: readonly CashFlow[]) => CashFlow[]) => void;
+  onDiscountRate: (rate: number) => void;
 }
 
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
+const keyOf = ({ year, nth }: Cell) => `${year}-${nth}`;
 
 /**
- * Editable cash flow table with add/delete row, showing computed PV at bottom.
+ * The yearly cash flows as an editable grid. Years 1 to 5 are open from the start and only a year with
+ * an amount is stored. Enter goes to the next year, and a column pasted from a spreadsheet fills down.
  *
- * Year 0 = launch year per Cooper convention.
- * PV is displayed but not editable (computed by calculatePV).
+ * Year 0 is the launch year (Cooper's convention). The PV is the payoff S, valued at launch.
  */
-export const CashFlowTable = memo(function CashFlowTable({
-  cashFlows,
-  pv,
-  onAddCashFlow,
-  onRemoveCashFlow,
-}: CashFlowTableProps) {
-  const [newYear, setNewYear] = useState<string>('');
-  const [newAmount, setNewAmount] = useState<number | string>('');
-  const [error, setError] = useState<{ field: 'year' | 'both'; message: string } | null>(null);
+export const CashFlowTable = memo(function CashFlowTable({ cashFlows, discountRate, pv, onEditCashFlows, onDiscountRate }: CashFlowTableProps) {
+  const [openYears, setOpenYears] = useState<readonly number[]>([1, 2, 3, 4, 5]);
+  const [pasteError, setPasteError] = useState<string | null>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const addYear = useRef<HTMLButtonElement>(null);
+  /** The cell to focus once it is on screen. */
+  const focusNext = useRef<Cell | null>(null);
 
-  // Each row keeps its place in the stored list, so Remove takes out that row and no other.
-  const sorted = cashFlows.map((cashFlow, index) => ({ ...cashFlow, index })).sort((a, b) => a.year - b.year);
+  const rows = gridRows(cashFlows, openYears);
+  const next = nextYear(rows);
 
-  const handleAdd = () => {
-    if (newYear === '' || typeof newAmount !== 'number') {
-      setError({ field: 'both', message: 'Enter a year and an amount.' });
+  const focusCell = (cell: Cell) => card.current?.querySelector<HTMLInputElement>(`[data-cell="${keyOf(cell)}"]`)?.focus();
+  useEffect(() => {
+    if (focusNext.current === null) return;
+    focusCell(focusNext.current);
+    focusNext.current = null;
+  });
+
+  const open = (year: number) => {
+    setOpenYears((years) => [...years, year]);
+    focusNext.current = { year, nth: 0 };
+  };
+
+  const goDown = (event: KeyboardEvent, index: number) => {
+    if (event.key !== 'Enter') return;
+    // Or the button this lands on takes the same key press as a click.
+    event.preventDefault();
+    const below = rows[index + 1];
+    if (below) focusCell(below);
+    else addYear.current?.focus();
+  };
+
+  const paste = (event: ClipboardEvent<HTMLInputElement>, index: number) => {
+    const text = event.clipboardData.getData('text');
+    setPasteError(null);
+    // One value goes into the field like any other text.
+    if (!/[\t\n\r]/.test(text.trim())) return;
+    event.preventDefault();
+    const amounts = parsePastedAmounts(text);
+    if (amounts === null) {
+      setPasteError('Paste one column or one row of numbers.');
       return;
     }
-    const year = Number(newYear);
-    // Years after launch: a calendar year (2027) would be the discount exponent and price the row near $0.
-    if (!Number.isInteger(year) || year < 0 || year > 50) {
-      setError({ field: 'year', message: 'Enter the year after launch as a whole number from 0 to 50.' });
+    const cells = cellsBelow(rows, index, amounts.length);
+    if (cells.length < amounts.length) {
+      setPasteError(`Years stop at ${LAST_YEAR}. Paste ${cells.length} numbers or fewer here.`);
       return;
     }
-    if (cashFlows.some((cashFlow) => cashFlow.year === year)) {
-      setError({ field: 'year', message: `Year ${year} already has a cash flow.` });
-      return;
-    }
+    // What was typed here first is saved now, so it can't overwrite the pasted value on the way out.
+    event.currentTarget.blur();
+    onEditCashFlows((current) => cells.reduce<CashFlow[]>((flows, cell, i) => withAmount(flows, cell, amounts[i]!), [...current]));
+    setOpenYears((years) => [...years, ...cells.map(({ year }) => year)]);
+    focusNext.current = cells.at(-1)!;
+  };
 
-    onAddCashFlow({ year, amount: newAmount });
-    setNewYear('');
-    setNewAmount('');
-    setError(null);
+  const remove = ({ amount, ...cell }: GridRow, index: number) => {
+    const { year } = cell;
+    setOpenYears((years) => years.filter((open) => open !== year));
+    if (amount !== null) onEditCashFlows((current) => withAmount(current, cell, null));
+    const neighbour = rows[index + 1] ?? rows[index - 1];
+    if (neighbour) focusNext.current = neighbour.year === year ? { year, nth: 0 } : neighbour;
+    else addYear.current?.focus();
+    const left = rows.filter((row) => row.year === year && row.amount !== null).length - 1;
+    toast(`Year ${year} removed`, {
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          setOpenYears((years) => [...years, year]);
+          if (amount === null) return;
+          onEditCashFlows((current) => {
+            // An amount entered for the year since then stays, and the removed one does not join it.
+            const enteredSince = current.filter((flow) => flow.year === year).length > left;
+            return enteredSince ? [...current] : [...current, { year, amount }];
+          });
+        },
+      },
+    });
   };
 
   return (
     <Card>
       <CardHeader>
-        <SectionHeader title="Cash Flow Projections" className="mb-0" />
+        <SectionHeader title="Cash Flows After Launch ($)" className="mb-0" />
       </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-24">Year</TableHead>
-              <TableHead>Amount ($)</TableHead>
-              <TableHead className="w-16">
-                <span className="sr-only">Remove</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sorted.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={3} className="text-center text-muted-foreground">
-                  No cash flows entered. Add a row below.
-                </TableCell>
-              </TableRow>
-            ) : (
-              sorted.map((cf) => (
-                <TableRow key={cf.index}>
-                  <TableCell className="font-medium tabular-nums">{cf.year}</TableCell>
-                  <TableCell className="tabular-nums">{formatCurrency(cf.amount)}</TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => onRemoveCashFlow(cf.index)}
-                      aria-label={`Remove year ${cf.year}`}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </TableCell>
+      <CardContent ref={card} className="@container">
+        <div className="grid gap-6 @lg:grid-cols-[minmax(0,1fr)_13rem]">
+          <div className="flex flex-col gap-4">
+            <Table aria-label="Cash flows after launch">
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col" className="h-9 w-20 px-1">Year</TableHead>
+                  <TableHead scope="col" className="h-9 px-1">Cash flow</TableHead>
+                  <TableHead scope="col" className="h-9 w-10 px-1">
+                    <span className="sr-only">Remove</span>
+                  </TableHead>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-          <TableFooter>
-            <TableRow>
-              <TableCell className="font-semibold">PV</TableCell>
-              <TableCell className="font-semibold tabular-nums" data-testid="pv-display">
-                {formatCurrency(pv)}
-              </TableCell>
-              <TableCell />
-            </TableRow>
-          </TableFooter>
-        </Table>
+              </TableHeader>
+              <TableBody>
+                {rows.map((row, index) => (
+                  <TableRow key={keyOf(row)}>
+                    <TableHead scope="row" className="h-auto px-1 font-medium text-foreground tabular-nums">
+                      {row.year === 0 ? '0 (launch)' : row.year}
+                    </TableHead>
+                    <TableCell className="px-1 py-1.5">
+                      <AmountField
+                        value={row.amount}
+                        onSave={(amount) => onEditCashFlows((current) => withAmount(current, row, amount))}
+                        onKeyDown={(event) => goDown(event, index)}
+                        onPaste={(event) => paste(event, index)}
+                        data-cell={keyOf(row)}
+                        aria-label={`Cash flow in year ${row.year}`}
+                        className="h-9 tabular-nums"
+                      />
+                    </TableCell>
+                    <TableCell className="px-1 py-1.5">
+                      <Button type="button" variant="ghost" size="icon" onClick={() => remove(row, index)} aria-label={`Remove year ${row.year}`}>
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {pasteError !== null && <FieldError>{pasteError}</FieldError>}
+            <div className="flex flex-wrap gap-2">
+              {next !== null && (
+                <Button ref={addYear} type="button" variant="outline" size="sm" onClick={() => open(next)}>
+                  <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+                  Add year {next}
+                </Button>
+              )}
+              {!rows.some(({ year }) => year === 0) && (
+                <Button type="button" variant="outline" size="sm" onClick={() => open(0)}>
+                  <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+                  Add launch year
+                </Button>
+              )}
+            </div>
+          </div>
 
-        {/* Add row */}
-        <div className="mt-4 flex items-end gap-2">
-          <div className="flex-1">
-            <label htmlFor="new-cf-year" className="text-xs font-medium text-muted-foreground">
-              Year after launch
-            </label>
-            <Input
-              id="new-cf-year"
-              type="number"
-              min={0}
-              max={50}
-              step={1}
-              placeholder="e.g. 1"
-              value={newYear}
-              onChange={(e) => setNewYear(e.target.value)}
-              aria-invalid={error !== null || undefined}
-              aria-describedby={error ? 'new-cf-error' : undefined}
-            />
+          <div className="flex flex-col gap-5">
+            <div>
+              <Label htmlFor="discount-rate">Discount rate (risk-free, %)</Label>
+              <PercentField id="discount-rate" value={discountRate} onSave={onDiscountRate} className="mt-2 tabular-nums" />
+            </div>
+            <div>
+              <p className="text-sm font-medium">Payoff: value at launch (PV)</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums" data-testid="pv-display">{cashFlows.length === 0 ? NO_VALUE : formatCurrency(pv)}</p>
+            </div>
           </div>
-          <div className="flex-1">
-            <label htmlFor="new-cf-amount" className="text-xs font-medium text-muted-foreground">
-              Amount ($)
-            </label>
-            <MoneyInput
-              id="new-cf-amount"
-              placeholder="e.g. 500,000"
-              value={newAmount}
-              onChange={setNewAmount}
-              aria-invalid={error?.field === 'both' || undefined}
-              aria-describedby={error?.field === 'both' ? 'new-cf-error' : undefined}
-            />
-          </div>
-          <Button onClick={handleAdd} size="sm" className="shrink-0">
-            <Plus className="mr-1 h-4 w-4" />
-            Add Row
-          </Button>
         </div>
-        {error && (
-          <p id="new-cf-error" role="alert" className="mt-2 text-sm text-destructive">
-            {error.message}
-          </p>
-        )}
       </CardContent>
     </Card>
   );

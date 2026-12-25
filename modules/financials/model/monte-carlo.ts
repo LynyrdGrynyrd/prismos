@@ -1,6 +1,6 @@
 import type { DistributionConfig, MonteCarloConfig, MonteCarloResult, HistogramBin, StoredMonteCarlo } from './monte-carlo-schema';
 import type { ProjectFinancials } from './project-financials';
-import { calculateEcvForGate } from './financial-calculator';
+import { calculateEcvForGate, ecvInputs } from './financial-calculator';
 
 /**
  * Samples a value from a triangular or uniform distribution using the inverse CDF method.
@@ -115,8 +115,8 @@ export function runMonteCarloEcv(
   config: MonteCarloConfig,
 ): MonteCarloResult {
   const { iterations, pcDistribution, pdDistribution, pvDistribution, pfDistribution, saleValueDistribution } = config;
-  const { commercializationCost: c, validationCost: v, devCost: d, feasibilityCost: f, pv: pvFixed } = financials;
-  const pfFixed = financials.probabilityFeasibilitySuccess;
+  // The payoff and the costs still ahead are the project's own; only what has a range is drawn.
+  const fixed = ecvInputs(financials, gateNumber);
 
   const ecvSamples: number[] = new Array(iterations);
 
@@ -124,11 +124,11 @@ export function runMonteCarloEcv(
     const sampledPc = sampleDistribution(pcDistribution);
     const sampledPd = sampleDistribution(pdDistribution);
     const sampledPv = sampleDistribution(pvDistribution);
-    const sampledPf = pfDistribution ? sampleDistribution(pfDistribution) : pfFixed;
-    const sampledS = saleValueDistribution ? sampleDistribution(saleValueDistribution) : pvFixed;
+    const sampledPf = pfDistribution ? sampleDistribution(pfDistribution) : fixed.pf;
+    const sampledS = saleValueDistribution ? sampleDistribution(saleValueDistribution) : fixed.s;
 
     // The gate's own ECV formula; Gate 1 has none, so its samples are 0.
-    ecvSamples[i] = calculateEcvForGate(gateNumber, sampledS, sampledPc, sampledPd, sampledPv, sampledPf, c, v, d, f) ?? 0;
+    ecvSamples[i] = calculateEcvForGate(gateNumber, { ...fixed, s: sampledS, pc: sampledPc, pd: sampledPd, pv: sampledPv, pf: sampledPf }) ?? 0;
   }
 
   const sorted = [...ecvSamples].sort((a, b) => a - b);
@@ -154,15 +154,21 @@ export function runMonteCarloEcv(
   };
 }
 
+/** Two ECVs of one project count as the same within a dollar. */
+const SAME_ECV = 1;
+
 /**
- * A stored Monte Carlo summary counts only at the gate whose ECV formula it ran (G-09): after a gate
- * move it is stale, and neither its results nor its inputs show. One saved before the summary
- * recorded its gate counts as run at the project's gate.
+ * A stored Monte Carlo summary counts only for the numbers it ran on: the gate whose ECV formula it
+ * used and the ECV the project had then. After a gate move or an edit to a cost, a cash flow or a
+ * probability it is stale, and neither its results nor its inputs show. A summary saved before it
+ * recorded its gate or its ECV counts as run on the project's own until an edit changes them
+ * (settleProject stamps it then).
  */
-export function monteCarloAtGate(
-  monteCarlo: StoredMonteCarlo | undefined,
+export function currentMonteCarlo(
+  { monteCarlo, ecv }: Pick<ProjectFinancials, 'monteCarlo' | 'ecv'>,
   gateNumber: number,
 ): StoredMonteCarlo | undefined {
-  if (monteCarlo === undefined) return undefined;
-  return (monteCarlo.gateNumber ?? gateNumber) === gateNumber ? monteCarlo : undefined;
+  if (monteCarlo === undefined || ecv === null) return undefined;
+  const sameGate = (monteCarlo.gateNumber ?? gateNumber) === gateNumber;
+  return sameGate && Math.abs((monteCarlo.ecv ?? ecv) - ecv) <= SAME_ECV ? monteCarlo : undefined;
 }

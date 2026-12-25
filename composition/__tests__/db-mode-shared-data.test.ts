@@ -84,6 +84,7 @@ function makeMockDal(): DataAccessLayer {
       delete: vi.fn(async () => undefined),
     },
     gateReviews: {
+      record: vi.fn(async () => undefined),
       list: vi.fn(async () => [GATE_REVIEW]),
       listByProject: vi.fn(async () => [GATE_REVIEW]),
       get: vi.fn(async () => GATE_REVIEW),
@@ -160,7 +161,6 @@ describe('DB mode shared-data hydration', () => {
     setDAL(makeMockDal());
 
     useStore.getState().loadPrismData();
-    useStore.getState().loadPortfolioSettings();
     useStore.getState().loadGateReviews();
     useStore.getState().loadScenarios();
     useStore.getState().loadPostLaunchReviews();

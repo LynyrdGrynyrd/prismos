@@ -18,14 +18,14 @@ import { cn } from '@/shared/lib/utils';
 
 const STAGE_ORDER: StageGateStage[] = StageGateStageSchema.options;
 
-/** "Mar 26": the month the project entered its current stage. */
+/** "Mar 2026": the month the project entered its current stage. */
 function formatMonthYear(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 
 /**
  * The row's header: a link to the project, which a keyboard reaches. Its ::after covers the row
- * (which is `relative`), so a click anywhere on the row opens the project too (B-14).
+ * (which is `relative`), so a click anywhere on the row opens the project too.
  */
 function ProjectHeader({ project, className, children }: { readonly project: PrismProject; readonly className?: string; readonly children: ReactNode }) {
   return (
@@ -45,7 +45,7 @@ function ProjectRow({ project }: { readonly project: PrismProject }) {
 
   return (
     <TableRow className="relative cursor-pointer hover:bg-muted/50 transition-colors">
-      <ProjectHeader project={project} className="text-navy-800 dark:text-amber-400">
+      <ProjectHeader project={project} className="text-primary">
         {project.name}
       </ProjectHeader>
       {STAGE_ORDER.map((stage, idx) => {
@@ -57,7 +57,7 @@ function ProjectRow({ project }: { readonly project: PrismProject }) {
           return (
             <TableCell
               key={stage}
-              className="bg-navy-800/10 font-medium text-center text-xs"
+              className="bg-primary/10 font-medium text-center text-xs"
             >
               {project.stageChangedAt ? formatMonthYear(project.stageChangedAt) : <span aria-label="current stage">&#x25CF;</span>}
             </TableCell>
@@ -68,7 +68,7 @@ function ProjectRow({ project }: { readonly project: PrismProject }) {
           return (
             <TableCell key={stage} className="text-center">
               <CheckCircle
-                className="h-3 w-3 text-green-600 mx-auto"
+                className="h-3 w-3 text-success mx-auto"
                 aria-label={`${getStageLabel(stage, project.processVariant)} complete`}
               />
             </TableCell>
@@ -83,11 +83,11 @@ function ProjectRow({ project }: { readonly project: PrismProject }) {
 
 function KilledProjectRow({ project }: { readonly project: PrismProject }) {
   return (
-    // Dimmed with the muted text token: opacity took the name under AA contrast (B-14).
+    // Dimmed with the muted text token: opacity took the name under AA contrast.
     <TableRow className="relative cursor-pointer hover:bg-muted/50 transition-colors">
       <ProjectHeader project={project}>
         <span className="inline-flex items-center gap-1">
-          <XCircle className="h-3 w-3 text-destructive shrink-0" aria-label="discontinued" />
+          <XCircle className="h-3 w-3 text-destructive shrink-0" aria-label="killed" />
           {project.name}
         </span>
       </ProjectHeader>
@@ -140,7 +140,7 @@ export function PortfolioOnAPageView({ projects }: PortfolioOnAPageViewProps) {
                   colSpan={STAGE_ORDER.length + 1}
                   className="py-1 text-xs text-muted-foreground bg-muted/40 font-medium"
                 >
-                  Discontinued
+                  Killed
                 </TableCell>
               </TableRow>
               {killed.map((project) => (

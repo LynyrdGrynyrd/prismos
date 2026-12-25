@@ -15,7 +15,7 @@ const table = {
 function renderFrame(withTable = true) {
   return render(
     <ChartFrame
-      title="8 Active, Most in Development"
+      title="8 Open, 3 in Development"
       subtitle="Projects per stage"
       notes="Killed and completed projects are not counted."
       {...(withTable ? { table } : {})}
@@ -28,9 +28,9 @@ function renderFrame(withTable = true) {
 describe('ChartFrame', () => {
   it('names the figure by its title and describes it by its notes', () => {
     renderFrame();
-    const figure = screen.getByRole('figure', { name: '8 Active, Most in Development' });
+    const figure = screen.getByRole('figure', { name: '8 Open, 3 in Development' });
     expect(figure).toHaveAccessibleDescription('Killed and completed projects are not counted.');
-    expect(screen.getByRole('heading', { name: '8 Active, Most in Development' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '8 Open, 3 in Development' })).toBeInTheDocument();
     expect(screen.getByText('Projects per stage')).toBeInTheDocument();
   });
 
@@ -52,18 +52,18 @@ describe('ChartFrame', () => {
     expect(cells).toEqual(['Scoping', '3', 'Development', '5']);
   });
 
-  // A-08: at 375 px the table scrolls sideways, and its scroll area took no keyboard focus.
+  // At 375 px the table scrolls sideways, and its scroll area took no keyboard focus.
   it('puts the table in a named scroll area that takes keyboard focus', async () => {
     const user = userEvent.setup();
     renderFrame();
     await user.click(screen.getByRole('button', { name: 'Table' }));
 
-    const region = screen.getByRole('region', { name: '8 Active, Most in Development: table' });
+    const region = screen.getByRole('region', { name: '8 Open, 3 in Development: table' });
     expect(region).toHaveAttribute('tabindex', '0');
     expect(region).toContainElement(screen.getByRole('table'));
   });
 
-  // A-09: in the dark theme a pressed toggle lost its label on hover (1.21:1).
+  // In the dark theme a pressed toggle lost its label on hover (1.21:1).
   it('keeps the pressed toggle on the secondary colors on hover', () => {
     renderFrame();
     expect(screen.getByRole('button', { name: 'Table' })).toHaveClass(

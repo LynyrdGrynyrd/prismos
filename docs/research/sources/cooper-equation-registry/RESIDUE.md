@@ -52,8 +52,8 @@ Companion files: `REGISTRY.md` / `REGISTRY.csv` (51 concept rows originally; 56 
 
 ### A5. FPOM (ROV, E(A+), success factor) — not a Cooper method in this corpus
 - Grep of all 116 extracted texts: **zero** Fuzzy Pay-Off / FPOM hits; every "fuzzy"
-  hit is "fuzzy front end". The FPOM formulas in the registry are Collan, Fullerton &
-  Luukka (2009), sourced from PrismOS's own research wiki, included only because
+  hit is "fuzzy front end". The FPOM formulas in the registry are Collan, Fullér &
+  Mezei (2009), sourced from PrismOS's own research wiki, included only because
   PrismOS implements FPOM. Never cite Cooper for FPOM.
 
 ### A6. Monte Carlo ECV — no Cooper specification
@@ -68,6 +68,9 @@ Companion files: `REGISTRY.md` / `REGISTRY.csv` (51 concept rows originally; 56 
   Cooper 1992; Dutch test 83% accurate, Bronnenberg & van Engelen 1988) and DanProd
   exist, but "data and algorithms remain confidential". The Tables 1 & 2 in ECV 2023
   are the published, usable residue of that research programme.
+- Added 2026-12-15 (report 32): outside this corpus, Cooper 1981 Table III and 1992 Table 1
+  print the equations, and 1981 footnote 9 the score-to-probability conversion. Unpublished
+  are the factor-score matrices and the commercial software's data.
 
 ### A8. CORE consensus rule — narrative only
 - The CORE kHUB article (2026) reports means, SDs, correlations and an exploratory
@@ -75,6 +78,11 @@ Companion files: `REGISTRY.md` / `REGISTRY.csv` (51 concept rows originally; 56 
   (no agreement band, no agreeing-model averaging rule). PrismOS's CORE rules
   (agreement band, consensus = mean of agreeing models) are PrismOS conventions,
   as its own docs already state.
+- **Outcome back-test (added 2026-12-15):** one outcome back-test exists — the
+  CORE paper tests TPS classification against 20 known project outcomes
+  (12/20 = 60% correct, equal to always predicting a kill; Fisher p = 0.65).
+  No paper back-tests the Ps conversion itself against outcomes; for Ps,
+  validity in the corpus still means inter-model agreement, never calibration.
 
 ### A9. Stage-Gate-TD scorecard combination rule
 - RTM 2006 (pp.28–29): gatekeepers score 0–10 per criterion and "the resulting scores
@@ -98,8 +106,12 @@ Companion files: `REGISTRY.md` / `REGISTRY.csv` (51 concept rows originally; 56 
 
 ### B2. Table 1 note vs Table 1 cells (ECV 2023, journal p.83)
 - Note under Table 1: "The average probability of success is 54.8%."
-  Arithmetic mean of the 9 printed cells = 40.5%. The 54.8% is presumably a study
-  base rate, not the cell mean. Do not encode 54.8% as the table average.
+  The 54.8% note is not the mean of the nine cells (40.5%). Table 1's cells are
+  additive on a probit (or t(186)) scale to within rounding (max deviation
+  0.051 pp), and 54.8% equals the t(186) CDF at the NewProd model constant ratio
+  0.33/2.73 (54.80%). Inference (labelled as such): 54.8% is probably a model
+  output — the converted constant — not an observed base rate. Do not cite it as
+  a base rate, and do not encode 54.8% as the table average.
 
 ### B3. Table 2 "5 factors" vs four factors (ECV 2023, journal p.83)
 - Table 2's instruction box: "take the Mean Score across the 5 factors (1-10)".

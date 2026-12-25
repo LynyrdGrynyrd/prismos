@@ -6,7 +6,7 @@ import { findOpenInvite } from '@/platform/auth/invites';
 import type { UserRole } from '@/platform/auth/permissions';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { AuthPageShell } from '@/platform/auth/ui/AuthPageShell';
-import { isOwnerSignUpOpen } from '@/platform/auth/ui/owner-sign-up';
+import { isOwnerSignUpOpen } from '@/platform/auth/owner-sign-up';
 import { SignUpForm } from '@/platform/auth/ui/SignUpForm';
 import { Card, CardFooter, CardHeader } from '@/shared/ui/card';
 import { PageHeader } from '@/shared/components/PageHeader';
@@ -14,8 +14,8 @@ import { PageHeader } from '@/shared/components/PageHeader';
 export const metadata: Metadata = { title: 'Create Account | PrismOS' };
 
 /**
- * The owner's first account, or an invite link `/sign-up?token=…` (X-05). A bad token, or no token
- * once an account exists, shows no form: that sign-up cannot succeed (D-16).
+ * The owner's first account, or an invite link `/sign-up?token=…`. A bad token, or no token
+ * once an account exists, shows no form: that sign-up cannot succeed.
  */
 export default async function SignUpPage({
   searchParams,

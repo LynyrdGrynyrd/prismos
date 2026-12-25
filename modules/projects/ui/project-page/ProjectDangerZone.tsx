@@ -26,14 +26,14 @@ export function ProjectDangerZone({ project }: { project: PrismProject }) {
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
 
   return (
-    <div className="bg-red-50/40 border border-red-200/60 rounded-lg p-4 mt-6 dark:bg-red-950/20 dark:border-red-800/30">
-      <p className="text-sm font-semibold text-red-700 dark:text-red-400 mb-1">Danger Zone</p>
+    <div className="bg-destructive/5 border border-destructive/40 rounded-lg p-4 mt-6">
+      <p className="text-sm font-semibold text-destructive mb-1">Danger Zone</p>
       <p className="text-xs text-muted-foreground mb-3">
         Permanently delete this project and all its evaluations. This cannot be undone.
       </p>
       <AlertDialog onOpenChange={() => setDeleteConfirmText('')}>
         <AlertDialogTrigger asChild>
-          <Button variant="destructive" size="sm" className="border border-red-600">
+          <Button variant="destructive" size="sm">
             Delete Project
           </Button>
         </AlertDialogTrigger>
@@ -58,7 +58,7 @@ export function ProjectDangerZone({ project }: { project: PrismProject }) {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               disabled={deleteConfirmText.trim() !== project.name.trim()}
               onClick={() => {
                 deleteProject(project.id);

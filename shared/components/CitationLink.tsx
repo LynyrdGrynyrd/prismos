@@ -44,7 +44,7 @@ export function CitationLink({
   className,
   definition,
 }: CitationLinkProps) {
-  // Controlled, so a tap opens it as well as hover and focus (U-09).
+  // Controlled, so a tap opens it as well as hover and focus.
   const tap = useTapTooltip();
   if (citations.length === 0) return null;
 
@@ -60,7 +60,7 @@ export function CitationLink({
             {...tap.trigger}
             className={cn(
               // The ::after square is the 44px hit area; the icon and the layout stay as they were.
-              "relative inline-flex items-center gap-1 rounded text-[10px] font-medium text-muted-foreground after:absolute after:-inset-4 after:content-[''] hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ml-1.5",
+              "relative inline-flex items-center gap-1 rounded text-xs font-medium text-muted-foreground after:absolute after:-inset-4 after:content-[''] hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ml-1.5",
               className,
             )}
           >
@@ -113,7 +113,10 @@ export const CITATIONS = {
   ps: [
     // The Average Ps tile and the settings card add PS_DISCLAIMER as this entry's note: shared/ can't import the prism model.
     { source: 'Cooper (2025) "Predicting New-Product Success" RTM 68(4) Fig. 2' },
-    { source: 'docs/research/14-ps-reconstruction.md', note: 'Full Ps model derivation' },
+    {
+      source: 'PrismOS research report 14: how the Ps model was rebuilt',
+      url: 'https://github.com/LynyrdGrynyrd/prismos/blob/main/docs/research/14-ps-reconstruction.md',
+    },
     {
       source: 'Cooper (2026) SmartFlo examples, May and June 2026',
       note: 'Ps 80% at 71.26 and 87% at 74.88, 15-18 points above the 2025 table',
@@ -126,38 +129,23 @@ export const CITATIONS = {
     },
     { source: 'Cooper (2019) "Expected Commercial Value" bobcooper.ca' },
   ],
-  pi: [
-    {
-      source: 'Cooper (2019) "Expected Commercial Value" bobcooper.ca, pp. 8-9',
-      note: 'PI = ECV / resourcesRemaining (NOT total budget)',
-    },
-  ],
   npvi: [
     {
-      source: 'IRI (2020) "Industrial R&D Survey"',
-      note: '25-32% best-in-class benchmark',
+      source: 'Cooper, Desai, Green & Kleinschmidt (2024) "Strategies to Improve Portfolio Management of New Products" RTM 67(1), p. 61',
+      note: 'Five-year window; "typically" 25-32%, and 22% in the firms studied',
     },
-    { source: 'Cooper (2023) "Maximizing Productivity in Product Innovation" PDMA' },
   ],
   projectedNpvi: [
     {
-      source: 'Cooper (2023) "Maximizing Productivity in Product Innovation" PDMA',
-      note: 'Historical NPVI definition; forward-looking projection is a PrismOS-original extension',
+      source: 'Cooper, Desai, Green & Kleinschmidt (2024) "Strategies to Improve Portfolio Management of New Products" RTM 67(1), p. 61',
+      note: 'The historical NPVI; looking forward is a PrismOS extension',
     },
-    { source: 'IRI (2020) "Industrial R&D Survey"', note: '25-32% best-in-class benchmark' },
   ],
   strategicBuckets: [
     {
       source: 'Cooper, Edgett & Kleinschmidt (2001) "Portfolio Management for New Products" Ch. 3, Basic Books, 2nd ed.',
-      note: 'Shares of resources remaining; the balance score and its 50/80 bands are a PrismOS convention',
+      note: 'Shares of resources remaining; the balance score is a PrismOS convention',
     },
-  ],
-  prism: [
-    {
-      source: 'Cooper (2025) "Predicting New-Product Success" RTM 68(4)',
-      note: '7 criteria, 20 sub-factors',
-    },
-    { source: 'Cooper (2025) "AI-PRISM: A New Lens for Predicting New Product Success" PDMA kHUB' },
   ],
   killRate: [
     {
@@ -171,7 +159,7 @@ export const CITATIONS = {
   ],
   hitRate: [
     {
-      source: 'Cooper (2024) "Winning at New Products" 5th ed., Basic Books',
+      source: 'Cooper (2017) "Winning at New Products" 5th ed., Basic Books',
     },
     {
       source: 'Markham & Lee (2013) "PDMA\'s 2012 Comparative Performance Assessment Study" JPIM 30(3)',
@@ -185,35 +173,14 @@ export const CITATIONS = {
   ],
   onTimeGateRate: [
     {
-      source: 'Cooper (2023) "Maximizing Productivity in Product Innovation" PDMA',
-      note: 'Schedule discipline KPI',
-    },
-    {
       source: 'Edgett (2011) "New Product Development: Process Benchmarks and Performance Metrics" PDI/APQC',
       note: 'The average business delivers 44.4% of new-product projects on time',
     },
   ],
-  pipelineHealth: [
-    {
-      source: 'Cooper (2021) "Unlocking Pipeline Gridlock" Innovation Management',
-    },
-  ],
   ttm: [
     {
-      source: 'Cooper (2024) "Winning at New Products" 5th ed., Basic Books',
+      source: 'Cooper (2017) "Winning at New Products" 5th ed., Basic Books',
       note: 'Cycle-time / TTM metrics',
-    },
-  ],
-  newnessMatrix: [
-    {
-      source: 'Roberts & Berry (1985) "Entering New Businesses: Selecting Strategies for Success" Sloan Management Review',
-      note: '3×3 Tech × Market newness matrix',
-    },
-  ],
-  budgetVariance: [
-    {
-      source: 'Cooper (2023) "Maximizing Productivity in Product Innovation" PDMA',
-      note: 'Budget overrun is a leading kill signal',
     },
   ],
   vbs: [

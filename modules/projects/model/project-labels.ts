@@ -1,4 +1,5 @@
-import type { EndMarket, LcaStatus, ProcessVariant, SustainabilityAttribute, TrackType } from './prism-project';
+import type { EndMarket, InnovationType, LcaStatus, MarketNewness, PrismProject, ProcessVariant, SustainabilityAttribute, TechnologyNewness, TrackType } from './prism-project';
+import { isProductProject } from './project-lifecycle';
 
 export const END_MARKET_LABELS: Record<EndMarket, string> = {
   packaging: 'Packaging',
@@ -27,7 +28,28 @@ export const SUSTAINABILITY_LABELS: Record<SustainabilityAttribute, string> = {
   'safer-chemistry': 'Safer Chemistry',
 };
 
-/** RAPID (AI adoption, S-12) and TD (technology development) are acronyms; the other names read as words. */
+/** Both axes of the Newness / Risk Matrix run base, familiar, new. */
+export const NEWNESS_LABELS: Record<TechnologyNewness | MarketNewness, string> = {
+  base: 'Base',
+  familiar: 'Familiar',
+  new: 'New',
+};
+
+/** What each technology rating says about the company, for the picker. */
+export const TECHNOLOGY_NEWNESS_CHOICES: Record<TechnologyNewness, string> = {
+  base: 'Base: in our products today',
+  familiar: 'Familiar: known, not in our products',
+  new: 'New to us',
+};
+
+/** What each market rating says about the company, for the picker. */
+export const MARKET_NEWNESS_CHOICES: Record<MarketNewness, string> = {
+  base: 'Base: we sell to it today',
+  familiar: 'Familiar: known, not sold to',
+  new: 'New to us',
+};
+
+/** RAPID (AI adoption) and TD (technology development) are acronyms; the other names read as words. */
 export const PROCESS_VARIANT_LABELS: Record<ProcessVariant, string> = {
   full: 'Full',
   lite: 'Lite',
@@ -42,5 +64,20 @@ export const TRACK_TYPE_LABELS: Record<TrackType, string> = {
   'ai-adoption': 'AI Adoption',
 };
 
-/** Said where an ECV or a PI would show for an AI-adoption project, which has neither (S-12, `deriveFinancials`). */
-export const AI_ADOPTION_NO_ECV = 'Not computed for AI-adoption projects';
+/** A lane per innovation type, and one for AI-adoption projects, which have none. */
+export type ProjectLane = InnovationType | 'ai-adoption';
+
+export const PROJECT_LANES: readonly ProjectLane[] = ['incremental', 'adjacent', 'transformational', 'radical', 'ai-adoption'];
+
+export const PROJECT_LANE_LABELS: Record<ProjectLane, string> = {
+  incremental: 'Incremental',
+  adjacent: 'Adjacent',
+  transformational: 'Transformational',
+  radical: 'Radical',
+  'ai-adoption': 'AI Adoption',
+};
+
+/** The lane a project's roadmap row or list group sits in. */
+export function projectLane(project: Pick<PrismProject, 'trackType' | 'innovationType'>): ProjectLane {
+  return isProductProject(project) ? project.innovationType : 'ai-adoption';
+}

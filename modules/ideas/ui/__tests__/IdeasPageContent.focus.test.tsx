@@ -2,13 +2,14 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { localStorageDAL } from '@/composition/data/dal-client';
-import { useStore } from '@/composition/store';
+import { seedStore } from '@/composition/testing/seed-store';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { IdeasPageContent } from '../IdeasPageContent';
 import { ideaCardId } from '../PrismIdeaCard';
 
 const { toastSuccess } = vi.hoisted(() => ({ toastSuccess: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('sonner', () => ({ toast: { success: toastSuccess, error: vi.fn() } }));
 
 const STAMP = '2026-12-01T00:00:00.000Z';
@@ -34,18 +35,18 @@ function renderPage() {
   render(
     <>
       <h1>Ideas Pipeline</h1>
-      <IdeasPageContent />
+      <IdeasPageContent ideasUnreadable={false} />
     </>,
   );
 }
 
-/** Focus never falls to <body> after an Ideas dialog closes or an action replaces its button (C-04). */
+/** Focus never falls to <body> after an Ideas dialog closes or an action replaces its button. */
 describe('IdeasPageContent focus', () => {
   beforeEach(() => {
     window.localStorage.clear();
     resetDALForTests();
     setDAL(localStorageDAL);
-    useStore.setState({ prismProjects: [], prismIdeas: [SUBMITTED, DECLINED], prismPortfolio: null });
+    seedStore({ prismProjects: [], prismIdeas: [SUBMITTED, DECLINED], prismPortfolio: null });
     toastSuccess.mockClear();
   });
 

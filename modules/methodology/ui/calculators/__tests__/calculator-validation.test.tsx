@@ -15,7 +15,7 @@ function set(label: RegExp | string, value: string): HTMLElement {
   return input;
 }
 
-/** An impossible input is named at its field, and the result shows NO_VALUE until it is fixed (C-13). */
+/** An impossible input is named at its field, and the result shows NO_VALUE until it is fixed. */
 describe('calculator input validation', () => {
   it('ECV Gate-Specific refuses probabilities outside 0-100% and negative costs', async () => {
     const { container } = render(<EcvGateCalculator />);

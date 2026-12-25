@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// S-06: the strategy page writes objectives and bucket targets through the DAL once, and they survive a reload.
+// The strategy page writes objectives and bucket targets through the DAL once, and they survive a reload.
 test.describe('Strategy page', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');

@@ -11,7 +11,7 @@ vi.mock('@/composition/store', () => ({
 
 import { PromptGeneratorModal } from '../PromptGeneratorModal';
 
-describe('PromptGeneratorModal (P-05)', () => {
+describe('PromptGeneratorModal', () => {
   beforeEach(() => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn().mockResolvedValue(undefined) } });
   });
@@ -46,7 +46,7 @@ describe('PromptGeneratorModal (P-05)', () => {
     expect(store.recordPrismPrompt).not.toHaveBeenCalled();
   });
 
-  it('puts the prompt in a focusable region, so the keyboard can scroll it (B-11)', () => {
+  it('puts the prompt in a focusable region, so the keyboard can scroll it', () => {
     render(<PromptGeneratorModal open onOpenChange={() => {}} project={makeProject()} evaluationId="e1" />);
     const region = screen.getByRole('region', { name: 'Prompt text' });
     expect(region).toHaveAttribute('tabindex', '0');

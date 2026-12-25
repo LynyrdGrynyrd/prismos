@@ -1,6 +1,6 @@
 import { isActiveProject, isProductProject, type PrismProject } from '@/modules/projects/model';
 
-/** The active AI-adoption projects among `projects`, which the product charts leave out (S-12). */
+/** The active AI-adoption projects among `projects`, which the product charts leave out. */
 export function activeAiAdoptionCount(projects: readonly Pick<PrismProject, 'status' | 'trackType'>[]): number {
   return projects.filter((p) => isActiveProject(p) && !isProductProject(p)).length;
 }

@@ -3,7 +3,7 @@ import { GateReviewRecordSchema } from '../gate-review';
 import { PostLaunchReviewSchema } from '../post-launch-review';
 import { ECO_CHECK_ITEMS, POST_LAUNCH_ECO_CHECK_ITEMS, ecoCheckItems } from '../eco-design';
 
-describe('ecoCheckItems (G-13)', () => {
+describe('ecoCheckItems', () => {
   const ids = (variant: Parameters<typeof ecoCheckItems>[0], gate: number) => ecoCheckItems(variant, gate).map((i) => i.id);
 
   it('asks each gate of the full process about the stage it closes', () => {
@@ -33,7 +33,7 @@ describe('ecoCheckItems (G-13)', () => {
     for (const gate of [1, 2, 3, 4]) expect(ids('td', gate)).toEqual(ids('full', gate));
   });
 
-  it('asks nothing of an AI-adoption project at any RAPID gate (S-12)', () => {
+  it('asks nothing of an AI-adoption project at any RAPID gate', () => {
     for (const gate of [1, 2, 3, 4]) expect(ids('rapid', gate)).toEqual([]);
   });
 
@@ -52,7 +52,7 @@ describe('ecoCheckItems (G-13)', () => {
   });
 });
 
-describe('records with an eco-design check (G-13)', () => {
+describe('records with an eco-design check', () => {
   const review = {
     id: 'r1', projectId: 'p1', gateNumber: 4, reviewDate: '2026-11-20', attendees: [], deliverables: [],
     decision: 'go', rationale: 'Go.', mustMeet: [], shouldMeet: [],

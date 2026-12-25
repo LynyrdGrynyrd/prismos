@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// X-06 (D6): DB mode needs the public auth URL, over https outside localhost; passkeys are bound to its host.
+// DB mode needs the public auth URL, over https outside localhost; passkeys are bound to its host.
 const dir = mkdtempSync(path.join(tmpdir(), 'prismos-auth-url-'));
 
 beforeEach(() => {

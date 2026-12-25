@@ -10,10 +10,10 @@ describe('ECV calculator results', () => {
   it('colors the standard ECV by its sign and shows NO_VALUE without an input', () => {
     render(<EcvStandardCalculator />);
     expect(screen.getByText('Expected Commercial Value')).toBeInTheDocument();
-    expect(screen.getByText('$1.4M')).toHaveClass('text-green-600');
+    expect(screen.getByText('$1.4M')).toHaveClass('text-success');
 
     fireEvent.change(screen.getByLabelText('PV — Present Value'), { target: { value: '0' } });
-    expect(screen.getByText('-$1.1M')).toHaveClass('text-red-600');
+    expect(screen.getByText('-$1.1M')).toHaveClass('text-destructive');
 
     fireEvent.change(screen.getByLabelText('Pts — Overall Probability of Success (%)'), { target: { value: '' } });
     expect(screen.getByText(NO_VALUE)).toHaveClass('text-muted-foreground');
@@ -35,7 +35,7 @@ describe('ECV calculator results', () => {
   it('shows the Gate 3 Robo-Picker ECV under the gate label', () => {
     render(<EcvGateCalculator />);
     expect(screen.getByText('Gate 3 — Development — Expected Commercial Value')).toBeInTheDocument();
-    expect(screen.getByText('$1.1M')).toHaveClass('text-green-600');
+    expect(screen.getByText('$1.1M')).toHaveClass('text-success');
     expect(screen.getAllByRole('button', { name: 'Copy Values' })).toHaveLength(1);
   });
 
@@ -48,7 +48,22 @@ describe('ECV calculator results', () => {
     expect(screen.getByText('30.0%')).toBeInTheDocument();
   });
 
-  it('exposes the selected gate as pressed, in a group named Gate (C-14)', async () => {
+  // Gates 2 and 3 are written in Pt and Ps; at Gate 4 development has passed (Pc × Pv), at Gate 5 only Pc is left.
+  it('derives Pt and Ps at Gates 2 and 3 only', async () => {
+    const user = userEvent.setup();
+    render(<EcvGateCalculator />);
+    for (const gate of [2, 3, 4, 5]) {
+      await user.click(screen.getByRole('button', { name: `Gate ${gate}` }));
+      const shown = screen.queryByText('Derived Probabilities') !== null;
+      expect({ gate, shown }).toEqual({ gate, shown: gate <= 3 });
+      if (shown) {
+        expect(screen.getByText('Pt = Pd × Pv').nextSibling).toHaveTextContent('50.0%');
+        expect(screen.getByText('Ps = Pc × Pt').nextSibling).toHaveTextContent('30.0%');
+      }
+    }
+  });
+
+  it('exposes the selected gate as pressed, in a group named Gate', async () => {
     const user = userEvent.setup();
     render(<EcvGateCalculator />);
     const group = screen.getByRole('group', { name: 'Gate' });
@@ -61,7 +76,7 @@ describe('ECV calculator results', () => {
     expect(within(group).getByRole('button', { name: 'Gate 3' })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('defines Pts as the page does: the overall probability of success (C-23)', async () => {
+  it('defines Pts as the page does: the overall probability of success', async () => {
     const user = userEvent.setup();
     render(<EcvStandardCalculator />);
     expect(screen.getByLabelText('Pts — Overall Probability of Success (%)')).toBeInTheDocument();

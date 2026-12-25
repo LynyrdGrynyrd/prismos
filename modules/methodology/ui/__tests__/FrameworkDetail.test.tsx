@@ -11,7 +11,7 @@ vi.mock('katex', () => ({
 
 vi.mock('katex/dist/katex.min.css', () => ({}));
 
-describe('PRISM theory (U-15)', () => {
+describe('PRISM theory', () => {
   it('gives the 1-10 range the scoring buttons use', () => {
     const theory = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'prism')?.theory ?? '';
     expect(theory).not.toMatch(/0-10\b/);
@@ -44,7 +44,7 @@ vi.mock('next/link', () => ({
 }));
 
 describe('FrameworkDetail', () => {
-  it('lists Conditional Go among the gate decisions (G-10)', () => {
+  it('lists Conditional Go among the gate decisions', () => {
     const gates = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'gates-with-teeth')!;
     render(<FrameworkDetail framework={gates} />);
     expect(screen.getAllByText(/Conditional Go/).length).toBeGreaterThan(0);
@@ -80,13 +80,13 @@ describe('FrameworkDetail', () => {
 
       // Back link exists
       expect(
-        screen.getByText('Back to Methodology Hub'),
+        screen.getByText('Back to Methodology'),
       ).toBeInTheDocument();
     },
   );
 });
 
-describe('FrameworkDetail copy (U-23)', () => {
+describe('FrameworkDetail copy', () => {
   it.each(METHODOLOGY_FRAMEWORKS.map((f) => [f.id, f] as const))(
     '%s says the theory\'s first sentence once, with no Key insight repeat',
     (_id, framework) => {
@@ -98,25 +98,25 @@ describe('FrameworkDetail copy (U-23)', () => {
   );
 });
 
-describe('FrameworkDetail headings (C-16)', () => {
+describe('FrameworkDetail headings', () => {
   it('heads the formula section with an h2, as the other sections', () => {
     render(<FrameworkDetail framework={METHODOLOGY_FRAMEWORKS[0]!} />);
     expect(screen.getByRole('heading', { level: 2, name: 'Formula / Key Relationships' })).toBeInTheDocument();
   });
 });
 
-describe('FrameworkDetail variables table (C-22)', () => {
+describe('FrameworkDetail variables table', () => {
   it('scrolls in a named region the keyboard can reach', () => {
     const framework = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'strategic-buckets')!;
     render(<FrameworkDetail framework={framework} />);
     const region = screen.getByRole('region', { name: 'Variables' });
     expect(region).toHaveAttribute('tabindex', '0');
-    expect(region).toHaveClass('overflow-x-auto', 'focus-visible:ring-2');
+    expect(region).toHaveClass('overflow-auto', 'focus-visible:ring-2');
     expect(region.querySelector('table')).not.toBeNull();
   });
 });
 
-describe('FrameworkDetail references (C-21)', () => {
+describe('FrameworkDetail references', () => {
   it('wraps a long reference URL inside the page', () => {
     const framework = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'design-thinking')!;
     render(<FrameworkDetail framework={framework} />);
@@ -125,7 +125,7 @@ describe('FrameworkDetail references (C-21)', () => {
   });
 });
 
-describe('FrameworkDetail theory (C-25)', () => {
+describe('FrameworkDetail theory', () => {
   it('spaces the Why It Matters paragraphs apart', () => {
     const framework = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'prism')!;
     render(<FrameworkDetail framework={framework} />);
@@ -137,11 +137,24 @@ describe('FrameworkDetail theory (C-25)', () => {
   });
 });
 
-describe('FrameworkDetail print (C-31)', () => {
+describe('FrameworkDetail print', () => {
   it('keeps the back link and the call to action off the printed page', () => {
     const framework = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'prism')!;
     render(<FrameworkDetail framework={framework} />);
-    expect(screen.getByRole('link', { name: 'Back to Methodology Hub' })).toHaveClass('print:hidden');
+    expect(screen.getByRole('link', { name: 'Back to Methodology' })).toHaveClass('print:hidden');
     expect(screen.getByRole('link', { name: framework.tryItLabel }).closest('.print\\:hidden')).not.toBeNull();
+  });
+});
+
+// Theory paragraphs open with a bold lead-in written as **text**: the page showed the asterisks.
+describe('FrameworkDetail theory lead-ins', () => {
+  it('shows a lead-in as bold text', () => {
+    render(<FrameworkDetail framework={METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'success-probabilities')!} />);
+    expect(screen.getByText('Pc, the probability of commercial success given technical success (Table 1).').tagName).toBe('STRONG');
+  });
+
+  it.each(METHODOLOGY_FRAMEWORKS.map((f) => [f.id, f] as const))('%s shows no literal asterisks', (_id, framework) => {
+    const { container } = render(<FrameworkDetail framework={framework} />);
+    expect(container.textContent).not.toContain('**');
   });
 });

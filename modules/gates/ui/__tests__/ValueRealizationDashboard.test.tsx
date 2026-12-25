@@ -47,6 +47,13 @@ describe('ValueRealizationDashboard', () => {
     expect(within(screen.getByRole('row', { name: /Launched With Record/ })).getByText('-20.0%')).toBeInTheDocument();
   });
 
+  it('scrolls the launched-projects table in a region the keyboard can reach', () => {
+    render(<ValueRealizationDashboard />);
+    const region = screen.getByRole('region', { name: 'Launched projects table' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(region).toContainElement(screen.getByRole('table', { name: 'Launched projects value realization' }));
+  });
+
   it('leaves hit rate to the Portfolio performance tiles', () => {
     render(<ValueRealizationDashboard />);
 
@@ -56,15 +63,23 @@ describe('ValueRealizationDashboard', () => {
   it('shows no cost variance when no review recorded costs, rather than 0%', () => {
     render(<ValueRealizationDashboard />);
 
-    expect(screen.getByText('Avg Revenue Variance')).toBeInTheDocument();
-    expect(screen.queryByText('Avg Cost Variance')).toBeNull();
+    expect(screen.getByText('Revenue vs Plan')).toBeInTheDocument();
+    expect(screen.queryByText('Cost vs Plan')).toBeNull();
   });
 
-  it('uses the shared KPI card: revenue variance has a status icon with its text (U-21)', () => {
+  it('says how many projects a variance rests on, and gives no verdict on fewer than five', () => {
+    const { unmount } = render(<ValueRealizationDashboard />);
+    const card = () => screen.getByText('Revenue vs Plan').closest('.border-l-4')!;
+    expect(card()).toHaveTextContent('1 project');
+    expect(card()).not.toHaveTextContent(/On track|Off track/);
+    unmount();
+
+    const [review] = useStore.getState().postLaunchReviews;
+    useStore.setState({ postLaunchReviews: [1, 2, 3, 4, 5].map((n) => ({ ...review!, id: `r${n}`, projectId: `p${n}` })) });
     render(<ValueRealizationDashboard />);
-    const card = screen.getByText('Avg Revenue Variance').closest('.border-l-4')!;
-    expect(card.querySelector('svg')).not.toBeNull();
-    expect(card).toHaveTextContent(/On track|Off track/);
+    expect(card()).toHaveTextContent('5 projects');
+    expect(card()).toHaveTextContent('Off track');
+    expect(card().querySelector('svg')).not.toBeNull();
   });
 });
 

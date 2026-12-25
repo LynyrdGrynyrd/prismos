@@ -1,5 +1,5 @@
 /**
- * What each RAPID gate reviews an AI-adoption project on (S-12). Fixed here rather than set in
+ * What each RAPID gate reviews an AI-adoption project on. Fixed here rather than set in
  * Settings: the portfolio's gate templates are keyed by gate number and written for product
  * projects. The wording is PrismOS's reading of the paper.
  *

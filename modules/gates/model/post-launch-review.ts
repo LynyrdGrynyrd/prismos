@@ -1,4 +1,5 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
+import { isProductProject, type PrismProject } from '@/modules/projects/model';
 import { EcoCheckSchema } from './eco-design';
 import { isGoDecision, type GateReviewRecord } from './gate-review';
 
@@ -40,7 +41,7 @@ export const PostLaunchReviewSchema = z.object({
   gateApprovedAt: z.number().int().min(1).max(5).exactOptional(),
   /** Tags for categorizing lessons (e.g., 'market-sizing', 'cost-estimation', 'timeline'). */
   lessonTags: z.array(z.string()).exactOptional(),
-  /** The eco-design answers for the launch and after (G-13). */
+  /** The eco-design answers for the launch and after. */
   ecoCheck: EcoCheckSchema.exactOptional(),
   /** Reviewer name. */
   reviewedBy: z.string(),
@@ -50,14 +51,14 @@ export const PostLaunchReviewSchema = z.object({
 });
 export type PostLaunchReview = z.infer<typeof PostLaunchReviewSchema>;
 
-/** A review as the data boundary reads it: one saved before G-06 has no `reviewType`. */
+/** A review as the data boundary reads it: an older one has no `reviewType`. */
 export const StoredPostLaunchReviewSchema = PostLaunchReviewSchema.extend({
   reviewType: PostLaunchReviewTypeSchema.exactOptional(),
 });
 export type StoredPostLaunchReview = z.output<typeof StoredPostLaunchReviewSchema>;
 
 /**
- * A review saved before G-06 counts as Final when its project is completed, else Initial. The
+ * An older review counts as Final when its project is completed, else Initial. The
  * localStorage load and the JSON import apply it; DB mode's migration does the same
  * (`drizzle/0003_post_launch_review_type.sql`).
  */
@@ -90,7 +91,7 @@ export function approvedBaseline(reviews: readonly GateReviewRecord[]): { ecv: n
 /**
  * Each project's commercial outcome: whether it met its financial objectives at its latest Final
  * post-launch review. An Initial review resolves nothing, and neither does a project marked
- * complete without one (handoff block 5).
+ * complete without one.
  *
  * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. Post-launch review.
  */
@@ -99,9 +100,54 @@ export function finalReviewVerdicts(reviews: readonly PostLaunchReview[]): Reado
   for (const review of reviews) {
     if (review.reviewType !== 'final') continue;
     const held = latest.get(review.projectId);
-    if (!held || review.reviewedAt > held.reviewedAt || (review.reviewedAt === held.reviewedAt && review.createdAt > held.createdAt)) {
-      latest.set(review.projectId, review);
-    }
+    if (!held || byReviewed(held, review) < 0) latest.set(review.projectId, review);
   }
   return new Map([...latest].map(([projectId, review]) => [projectId, review.metFinancialObjectives]));
+}
+
+/** Oldest first, by the day of the review and then by when it was entered. */
+export function byReviewed(a: PostLaunchReview, b: PostLaunchReview): number {
+  return a.reviewedAt.localeCompare(b.reviewedAt) || a.createdAt.localeCompare(b.createdAt);
+}
+
+/** The review whose verdict a project carries: its latest Final one, else its latest. */
+export function standingReview(reviews: readonly PostLaunchReview[], projectId: string): PostLaunchReview | null {
+  const own = reviews.filter((review) => review.projectId === projectId).toSorted(byReviewed);
+  return own.findLast((review) => review.reviewType === 'final') ?? own.at(-1) ?? null;
+}
+
+/**
+ * This portfolio's launched product projects that have a Final post-launch review verdict
+ * (`resolved`), and how many of them met their financial objectives (`succeeded`): the
+ * portfolio's own row beside the published launched-product success rates (report 32).
+ * AI-adoption projects are left out, as from every product count.
+ */
+export function launchedOutcomeCounts(
+  projects: readonly Pick<PrismProject, 'id' | 'trackType'>[],
+  verdicts: ReadonlyMap<string, boolean>,
+): { succeeded: number; resolved: number } {
+  let succeeded = 0;
+  let resolved = 0;
+  for (const project of projects) {
+    const met = verdicts.get(project.id);
+    if (met === undefined || !isProductProject(project)) continue;
+    resolved += 1;
+    if (met) succeeded += 1;
+  }
+  return { succeeded, resolved };
+}
+
+/** Whether deleting the review makes the project active again: it completed with its last Final one. */
+export function reopensProject(
+  review: PostLaunchReview,
+  reviews: readonly PostLaunchReview[],
+  project: Pick<PrismProject, 'status'>,
+): boolean {
+  const otherFinal = reviews.some((r) => r.projectId === review.projectId && r.reviewType === 'final' && r.id !== review.id);
+  return project.status === 'completed' && review.reviewType === 'final' && !otherFinal;
+}
+
+/** Whether a review holds anything a later project can learn from. */
+export function hasLessons({ lessonsLearned, retrospectiveNotes, lessonTags }: PostLaunchReview): boolean {
+  return Boolean(lessonsLearned || retrospectiveNotes || lessonTags?.length);
 }

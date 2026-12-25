@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseAiRunOutput } from '../ai-run-output';
+import { AI_RUN_PASTE_MAX } from '@/modules/projects/model';
+import { SUB_FACTOR_IDS, parseAiRunOutput, parseAiScoresPaste } from '../ai-run-output';
 
 /** A full AI-PRISM run in the shape the prompt asks for (Cooper & Brem 2026, Table 1, tool 15). */
 const FULL_RUN = {
@@ -18,7 +19,7 @@ const FULL_RUN = {
   recommendation: 'Go, with the pilot batch as a condition.',
 };
 
-describe('parseAiRunOutput (P-04)', () => {
+describe('parseAiRunOutput', () => {
   it('keeps every section of a full run', () => {
     const { output, dropped, ignored } = parseAiRunOutput(FULL_RUN);
     expect(dropped).toEqual([]);
@@ -79,5 +80,42 @@ describe('parseAiRunOutput (P-04)', () => {
 
   it('returns nothing for scores alone', () => {
     expect(parseAiRunOutput({ scores: { PA1: 8 } })).toEqual({ output: {}, dropped: [], ignored: [] });
+  });
+});
+
+describe('parseAiScoresPaste', () => {
+  const error = (text: string) => {
+    const result = parseAiScoresPaste(text);
+    return result.kind === 'error' ? result.message : null;
+  };
+
+  it('reads partial scores and the AI-PRISM sections', () => {
+    expect(parseAiScoresPaste(JSON.stringify(FULL_RUN))).toMatchObject({
+      kind: 'success',
+      scores: { PA1: 8, PA2: 7 },
+      count: 2,
+      dropped: [],
+      ignored: [],
+      output: { totalSd: 6.5 },
+    });
+  });
+
+  it('names each problem in plain words', () => {
+    expect(error('Looks good: 8 out of 10')).toBe('Plain text detected — paste the full JSON object with a "scores" key, e.g. {"scores": {"PA1": 8, ...}}');
+    expect(error('{"scores": {"PA1": 8,}}')).toBe('Invalid JSON — check for missing commas, unquoted keys, or trailing commas.');
+    expect(error(`{"scores": {"PA1": "${'8'.repeat(AI_RUN_PASTE_MAX)}`)).toBe(`Cut off at ${AI_RUN_PASTE_MAX.toLocaleString('en-US')} characters: ask the model for a shorter answer.`);
+    expect(error('{"total": 70}')).toBe('Expected a JSON object with a "scores" object of sub-factor scores, e.g. {"scores": {"PA1": 8, ...}}.');
+    expect(error('{"scores": {"PA1": 8, "PA2": 18}}')).toBe(
+      'PA2 (Superior quality or performance vs. competitors): the score must be a number from 0 to 10. 18 of 20 scores are missing.',
+    );
+    expect(error('{"scores": {}}')).toBe('No scores: the "scores" object is empty.');
+    expect(error('{"scores": {"PA1": 8, "XX9": 5}}')).toBe(
+      'Unrecognized sub-factor IDs: XX9. Expected only PRISM sub-factor IDs (PA1-PA3, MA1-MA3, LMS1-LMS3, LTS1-LTS3, CNL1-CNL3, TF1-TF3, EF1-EF2).',
+    );
+  });
+
+  it('counts all 20 sub-factors', () => {
+    const scores = Object.fromEntries(SUB_FACTOR_IDS.map((id) => [id, 6]));
+    expect(parseAiScoresPaste(JSON.stringify({ scores }))).toMatchObject({ kind: 'success', count: 20 });
   });
 });

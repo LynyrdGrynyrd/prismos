@@ -41,20 +41,20 @@ describe('app/api/dal/settings route', () => {
     expect(mockGet).not.toHaveBeenCalled();
   });
 
-  it('PUT allows migration flag updates for authenticated users without manage:settings', async () => {
-    // Signed in (every role has view:all); manage:settings is never asked for.
+  it('PUT takes the settings permission, so a viewer changes no shared setting', async () => {
     mockRequirePermission.mockImplementation(async (_req: Request, permission: string) =>
-      permission === 'view:all' ? { user: { userId: 'u1', role: 'viewer' }, error: null } : { user: null, error: Response.json({ error: 'Forbidden' }, { status: 403 }) },
+      permission === 'manage:settings'
+        ? { user: null, error: Response.json({ error: 'Forbidden' }, { status: 403 }) }
+        : { user: { userId: 'u1', name: 'Vic Viewer', role: 'viewer' }, error: null },
     );
 
     const response = await PUT(new Request('http://localhost/api/dal/settings', {
       method: 'PUT',
-      body: JSON.stringify({ key: 'prismos-migration-done', value: true }),
+      body: JSON.stringify({ key: 'prismos-migration-done', value: false }),
       headers: { 'Content-Type': 'application/json' },
     }));
 
-    expect(response.status).toBe(200);
-    expect(mockSet).toHaveBeenCalledWith('prismos-migration-done', true);
-    expect(mockRequirePermission).not.toHaveBeenCalledWith(expect.anything(), 'manage:settings');
+    expect(response.status).toBe(403);
+    expect(mockSet).not.toHaveBeenCalled();
   });
 });

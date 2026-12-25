@@ -228,6 +228,8 @@ interface ProjectPortfolioEntry {
 
 **Bubble diagram component:** Use Recharts ScatterChart. X-axis: probability of success (0–100%). Y-axis: ECV ($K). Bubble size: required FTEs. Color: bucket type. Tooltip: project name, PI, current gate, status. Add quadrant labels: high probability + high ECV = "Stars"; low probability + high ECV = "Pearls"; high probability + low ECV = "Bread and Butter"; low probability + low ECV = "White Elephants."
 
+> **Corrected 2026-12-24.** Cooper's diagram sets project value (such as NPV) against probability of success, with no axis scales or quadrant boundaries printed, and its quadrants are Pearls (likely, high value), Oysters (unlikely, high value), Bread and Butter (likely, low value) and White Elephants (unlikely, low value): [equation registry, row 56](sources/cooper-equation-registry/REGISTRY.md). ECV is already weighed by probability, so an ECV axis counts the risk twice. The Portfolio Map plots PRISM's Ps against the payoff less the costs still ahead.
+
 **Strategic bucket allocation bar:** Show a stacked horizontal bar comparing actual % allocation by bucket type vs. target. Highlight buckets that deviate >10% from target.
 
 ---
@@ -266,3 +268,4 @@ interface ProjectPortfolioEntry {
 - [PDMA Handbook Insights](15-pdma-handbook-insights.md) — PDMA five-level governance structure and portfolio planning cadence
 - [R&D Metrics & ISO 56000](17-rd-metrics-iso56000.md) — portfolio-level KPIs (NPVI, kill rate, pipeline load ratio) and ISO 56008 measurement framework
 - [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — IRI 2020 portfolio benchmarks and Value-Based Scorecard (VBS) for portfolio prioritization
+- [Builder Packet v2.2](32-builder-packet-v2.md) — the "PDMA estimate" of 1 in 4 under Solution 1 is Cooper's own figure (2000); Edgett (2011) measures 53.2% of projects entering Development succeeding

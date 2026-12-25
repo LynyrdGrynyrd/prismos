@@ -4,6 +4,7 @@ import {
   calculateCostVariance,
   calculateTimeVariance,
   calculatePortfolioRealization,
+  launchResults,
 } from '../value-realization';
 import type { PostLaunchReview } from '../post-launch-review';
 
@@ -94,89 +95,57 @@ describe('calculateTimeVariance', () => {
 });
 
 describe('calculatePortfolioRealization', () => {
-  it('3 reviews: 2 met objectives, 1 did not → hitRate≈0.667', () => {
-    const reviews = [
-      makeReview({ id: 'r1', metFinancialObjectives: true }),
-      makeReview({ id: 'r2', metFinancialObjectives: true }),
-      makeReview({ id: 'r3', metFinancialObjectives: false }),
-    ];
-    const { hitRate, reviewCount } = calculatePortfolioRealization(reviews);
-    expect(reviewCount).toBe(3);
-    expect(hitRate).toBeCloseTo(2 / 3);
+  it('has nothing to compare without a review, or without both amounts', () => {
+    const none = { variance: null, projects: 0 };
+    expect(calculatePortfolioRealization([])).toEqual({ revenue: none, cost: none, reviewedProjects: 0 });
+    expect(calculatePortfolioRealization([makeReview({ actualRevenue12m: 5 })])).toEqual({ revenue: none, cost: none, reviewedProjects: 1 });
+    expect(calculatePortfolioRealization([makeReview({ actualRevenue12m: 500_000, projectedRevenue12m: 0 })]).revenue.variance).toBeNull();
   });
 
-  it('empty reviews → no averages, reviewCount=0', () => {
-    const result = calculatePortfolioRealization([]);
-    expect(result.avgRevenueVariance).toBeNull();
-    expect(result.avgCostVariance).toBeNull();
-    expect(result.hitRate).toBe(0);
-    expect(result.reviewCount).toBe(0);
-  });
-
-  it('reviews with zero projected values (null variancePercent) → skipped in averages', () => {
-    const reviews = [
-      makeReview({
-        id: 'r1',
-        actualRevenue12m: 500_000,
-        projectedRevenue12m: 0, // triggers null variancePercent
-        metFinancialObjectives: true,
-      }),
-      makeReview({
-        id: 'r2',
-        actualRevenue12m: 1_200_000,
-        projectedRevenue12m: 1_000_000,
-        metFinancialObjectives: true,
-      }),
-    ];
-    const { avgRevenueVariance } = calculatePortfolioRealization(reviews);
-    // Only r2 contributes: (1.2M - 1M) / 1M = 0.2
-    expect(avgRevenueVariance).toBeCloseTo(0.2);
-  });
-
-  it('no review with both cost values → no cost average, not 0%', () => {
-    const { avgCostVariance } = calculatePortfolioRealization([
-      makeReview({ id: 'r1', actualRevenue12m: 900_000, projectedRevenue12m: 1_000_000 }),
+  it('adds the amounts before comparing them, so a small success does not hide a large miss', () => {
+    // 200K on 50K planned (+300%) and 500K on 1.35M (-63%): together 700K on 1.4M, half of plan.
+    const { revenue } = calculatePortfolioRealization([
+      makeReview({ id: 'a', projectId: 'small', actualRevenue12m: 200_000, projectedRevenue12m: 50_000 }),
+      makeReview({ id: 'b', projectId: 'large', actualRevenue12m: 500_000, projectedRevenue12m: 1_350_000 }),
     ]);
-    expect(avgCostVariance).toBeNull();
+    expect(revenue.variance).toBeCloseTo(-0.5, 10);
+    expect(revenue.projects).toBe(2);
   });
 
-  it('single review that met objectives → hitRate=1', () => {
-    const { hitRate } = calculatePortfolioRealization([
-      makeReview({ metFinancialObjectives: true }),
+  it('counts a project once, by its Final review, whatever came before or after', () => {
+    const { cost, reviewedProjects } = calculatePortfolioRealization([
+      makeReview({ id: 'initial', reviewType: 'initial', reviewedAt: '2026-01-01', actualTotalCost: 300, projectedTotalCost: 100 }),
+      makeReview({ id: 'final', reviewType: 'final', reviewedAt: '2026-06-01', actualTotalCost: 90, projectedTotalCost: 100 }),
     ]);
-    expect(hitRate).toBe(1);
+    expect(cost).toEqual({ variance: expect.closeTo(-0.1, 10), projects: 1 });
+    expect(reviewedProjects).toBe(1);
   });
+});
 
-  it('single review that did not meet objectives → hitRate=0', () => {
-    const { hitRate } = calculatePortfolioRealization([
-      makeReview({ metFinancialObjectives: false }),
+describe('launchResults', () => {
+  const plan = { projectedRevenue12m: 1_000_000, projectedTotalCost: 500_000, targetLaunchDate: '2026-02-01' };
+
+  it('calls more revenue, less cost and an early launch good', () => {
+    expect(launchResults({ ...plan, actualRevenue12m: 1_200_000, actualTotalCost: 450_000, actualLaunchDate: '2026-01-27' })).toEqual([
+      { label: 'Revenue', text: '20.0% above plan', good: true },
+      { label: 'Development cost', text: '10.0% under plan', good: true },
+      { label: 'Launch date', text: '5 days early', good: true },
     ]);
-    expect(hitRate).toBe(0);
   });
 
-  it('averages both revenue and cost variances across eligible reviews', () => {
-    const reviews = [
-      makeReview({
-        id: 'r1',
-        actualRevenue12m: 1_200_000,
-        projectedRevenue12m: 1_000_000,
-        actualTotalCost: 600_000,
-        projectedTotalCost: 500_000,
-        metFinancialObjectives: true,
-      }),
-      makeReview({
-        id: 'r2',
-        actualRevenue12m: 800_000,
-        projectedRevenue12m: 1_000_000,
-        actualTotalCost: 400_000,
-        projectedTotalCost: 500_000,
-        metFinancialObjectives: false,
-      }),
-    ];
-    const { avgRevenueVariance, avgCostVariance } = calculatePortfolioRealization(reviews);
-    // revenue: (0.2 + -0.2) / 2 = 0
-    expect(avgRevenueVariance).toBeCloseTo(0);
-    // cost: (0.2 + -0.2) / 2 = 0
-    expect(avgCostVariance).toBeCloseTo(0);
+  it('calls a shortfall, a cost overrun and a late launch bad', () => {
+    expect(launchResults({ ...plan, actualRevenue12m: 800_000, actualTotalCost: 600_000, actualLaunchDate: '2026-02-06' })).toEqual([
+      { label: 'Revenue', text: '20.0% below plan', good: false },
+      { label: 'Development cost', text: '20.0% over plan', good: false },
+      { label: 'Launch date', text: '5 days late', good: false },
+    ]);
+  });
+
+  it('says on plan and on time, and leaves out what has nothing to compare with', () => {
+    expect(launchResults({ ...plan, actualRevenue12m: 1_000_000, actualLaunchDate: '2026-02-01' })).toEqual([
+      { label: 'Revenue', text: 'On plan', good: true },
+      { label: 'Launch date', text: 'On time', good: true },
+    ]);
+    expect(launchResults({ actualRevenue12m: 5, projectedRevenue12m: 0, actualTotalCost: 5 })).toEqual([]);
   });
 });

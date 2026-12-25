@@ -30,10 +30,11 @@ test.describe('Post-launch review — CleanBurn project', () => {
   });
 
   test('pipeline list shows CleanBurn with post-launch stage', async ({ page }) => {
-    await seedAndGoto(page, '/pipeline');
-    await expect(page.getByText('CleanBurn Combustion Catalyst')).toBeVisible({ timeout: 10000 });
-    // Post-launch stage badge should be present somewhere near the project
-    await expect(page.getByText(/post.launch/i).first()).toBeVisible({ timeout: 10000 });
+    // Completed, so out of the pipeline's first view.
+    await seedAndGoto(page, '/pipeline?status=completed');
+    const row = page.getByRole('row').filter({ hasText: 'CleanBurn Combustion Catalyst' });
+    await expect(row).toBeVisible({ timeout: 10000 });
+    await expect(row.getByRole('cell', { name: 'Post-Launch', exact: true })).toBeVisible();
   });
 
   test('CleanBurn financials tab renders Fuzzy Pay-Off data (saved pre-launch values)', async ({ page }) => {
@@ -80,6 +81,7 @@ test.describe('Post-launch review — CleanBurn project', () => {
 
     await dialog.locator('#projectedRevenue12m').fill('1000000');
     await dialog.locator('#actualRevenue12m').fill('1200000');
+    await dialog.getByLabel('Lessons Learned').fill('Sample two months earlier.');
     await dialog.getByLabel(/reviewer name/i).fill('E2E Reviewer');
     await dialog.getByRole('radio', { name: 'Initial' }).click();
     await dialog.getByRole('radiogroup', { name: 'Met financial objectives' }).getByRole('radio', { name: 'Yes' }).click();
@@ -92,12 +94,34 @@ test.describe('Post-launch review — CleanBurn project', () => {
     await expect(page.getByRole('heading', { name: 'CleanBurn Combustion Catalyst' })).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Post-launch review due.')).toBeVisible();
 
+    // Its lessons are on the page, can be corrected, and print.
+    const reviews = page.getByRole('region', { name: 'Post-Launch Reviews' });
+    await expect(reviews.getByText('Sample two months earlier.')).toBeVisible();
+    await reviews.getByRole('button', { name: /^Edit the Initial review/ }).click();
+    const edit = page.getByRole('dialog', { name: 'Edit Initial Post-Launch Review' });
+    await edit.getByLabel('Lessons Learned').fill('Sample three months earlier.');
+    await edit.getByRole('button', { name: 'Save Review' }).click();
+    await expect(reviews.getByText('Sample three months earlier.')).toBeVisible();
+    await page.reload();
+    await reviews.getByRole('link', { name: /^Print the Initial review/ }).click();
+    await expect(page.getByText(/^Initial Post-Launch Review · /)).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Lessons' })).toContainText('Sample three months earlier.');
+    await expect(page.getByRole('region', { name: 'Results' })).toContainText('20.0% above plan');
+
     await page.goto('/portfolio');
     await page.waitForLoadState('networkidle');
     await expect(page.getByRole('heading', { name: 'Value Realization' })).toBeVisible({ timeout: 10000 });
     const row = page.getByRole('row', { name: /CleanBurn Combustion Catalyst/ });
     await expect(row).toContainText('+20.0%');
     await expect(row).toContainText('Objectives Met');
+
+    await page.goto(`/pipeline/${PROJECT_ID}`);
+    await reviews.getByRole('button', { name: /^Delete the Initial review/ }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByText('Post-launch review deleted.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Gate Reviews' })).toBeVisible();
+    await expect(reviews).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
 });
@@ -114,11 +138,13 @@ test.describe('Post-launch review — PCR color, a lite project at launch', () =
   test('a Final review completes it, and its launch date moves the median TTM', async ({ page }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
-    // The value follows the KPI card's label row (U-21).
-    const medianTtm = page.locator('p', { hasText: /^Median TTM/ }).locator('xpath=../following-sibling::p[1]');
+    // The value follows the KPI card's label row.
+    const medianTtm = page.locator('p', { hasText: /^Months to Market/ }).locator('xpath=../following-sibling::p[1]');
+    // Report 32: the Pc reference table counts launched products by their Final review.
+    const portfolioRow = page.getByRole('table', { name: 'Launched products that succeeded' }).getByRole('row', { name: /This portfolio/ });
 
     await page.goto('/portfolio');
-    await expect(medianTtm).toHaveText(/^\d+d$/);
+    await expect(medianTtm).toHaveText(/^\d+$/);
     const before = await medianTtm.textContent();
 
     await page.goto('/pipeline/proj-pcr-color-concentrate');
@@ -142,8 +168,11 @@ test.describe('Post-launch review — PCR color, a lite project at launch', () =
     await expect(page.getByText('Post-launch review due.')).toBeHidden();
 
     await page.goto('/portfolio');
-    await expect(medianTtm).toHaveText(/^\d+d$/);
+    await expect(medianTtm).toHaveText(/^\d+$/);
     await expect(medianTtm).not.toHaveText(before ?? '');
+
+    await page.goto('/calculators/success-probabilities');
+    await expect(portfolioRow).toContainText('1 of 1');
     expect(pageErrors).toEqual([]);
   });
 });

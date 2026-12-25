@@ -3,8 +3,7 @@ import {
   calculateKillRates,
   calculateHitRate,
   calculateOnTimeGateRate,
-  calculateRdIntensity,
-  calculateMedianCycleTime,
+  spentShareOfRevenue,
   calculateRdMetrics,
 } from '@/modules/portfolio/model/rd-metrics';
 import { calculateFuzzyPayoff } from '@/modules/financials/model/fuzzy-payoff';
@@ -21,36 +20,23 @@ import {
 } from '@/composition/testing/fixtures/phase2-projects';
 
 describe('Empty portfolio: all functions return zeroed/null results', () => {
-  it('calculateKillRates → 0 before Development, none after', () => {
-    expect(calculateKillRates([])).toEqual({ beforeDevelopment: 0, inDevelopment: null });
+  it('calculateKillRates → no cases on either side', () => {
+    expect(calculateKillRates([])).toEqual({ beforeDevelopment: { count: 0, of: 0 }, inDevelopment: { count: 0, of: 0 } });
   });
 
-  it('calculateHitRate → null', () => {
-    expect(calculateHitRate([])).toBeNull();
+  it('calculateHitRate → no cases', () => {
+    expect(calculateHitRate([])).toEqual({ count: 0, of: 0 });
   });
 
-  it('calculateOnTimeGateRate → null', () => {
-    expect(calculateOnTimeGateRate([], [], '2026-12-09')).toBeNull();
+  it('calculateOnTimeGateRate → no cases', () => {
+    expect(calculateOnTimeGateRate([], [], '2026-12-09')).toEqual({ count: 0, of: 0 });
   });
 
-  it('calculateMedianCycleTime → null', () => {
-    expect(calculateMedianCycleTime([])).toBeNull();
-  });
-
-  it('calculateRdIntensity with revenue=0 → null', () => {
-    expect(calculateRdIntensity(0, 0)).toBeNull();
-  });
-
-  it('calculateRdMetrics → all null/zero fields', () => {
-    const m = calculateRdMetrics([], 0, 0, [], '2026-12-09');
-    expect(m.killRates).toEqual({ beforeDevelopment: 0, inDevelopment: null });
-    expect(m.hitRate).toBeNull();
-    expect(m.onTimeGateRate).toBeNull();
-    expect(m.cycleTime).toBeNull();
-    expect(m.rdIntensity).toBeNull();
-    expect(m.activeCount).toBe(0);
-    expect(m.killedCount).toBe(0);
-    expect(m.launchedCount).toBe(0);
+  it('calculateRdMetrics → no cases in any field', () => {
+    const m = calculateRdMetrics([], [], '2026-12-09');
+    expect(m.killRates).toEqual({ beforeDevelopment: { count: 0, of: 0 }, inDevelopment: { count: 0, of: 0 } });
+    expect(m.hitRate).toEqual({ count: 0, of: 0 });
+    expect(m.onTimeGateRate).toEqual({ count: 0, of: 0 });
   });
 
   it('detectGridlock with empty portfolio → ok, count=0', () => {
@@ -76,17 +62,11 @@ describe('Empty portfolio: all functions return zeroed/null results', () => {
 
 describe('Single project: each function handles correctly', () => {
   it('kill rates with one project killed at Gate 2 → all before Development', () => {
-    expect(calculateKillRates([KILLED_PROJECT])).toEqual({ beforeDevelopment: 1, inDevelopment: null });
+    expect(calculateKillRates([KILLED_PROJECT])).toEqual({ beforeDevelopment: { count: 1, of: 1 }, inDevelopment: { count: 0, of: 0 } });
   });
 
-  it('hitRate with one reviewed project → 1.0', () => {
-    expect(calculateHitRate([COMPLETED_HIT_PROJECT])).toBe(1.0);
-  });
-
-  it('medianCycleTime with one completed project → positive number', () => {
-    const result = calculateMedianCycleTime([COMPLETED_HIT_PROJECT]);
-    expect(result).not.toBeNull();
-    expect(result!).toBeGreaterThan(0);
+  it('hitRate with one reviewed project → 1 of 1', () => {
+    expect(calculateHitRate([COMPLETED_HIT_PROJECT])).toEqual({ count: 1, of: 1 });
   });
 
   it('calculateBudgetVariance on OVER_BUDGET_PROJECT → over-budget', () => {
@@ -139,8 +119,8 @@ describe('Zero values: no NaN/Infinity produced', () => {
     expect(result.variancePercent).toBeNull();
   });
 
-  it('rdIntensity with revenue=0 → null (no division by zero)', () => {
-    expect(calculateRdIntensity(500_000, 0)).toBeNull();
+  it('spent share with revenue=0 → null (no division by zero)', () => {
+    expect(spentShareOfRevenue([OVER_BUDGET_PROJECT], 0)).toBeNull();
   });
 
   it('gridlock threshold=0 → floors to 1 (no division by zero)', () => {
@@ -163,12 +143,8 @@ describe('Fixture data integrity: all functions accept PHASE2_FIXTURE_PROJECTS w
     expect(() => calculateOnTimeGateRate(PHASE2_FIXTURE_PROJECTS, [], '2026-12-09')).not.toThrow();
   });
 
-  it('calculateMedianCycleTime', () => {
-    expect(() => calculateMedianCycleTime(PHASE2_FIXTURE_PROJECTS)).not.toThrow();
-  });
-
   it('calculateRdMetrics', () => {
-    expect(() => calculateRdMetrics(PHASE2_FIXTURE_PROJECTS, 50_000_000, 3_000_000, [], '2026-12-09')).not.toThrow();
+    expect(() => calculateRdMetrics(PHASE2_FIXTURE_PROJECTS, [], '2026-12-09')).not.toThrow();
   });
 
   it('calculateFuzzyPayoff with fixture financial values', () => {

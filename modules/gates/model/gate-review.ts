@@ -1,4 +1,4 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { EcvSnapshotSchema } from '@/modules/financials/model';
 import { PsModelConfigSchema } from '@/modules/prism/model';
 import { LcaStatusSchema, PrismProjectStatusSchema, QualificationStageSchema, StageGateStageSchema } from '@/modules/projects/model';
@@ -10,8 +10,17 @@ export const GateReviewAttendeeSchema = z.object({
   name: z.string().min(1),
   role: z.string().min(1),
   signedOff: z.boolean().default(false),
+  /** ISO 8601, when the sign-off was ticked; absent in reviews recorded before it was kept. */
+  signedAt: z.string().exactOptional(),
+  /** Who ticked it: in DB mode the server puts the signed-in user's name here. */
+  signedBy: z.string().exactOptional(),
 });
 export type GateReviewAttendee = z.infer<typeof GateReviewAttendeeSchema>;
+
+/** An attendee signed off at `now` (ISO 8601), or with the sign-off taken back. */
+export function withSignOff({ id, name, role }: GateReviewAttendee, signedOff: boolean, now: string): GateReviewAttendee {
+  return { id, name, role, signedOff, ...(signedOff ? { signedAt: now } : {}) };
+}
 
 export const GateDeliverableSchema = z.object({
   id: z.string(),
@@ -32,14 +41,14 @@ export function byRecorded(a: Pick<GateReviewRecord, 'createdAt'>, b: Pick<GateR
   return a.createdAt.localeCompare(b.createdAt);
 }
 
-/** Go and Conditional Go pass the gate alike; a Conditional Go adds conditions to meet by a date (G-10). */
+/** Go and Conditional Go pass the gate alike; a Conditional Go adds conditions to meet by a date. */
 export function isGoDecision(decision: GateReviewDecision): boolean {
   return decision === 'go' || decision === 'conditional-go';
 }
 
 /**
- * A condition of a Conditional Go, to be met by its due date (G-10). A linked condition is met when
- * the customer reaches the stage (G-15), derived, never stored; any other is met when marked met.
+ * A condition of a Conditional Go, to be met by its due date. A linked condition is met when
+ * the customer reaches the stage, derived, never stored; any other is met when marked met.
  * Restated at a later gate, a condition keeps its id: the latest review holding it is where it lives.
  *
  * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. (a Go "subject to a condition being met
@@ -59,20 +68,26 @@ export const GateConditionSchema = z.object({
 });
 export type GateCondition = z.output<typeof GateConditionSchema>;
 
-/** A binary must-meet criterion: all must be met for a Go. */
-export const MustMeetCriterionSchema = z.object({
-  criterion: z.string(),
-  met: z.boolean(),
-  notes: z.string().exactOptional(),
-});
+/** A criterion the review left open, kept so the record says it was. Reviews recorded before leave it out. */
+const UnansweredCriterionSchema = z.object({ criterion: z.string(), unanswered: z.literal(true) });
+
+/** A binary must-meet criterion: all must be met for a Go, so only another decision leaves one unanswered. */
+export const MustMeetCriterionSchema = z.union([
+  z.object({ criterion: z.string(), met: z.boolean(), notes: z.string().exactOptional() }),
+  UnansweredCriterionSchema,
+]);
 export type MustMeetCriterion = z.output<typeof MustMeetCriterionSchema>;
 
-/** A should-meet criterion scored 0-10; a low total raises a flag but no single score kills. */
-export const ShouldMeetCriterionSchema = z.object({
-  criterion: z.string(),
-  score: z.number().min(0).max(10),
-  notes: z.string().exactOptional(),
-});
+/**
+ * A should-meet criterion scored 0-10, or met or not when it states a threshold (`isThreshold`); a low
+ * total raises a flag but no single answer kills. Reviews recorded before thresholds took a Yes or No
+ * hold a score for them.
+ */
+export const ShouldMeetCriterionSchema = z.union([
+  z.object({ criterion: z.string(), score: z.number().min(0).max(10), notes: z.string().exactOptional() }),
+  z.object({ criterion: z.string(), met: z.boolean(), notes: z.string().exactOptional() }),
+  UnansweredCriterionSchema,
+]);
 export type ShouldMeetCriterion = z.output<typeof ShouldMeetCriterionSchema>;
 
 /**
@@ -87,7 +102,7 @@ export const GateSnapshotSchema = EcvSnapshotSchema.extend({
   prismScore: z.number().nullable(),
   pi: z.number().nullable(),
   resourcesRemaining: z.number().nullable(),
-  // What a later check of Ps against outcomes needs, frozen with the decision (handoff block 5).
+  // What a later check of Ps against outcomes needs, frozen with the decision.
   // Present only with a complete scorecard; absent in snapshots recorded before 2026-12-15.
   /** The seven criterion scores behind `prismScore`. */
   mainScores: z.record(z.string(), z.number()).exactOptional(),
@@ -107,15 +122,15 @@ export const GateProjectStateSchema = z.object({
   status: PrismProjectStatusSchema,
   /** The next gate date it held, null for none; absent in reviews recorded before Undo (wave 3B). */
   nextGateDate: z.string().nullable().exactOptional(),
-  /** Its requested gate review, null for none (G-11); absent in reviews recorded before the gate monitor. */
+  /** Its requested gate review, null for none; absent in reviews recorded before the gate monitor. */
   gateReviewRequestedAt: z.string().nullable().exactOptional(),
-  /** Its LCA status, null for none (G-13); absent in reviews recorded before the review could set it. */
+  /** Its LCA status, null for none; absent in reviews recorded before the review could set it. */
   lcaStatus: LcaStatusSchema.nullable().exactOptional(),
 });
 export type GateProjectState = z.output<typeof GateProjectStateSchema>;
 
 /**
- * A recorded gate decision, the only one PrismOS keeps (G-01). "Gates with teeth": a Go should
+ * A recorded gate decision, the only one PrismOS keeps. "Gates with teeth": a Go should
  * commit resources (`resourcesCommitted`, with FTEs and budget).
  *
  * @see Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA.
@@ -135,17 +150,20 @@ export const GateReviewRecordSchema = z.object({
   resourcesCommitted: z.boolean().exactOptional(),
   committedFtes: z.number().min(0).exactOptional(),
   committedBudget: z.number().min(0).exactOptional(),
+  /** Who made the decision, such as a review board. */
   decidedBy: z.string().exactOptional(),
+  /** Who recorded it: in DB mode the server puts the signed-in user's name here. */
+  recordedBy: z.string().exactOptional(),
   prismEvaluationId: z.string().exactOptional(),
   before: GateProjectStateSchema.exactOptional(),
   after: GateProjectStateSchema.exactOptional(),
   /** ISO date agreed for the next gate. */
   nextGateDate: z.string().exactOptional(),
-  /** A Conditional Go's conditions (G-10). */
+  /** A Conditional Go's conditions. */
   conditions: z.array(GateConditionSchema).exactOptional(),
-  /** The supply and vulnerability answers, at Gates 2, 3 and 4 (G-12). */
+  /** The supply and vulnerability answers, at Gates 2, 3 and 4. */
   supplyCheck: SupplyCheckSchema.exactOptional(),
-  /** The eco-design answers for the stage just finished (G-13). */
+  /** The eco-design answers for the stage just finished. */
   ecoCheck: EcoCheckSchema.exactOptional(),
   snapshot: GateSnapshotSchema.exactOptional(),
   createdAt: z.string(),
@@ -156,10 +174,15 @@ export const GateReviewRecordSchema = z.object({
 });
 export type GateReviewRecord = z.output<typeof GateReviewRecordSchema>;
 
+/**
+ * What the team brings to each gate: the work of the stage the gate closes.
+ *
+ * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. (docs/research/03-stage-gate-process.md, "Gate Descriptions and Criteria").
+ */
 export const DEFAULT_GATE_DELIVERABLES: Record<1|2|3|4|5, string[]> = {
-  1: ['Preliminary market assessment', 'Preliminary technical assessment'],
-  2: ['Detailed market study (VoC)', 'Detailed technical assessment', 'Business case draft'],
-  3: ['Full business case', 'Project charter', 'Resource plan', 'Risk assessment'],
-  4: ['Validated prototype', 'Market launch plan', 'Updated financial projections'],
-  5: ['Launch readiness checklist', 'Post-launch review plan'],
+  1: ['Idea brief'],
+  2: ['Preliminary market assessment', 'Preliminary technical assessment'],
+  3: ['Detailed market study (VoC)', 'Detailed technical assessment', 'Full business case', 'Project charter', 'Resource plan', 'Risk assessment'],
+  4: ['Validated prototype', 'Test plan', 'Market launch plan', 'Updated financial projections'],
+  5: ['Test results', 'Launch readiness checklist', 'Post-launch review plan'],
 };

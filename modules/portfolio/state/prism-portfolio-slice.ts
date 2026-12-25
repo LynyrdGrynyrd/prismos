@@ -2,99 +2,34 @@
  * PrismOS Prism Portfolio Slice — portfolio-level settings for the PrismOS data model.
  *
  * Settings are stored on the portfolio record and saved through the DAL, revenue and the
- * gridlock threshold with the rest, so every browser on a shared portfolio reads the same (D-20).
+ * gridlock threshold with the rest, so every browser on a shared portfolio reads the same.
  */
 
 import { produce } from 'immer';
+import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
-import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
+import { DEFAULT_PORTFOLIO_SETTINGS, makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 import type { StrategicBucket } from '@/modules/strategy/model';
-import type { PsModelConfig } from '@/modules/prism/model';
-import { DEFAULT_PS_MODEL, rederivePrismResults } from '@/modules/prism/model';
+import { rederivePrismResults } from '@/modules/prism/model';
 import type { AppStore } from '@/composition/store/index';
-import { getDAL } from '@/composition/store/dal-provider';
-import { persist } from '@/modules/projects/state';
-
-// ---------------------------------------------------------------------------
-// Default settings
-// ---------------------------------------------------------------------------
-
-const DEFAULT_SETTINGS: PortfolioSettings = {
-  defaultDiscountRate: 0.05,
-  npviLookbackYears: 5,
-  psModel: DEFAULT_PS_MODEL,
-  strategicBuckets: [
-    {
-      id: 'bucket-incremental',
-      name: 'Incremental',
-      targetAllocationPercent: 30,
-    },
-    {
-      id: 'bucket-adjacent',
-      name: 'Adjacent',
-      targetAllocationPercent: 30,
-    },
-    {
-      id: 'bucket-transformational',
-      name: 'Transformational',
-      targetAllocationPercent: 40,
-    },
-  ],
-  gateTemplates: {
-    '1': {
-      mustMeet: ['Strategic alignment confirmed', 'No regulatory barriers identified'],
-      shouldMeet: ['Market size adequate', 'Technical feasibility plausible', 'Team available'],
-    },
-    '2': {
-      mustMeet: [
-        'Business case completed',
-        'VoC research conducted (≥10 customers)',
-        'IP freedom-to-operate confirmed',
-      ],
-      shouldMeet: ['ECV positive', 'PRISM score ≥ 65', 'Resource plan realistic'],
-    },
-    '3': {
-      mustMeet: ['Development plan approved', 'Prototype meets spec', 'Launch plan defined'],
-      shouldMeet: ['ECV above portfolio hurdle', 'PRISM score ≥ 65', 'Key technical risk mitigated'],
-    },
-    '4': {
-      mustMeet: [
-        'Beta testing complete',
-        'Manufacturing process validated',
-        'Launch supply chain ready',
-      ],
-      shouldMeet: ['ECV exceeds hurdle rate', 'Customer satisfaction ≥8/10', 'Margin target met'],
-    },
-    '5': {
-      mustMeet: [
-        'Regulatory/compliance confirmed',
-        'Launch supply chain secured',
-        'Sales force trained',
-      ],
-      shouldMeet: ['Revenue forecast validated', 'Launch budget approved'],
-    },
-  },
-};
-
-/** Revenue and the gridlock threshold the settings hold: none entered reads as $0 and 10 projects. */
-function analyticsOf(settings: PortfolioSettings): { portfolioRevenue: number; gridlockThreshold: number } {
-  return { portfolioRevenue: settings.portfolioRevenue ?? 0, gridlockThreshold: settings.gridlockThreshold ?? 10 };
-}
+import { loadShared, recordWriter } from '@/composition/store/shared-records';
 
 // ---------------------------------------------------------------------------
 // Slice interface
 // ---------------------------------------------------------------------------
 
 export interface PrismPortfolioSlice {
-  /** Portfolio-level settings for PrismOS (discount rate, Ps model, strategic buckets). */
+  /** The portfolio record; null until one is stored. */
+  prismPortfolio: Portfolio | null;
+  /**
+   * Portfolio-level settings for PrismOS (discount rate, Ps model, strategic buckets, revenue and
+   * the gridlock threshold, read through `portfolioAnalytics`). `loadPrismData` loads them from the
+   * portfolio record it reads.
+   */
   portfolioSettings: PortfolioSettings;
-  /** Total portfolio revenue in $; used for R&D intensity metric. */
-  portfolioRevenue: number;
-  /** Gridlock threshold: max active projects before gridlock warning. */
-  gridlockThreshold: number;
-  /** Load portfolio settings from the portfolio record through the DAL. */
-  loadPortfolioSettings: () => Promise<void>;
+  /** Load the portfolio record and its settings through the DAL; `loadPrismData` calls it. */
+  loadPortfolio: () => Promise<void>;
   /** Set portfolio revenue on the portfolio settings; resolves to whether the record was saved. */
   setPortfolioRevenue: (n: number) => Promise<boolean>;
   /** Set the gridlock threshold on the portfolio settings; resolves to whether the record was saved. */
@@ -103,7 +38,7 @@ export interface PrismPortfolioSlice {
    * Replace the full set of strategic bucket targets.
    * The `buckets` array replaces `portfolioSettings.strategicBuckets` entirely.
    * Each settings update resolves to whether the portfolio record was saved; a failed save is
-   * already reported (`persist`), so a caller only holds back its success message.
+   * already reported and taken back (`recordWriter`), so a caller only holds back its success message.
    */
   updateBucketTargets: (buckets: StrategicBucket[]) => Promise<boolean>;
   /**
@@ -112,15 +47,12 @@ export interface PrismPortfolioSlice {
    */
   updateDiscountRate: (rate: number) => Promise<boolean>;
   /**
-   * Update the Ps conversion model config.
-   * Stored in portfolioSettings.psModel; every PRISM result in the store is re-derived with it.
-   */
-  updatePsModel: (config: PsModelConfig) => Promise<boolean>;
-  /**
    * Update the NPVI lookback period in years (1-20).
    * Stored in portfolioSettings.npviLookbackYears.
    */
   updateNpviLookbackYears: (years: number) => Promise<boolean>;
+  /** Replace the must-meet and should-meet criteria each gate asks. Recorded reviews keep the ones they answered. */
+  updateGateTemplates: (templates: PortfolioSettings['gateTemplates']) => Promise<boolean>;
 }
 
 // ---------------------------------------------------------------------------
@@ -128,8 +60,24 @@ export interface PrismPortfolioSlice {
 // ---------------------------------------------------------------------------
 
 export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPortfolioSlice> = (set, get) => {
+  const show = (portfolio: Portfolio | null) => ({ prismPortfolio: portfolio, portfolioSettings: portfolio?.settings ?? DEFAULT_PORTFOLIO_SETTINGS });
+  const portfolios = recordWriter<Portfolio>({
+    name: () => 'the portfolio settings',
+    putBack: (_id, stored) => set(show(stored ?? null)),
+    reload: async () => {
+      await get().loadPortfolio();
+      // Their settings may hold another Ps model.
+      set({ prismProjects: rederivePrismResults(get().prismProjects, get().portfolioSettings.psModel) });
+    },
+  });
+
   /** Apply a settings change, mirror it onto the portfolio record, and save that record. */
-  function saveSettings(mutate: (settings: PortfolioSettings) => void): Promise<boolean> {
+  async function saveSettings(mutate: (settings: PortfolioSettings) => void): Promise<boolean> {
+    if (get().loadFailures.includes('portfolio')) {
+      // The settings on screen are not the stored ones, and the save writes them all.
+      toast.error('The portfolio settings could not be loaded, so they cannot be saved. Try again first.');
+      return false;
+    }
     set(
       produce((state: PrismPortfolioSlice) => {
         mutate(state.portfolioSettings);
@@ -143,46 +91,28 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
       updatedAt: new Date().toISOString(),
     };
     set({ prismPortfolio: portfolio });
-    // No DAL (unit tests): nothing to save, nothing failed.
-    let saved = Promise.resolve(true);
-    persist((dal) => {
-      const write = dal.portfolio.upsert(portfolio);
-      saved = write.then(
-        () => true,
-        () => false,
-      );
-      return write;
-    });
-    return saved;
+    return portfolios.save(portfolio, (dal) => dal.portfolio.upsert(portfolio));
   }
 
   return {
-    portfolioSettings: DEFAULT_SETTINGS,
-    ...analyticsOf(DEFAULT_SETTINGS),
+    prismPortfolio: null,
+    portfolioSettings: DEFAULT_PORTFOLIO_SETTINGS,
 
-    loadPortfolioSettings: async () => {
-      let settings = DEFAULT_SETTINGS;
-      try {
-        settings = (await getDAL().portfolio.get())?.settings ?? DEFAULT_SETTINGS;
-      } catch (err) {
-        console.error('[prism-portfolio-slice] DAL load failed.', err);
-      }
-      set({ portfolioSettings: settings, ...analyticsOf(settings) });
-    },
+    loadPortfolio: () =>
+      loadShared(set, 'portfolio', (dal) => dal.portfolio.get(), (portfolio) => {
+        portfolios.remember(portfolio ? [portfolio] : []);
+        return show(portfolio);
+      }),
 
-    setPortfolioRevenue: (n) => {
-      set({ portfolioRevenue: n });
-      return saveSettings((settings) => {
+    setPortfolioRevenue: (n) =>
+      saveSettings((settings) => {
         settings.portfolioRevenue = n;
-      });
-    },
+      }),
 
-    setGridlockThreshold: (n) => {
-      set({ gridlockThreshold: n });
-      return saveSettings((settings) => {
+    setGridlockThreshold: (n) =>
+      saveSettings((settings) => {
         settings.gridlockThreshold = n;
-      });
-    },
+      }),
 
     updateBucketTargets: (buckets) =>
       saveSettings((settings) => {
@@ -194,18 +124,14 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
         settings.defaultDiscountRate = rate;
       }),
 
-    updatePsModel: (config) => {
-      const saved = saveSettings((settings) => {
-        settings.psModel = config;
-      });
-      // Stored Ps came from the old model; the next edit of each project saves the new results.
-      set({ prismProjects: rederivePrismResults(get().prismProjects, config) });
-      return saved;
-    },
-
     updateNpviLookbackYears: (years) =>
       saveSettings((settings) => {
         settings.npviLookbackYears = years;
+      }),
+
+    updateGateTemplates: (templates) =>
+      saveSettings((settings) => {
+        settings.gateTemplates = templates;
       }),
   };
 };

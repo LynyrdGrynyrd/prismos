@@ -6,7 +6,8 @@
  */
 
 import type { InferInsertModel, InferSelectModel, Table } from 'drizzle-orm';
-import type { z } from '@/shared/lib/zod';
+import type * as z from '@/shared/lib/zod';
+import { RefusedWrite } from '../api/refused-write';
 
 /**
  * How a schema value sits in its column:
@@ -44,18 +45,26 @@ type NoColumnFill = ((decoded: Record<string, unknown>) => unknown) | null;
 
 export const nowIso = (): string => new Date().toISOString();
 
-/** The row to insert or set for a record. An absent optional field is written as null, so it clears. */
+/**
+ * The row to insert or set for a record. An absent optional field is written as null, so it clears.
+ * The schemas take any text as an id or a timestamp, so a blank id or a date the column cannot hold
+ * is refused here, by the field's name.
+ */
 export function encodeRecord<T extends Record<string, unknown>, TTable extends Table>(
   codec: EntityCodec<T, TTable>,
   record: T,
 ): InferInsertModel<TTable> {
   const row: Record<string, unknown> = {};
+  if (String(record['id']).trim() === '') throw new RefusedWrite(400, 'The id is empty.');
   for (const [key, field] of Object.entries(codec.fields)) {
     const value = record[key];
     if (value === undefined) row[field.column] = null;
     else if (field.encoding === 'json') row[field.column] = JSON.stringify(value);
-    else if (field.encoding === 'epochMs') row[field.column] = Date.parse(String(value));
-    else row[field.column] = value;
+    else if (field.encoding === 'epochMs') {
+      const time = Date.parse(String(value));
+      if (Number.isNaN(time)) throw new RefusedWrite(400, `${key} is not a date.`);
+      row[field.column] = time;
+    } else row[field.column] = value;
   }
   // Every key written is a column of TTable (Field.column is keyof its row).
   return row as InferInsertModel<TTable>;

@@ -28,7 +28,7 @@ describe('AppSidebar', () => {
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard');
   });
 
-  it('offers the guided tour from every page, on the dashboard (A-06)', () => {
+  it('offers the guided tour from every page, on the dashboard', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
     onTestFinished(() => {
       vi.unstubAllGlobals();
@@ -54,7 +54,7 @@ describe('AppSidebar', () => {
     expect(screen.getByRole('link', { name: 'Calculators' })).toHaveAttribute('href', '/calculators');
   });
 
-  it('drops the brand link\'s side padding on the collapsed rail, so the tile fits (A-34)', () => {
+  it('drops the brand link\'s side padding on the collapsed rail, so the tile fits', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
     onTestFinished(() => {
       vi.unstubAllGlobals();
@@ -92,7 +92,7 @@ describe('AppSidebar', () => {
       return { user, sheet: screen.getByRole('dialog') };
     }
 
-    it('closes the sheet when a page is chosen (A-03)', async () => {
+    it('closes the sheet when a page is chosen', async () => {
       const { user, sheet } = await openSheet();
       // jsdom cannot navigate; the click is what matters here.
       const strategy = within(sheet).getByRole('link', { name: 'Strategy' });
@@ -101,14 +101,14 @@ describe('AppSidebar', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
 
-    it('closes the sheet on the first Escape: no hidden tooltip takes it (A-04)', async () => {
+    it('closes the sheet on the first Escape: no hidden tooltip takes it', async () => {
       const { user, sheet } = await openSheet();
       within(sheet).getByRole('link', { name: 'Dashboard' }).focus();
       await user.keyboard('{Escape}');
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
 
-    it('hands focus back to the trigger when the sheet closes (A-04)', async () => {
+    it('hands focus back to the trigger when the sheet closes', async () => {
       const { user } = await openSheet();
       await user.keyboard('{Escape}');
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

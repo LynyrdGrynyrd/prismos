@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
-/** Follows docs/showcase/walkthrough.md beat by beat (U-34), by the names the script puts in bold. */
+/** Follows docs/showcase/walkthrough.md beat by beat, by the names the script puts in bold. */
 const SCRIPT = readFileSync('docs/showcase/walkthrough.md', 'utf8');
 const FLAGSHIP = 'Halogen-Free Flame-Retardant PA6';
 
@@ -39,19 +39,19 @@ test.describe('Two-minute walkthrough', () => {
 
     // 0:15 Dashboard
     await page.getByRole('link', { name: named('Open the dashboard') }).click();
-    await expect(page.getByRole('heading', { level: 1, name: named('Portfolio Dashboard') })).toBeVisible();
-    await expect(page.getByText(named('$20.8M'), { exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: named('Portfolio Map') })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: named('Dashboard') })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: named('4 projects need a gate review') })).toBeVisible();
+    await expect(page.getByRole('button', { name: named('Record decision') }).first()).toBeVisible();
 
-    // 0:30 Pipeline: sort by PI, highest first, with the keyboard; the flagship is the third row
+    // 0:30 Pipeline: sort by PI, highest first, with the keyboard; the flagship is the second row
     await sidebar.getByRole('link', { name: named('Pipeline') }).click();
-    await page.getByRole('button', { name: named('PI'), exact: true }).focus();
+    await page.getByRole('columnheader', { name: named('PI') }).getByRole('button', { name: 'PI', exact: true }).focus();
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('columnheader', { name: 'PI' })).toHaveAttribute('aria-sort', 'descending');
-    await expect(page.locator('tbody tr').nth(2)).toContainText(named(FLAGSHIP));
-    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
-    await expect(page.locator('tbody tr').nth(2)).toBeFocused();
+    await expect(page.locator('tbody tr').nth(1)).toContainText(named(FLAGSHIP));
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+    await expect(page.locator('tbody tr').nth(1).getByRole('link')).toBeFocused();
     await page.keyboard.press('Enter');
 
     // 0:45 Project overview
@@ -61,16 +61,15 @@ test.describe('Two-minute walkthrough', () => {
 
     // 1:00 PRISM
     await project.getByRole('link', { name: named('PRISM') }).click();
-    await expect(page.getByText(named('Total PRISM Score'))).toBeVisible();
-    await expect(page.getByText(named('74.4'), { exact: true })).toBeVisible();
-    await expect(page.getByText(named('Ps (PRISM estimate)'), { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(named('69%'), { exact: true })).toBeVisible();
-    await expect(page.getByText(/^Ps approximation based on published validation data/)).toBeVisible();
+    await page.getByRole('tab', { name: named('Group') }).click();
+    const team = page.getByRole('region', { name: named('Team Score') });
+    for (const text of ['74.4', 'Ps (PRISM estimate)', '69%']) await expect(team.getByText(named(text), { exact: true })).toBeVisible();
+    await expect(team.getByText(/^Ps approximation from examples Cooper published/)).toBeVisible();
 
     // 1:15 Financials
     await project.getByRole('link', { name: named('Financials') }).click();
-    await expect(page.getByText(named('Gate-specific ECV (Gate 4)'))).toBeVisible();
-    await expect(page.getByText(named('$8,124,537'), { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(named('$8.3M on average. 56% chance of a gain.'))).toBeVisible();
+    await expect(page.getByRole('heading', { name: named('What Can Happen') })).toBeVisible();
     await page.getByRole('tab', { name: named('Monte Carlo') }).click();
     await page.getByRole('button', { name: named('Run 10,000 Simulations') }).click();
     await expect(page.getByRole('heading', { name: named('ECV Distribution') })).toBeVisible();
@@ -81,8 +80,10 @@ test.describe('Two-minute walkthrough', () => {
     await expect(page.locator('body')).toHaveAttribute('data-printed', 'true');
 
     // 1:40 Portfolio review pack
-    await sidebar.getByRole('link', { name: named('Portfolio') }).click();
-    await page.getByRole('link', { name: named('Review pack') }).click();
+    await sidebar.getByRole('link', { name: named('Portfolio'), exact: true }).click();
+    await expect(page.getByText(named('$22.9M'), { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: named('Portfolio Map') })).toBeVisible();
+    await sidebar.getByRole('link', { name: named('Portfolio Review') }).click();
     await expect(page.getByRole('heading', { level: 1, name: named('Portfolio Review') })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: named('Ranked by Productivity Index') })).toBeVisible();
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generateBackupCodes } from '../backup-codes';
 
 describe('generateBackupCodes', () => {
-  // D-26: codes mixed 0/O and 1/l/I, and they are read off paper and typed back.
+  // Codes mixed 0/O and 1/l/I, and they are read off paper and typed back.
   it('makes 10 different codes of two groups of five, with no characters that look alike', () => {
     const codes = generateBackupCodes();
 

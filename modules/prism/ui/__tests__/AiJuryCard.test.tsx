@@ -2,8 +2,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { axe } from 'vitest-axe';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
+import { calculateAiJury } from '@/modules/prism/model/ai-jury';
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import type { PrismRater, PrismRaterScores } from '@/modules/projects/model';
@@ -31,7 +32,12 @@ vi.mock('recharts', async () => {
   };
 });
 
-const store = vi.hoisted(() => ({ setPrismRaterModel: vi.fn() }));
+const store = vi.hoisted(() => ({
+  setPrismRaterModel: vi.fn(),
+  updatePrismProject: vi.fn(),
+  viewerRole: null as string | null,
+  prismProjects: [] as { id: string; risks?: { title: string }[] }[],
+}));
 vi.mock('@/composition/store', () => ({
   useStore: (selector: (state: typeof store) => unknown) => selector(store),
 }));
@@ -55,7 +61,7 @@ function renderJury(runs: [PrismRater, number][]) {
   const raters = [team, ...runs.map(([r]) => r)];
   const raterScores = [uniform('team', 8), ...runs.map(([r, total]) => uniform(r.id, total / 10))];
   const evaluation = { raters, raterScores, calculations: calculateAllPrism({ raters, raterScores }, DEFAULT_PS_MODEL) };
-  return render(<AiJuryCard projectId="p1" evaluationId="e1" evaluation={evaluation} psModel={DEFAULT_PS_MODEL} />);
+  return render(<AiJuryCard projectId="p1" evaluationId="e1" evaluation={evaluation} jury={calculateAiJury(evaluation, DEFAULT_PS_MODEL)} psModel={DEFAULT_PS_MODEL} />);
 }
 
 const CORE: [PrismRater, number][] = [
@@ -66,7 +72,7 @@ const CORE: [PrismRater, number][] = [
   [ai('chatgpt', 'ChatGPT'), 63.8],
 ];
 
-describe('AiJuryCard (P-03, P-07)', () => {
+describe('AiJuryCard', () => {
   it("titles CORE's jury by its consensus and the team gap, and marks DeepSeek outside the band", () => {
     renderJury(CORE);
     expect(screen.getByRole('heading', { name: 'AI Consensus 63.9, 16.1 Below the Team' })).toBeInTheDocument();
@@ -108,6 +114,16 @@ describe('AiJuryCard (P-03, P-07)', () => {
     expect(store.setPrismRaterModel).toHaveBeenCalledWith('p1', 'e1', 'legacy', 'Gemini');
   });
 
+  it('does not offer an evaluator to name the model of a run that is not theirs', () => {
+    store.viewerRole = 'evaluator';
+    onTestFinished(() => {
+      store.viewerRole = null;
+    });
+    renderJury([[ai('legacy'), 70]]);
+    expect(screen.getByRole('row', { name: /^legacy run/ })).toHaveTextContent('Not in jury: model not recorded');
+    expect(screen.queryByRole('button', { name: 'Set model' })).toBeNull();
+  });
+
   it('counts AI runs that are not in the jury in its title', () => {
     renderJury([[ai('legacy'), 70]]);
     expect(screen.getByRole('heading', { name: '1 AI Run, None in the Jury Yet' })).toBeInTheDocument();
@@ -135,7 +151,7 @@ describe('AiJuryCard (P-03, P-07)', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('scrolls the runs table in a region the keyboard can reach (B-11)', () => {
+  it('scrolls the runs table in a region the keyboard can reach', () => {
     renderJury(CORE);
     const region = screen.getByRole('region', { name: 'AI jury runs' });
     expect(region).toHaveAttribute('tabindex', '0');
@@ -146,7 +162,7 @@ describe('AiJuryCard (P-03, P-07)', () => {
   });
 });
 
-describe('AiJuryCard audit trail (P-05)', () => {
+describe('AiJuryCard audit trail', () => {
   const prompt = { id: 'p1', kind: 'prism-score' as const, version: 'prism-score/2', text: 'Prompt version: prism-score/2\n\nScore this project.', copiedAt: '2026-12-11T09:00:00.000Z' };
   const pasted = (rater: PrismRater, promptId: string | null): PrismRater => ({
     ...rater,
@@ -163,7 +179,7 @@ describe('AiJuryCard audit trail (P-05)', () => {
     const raters = [team, ...runs.map(([r]) => r)];
     const raterScores = [uniform('team', 8), ...runs.map(([r, total]) => uniform(r.id, total / 10))];
     const evaluation = { raters, raterScores, prompts: [prompt], calculations: calculateAllPrism({ raters, raterScores }, DEFAULT_PS_MODEL) };
-    return render(<AiJuryCard projectId="p1" evaluationId="e1" evaluation={evaluation} psModel={DEFAULT_PS_MODEL} />);
+    return render(<AiJuryCard projectId="p1" evaluationId="e1" evaluation={evaluation} jury={calculateAiJury(evaluation, DEFAULT_PS_MODEL)} psModel={DEFAULT_PS_MODEL} />);
   }
 
   const row = (model: string) => screen.getAllByRole('row').find((r) => within(r).queryByText(model, { exact: true }))!;
@@ -197,7 +213,7 @@ describe('AiJuryCard audit trail (P-05)', () => {
   });
 });
 
-describe('AiJuryCard AI-PRISM output (P-04)', () => {
+describe('AiJuryCard AI-PRISM output', () => {
   const output = {
     factorSd: { PA: 1.2 },
     totalSd: 6.5,
@@ -251,6 +267,56 @@ describe('AiJuryCard AI-PRISM output (P-04)', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText(output.bearCase)).not.toBeInTheDocument();
   });
+
+  it("adds a run's risk to the project's register as an open risk under Other", async () => {
+    const user = userEvent.setup();
+    store.prismProjects = [{ id: 'p1' }];
+    store.updatePrismProject.mockClear();
+    renderJury(runs);
+
+    await user.click(screen.getByRole('button', { name: 'Claude' }));
+    await user.click(within(row('Scale-up yield')).getByRole('button', { name: 'Add Scale-up yield to the register' }));
+
+    expect(store.updatePrismProject).toHaveBeenCalledWith('p1', {
+      risks: [{
+        id: expect.any(String),
+        title: 'Scale-up yield',
+        category: 'other',
+        likelihood: 'medium',
+        impact: 'high',
+        mitigation: 'Pilot run first.',
+        status: 'open',
+        createdAt: expect.any(String),
+      }],
+    });
+  });
+
+  it('moves focus to "In register" once the risk is added, not to the page', async () => {
+    const user = userEvent.setup();
+    store.prismProjects = [{ id: 'p1' }];
+    store.updatePrismProject.mockImplementation((id: string, patch: { risks: { title: string }[] }) => {
+      store.prismProjects = [{ id, ...patch }];
+    });
+    try {
+      renderJury(runs);
+      await user.click(screen.getByRole('button', { name: 'Claude' }));
+      await user.click(within(row('Scale-up yield')).getByRole('button', { name: 'Add Scale-up yield to the register' }));
+
+      expect(within(row('Scale-up yield')).getByText('In register')).toHaveFocus();
+    } finally {
+      store.updatePrismProject.mockReset();
+    }
+  });
+
+  it('marks a risk already in the register, with no Add', async () => {
+    const user = userEvent.setup();
+    store.prismProjects = [{ id: 'p1', risks: [{ title: 'Scale-up yield' }] }];
+    renderJury(runs);
+
+    await user.click(screen.getByRole('button', { name: 'Claude' }));
+    expect(within(row('Scale-up yield')).getByText('In register')).toBeInTheDocument();
+    expect(within(row('Scale-up yield')).queryByRole('button')).not.toBeInTheDocument();
+  });
 });
 
 describe('AiJuryCard open runs', () => {
@@ -262,19 +328,16 @@ describe('AiJuryCard open runs', () => {
       const raterScores = [uniform('team', 8), ...runs.map(([r, total]) => uniform(r.id, total / 10))];
       return { raters, raterScores, calculations: calculateAllPrism({ raters, raterScores }, DEFAULT_PS_MODEL) };
     };
+    const first = build([[claude, 62.5], [ai('gemini', 'Gemini'), 67.5]]);
     const { rerender } = render(
-      <AiJuryCard projectId="p1" evaluationId="e1" evaluation={build([[claude, 62.5], [ai('gemini', 'Gemini'), 67.5]])} psModel={DEFAULT_PS_MODEL} />,
+      <AiJuryCard projectId="p1" evaluationId="e1" evaluation={first} jury={calculateAiJury(first, DEFAULT_PS_MODEL)} psModel={DEFAULT_PS_MODEL} />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Claude' }));
     expect(screen.getByText(output.bearCase)).toBeInTheDocument();
 
+    const second = build([[claude, 62.5], [ai('gemini', 'Gemini'), 67.5], [ai('claude-2', 'Claude'), 64.0]]);
     rerender(
-      <AiJuryCard
-        projectId="p1"
-        evaluationId="e1"
-        evaluation={build([[claude, 62.5], [ai('gemini', 'Gemini'), 67.5], [ai('claude-2', 'Claude'), 64.0]])}
-        psModel={DEFAULT_PS_MODEL}
-      />,
+      <AiJuryCard projectId="p1" evaluationId="e1" evaluation={second} jury={calculateAiJury(second, DEFAULT_PS_MODEL)} psModel={DEFAULT_PS_MODEL} />,
     );
     expect(screen.getByRole('button', { name: 'claude run' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText(output.bearCase)).toBeInTheDocument();

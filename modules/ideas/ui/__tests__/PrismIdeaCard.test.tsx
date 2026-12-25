@@ -6,7 +6,7 @@ import 'vitest-axe/extend-expect';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { PrismIdeaCard } from '../PrismIdeaCard';
 
-const STAMP = '2026-12-01T12:00:00.000Z';
+const STAMP = '2026-12-01T10:00:00.000Z';
 const IDEA: IdeaModel = {
   id: 'idea-1',
   title: 'Bio-based plasticizer',
@@ -19,18 +19,18 @@ const IDEA: IdeaModel = {
 };
 
 function renderCard(idea: IdeaModel) {
-  return render(<PrismIdeaCard idea={idea} onStartReview={vi.fn()} onOpenReview={vi.fn()} onReopen={vi.fn()} />);
+  return render(<PrismIdeaCard idea={idea} onReview={vi.fn()} onReopen={vi.fn()} />);
 }
 
 describe('PrismIdeaCard', () => {
-  it('shows a declined idea’s reason, notes and reviewer (C-09)', async () => {
+  it('shows a declined idea’s reason, notes and reviewer', async () => {
     const { container } = renderCard({
       ...IDEA,
       status: 'declined',
       declineReason: 'Not a fit',
       reviewNotes: 'Too costly',
       reviewedBy: 'Dana',
-      reviewedAt: '2026-12-02T12:00:00.000Z',
+      reviewedAt: '2026-12-02T10:00:00.000Z',
     });
 
     expect(screen.getByText('Decline reason:').parentElement).toHaveTextContent('Decline reason: Not a fit');
@@ -39,8 +39,8 @@ describe('PrismIdeaCard', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('shows a promoted idea’s notes and reviewer, and no decline reason (C-09)', () => {
-    renderCard({ ...IDEA, status: 'promoted', declineReason: 'Old reason', reviewNotes: 'Strong fit', reviewedAt: '2026-12-02T12:00:00.000Z' });
+  it('shows a promoted idea’s notes and reviewer, and no decline reason', () => {
+    renderCard({ ...IDEA, status: 'promoted', declineReason: 'Old reason', reviewNotes: 'Strong fit', reviewedAt: '2026-12-02T10:00:00.000Z' });
 
     expect(screen.getByText('Review notes:').parentElement).toHaveTextContent('Review notes: Strong fit');
     expect(screen.getByText('Reviewed Dec 2, 2026')).toBeInTheDocument();
@@ -55,7 +55,7 @@ describe('PrismIdeaCard', () => {
   });
 });
 
-describe('PrismIdeaCard long words (C-08)', () => {
+describe('PrismIdeaCard long words', () => {
   it('wraps a long title or tag inside the card and keeps the badge whole', () => {
     const word = 'Polyamide'.repeat(12);
     const { container } = renderCard({ ...IDEA, title: `Test ${word}`, tags: [word] });
@@ -68,32 +68,33 @@ describe('PrismIdeaCard long words (C-08)', () => {
   });
 });
 
-describe('PrismIdeaCard in the dark theme (C-26)', () => {
+describe('PrismIdeaCard in the dark theme', () => {
   it.each([
-    ['under-review', 'Under Review', 'dark:bg-amber-950'],
-    ['promoted', 'Promoted', 'dark:bg-emerald-950'],
-    ['declined', 'Declined', 'dark:bg-rose-950'],
-  ] as const)('gives the %s badge a dark fill', (status, label, darkFill) => {
+    ['under-review', 'Under Review', 'bg-warning/10'],
+    ['promoted', 'Promoted', 'bg-success/10'],
+    ['declined', 'Declined', 'bg-destructive/10'],
+  ] as const)('gives the %s badge a state-token fill, AA in both themes', (status, label, fill) => {
     renderCard({ ...IDEA, status });
-    expect(screen.getByText(label)).toHaveClass(darkFill);
+    expect(screen.getByText(label)).toHaveClass(fill);
   });
 
-  it('gives the tag chips and the review button dark colors', () => {
+  // Theme tokens carry their own dark values (app/globals.css).
+  it('gives the tag chips and the review button theme colors', () => {
     renderCard({ ...IDEA, tags: ['materials'] });
-    expect(screen.getByText('materials')).toHaveClass('dark:bg-slate-800', 'dark:text-slate-300');
-    expect(screen.getByRole('button', { name: 'Start Review' })).toHaveClass('dark:border-slate-500');
+    expect(screen.getByText('materials')).toHaveClass('bg-muted', 'text-muted-foreground');
+    expect(screen.getByRole('button', { name: 'Start Review' })).toHaveClass('border-primary', 'text-primary');
   });
 
   it.each(['submitted', 'under-review', 'declined'] as const)(
-    'gives a role without manage:ideas no review action on a %s idea (D-02)',
+    'gives a role without manage:ideas no review action on a %s idea',
     (status) => {
       useStore.setState({ viewerRole: 'evaluator' });
       onTestFinished(() => useStore.setState({ viewerRole: null }));
-      const onOpenReview = vi.fn();
-      render(<PrismIdeaCard idea={{ ...IDEA, status }} onStartReview={vi.fn()} onOpenReview={onOpenReview} onReopen={vi.fn()} />);
+      const onReview = vi.fn();
+      render(<PrismIdeaCard idea={{ ...IDEA, status }} onReview={onReview} onReopen={vi.fn()} />);
       expect(screen.queryByRole('button', { name: /Start Review|Continue Review|Reopen/ })).toBeNull();
       screen.getByText(IDEA.title).click();
-      expect(onOpenReview).not.toHaveBeenCalled();
+      expect(onReview).not.toHaveBeenCalled();
     },
   );
 });

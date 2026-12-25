@@ -1,15 +1,15 @@
 # Data Flywheel
 
-> Synthesized from Reports 26, 05, 21, and 14. Last updated: 2026-04-10.
+> Synthesized from Reports 26, 05, 21, 14 and 32. Last updated: 2026-12-15.
 
 ## Summary
 
-The PrismOS data flywheel is an architecture where every gate decision, human score correction, and post-launch outcome becomes labeled training data that improves future scoring accuracy. At ~2,000 tests/year, PrismOS can accumulate enough decision data within 12-18 months to begin meaningful Ps model calibration, creating a defensible competitive advantage through a self-improving scoring system. The concept is central to Report 26 (LLM Agents for NPD Workflows) and connects the AI-PRISM scoring pipeline (Report 05) to portfolio optimization (Report 21) and the undisclosed Ps algorithm reconstruction (Report 14).
+The PrismOS data flywheel is an architecture where every gate decision, human score correction, and post-launch outcome becomes labeled training data that improves future scoring accuracy. At ~2,000 tests/year PrismOS gathers decision data quickly, but Ps calibration needs resolved outcomes: a fitted calibration slope needs 85 to 175 resolved projects (report 32), creating a defensible competitive advantage through a self-improving scoring system. The concept is central to Report 26 (LLM Agents for NPD Workflows) and connects the AI-PRISM scoring pipeline (Report 05) to portfolio optimization (Report 21) and the undisclosed Ps algorithm reconstruction (Report 14).
 
 ## Key Facts
 
 - **Core concept**: Every gate decision + outcome = training data; scoring improves with each cycle
-- **Data volume**: ~2,000 tests/year provides sufficient labeled data for calibration within 12-18 months
+- **Data volume**: report 26 estimated ~2,000 tests a year, but calibration needs resolved outcomes. A fitted calibration slope needs 85 to 175 resolved projects; with 30 to 60, only the overall rate (mean Ps against the observed rate) is worth showing (report 32)
 - **Cold start**: Seeded with the lookup table fitted to Cooper's published 2025 score-to-Ps examples (Report 14), not to outcomes
 - **Ground truth**: Post-launch value realization data (actual vs. projected revenue/cost/timeline) provides the ultimate calibration signal -- available 12-36 months after gate decisions
 - **Seven data signals captured**: AI-PRISM scores (all 10 runs), human gatekeeper scores, gate decisions, human edits to AI scores, debate transcripts, post-launch actuals, cancellation reasons
@@ -61,7 +61,7 @@ Better Scoring (Next cycle)
 
 **Stage 2 -- Calibration (Months 6-18)**: With ~1,000-2,000 scored projects, begin analyzing: Do AI scores predict gate decisions? Where do AI and human scores diverge systematically? Update prompt templates based on systematic biases found. The Ps lookup table remains generic (fitted to Cooper's published examples).
 
-**Stage 3 -- Outcome Feedback (Months 18-36)**: Early projects begin reaching post-launch review. Compare PRISM scores at Gate 3 to actual market outcomes. Begin empirical Ps calibration -- the lookup table becomes organization-specific. This is where PrismOS's Phase 3 value realization feature (actual vs. projected revenue/cost/timeline) provides the ground truth.
+**Stage 3 -- Outcome Feedback (Months 18-36)**: Early projects begin reaching post-launch review. Compare PRISM scores at Gate 3 to actual market outcomes. Begin empirical Ps calibration -- the lookup table becomes organization-specific. How many outcomes that takes: with 60 resolved projects a fitted slope can land anywhere from 0.32 to 2.00 when the truth is 1.00 (report 32). This is where PrismOS's Phase 3 value realization feature (actual vs. projected revenue/cost/timeline) provides the ground truth.
 
 **Stage 4 -- Continuous Learning (Month 36+)**: Sufficient data for statistical validation. The Ps model is now calibrated to the organization's specific context (industry, risk tolerance, market segment). New projects scored against organization-specific priors, not just Cooper's general conversion.
 
@@ -122,3 +122,4 @@ The OpenAI GPT-4o sycophancy incident (April 2025) demonstrated that optimizing 
 - Report 21 -- Portfolio Optimization Algorithms: Section 6 "Bayesian Approaches" -- Beta-Bernoulli updating for gate probabilities
 - Report 14 -- Ps Reconstruction: Cooper's published score-to-Ps examples behind the lookup table that seeds the cold start
 - Report 19 -- Cooper Publications 2024-2026: confirms Ps algorithm remains undisclosed; flywheel is the path to organization-specific calibration
+- Report 32 -- Builder Packet v2.2: how many resolved projects a calibration claim needs, and Cooper's one outcome back-test of his PRISM-era scoring

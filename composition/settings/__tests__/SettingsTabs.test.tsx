@@ -11,9 +11,6 @@ const { mockLoadPrismData, mockReplaceAll, auth } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/platform/runtime/auth-flag', () => ({ isAuthEnabled: () => auth.enabled }));
-vi.mock('@/platform/auth/auth-client', () => ({
-  authClient: { useSession: () => ({ data: auth.role ? { user: { role: auth.role } } : null }) },
-}));
 
 // Mock next-themes
 vi.mock('next-themes', () => ({
@@ -34,7 +31,11 @@ vi.mock('@/composition/store', () => {
     objectives: [],
     scorecards: [],
     prismPortfolio: null,
-    viewerRole: null,
+    loadFailures: [],
+    // The store holds a role only when auth is on (StoreProvider).
+    get viewerRole() {
+      return auth.enabled ? auth.role : null;
+    },
     portfolioSettings: {
       defaultDiscountRate: 0.05,
       npviLookbackYears: 5,
@@ -49,9 +50,9 @@ vi.mock('@/composition/store', () => {
     updateBucketTargets: vi.fn(),
     updateDiscountRate: vi.fn(),
     updateNpviLookbackYears: vi.fn(),
-    updatePsModel: vi.fn(),
     loadPrismData: mockLoadPrismData,
-    loadPortfolioSettings: vi.fn(),
+    loadIdeas: vi.fn(async () => {}),
+    loadPortfolio: vi.fn(async () => {}),
     loadGateReviews: vi.fn(),
     loadScenarios: vi.fn(),
     loadPostLaunchReviews: vi.fn(),
@@ -69,7 +70,7 @@ vi.mock('@/composition/store', () => {
 // Mock import-export to avoid file system issues in tests
 vi.mock('@/composition/data/import-export', () => ({
   exportToJson: vi.fn(() => '{}'),
-  importFromJson: vi.fn(() => null),
+  importFromJson: vi.fn(() => ({ error: 'it is not a PrismOS export.' })),
 }));
 
 vi.mock('@/modules/projects/model/project-csv', () => ({
@@ -80,12 +81,15 @@ vi.mock('@/composition/data/replace-all', () => ({
   replaceAll: mockReplaceAll,
 }));
 
+import { localStorageDAL } from '@/composition/data/dal-client';
+import { setDAL } from '@/composition/store/dal-provider';
 import { SettingsTabs } from '../SettingsTabs';
 
 describe('SettingsTabs', () => {
   beforeEach(() => {
     mockLoadPrismData.mockReset();
     mockReplaceAll.mockReset();
+    setDAL(localStorageDAL);
     auth.enabled = false;
     auth.role = null;
   });
@@ -96,14 +100,14 @@ describe('SettingsTabs', () => {
     [true, 'viewer', false],
     [true, null, false],
     [true, 'director', true],
-  ])('with auth %s and role %s, shows the Team tab: %s (X-05)', (enabled, role, shown) => {
+  ])('with auth %s and role %s, shows the Team tab: %s', (enabled, role, shown) => {
     auth.enabled = enabled;
     auth.role = role;
     render(<SettingsTabs />);
     expect(screen.queryByRole('tab', { name: 'Team' }) !== null).toBe(shown);
   });
 
-  it('opens the invite controls on the Team tab for a director (X-05)', async () => {
+  it('opens the invite controls on the Team tab for a director', async () => {
     auth.enabled = true;
     auth.role = 'director';
     vi.stubGlobal('fetch', vi.fn(async () => new Response('[]')));
@@ -126,7 +130,7 @@ describe('SettingsTabs', () => {
     expect(screen.getByText('About')).toBeInTheDocument();
   });
 
-  it('fills the selected tab, so it is not marked by text color alone (U-07)', async () => {
+  it('fills the selected tab, so it is not marked by text color alone', async () => {
     const user = userEvent.setup();
     render(<SettingsTabs />);
     const fill = ['data-[state=active]:bg-primary', 'data-[state=active]:text-primary-foreground'];
@@ -138,19 +142,19 @@ describe('SettingsTabs', () => {
     expect(screen.getByRole('tab', { name: 'Portfolio' })).toHaveAttribute('data-state', 'inactive');
   });
 
-  // C-18: Radix unmounts a hidden tab, so an unsaved edit in Portfolio was lost on a switch.
+  // Radix unmounts a hidden tab, so an unsaved edit in Portfolio was lost on a switch.
   it('keeps an unsaved Portfolio edit across a tab switch', async () => {
     const user = userEvent.setup();
     render(<SettingsTabs />);
-    const rate = screen.getByLabelText('Discount rate for new projects (%)');
+    const rate = screen.getByLabelText('Risk-free discount rate for new projects (%)');
     await user.clear(rate);
     await user.type(rate, '9');
 
     await user.click(screen.getByRole('tab', { name: 'Display' }));
-    expect(screen.queryByLabelText('Discount rate for new projects (%)')).not.toBeVisible();
+    expect(screen.queryByLabelText('Risk-free discount rate for new projects (%)')).not.toBeVisible();
     await user.click(screen.getByRole('tab', { name: 'Portfolio' }));
 
-    expect(screen.getByLabelText('Discount rate for new projects (%)')).toHaveValue(9);
+    expect(screen.getByLabelText('Risk-free discount rate for new projects (%)')).toHaveValue(9);
   });
 
   it('passes vitest-axe WCAG AA audit with the filled selected tab', async () => {
@@ -158,15 +162,15 @@ describe('SettingsTabs', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('has no strategic bucket inputs in the default Portfolio tab: they are on /strategy (S-06)', () => {
+  it('has no strategic bucket inputs in the default Portfolio tab: they are on /strategy', () => {
     render(<SettingsTabs />);
-    expect(screen.getByLabelText('Discount rate for new projects (%)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Risk-free discount rate for new projects (%)')).toBeInTheDocument();
     expect(screen.queryByLabelText('Incremental (%)')).toBeNull();
   });
 
   it('renders discount rate and NPVI lookback fields', () => {
     render(<SettingsTabs />);
-    expect(screen.getByLabelText('Discount rate for new projects (%)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Risk-free discount rate for new projects (%)')).toBeInTheDocument();
     expect(screen.getByLabelText('NPVI lookback (years)')).toBeInTheDocument();
   });
 
@@ -193,7 +197,7 @@ describe('SettingsTabs', () => {
     ['Data Management', ['Export', 'Import', 'Demo Data', 'Danger Zone']],
     ['Display', ['Theme']],
     ['About', ['About PrismOS']],
-  ])('gives the %s tab a heading per section (C-16)', async (tab, headings) => {
+  ])('gives the %s tab a heading per section', async (tab, headings) => {
     const user = userEvent.setup();
     render(<SettingsTabs />);
 
@@ -225,7 +229,7 @@ describe('SettingsTabs', () => {
     await user.click(screen.getByRole('button', { name }));
     await user.click(screen.getByRole('button', { name: 'Replace all data' }));
 
-    expect(mockReplaceAll).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockReplaceAll).toHaveBeenCalledTimes(1));
     expect(mockReplaceAll.mock.calls[0]?.[0]).toMatchObject({ portfolio: { id: portfolioId } });
     await waitFor(() => expect(mockLoadPrismData).toHaveBeenCalled());
   });
@@ -238,9 +242,11 @@ describe('SettingsTabs', () => {
     await user.click(screen.getByTestId('clear-all-btn'));
     await user.click(screen.getByRole('button', { name: 'Yes, clear everything' }));
 
-    expect(mockReplaceAll).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ projects: [], ideas: [], gateReviews: [], postLaunchReviews: [], scenarios: [] }),
-      { forgetBrowserData: true },
+    await waitFor(() =>
+      expect(mockReplaceAll).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ projects: [], ideas: [], gateReviews: [], postLaunchReviews: [], scenarios: [] }),
+        { forgetBrowserData: true, replacedBy: 'Clear All Data' },
+      ),
     );
     await waitFor(() => expect(mockLoadPrismData).toHaveBeenCalled());
   });

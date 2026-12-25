@@ -1,6 +1,6 @@
 import { test, expect, type Locator } from '@playwright/test';
 
-// U-09: controls are big enough to hit with a finger (WCAG 2.5.8 and the 44 px advice), without
+// Controls are big enough to hit with a finger (WCAG 2.5.8 and the 44 px advice), without
 // changing how they look. Icon buttons keep their icon and grow an invisible hit area, so the
 // check hit-tests points around the control instead of reading its box.
 const FLAGSHIP = '/pipeline/proj-hffr-pa6';
@@ -27,7 +27,7 @@ test.describe('Touch targets at 375px', () => {
   test.use({ viewport: { width: 375, height: 800 }, hasTouch: true });
 
   test('a citation is a 44px button that opens its sources on tap', async ({ page }) => {
-    await page.goto('/dashboard');
+    await page.goto('/portfolio');
     const citation = page.getByRole('button', { name: /^Show \d+ (source|sources)$/ }).first();
     await citation.scrollIntoViewIfNeeded();
     await expect(citation).toBeVisible();
@@ -45,7 +45,7 @@ test.describe('Touch targets at 375px', () => {
     const about = page.getByRole('button', { name: 'About PI' });
     await about.scrollIntoViewIfNeeded();
     await about.tap();
-    await expect(page.getByRole('tooltip')).toContainText(/Productivity Index/);
+    await expect(page.getByRole('tooltip')).toContainText(/Productivity index/);
     await page.waitForTimeout(500);
     await expect(about).toHaveAttribute('data-state', /open/);
   });
@@ -62,7 +62,7 @@ test.describe('Touch targets at 375px', () => {
   });
 
   test('filter chips and the edit selects are at least 32px tall', async ({ page }) => {
-    await page.goto('/dashboard');
+    await page.goto('/portfolio');
     const chips = page.getByRole('group', { name: 'Filter by innovation type' }).getByRole('button');
     await expect(chips.first()).toBeVisible();
     for (const chip of await chips.all()) expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(32);
@@ -81,7 +81,7 @@ test.describe('Citation hit areas at 375px', () => {
   test.use({ viewport: { width: 375, height: 800 }, hasTouch: true });
 
   test('a second tap closes an open citation', async ({ page }) => {
-    await page.goto('/dashboard');
+    await page.goto('/portfolio');
     const citation = page.getByRole('button', { name: /^Show \d+ (source|sources)$/ }).first();
     await citation.scrollIntoViewIfNeeded();
     await citation.tap();
@@ -92,7 +92,7 @@ test.describe('Citation hit areas at 375px', () => {
 
   test("a citation's hit area does not cover the control below it", async ({ page }) => {
     await page.goto('/scenarios');
-    const select = page.locator('#optimizer-algorithm');
+    const select = page.locator('#optimizer-method');
     await select.scrollIntoViewIfNeeded();
     const covered = await select.evaluate((el) => {
       const box = el.getBoundingClientRect();
@@ -107,8 +107,18 @@ test.describe('Citation hit areas at 375px', () => {
   });
 });
 
+test('every column of the pipeline sorts from a target of at least 24 by 24 px', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/pipeline');
+  for (const name of ['Name', 'Stage', 'Innovation Type', 'Status', 'TRL', 'PRISM Score', 'Ps (PRISM estimate)', 'ECV', 'PI']) {
+    const box = (await page.getByRole('columnheader', { name, exact: true }).getByRole('button', { name, exact: true }).boundingBox())!;
+    expect(box.width, name).toBeGreaterThanOrEqual(24);
+    expect(box.height, name).toBeGreaterThanOrEqual(24);
+  }
+});
+
 test('Enter on a citation shows its sources', async ({ page }) => {
-  await page.goto('/dashboard');
+  await page.goto('/portfolio');
   const citation = page.getByRole('button', { name: /^Show \d+ (source|sources)$/ }).first();
   await citation.focus();
   await page.keyboard.press('Enter');

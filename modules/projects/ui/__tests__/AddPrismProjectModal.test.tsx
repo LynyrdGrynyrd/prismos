@@ -59,7 +59,7 @@ describe('AddPrismProjectModal', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  it('takes no more than PROJECT_NAME_MAX characters of name (B-32)', () => {
+  it('takes no more than PROJECT_NAME_MAX characters of name', () => {
     render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
 
     expect(screen.getByRole('textbox', { name: 'Project Name' })).toHaveAttribute('maxLength', String(PROJECT_NAME_MAX));
@@ -104,7 +104,7 @@ describe('AddPrismProjectModal', () => {
     expect(useStore.getState().prismProjects[0]?.financials.discountRate).toBe(0.08);
   });
 
-  it('says the project was added and opens it (U-03)', async () => {
+  it('says the project was added and opens it', async () => {
     push.mockClear();
     render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
 
@@ -118,7 +118,7 @@ describe('AddPrismProjectModal', () => {
     expect(push).toHaveBeenCalledWith(`/pipeline/${project?.id}`);
   });
 
-  it('gives focus back to its trigger on Escape (U-03)', async () => {
+  it('gives focus back to its trigger on Escape', async () => {
     const user = userEvent.setup();
     render(<Opener />);
     const trigger = screen.getByRole('button', { name: 'New project' });
@@ -131,7 +131,7 @@ describe('AddPrismProjectModal', () => {
     expect(trigger).toHaveFocus();
   });
 
-  it('asks for no gate and stores the one that opens the stage in its variant (SM-13)', async () => {
+  it('asks for no gate and stores the one that opens the stage in its variant', async () => {
     const user = userEvent.setup();
     render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
     expect(screen.queryByRole('spinbutton', { name: /gate/i })).toBeNull();
@@ -149,7 +149,7 @@ describe('AddPrismProjectModal', () => {
     expect(await axe(document.body)).toHaveNoViolations();
   });
 
-  it('locks an AI-adoption project to RAPID, offers RAPID stages and hides product fields (S-12)', async () => {
+  it('locks an AI-adoption project to RAPID, offers RAPID stages and hides product fields', async () => {
     const user = userEvent.setup();
     render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
 
@@ -186,14 +186,15 @@ describe('AddPrismProjectModal', () => {
   });
 
   // Owner, 2026-12-15: TRL was a bare number box here but a list with each level's description on the
-  // project page. The list leaves no TRL to mistype (B-23).
+  // project page. The list leaves no TRL to mistype.
   it('picks a TRL from the levels with their descriptions, as the project page does', async () => {
     const user = userEvent.setup();
     render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
     expect(screen.queryByRole('spinbutton', { name: /TRL/ })).toBeNull();
 
     await user.click(screen.getByRole('combobox', { name: 'TRL (Technology Readiness Level, 1-9)' }));
-    expect(screen.getAllByRole('option')).toHaveLength(9);
+    // Not set, then the 9 levels.
+    expect(screen.getAllByRole('option')).toHaveLength(10);
     await user.click(screen.getByRole('option', { name: 'TRL 4 — Lab validation' }));
     for (const [label, value] of [['Project Name', 'Leveled'], ['Project Lead', 'Lead'], ['Description', 'Summary'], ['Sponsor', 'Sponsor']] as const) {
       await user.type(screen.getByRole('textbox', { name: label }), value);
@@ -203,19 +204,42 @@ describe('AddPrismProjectModal', () => {
     expect(useStore.getState().prismProjects[0]).toMatchObject({ trl: 4 });
   });
 
-  it('adds an AI-adoption project with the TRL it hides at 1', async () => {
-    const user = userEvent.setup();
-    render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
-
-    await user.click(screen.getByRole('combobox', { name: 'Track Type' }));
-    await user.click(screen.getByRole('option', { name: 'AI Adoption' }));
-    for (const [label, value] of [['Project Name', 'Copilot'], ['Project Lead', 'Lead'], ['Description', 'Summary'], ['Sponsor', 'Sponsor']] as const) {
+  const required = async (user: ReturnType<typeof userEvent.setup>) => {
+    for (const [label, value] of [['Project Name', 'Film'], ['Project Lead', 'Lead'], ['Description', 'Summary'], ['Sponsor', 'Sponsor']] as const) {
       await user.type(screen.getByRole('textbox', { name: label }), value);
     }
     await user.click(screen.getByRole('button', { name: 'Add Project' }));
-
     await vi.waitFor(() => expect(useStore.getState().prismProjects).toHaveLength(1));
-    expect(useStore.getState().prismProjects[0]).toMatchObject({ trackType: 'ai-adoption', trl: 1 });
+    return useStore.getState().prismProjects[0]!;
+  };
+  const pick = async (user: ReturnType<typeof userEvent.setup>, field: string, option: string) => {
+    await user.click(screen.getByRole('combobox', { name: field }));
+    await user.click(screen.getByRole('option', { name: option }));
+  };
+
+  it('stores both newness ratings', async () => {
+    const user = userEvent.setup();
+    render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
+    await pick(user, 'Technology Newness', 'New to us');
+    await pick(user, 'Market Newness', 'Base: we sell to it today');
+    expect(await required(user)).toMatchObject({ technologyNewness: 'new', marketNewness: 'base' });
+  });
+
+  it('claims no TRL and no newness that nobody chose', async () => {
+    const user = userEvent.setup();
+    render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
+    const project = await required(user);
+    for (const key of ['trl', 'technologyNewness', 'marketNewness']) expect(project).not.toHaveProperty(key);
+  });
+
+  it('leaves the ratings it hides out of an AI-adoption project', async () => {
+    const user = userEvent.setup();
+    render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
+    await pick(user, 'TRL (Technology Readiness Level, 1-9)', 'TRL 4 — Lab validation');
+    await pick(user, 'Track Type', 'AI Adoption');
+    const project = await required(user);
+    expect(project.trackType).toBe('ai-adoption');
+    expect(project).not.toHaveProperty('trl');
   });
 
   it('gives a project leaving AI adoption a variant its track runs on', async () => {

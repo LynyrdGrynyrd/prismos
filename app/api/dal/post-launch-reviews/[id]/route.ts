@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
+import { answer } from '@/app/api/dal/_answer';
 import { parseBody } from '@/composition/data/api/parse-body';
 import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
+import { baseVersion, missingBase } from '@/app/api/dal/_base-version';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { routeDal } from '@/app/api/dal/_route-dal';
 
-export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export const PATCH = answer(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const { error } = await requirePermission(req, 'edit:projects');
   if (error) return error;
   const dal = routeDal();
@@ -14,11 +16,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if ('error' in body) return body.error;
   // The record keeps the id in its URL: the adapters would disagree on a changed one.
   if (body.data.id !== id) return NextResponse.json({ error: 'The record id does not match the URL' }, { status: 400 });
-  await dal.postLaunchReviews.update(id, body.data);
+  const base = baseVersion(req);
+  if (base === null) return missingBase(await dal.postLaunchReviews.get(id));
+  await dal.postLaunchReviews.update(id, body.data, base);
   return NextResponse.json({ ok: true });
-}
+});
 
-export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export const DELETE = answer(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const { error } = await requirePermission(req, 'edit:projects');
   if (error) return error;
   const dal = routeDal();
@@ -26,4 +30,4 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   const { id } = await params;
   await dal.postLaunchReviews.delete(id);
   return NextResponse.json({ ok: true });
-}
+});

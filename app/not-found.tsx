@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: 'Not Found | PrismOS',
 };
 
-/** Outside the app shell, so it brings its own landmarks: the brand, and the main the skip link targets (C-24). */
+/** Outside the app shell, so it brings its own landmarks: the brand, and the main the skip link targets. */
 export default function NotFound() {
   return (
     <>

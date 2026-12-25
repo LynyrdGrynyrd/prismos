@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
-import { calculateAllFinancials } from '@/modules/financials/model';
-import { deriveFinancials, isActiveProject, isProductProject, nextGateNumber, reviewedGate, settleProject } from '../project-lifecycle';
+import { calculateAllFinancials, currentMonteCarlo } from '@/modules/financials/model';
+import { deriveFinancials, ecvGate, isActiveProject, noEcvReason, isProductProject, nextGateNumber, reviewedGate, settleProject } from '../project-lifecycle';
 import { PROJECT_NAME_MAX, PrismProjectSchema, type PrismProject } from '../prism-project';
 
 const NOW = '2026-12-09T12:00:00.000Z';
@@ -34,12 +34,35 @@ describe('deriveFinancials', () => {
   });
 
   it.each([1, 2, 3, 4])('gives an AI-adoption project no ECV and no PI at Gate %i, and keeps its PV', (gate) => {
-    // Planned iterations make the agile ECV appear for a product project; none for AI adoption.
-    const financials = { ...roboPicker.financials, plannedIterations: 3 };
-    const derived = deriveFinancials({ financials, trackType: 'ai-adoption', gateNumber: gate });
+    const derived = deriveFinancials({ financials: roboPicker.financials, trackType: 'ai-adoption', gateNumber: gate, stage: 'development' });
     expect(derived.ecv).toBeNull();
-    for (const key of ['productivityIndex', 'ecvTwoFactor', 'ecvAgile', 'riskReturnRatio']) expect(key in derived).toBe(false);
+    for (const key of ['productivityIndex', 'riskReturnRatio']) expect(key in derived).toBe(false);
     expect(derived.pv).toBe(calculateAllFinancials(roboPicker.financials, gate).pv);
+  });
+
+  it('uses the formula of the stages still ahead where a variant holds no gate', () => {
+    // XPress holds Gates 1 and 3 only, so gateNumber stays 3 to the end; Lite opens Testing at Gate 3.
+    expect(ecvGate({ gateNumber: 3, stage: 'development' })).toBe(3);
+    expect(ecvGate({ gateNumber: 3, stage: 'testing' })).toBe(4);
+    expect(ecvGate({ gateNumber: 3, stage: 'launch' })).toBe(5);
+    expect(ecvGate({ gateNumber: 5, stage: 'launch' })).toBe(5);
+    // RAPID opens its Development at Gate 2, with the business case behind it.
+    expect(ecvGate({ gateNumber: 2, stage: 'development' })).toBe(3);
+    expect(ecvGate({ gateNumber: 1, stage: 'business-case' })).toBe(1);
+    // Robo-Picker: Gate 4 is $2,740,000, and at launch only C is ahead: 8,000,000 x 0.6 - 500,000.
+    expect(deriveFinancials({ ...roboPicker, stage: 'testing' }).ecv).toBeCloseTo(2_740_000, 0);
+    expect(deriveFinancials({ ...roboPicker, stage: 'launch' }).ecv).toBeCloseTo(4_300_000, 0);
+  });
+
+  it('says why a project has no ECV, and nothing when it has one', () => {
+    const noCashFlow = { ...roboPicker, financials: { ...roboPicker.financials, cashFlows: [] } };
+    expect(noEcvReason(roboPicker)).toBeNull();
+    expect(noEcvReason(roboPicker, 1)).toBe('Too early at Gate 1');
+    expect(noEcvReason(noCashFlow)).toBe('Needs a cash flow');
+    expect(noEcvReason({ ...roboPicker, trackType: 'ai-adoption' })).toBe('Not computed for AI-adoption projects');
+    for (const project of [noCashFlow, { ...roboPicker, gateNumber: 1, stage: 'discovery' as const }]) {
+      expect(deriveFinancials(project).ecv).toBeNull();
+    }
   });
 
   it('derives at the gate it is given', () => {
@@ -98,7 +121,7 @@ describe('settleProject', () => {
     expect(settled.name).toBe('Renamed');
   });
 
-  it('cuts a name longer than PROJECT_NAME_MAX, without splitting an emoji (B-32)', () => {
+  it('cuts a name longer than PROJECT_NAME_MAX, without splitting an emoji', () => {
     const head = 'a'.repeat(PROJECT_NAME_MAX - 1);
 
     expect(settleProject({ ...before, name: `${head}🧪${'b'.repeat(50)}` }, before, NOW).name).toBe(`${head}🧪`);
@@ -120,7 +143,7 @@ describe('settleProject', () => {
     expect(settled.stageChangedAt).toBe(NOW);
   });
 
-  it('keeps a gate the edit set on purpose, even one equal to before (SM-15)', () => {
+  it('keeps a gate the edit set on purpose, even one equal to before', () => {
     expect(settleProject({ ...before, stage: 'testing', gateNumber: 5 }, before, NOW, { gateEdited: true }).gateNumber).toBe(5);
     expect(settleProject({ ...before, stage: 'testing' }, before, NOW, { gateEdited: true }).gateNumber).toBe(3);
   });
@@ -138,7 +161,7 @@ describe('settleProject', () => {
     expect(settleProject({ ...before, stage: 'testing', gateNumber: 5 }, before, NOW).gateNumber).toBe(4);
   });
 
-  it('moves the gate when the process variant changes (SM-08)', () => {
+  it('moves the gate when the process variant changes', () => {
     const lite = { ...before, processVariant: 'lite' as const, stage: 'business-case' as const, gateNumber: 1 };
     const settled = settleProject({ ...lite, processVariant: 'full' }, lite, NOW);
 
@@ -163,7 +186,7 @@ describe('settleProject', () => {
     expect(reopened.completedAt).toBeUndefined();
   });
 
-  it('clears the post-launch review flags when the stage leaves post-launch (G-06)', () => {
+  it('clears the post-launch review flags when the stage leaves post-launch', () => {
     const reviewed: PrismProject = { ...before, stage: 'post-launch', postLaunchReviewComplete: true, hitRateMet: true };
 
     expect(settleProject({ ...reviewed, name: 'Renamed' }, reviewed, NOW)).toMatchObject({
@@ -190,43 +213,52 @@ describe('settleProject', () => {
     expect(settled.financials.productivityIndex).toBeUndefined();
   });
 
-  it('keeps the Monte Carlo summary, tagged with its gate, when the gate changes (G-09)', () => {
+  it('keeps the Monte Carlo summary when the gate changes, tagged with the gate and the ECV it was run on', () => {
     expect(before.financials.monteCarlo?.gateNumber).toBe(3);
 
     const settled = settleProject({ ...before, stage: 'testing' }, before, NOW);
 
     expect(settled.gateNumber).toBe(4);
-    expect(settled.financials.monteCarlo).toEqual(before.financials.monteCarlo);
+    expect(settled.financials.monteCarlo).toEqual({ ...before.financials.monteCarlo, ecv: before.financials.ecv });
+    expect(currentMonteCarlo(settled.financials, 4)).toBeUndefined();
   });
 
-  it('tags a summary saved before it carried a gate with the gate the project leaves (G-09)', () => {
+  it('makes the Monte Carlo summary stale when an edit moves the ECV, and current again when it is undone', () => {
+    const edited = settleProject({ ...before, financials: { ...before.financials, probabilityCommercialSuccess: 0.1 } }, before, NOW);
+    expect(currentMonteCarlo(edited.financials, 3)).toBeUndefined();
+    const undone = settleProject({ ...edited, financials: { ...edited.financials, probabilityCommercialSuccess: 0.6 } }, edited, NOW);
+    expect(currentMonteCarlo(undone.financials, 3)).toBeDefined();
+  });
+
+  it('tags a summary saved before it carried a gate with the gate the project leaves', () => {
     const { gateNumber: _gate, ...legacySummary } = before.financials.monteCarlo!;
     const legacy = { ...before, financials: { ...before.financials, monteCarlo: legacySummary } };
 
     const settled = settleProject({ ...legacy, stage: 'testing' }, legacy, NOW);
 
-    expect(settled.financials.monteCarlo).toEqual({ ...legacySummary, gateNumber: 3 });
+    expect(settled.financials.monteCarlo).toEqual({ ...legacySummary, gateNumber: 3, ecv: before.financials.ecv });
   });
 
-  it('keeps the Monte Carlo summary while the gate stays (G-09)', () => {
+  it('keeps the Monte Carlo summary while the gate stays', () => {
     const settled = settleProject({ ...before, description: 'new' }, before, NOW);
 
-    expect(settled.financials.monteCarlo).toEqual(before.financials.monteCarlo);
+    expect(currentMonteCarlo(settled.financials, 3)).toMatchObject(before.financials.monteCarlo!);
   });
 
-  it('keeps a Monte Carlo summary saved before it carried a gate while the gate stays (G-09)', () => {
+  it('keeps a Monte Carlo summary saved before it carried a gate while the gate stays', () => {
     const { gateNumber: _gate, ...legacySummary } = before.financials.monteCarlo!;
     const legacy = { ...before, financials: { ...before.financials, monteCarlo: legacySummary } };
     const settled = settleProject({ ...legacy, description: 'new' }, legacy, NOW);
 
-    expect(settled.financials.monteCarlo).toEqual(legacySummary);
+    expect(currentMonteCarlo(settled.financials, 3)).toMatchObject(legacySummary);
   });
 
-  it('keeps a Monte Carlo summary run at another gate; it counts only there (G-09)', () => {
+  it('keeps a Monte Carlo summary run at another gate; it counts only there', () => {
     const stale = { ...before, financials: { ...before.financials, monteCarlo: { ...before.financials.monteCarlo!, gateNumber: 2 } } };
     const settled = settleProject({ ...stale, description: 'new' }, stale, NOW);
 
-    expect(settled.financials.monteCarlo).toEqual(stale.financials.monteCarlo);
+    expect(settled.financials.monteCarlo).toMatchObject(stale.financials.monteCarlo);
+    expect(currentMonteCarlo(settled.financials, 3)).toBeUndefined();
   });
 
   it('re-derives financials when an input changes', () => {

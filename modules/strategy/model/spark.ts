@@ -1,5 +1,5 @@
 /**
- * SPARK (S-11): Cooper's go/kill scorecard for AI-adoption projects. Gatekeepers score seven
+ * SPARK: Cooper's go/kill scorecard for AI-adoption projects. Gatekeepers score seven
  * criteria 0-10, where 10 means strongly agree with the criterion's statement in Table 1 (the
  * product's 0/5/10 anchors are PrismOS wording of those statements), and the weights
  * turn the scores into a total out of 100. Kept apart from PRISM, which predicts new-product

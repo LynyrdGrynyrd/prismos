@@ -3,10 +3,23 @@
 import { replaceAll } from '@/composition/data/replace-all';
 import { demoSnapshot } from '@/composition/data/replace-all-snapshot';
 import { getDAL } from '@/composition/store/dal-provider';
+import { DEMO_SEEDED_SETTING } from '@/composition/data/setting-keys';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
-/** Settings key recording that demo data has been seeded once. */
-export const DEMO_SEEDED_SETTING = 'prismos-demo-seeded';
+const loadFirstSet = () => import('./materials-set');
+
+/** Whether this browser has never opened the app, as far as storage will say. */
+function isNewBrowser(): boolean {
+  try {
+    return window.localStorage.length === 0;
+  } catch {
+    return false; // Storage is blocked: seedFirstVisit's own read reports it.
+  }
+}
+
+// A first visit shows nothing until the sample data is here, so it is fetched while React starts
+// rather than after. A failure is seedFirstVisit's to report: it asks again.
+if (typeof window !== 'undefined' && !isAuthEnabled() && isNewBrowser()) loadFirstSet().catch(() => {});
 
 /**
  * Stores the first demo set on a browser's first visit. The flag is set first, so clearing the
@@ -30,7 +43,6 @@ export async function seedFirstVisit(): Promise<void> {
   ]);
   if (lists.some((records) => records.length > 0) || (await dal.portfolio.get())) return;
 
-  const { DEMO_SETS } = await import('./demo-sets');
-  const [demo] = DEMO_SETS;
-  await replaceAll(demoSnapshot(demo));
+  const { MATERIALS_SET } = await loadFirstSet();
+  await replaceAll(demoSnapshot(MATERIALS_SET));
 }

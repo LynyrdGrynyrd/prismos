@@ -1,8 +1,8 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { SPARK_ITEM_IDS } from './spark';
 import { VBS_ITEM_IDS } from './vbs';
 
-/** The scorecards a project can carry: the VBS (S-09) beside PRISM, and SPARK (S-11) for AI adoption. */
+/** The scorecards a project can carry: the VBS beside PRISM, and SPARK for AI adoption. */
 export const SCORECARD_KINDS = ['vbs-2023', 'spark-2025'] as const;
 
 /** One rater's scores on a scorecard: 0-10 whole numbers by item id; an item not yet scored is absent. */
@@ -11,6 +11,8 @@ export const ScorecardRaterSchema = z.object({
   name: z.string().trim().min(1),
   /** The average evaluator is the gatekeepers' mean; team scores stay apart (Cooper & Sommer 2023). */
   role: z.enum(['gatekeeper', 'team']),
+  /** The account the row belongs to, in DB mode: an evaluator changes only their own. */
+  userId: z.string().exactOptional(),
   scores: z.record(z.string(), z.number().int().min(0).max(10)),
   /** When the rater last scored. */
   scoredAt: z.string(),
@@ -24,7 +26,7 @@ const ITEMS: Record<(typeof SCORECARD_KINDS)[number], { name: string; ids: Reado
 };
 
 /**
- * A project's scorecard at one gate (S-09): one record per project, kind and gate, holding each
+ * A project's scorecard at one gate: one record per project, kind and gate, holding each
  * rater's scores. Never feeds Ps, ECV or PI.
  */
 export const ScorecardRecordSchema = z

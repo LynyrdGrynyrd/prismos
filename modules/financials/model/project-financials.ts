@@ -1,4 +1,4 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { StoredFuzzyPayoffSchema } from './fuzzy-payoff-schema';
 import { StoredMonteCarloSchema } from './monte-carlo-schema';
 
@@ -35,6 +35,8 @@ export const ProjectFinancialsSchema = z.object({
    * Separate from D to enable Gate 2 ECV formula.
    */
   feasibilityCost: z.number().min(0),
+  /** The costs above that someone entered as $0. Any other that is 0 is blank: nobody has said what the stage costs. */
+  zeroCosts: z.array(z.enum(['feasibilityCost', 'devCost', 'validationCost', 'commercializationCost'])).exactOptional(),
   /**
    * Discount rate for PV calculation.
    * Use risk-free rate, NOT WACC — Cooper specifies probabilities carry the risk.
@@ -79,7 +81,7 @@ export const ProjectFinancialsSchema = z.object({
   /**
    * When Pc, Pd, Pv or Pf was last entered (ISO 8601). Absent: they are the values a new project
    * starts with, or were entered before this field existed. A gate decision freezes it, so a
-   * later check of the estimates can tell an estimate from a default (handoff block 5).
+   * later check of the estimates can tell an estimate from a default.
    */
   probabilitiesSetAt: z.string().exactOptional(),
 
@@ -117,13 +119,6 @@ export const ProjectFinancialsSchema = z.object({
   resourcesRemainingUnit: z.enum(['dollars', 'person-days']),
 
   // -------------------------------------------------------------------------
-  // Agile ECV inputs
-  // -------------------------------------------------------------------------
-
-  /** N = planned number of sprints/iterations. Used only for agile ECV variant. */
-  plannedIterations: z.number().int().min(1).exactOptional(),
-
-  // -------------------------------------------------------------------------
   // Derived outputs (computed and cached for display)
   // -------------------------------------------------------------------------
 
@@ -135,11 +130,7 @@ export const ProjectFinancialsSchema = z.object({
    * Never use a single "standard" ECV formula across all gates.
    */
   ecv: z.number().nullable(),
-  /** Two-factor ECV: ECV = [(PV × Pcs - C) × Pts] - D */
-  ecvTwoFactor: z.number().exactOptional(),
-  /** Agile ECV with RM-Factor (N-iteration model). */
-  ecvAgile: z.number().exactOptional(),
-  /** Risk-Return ratio, Cooper's (P × R − C) / C with P = Ps (Pc × Pt), R = S and C = D + C: (Ps × S − (D + C)) / (D + C). */
+  /** Risk-Return ratio, Cooper's (P × R − C) / C with P = Ps (Pc × Pt), R = S and C the project's cost from Development on: (Ps × S − (D + V + C)) / (D + V + C). */
   riskReturnRatio: z.number().exactOptional(),
   /**
    * Productivity Index: ECV / resourcesRemaining.

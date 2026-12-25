@@ -31,7 +31,7 @@ function withResearch(stage1: Stage1Research): PrismProject {
 const [MARKET, CUSTOMER_VOICE, TECHNICAL] = STAGE1_STEPS;
 const reviewedMarket = { pasted: 'AI said: $2B market', reviewed: 'Served market about $300M, growing 6% a year', reviewedAt: '2026-12-02T10:00:00.000Z' };
 
-describe('Stage 1 prompts (P-06)', () => {
+describe('Stage 1 prompts', () => {
   it.each(STAGE1_STEPS)("quotes Table 1's task $task, $taskName, asks for sources and stops after it", (step) => {
     const prompt = generateStage1Prompt(makeProject(), step);
     expect(prompt).toContain(`${step.taskName} (Cooper & Brem 2026, Table 1, task ${step.task})`);
@@ -73,12 +73,12 @@ describe('Stage 1 prompts (P-06)', () => {
   });
 });
 
-describe('PRISM prompt with Stage 1 evidence (P-06)', () => {
+describe('PRISM prompt with Stage 1 evidence', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  it('still fits a kept prompt (P-05) with all four findings at full length, on the longest demo project', () => {
+  it('still fits a kept prompt with all four findings at full length, on the longest demo project', () => {
     const longest = [...DEMO_PROJECTS].sort((a, b) => generatePrismPrompt(b).length - generatePrismPrompt(a).length)[0]!;
     const full = { pasted: '', reviewed: 'x'.repeat(STAGE1_REVIEWED_MAX), reviewedAt: '2026-12-02T10:00:00.000Z' };
     const stage1 = { market: full, customerVoice: full, technical: full, supply: full };

@@ -35,7 +35,8 @@ export interface PrismEvaluationSlice {
   createEvaluation: (projectId: string, evaluation: PrismEvaluationModel) => void;
 
   /**
-   * Add a rater together with their full score set in one evaluation write.
+   * Add a rater together with their full score set in one evaluation write, last or at `index`,
+   * where undoing a removal puts them back.
    * Recalculates once and persists the project once for the combined action.
    */
   addPrismRaterWithScores: (
@@ -43,7 +44,11 @@ export interface PrismEvaluationSlice {
     evaluationId: string,
     rater: PrismRater,
     raterScores: PrismRaterScores,
+    index?: number,
   ) => void;
+
+  /** Change a rater's name. Not a score: no recalculation, and the evaluation keeps its date. */
+  renamePrismRater: (projectId: string, evaluationId: string, raterId: string, name: string) => void;
 
   /**
    * Remove a rater and their score record from a PrismOS evaluation session.
@@ -52,19 +57,19 @@ export interface PrismEvaluationSlice {
   removePrismRater: (projectId: string, evaluationId: string, raterId: string) => void;
 
   /**
-   * Record the model of an AI run saved before runs named one (P-03), so it can vote in
+   * Record the model of an AI run saved before runs named one, so it can vote in
    * the AI jury. Human raters have no model; a blank model is refused.
    */
   setPrismRaterModel: (projectId: string, evaluationId: string, raterId: string, model: string) => void;
 
   /**
    * Keep a copied scoring prompt on the evaluation, with the prompt version, so a run can show exactly
-   * what it answered (P-05). A new copy replaces the one unanswered prompt; answered prompts stay.
+   * what it answered. A new copy replaces the one unanswered prompt; answered prompts stay.
    * Returns false, keeping nothing, for a prompt over the stored cap: saving it would make the
    * project fail its parse on the next load.
    */
   recordPrismPrompt: (projectId: string, evaluationId: string, text: string) => boolean;
-  /** Save one Stage 1 step's finding on the evaluation (P-06); false when nothing was saved: a text over its cap, or no such evaluation. */
+  /** Save one Stage 1 step's finding on the evaluation; false when nothing was saved: a text over its cap, or no such evaluation. */
   saveStage1Finding: (projectId: string, evaluationId: string, stepId: Stage1StepId, finding: Stage1Finding) => boolean;
 
   /**
@@ -93,7 +98,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
       });
     }),
 
-  addPrismRaterWithScores: (projectId, evaluationId, rater, raterScores) =>
+  addPrismRaterWithScores: (projectId, evaluationId, rater, raterScores, index) =>
     updateEvaluation(set, projectId, evaluationId, (evaluation) => {
       if (raterScores.raterId !== rater.id) {
         console.error(
@@ -105,9 +110,16 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         console.warn(`[prism-evaluation-slice] addPrismRaterWithScores: rater ${rater.id} already exists`);
         return false;
       }
-      evaluation.raters.push(rater);
+      evaluation.raters.splice(index ?? evaluation.raters.length, 0, rater);
       upsertRaterScores(evaluation, raterScores);
       return true;
+    }),
+
+  renamePrismRater: (projectId, evaluationId, raterId, name) =>
+    updateProject(set, projectId, (project) => {
+      const evaluation = project.prismEvaluations.find((candidate) => candidate.id === evaluationId);
+      const rater = evaluation?.raters.find((candidate) => candidate.id === raterId);
+      if (rater) rater.name = name.trim();
     }),
 
   removePrismRater: (projectId, evaluationId, raterId) =>

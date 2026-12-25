@@ -19,7 +19,7 @@ function respond(url: string, init?: RequestInit) {
     return Response.json([{ id: 'd1', name: 'Dana Director', email: 'dana@example.test', role: 'director', twoFactorEnabled: true, you: true }]);
   }
   if (method === 'POST') {
-    const invite = { id: 'inv-new', role: 'evaluator', expiresAt: Date.parse('2026-12-20T12:00:00Z'), createdAt: Date.now() };
+    const invite = { id: 'inv-new', role: 'evaluator', expiresAt: Date.parse('2026-12-20T10:00:00Z'), createdAt: Date.now() };
     open = [invite, ...open];
     return Response.json({ ...invite, token: 'link-token' }, { status: 201 });
   }
@@ -30,10 +30,10 @@ function respond(url: string, init?: RequestInit) {
   return Response.json(open);
 }
 
-// X-05: a director invites people by link, sees the open invites and revokes them.
+// A director invites people by link, sees the open invites and revokes them.
 describe('TeamTab', () => {
   beforeEach(() => {
-    open = [{ id: 'inv-1', role: 'viewer', expiresAt: Date.parse('2026-12-18T12:00:00Z'), createdAt: 1 }];
+    open = [{ id: 'inv-1', role: 'viewer', expiresAt: Date.parse('2026-12-18T10:00:00Z'), createdAt: 1 }];
     calls.length = 0;
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => respond(url, init)));
   });
@@ -49,7 +49,7 @@ describe('TeamTab', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('shows the members above the invites (D-19)', async () => {
+  it('shows the members above the invites', async () => {
     render(<TeamTab />);
     expect(await screen.findByRole('table', { name: 'Members' })).toHaveTextContent('Dana Director (you)');
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Members', 'Invite someone', 'Open invites']);
@@ -116,7 +116,7 @@ describe('TeamTab', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
-  // D-11: `disabled` while busy dropped keyboard focus to <body>.
+  // `disabled` while busy dropped keyboard focus to <body>.
   it('keeps Create invite focused while it runs', async () => {
     let release = () => {};
     const held = new Promise<void>((resolve) => {
@@ -142,8 +142,8 @@ describe('TeamTab', () => {
 
   it('moves focus to the next Revoke after a revoke, and to Create invite after the last one', async () => {
     open = [
-      { id: 'inv-1', role: 'viewer', expiresAt: Date.parse('2026-12-18T12:00:00Z'), createdAt: 2 },
-      { id: 'inv-2', role: 'director', expiresAt: Date.parse('2026-12-19T12:00:00Z'), createdAt: 1 },
+      { id: 'inv-1', role: 'viewer', expiresAt: Date.parse('2026-12-18T10:00:00Z'), createdAt: 2 },
+      { id: 'inv-2', role: 'director', expiresAt: Date.parse('2026-12-19T10:00:00Z'), createdAt: 1 },
     ];
     const user = userEvent.setup();
     render(<TeamTab />);
@@ -156,7 +156,7 @@ describe('TeamTab', () => {
     expect(screen.getByText('None')).toBeVisible();
   });
 
-  // D-12: creating and revoking an invite are announced (sonner is a polite live region).
+  // Creating and revoking an invite are announced (sonner is a polite live region).
   it('announces a created invite and focuses its link, and announces a revoke', async () => {
     const user = userEvent.setup();
     render(<TeamTab />);
@@ -171,7 +171,7 @@ describe('TeamTab', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Invite revoked'));
   });
 
-  // D-19: the one-time link says which role it grants, whatever the role radio says now.
+  // The one-time link says which role it grants, whatever the role radio says now.
   it('labels the link with the role it was created for', async () => {
     const user = userEvent.setup();
     render(<TeamTab />);

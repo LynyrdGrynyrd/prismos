@@ -1,6 +1,6 @@
 # Expected Commercial Value (ECV) Formulas
 
-> Synthesized from Reports 02, 16, 31. Last updated: 2026-12-15.
+> Synthesized from Reports 02, 16, 31, 32. Last updated: 2026-12-15.
 
 ## Summary
 
@@ -11,7 +11,7 @@ Expected Commercial Value (ECV) is Cooper's gold-standard financial model for ne
 - **Gate-specific formulas**: ECV changes at each gate (1-5); using a single "standard ECV" is wrong
 - **Pc vs. Ps distinction is critical**: Ps = Pc x Pt; confusing them causes a 2x ECV error
 - **Productivity Index (PI) = ECV / resources remaining** -- uses future costs only, never sunk costs
-- **NPVI benchmark**: best-in-class 25-32% of annual sales from products launched in the last 5 years (report 04, IRI 2020 + Cooper 2024); 20-25% average, below 20% under-performing
+- **NPVI range**: Cooper and colleagues (2024, RTM 67(1), p. 61) call 25-32% typical for a five-year window; the firms they studied had 22%. No source here calls it best in class.
 - **ECV formulas unchanged** across all 2024-2026 Cooper publications
 - **FPOM requires only 3 inputs** (pessimistic/most-likely/optimistic NPV) and produces Real Option Value
 - **Robo-Picker** is the canonical test fixture for all ECV calculations
@@ -40,7 +40,7 @@ Where Ps = Pc x Pt, Pt = Pd x Pv.
 ```
 ECV = S x Ps x Pf - C x Pt x Pf - V x Pd x Pf - D x Pf - F
 ```
-Cooper (2023, Appendix B) prints the payoff term as S x Ps, without Pf, while the C, V and D terms carry Pf (F stands alone). PrismOS keeps S x Ps x Pf, which equals Pf x (Gate 3 ECV) - F (owner's ruling, 2026-12-15; registry RESIDUE B1).
+Cooper (2023, Appendix B) prints the payoff term as S x Ps, without Pf (read from a full-page render of p.86, report 32), while the C, V and D terms carry Pf (F stands alone). PrismOS keeps S x Ps x Pf, which equals Pf x (Gate 3 ECV) - F (owner's ruling, 2026-12-15; registry RESIDUE B1).
 
 **Gate 1**: Too early for reliable financial analysis. Use scorecard only.
 
@@ -91,6 +91,8 @@ Factors: Technical Gap, Project Complexity, Technology Skill Base, Availability 
 
 **Limits from outside Cooper** (report 31). Table 1's corner cells (3.1%, 88.5%) are the model's endpoints, not observed rates: studies since 1977 put launched-product failure at 40% or less (Castellion & Markham 2013). Success is U-shaped in innovativeness (Kleinschmidt & Cooper 1991), so the table's steady familiarity gradient is a simplification. No peer-reviewed estimator for Pf or Pv exists anywhere; the defensible routes are the Delphi or the firm's own stage-attrition history (Boer 2003).
 
+**Base rates beside Pc** (report 32). Pc is commercial success given technical success, and Cooper's tree launches every technically successful project, so a launched-product success rate is the matching outside view: 61% across industries, 56% in chemicals and 61% in other materials (PDMA 2012; the sector rows are secondary-quoted). It leans high, since some projects stop between technical success and launch. Rates from the start of Development conflict (1 in 4 against 53.2%) and anchor no probability. The Estimate Pc dialog and the Success Probabilities calculator list the launched-product rates above Table 1, with this portfolio's count from Final post-launch reviews; they set no Pc.
+
 ### Robo-Picker Fixture (Canonical Test Data)
 
 At Gate 3:
@@ -112,7 +114,7 @@ Only future costs count -- sunk costs excluded. Projects force-ranked 1 to N by 
 
 PI should be tracked dynamically. A declining PI mid-stage is a red flag warranting an emergency gate review.
 
-Ranking by PI is optimal only when projects can be funded in part and one resource binds (Lorie & Savage 1955). With whole projects or several limits it is a shortcut; the Scenarios optimizer's MILP gives the exact answer (report 31).
+Ranking by PI is optimal only when projects can be funded in part and one resource binds (Lorie & Savage 1955). With whole projects or several limits it is a shortcut; the Scenarios optimizer's exact method gives the best set (report 31).
 
 ### NPVI (New Product Vitality Index)
 
@@ -120,7 +122,7 @@ Ranking by PI is optimal only when projects can be funded in part and one resour
 NPVI = % of annual sales from new products launched in the last 5 years
 ```
 
-Benchmarks: IRI 2020 average 22.4%, APQC 2002 benchmark 28%. Best-in-class is 25-32% (report 04, which superseded the older 22-28% on 2026-04-25); below 20% signals an under-performing innovation pipeline. 3M's 40% (report 08) is one company's target, not an industry band. The dashboard and the methodology calculator band NPVI with `npviBand` (`modules/portfolio/model/npvi.ts`).
+Range: "Typically NPVI is 25 percent to 32 percent" for sales from products launched in the last five years (Cooper, Desai, Green and Kleinschmidt 2024, p. 61, quoted in the equation registry, row 28); the study's own value is 22%. Report 04's "best in class" was a misreading, corrected 2026-12-24, so the app names the range and gives no verdict (`NPVI_TYPICAL`, `modules/portfolio/model/npvi.ts`). Other figures: APQC 2002, 28%; 3M's 40% (report 08) is one company's target.
 
 ### Fuzzy Pay-Off Method (FPOM)
 
@@ -180,6 +182,7 @@ They are complementary: ECV for gate-level portfolio ranking, FPOM as a suppleme
 | Robo-Picker test fixture | Shipped | Mandatory regression guard: Gate 3 $1,112,500 and Gate 4 $2,740,000 |
 | Pc vs. Ps field separation | Shipped | Separate `ProjectFinancials` fields |
 | Pc and Pt estimators (Cooper's Tables 1 and 2) | Shipped | Financials tab: Estimate Pc, Estimate Pt (Pd = Pt / Pv); the Success Probabilities calculator |
+| Launched-product success rates beside Table 1 | Shipped | This portfolio (k of n from Final post-launch reviews; a percent from 30) and PDMA 2012 all industries, chemicals, other materials; no band or default (report 32) |
 | Dynamic ECV tracking over time | Planned | Gate-snapshot ECV evolution |
 | Portfolio-level FPOM with correlations | Not built | Future Phase 5 |
 | Trapezoidal FPOM (4-point) | Not built | Deferred; triangular is sufficient |
@@ -188,3 +191,5 @@ They are complementary: ECV for gate-level portfolio ranking, FPOM as a suppleme
 
 - [Report 02: ECV Financial Models](../02-ecv-financial-models.md)
 - [Report 16: Fuzzy Pay-Off Analysis](../16-fuzzy-payoff-analysis.md)
+- [Report 31: Literature Pass, 2026-12](../31-literature-pass-2026-12.md)
+- [Report 32: Builder Packet v2.2](../32-builder-packet-v2.md)

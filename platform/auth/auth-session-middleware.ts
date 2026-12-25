@@ -9,7 +9,7 @@ interface SessionResponse {
   };
 }
 
-export async function getAuthenticatedUserForMiddleware(req: NextRequest): Promise<AuthenticatedUser | null> {
+export async function getAuthenticatedUserForMiddleware(req: NextRequest): Promise<Omit<AuthenticatedUser, 'name'> | null> {
   const response = await fetch(new URL('/api/auth/get-session', req.url), {
     headers: req.headers,
     cache: 'no-store',

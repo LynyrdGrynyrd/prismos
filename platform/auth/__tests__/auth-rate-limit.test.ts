@@ -6,7 +6,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import type { auth as Auth } from '../auth';
 
-// X-06 (D4): sign-in limits live in the database, so every instance on it counts the same attempts.
+// Sign-in limits live in the database, so every instance on it counts the same attempts.
 const dir = mkdtempSync(path.join(tmpdir(), 'prismos-rate-'));
 const owner = { name: 'Owner', email: 'owner@example.test', password: 'correct-horse-battery-9' };
 const instances: NonNullable<typeof Auth>[] = [];

@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { sampleDistribution, runMonteCarloEcv, buildHistogram, percentile, monteCarloAtGate } from '../monte-carlo';
+import { describe, it, expect, vi } from 'vitest';
+import { sampleDistribution, runMonteCarloEcv, buildHistogram, percentile, currentMonteCarlo } from '../monte-carlo';
 import { calculateEcvForGate } from '../financial-calculator';
 import type { DistributionConfig, MonteCarloConfig, StoredMonteCarlo } from '../monte-carlo-schema';
 import type { ProjectFinancials } from '../project-financials';
@@ -173,7 +173,7 @@ describe('runMonteCarloEcv', () => {
     const financials = makeFinancials();
     const fixed = (value: number) => ({ type: 'uniform' as const, min: value, max: value });
     const config = makeConfig({ iterations: 50, pcDistribution: fixed(0.7), pdDistribution: fixed(0.8), pvDistribution: fixed(0.9), pfDistribution: fixed(0.6) });
-    const expected = calculateEcvForGate(gate, financials.pv, 0.7, 0.8, 0.9, 0.6, 800_000, 500_000, 1_000_000, 200_000);
+    const expected = calculateEcvForGate(gate, { s: financials.pv, pc: 0.7, pd: 0.8, pv: 0.9, pf: 0.6, c: 800_000, v: 500_000, d: 1_000_000, f: 200_000 });
     expect(new Set(runMonteCarloEcv(gate, financials, config).ecvSamples)).toEqual(new Set([expected]));
   });
 
@@ -182,6 +182,48 @@ describe('runMonteCarloEcv', () => {
     const fixed = (value: number) => ({ type: 'uniform' as const, min: value, max: value });
     const config = makeConfig({ iterations: 10, pcDistribution: fixed(0.6), pdDistribution: fixed(0.625), pvDistribution: fixed(0.8) });
     for (const sample of runMonteCarloEcv(3, financials, config).ecvSamples) expect(sample).toBeCloseTo(1_112_500, 2);
+  });
+
+  // Math.random steps evenly from 0 to 1, so Pc does too and the ECV runs in a straight line from
+  // -$500,000 (Pc 0) to $4,500,000 (Pc 100%): every statistic has a value known by hand.
+  it('reads its percentiles, mean and standard deviation off the runs', () => {
+    let draw = 0;
+    const random = vi.spyOn(Math, 'random').mockImplementation(() => draw++ / 100);
+    try {
+      const sure = { type: 'uniform' as const, min: 1, max: 1 };
+      const config = makeConfig({
+        iterations: 101,
+        pcDistribution: { type: 'uniform', min: 0, max: 1 },
+        pdDistribution: sure,
+        pvDistribution: sure,
+      });
+      const result = runMonteCarloEcv(5, makeFinancials({ commercializationCost: 500_000 }), config);
+      expect(result.p10).toBeCloseTo(0, 4);
+      expect(result.p25).toBeCloseTo(750_000, 4);
+      expect(result.p50).toBeCloseTo(2_000_000, 4);
+      expect(result.p75).toBeCloseTo(3_250_000, 4);
+      expect(result.p90).toBeCloseTo(4_000_000, 4);
+      expect(result.mean).toBeCloseTo(2_000_000, 4);
+      // 101 even steps of $50,000: the population SD is 50,000 x sqrt((101^2 - 1) / 12).
+      expect(result.stdDev).toBeCloseTo(50_000 * Math.sqrt(850), 4);
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('draws the payoff from its range when it has one', () => {
+    const sure = { type: 'uniform' as const, min: 1, max: 1 };
+    const config = makeConfig({
+      iterations: 500,
+      pcDistribution: sure,
+      pdDistribution: sure,
+      pvDistribution: sure,
+      saleValueDistribution: { type: 'uniform', min: 4_000_000, max: 6_000_000 },
+    });
+    const { ecvSamples } = runMonteCarloEcv(5, makeFinancials(), config);
+    expect(ecvSamples[0]).toBeGreaterThanOrEqual(3_200_000);
+    expect(ecvSamples.at(-1)).toBeLessThanOrEqual(5_200_000);
+    expect(new Set(ecvSamples).size).toBeGreaterThan(100);
   });
 
   it('Gate 1: all samples are 0', () => {
@@ -200,6 +242,12 @@ describe('runMonteCarloEcv', () => {
     });
     const result = runMonteCarloEcv(3, financials, config);
     expect(result.probabilityPositive).toBe(0);
+  });
+
+  it('does not count a run that breaks even as a gain', () => {
+    // No costs and no payoff: every run is worth exactly $0.
+    const nothing = makeFinancials({ devCost: 0, commercializationCost: 0, validationCost: 0, feasibilityCost: 0, pv: 0 });
+    expect(runMonteCarloEcv(3, nothing, makeConfig({ iterations: 100 }))).toMatchObject({ mean: 0, probabilityPositive: 0 });
   });
 
   it('probabilityPositive is always in [0, 1]', () => {
@@ -274,31 +322,38 @@ describe('percentile', () => {
 });
 
 // ---------------------------------------------------------------------------
-// monteCarloAtGate
+// currentMonteCarlo
 // ---------------------------------------------------------------------------
 
-describe('monteCarloAtGate (G-09)', () => {
-  const summary = (gateNumber?: number): StoredMonteCarlo => ({
+describe('currentMonteCarlo', () => {
+  const summary = (stamp: Partial<Pick<StoredMonteCarlo, 'gateNumber' | 'ecv'>>): StoredMonteCarlo => ({
     config: makeConfig(),
-    ...(gateNumber === undefined ? {} : { gateNumber }),
     p10: 1, p50: 2, p90: 3, mean: 2, probabilityPositive: 0.9, computedAt: '2026-12-01T00:00:00Z',
+    ...stamp,
   });
 
-  it('keeps a summary run at the project gate', () => {
-    const mc = summary(3);
-    expect(monteCarloAtGate(mc, 3)).toBe(mc);
+  it('keeps a summary run at the project gate, on the ECV the project still has', () => {
+    const monteCarlo = summary({ gateNumber: 3, ecv: 1_112_500 });
+    expect(currentMonteCarlo({ monteCarlo, ecv: 1_112_500 }, 3)).toBe(monteCarlo);
   });
 
   it('drops a summary run at another gate', () => {
-    expect(monteCarloAtGate(summary(3), 4)).toBeUndefined();
+    expect(currentMonteCarlo({ monteCarlo: summary({ gateNumber: 3 }), ecv: 100 }, 4)).toBeUndefined();
   });
 
-  it('counts a summary saved without its gate as run at the project gate', () => {
-    const mc = summary();
-    expect(monteCarloAtGate(mc, 4)).toBe(mc);
+  it('drops a summary once an edit has moved the ECV it was run on', () => {
+    // Robo-Picker with Pc cut from 60% to 10%: ECV falls to -$887,500 while the old run says P50 $1.1M.
+    const monteCarlo = summary({ gateNumber: 3, ecv: 1_112_500 });
+    expect(currentMonteCarlo({ monteCarlo, ecv: -887_500 }, 3)).toBeUndefined();
   });
 
-  it('has nothing to keep when no summary is stored', () => {
-    expect(monteCarloAtGate(undefined, 3)).toBeUndefined();
+  it('counts a summary saved without its gate or ECV as run on the project as it is', () => {
+    const monteCarlo = summary({});
+    expect(currentMonteCarlo({ monteCarlo, ecv: 100 }, 4)).toBe(monteCarlo);
+  });
+
+  it('has nothing to keep without a summary or an ECV', () => {
+    expect(currentMonteCarlo({ ecv: 100 }, 3)).toBeUndefined();
+    expect(currentMonteCarlo({ monteCarlo: summary({}), ecv: null }, 3)).toBeUndefined();
   });
 });

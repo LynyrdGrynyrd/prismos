@@ -7,16 +7,8 @@ import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import type { Objective } from '@/modules/strategy/model';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/shared/ui/alert-dialog';
+import { changesBetween } from '@/shared/lib/patch';
+import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/ui/form';
@@ -28,6 +20,7 @@ import {
   objectiveFields,
   type ObjectiveFormValues,
 } from './objective-form';
+import { RequiredMark } from '@/shared/components/FieldError';
 
 const NUMBER_FIELDS = [
   { name: 'baseline', label: 'Baseline' },
@@ -36,9 +29,9 @@ const NUMBER_FIELDS = [
 ] as const;
 
 /**
- * Adds an objective, or edits one, with its key results (S-06). The trigger opens it, and focus
+ * Adds an objective, or edits one, with its key results. The trigger opens it, and focus
  * returns there when it closes. Closing it with changes unsaved (Escape, Cancel, the close button)
- * asks first (A-33).
+ * asks first.
  */
 export function ObjectiveDialog({ objective, trigger }: { objective?: Objective; trigger: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -46,6 +39,8 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
   const updateObjective = useStore((s) => s.updateObjective);
   // One save per opening: a second click lands while the first is still validating.
   const saved = useRef(false);
+  /** The fields as they were when the dialog opened: a save writes only what differs. */
+  const openedWith = useRef<ObjectiveFormValues>(objectiveFields(objective));
 
   const form = useForm<ObjectiveFormValues>({
     resolver: zodResolver(ObjectiveFormSchema),
@@ -61,7 +56,8 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
 
   const changeOpen = (next: boolean) => {
     if (next) {
-      form.reset(objectiveFields(objective));
+      openedWith.current = objectiveFields(objective);
+      form.reset(openedWith.current);
       saved.current = false;
     } else if (isDirty) {
       editingAt.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -71,9 +67,10 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
     setOpen(next);
   };
 
-  const save = (values: ObjectiveFormValues) => {
+  const save = async (values: ObjectiveFormValues) => {
     if (saved.current) return;
-    const fields = { title: values.title.trim(), owner: values.owner.trim(), period: values.period.trim() };
+    const fieldsOf = (from: ObjectiveFormValues) => ({ title: from.title.trim(), owner: from.owner.trim(), period: from.period.trim() });
+    const fields = fieldsOf(values);
     // Titles name objectives everywhere (the project's toggles, the coverage card), so each is used once.
     const taken = useStore
       .getState()
@@ -89,15 +86,19 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
         setOpen(false);
         return;
       }
-      updateObjective(objective.id, (draft) => {
-        Object.assign(draft, fields);
-        draft.keyResults = keyResultsFrom(values);
+      const changes = changesBetween(
+        { ...fieldsOf(openedWith.current), keyResults: keyResultsFrom(openedWith.current) },
+        { ...fields, keyResults: keyResultsFrom(values) },
+      );
+      // A refused save has said why; the dialog keeps what was typed.
+      saved.current = await updateObjective(objective.id, (draft) => {
+        Object.assign(draft, changes);
       });
-      toast.success('Objective saved');
+      if (saved.current) toast.success('Objective saved');
     } else {
       const { objectives, prismPortfolio } = useStore.getState();
       const now = new Date().toISOString();
-      addObjective({
+      saved.current = await addObjective({
         id: crypto.randomUUID(),
         portfolioId: prismPortfolio?.id ?? 'default',
         ...fields,
@@ -106,9 +107,9 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
         createdAt: now,
         updatedAt: now,
       });
-      toast.success('Objective added');
+      if (saved.current) toast.success('Objective added');
     }
-    setOpen(false);
+    if (saved.current) setOpen(false);
   };
 
   return (
@@ -135,7 +136,7 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Title <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                    Title <RequiredMark />
                   </FormLabel>
                   <FormControl>
                     <Input required {...field} />
@@ -199,7 +200,7 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        Title <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                        Title <RequiredMark />
                       </FormLabel>
                       <FormControl>
                         <Input required {...field} />
@@ -268,37 +269,24 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
           </form>
         </Form>
       </DialogContent>
-      <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
-        <AlertDialogContent
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            // Discard closes the form once this question has gone; focus then returns to the trigger.
-            if (discarding.current) {
-              discarding.current = false;
-              setOpen(false);
-            } else {
-              editingAt.current?.focus();
-            }
-          }}
-        >
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard your changes?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {objective ? 'The objective keeps what it had before.' : 'The new objective is not added.'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep editing</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                discarding.current = true;
-              }}
-            >
-              Discard
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DiscardDraftConfirm
+        open={confirmDiscard}
+        onOpenChange={setConfirmDiscard}
+        title="Discard your changes?"
+        description={objective ? 'The objective keeps what it had before.' : 'The new objective is not added.'}
+        onDiscard={() => {
+          discarding.current = true;
+        }}
+        // Discard closes the form once this question has gone; focus then returns to the trigger.
+        returnFocus={() => {
+          if (discarding.current) {
+            discarding.current = false;
+            setOpen(false);
+          } else {
+            editingAt.current?.focus();
+          }
+        }}
+      />
     </Dialog>
   );
 }

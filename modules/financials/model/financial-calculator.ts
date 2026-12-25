@@ -15,6 +15,7 @@
  */
 
 import type { ProjectFinancials } from './project-financials';
+import { costsAhead } from './costs-ahead';
 
 // ---------------------------------------------------------------------------
 // 1. Present Value
@@ -52,6 +53,19 @@ export function calculatePV(
 export const PS_PC_PT_LABEL = 'Ps (Pc × Pt)';
 
 /**
+ * Cooper's gate-specific ECV formulas as the screens print them (the Financials reference, the ECV
+ * calculator and the method page); a test evaluates each against calculateEcvForGate. Gate 1 has none.
+ *
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
+ */
+export const GATE_ECV_FORMULA: Record<2 | 3 | 4 | 5, string> = {
+  5: 'ECV = S × Pc − C',
+  4: 'ECV = S × Pc × Pv − C × Pv − V',
+  3: 'ECV = S × Ps − C × Pt − V × Pd − D',
+  2: 'ECV = S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F',
+};
+
+/**
  * Shown wherever the Gate 2 formula is printed: PrismOS's payoff term differs from Cooper's print
  * (the Gate 2 case of calculateEcvForGate; owner's ruling, 2026-12-15).
  *
@@ -70,6 +84,28 @@ export const GATE_2_PAYOFF_NOTE =
 export function derivedSuccess(pc: number, pd: number, pv: number): { pt: number; ps: number } {
   const pt = pd * pv;
   return { pt, ps: pc * pt };
+}
+
+/** The letters of Cooper's ECV formulas, by name, so no two can be swapped in a call. */
+export interface EcvInputs {
+  /** Payoff: the PV of the project's future earnings, discounted at the risk-free rate. */
+  s: number;
+  /** Probability of commercial success GIVEN technical success (Pc / Pcs). NOT Ps. */
+  pc: number;
+  /** Probability of development stage success. */
+  pd: number;
+  /** Probability of validation/testing stage success. */
+  pv: number;
+  /** Probability of feasibility/scoping stage success. */
+  pf: number;
+  /** Commercialization/launch cost. */
+  c: number;
+  /** Validation/testing stage cost. */
+  v: number;
+  /** Development stage cost. */
+  d: number;
+  /** Feasibility/scoping stage cost. */
+  f: number;
 }
 
 /**
@@ -91,15 +127,6 @@ export function derivedSuccess(pc: number, pd: number, pv: number): { pt: number
  * value is less than its remaining cost. Do NOT guard against negative results.
  *
  * @param gateNumber - Gate number 1–5. Controls formula selection.
- * @param s  - Payoff = PV of the project's future earnings (income stream), discounted at the risk-free rate.
- * @param pc - Probability of commercial success GIVEN technical success (Pc / Pcs). NOT Ps.
- * @param pd - Probability of development stage success.
- * @param pv - Probability of validation/testing stage success.
- * @param pf - Probability of feasibility/scoping stage success.
- * @param c  - Commercialization/launch cost.
- * @param v  - Validation/testing stage cost.
- * @param d  - Development stage cost.
- * @param f  - Feasibility/scoping stage cost.
  * @returns Gate-specific ECV value, or null if gateNumber === 1.
  *
  * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
@@ -108,15 +135,7 @@ export function derivedSuccess(pc: number, pd: number, pv: number): { pt: number
  */
 export function calculateEcvForGate(
   gateNumber: number,
-  s: number,
-  pc: number,
-  pd: number,
-  pv: number,
-  pf: number,
-  c: number,
-  v: number,
-  d: number,
-  f: number,
+  { s, pc, pd, pv, pf, c, v, d, f }: EcvInputs,
 ): number | null {
   const { pt, ps } = derivedSuccess(pc, pd, pv);
 
@@ -145,6 +164,22 @@ export function calculateEcvForGate(
       // Gate 1: too early for reliable financial analysis
       return null;
   }
+}
+
+/** A project's inputs to the formula at `gate`: its payoff, its probabilities and the costs still ahead there. */
+export function ecvInputs(financials: ProjectFinancials, gate: number): EcvInputs {
+  const ahead = costsAhead(financials, gate);
+  return {
+    s: financials.pv,
+    pc: financials.probabilityCommercialSuccess,
+    pd: financials.probabilityDevelopmentSuccess,
+    pv: financials.probabilityValidationSuccess,
+    pf: financials.probabilityFeasibilitySuccess,
+    c: ahead.commercializationCost,
+    v: ahead.validationCost,
+    d: ahead.devCost,
+    f: ahead.feasibilityCost,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -228,7 +263,7 @@ export function calculateEcvTwoFactor(
  *   N <= 0  → return null (invalid)
  *   N = 1   → return 1 (single iteration, no risk spread)
  *   P = 0   → return 1/N (all cost risked per iteration, no rescue probability)
- *   P = 1   → return 0 (guaranteed success, no cost risk)
+ *   P = 1   → return 1 (the limit: a project sure to go on spends its whole cost)
  *
  * @param probability  - Overall probability of project success (P, 0–1).
  * @param iterations   - Number of planned sprints/iterations (N, integer ≥ 1).
@@ -242,7 +277,7 @@ export function calculateRmFactor(
 ): number | null {
   if (iterations <= 0) return null;
   if (iterations === 1) return 1;
-  if (probability >= 1) return 0;
+  if (probability >= 1) return 1;
   if (probability <= 0) return 1 / iterations;
 
   // RM_Factor = (1/N) × (1-P) / (1 - P^(1/N))
@@ -307,7 +342,7 @@ export function calculateEcvAgile(
  * @param cost        - Project cost (C).
  * @returns Risk-Return ratio, or null if cost === 0.
  *
- * @see Cooper, R.G. (2024). "Strategies to Improve Portfolio Management." RTM.
+ * @see Cooper, R.G. (2019). "Expected Commercial Value of New-Product Projects." bobcooper.ca, p.5.
  */
 export function calculateRiskReturnRatio(
   probability: number,
@@ -389,6 +424,17 @@ export function calculateProductivityIndex(
   return ecv / resourcesRemaining;
 }
 
+/** PI rating bands for the PI calculator: a PrismOS convention, as Cooper publishes no PI bands. */
+export type PiBand = 'poor' | 'fair' | 'good' | 'best-in-class';
+
+/** Below 0.5 poor, below 1.0 fair, up to 3.0 good, above that best-in-class (PrismOS convention). */
+export function piBand(pi: number): PiBand {
+  if (pi < 0.5) return 'poor';
+  if (pi < 1) return 'fair';
+  if (pi <= 3) return 'good';
+  return 'best-in-class';
+}
+
 // ---------------------------------------------------------------------------
 // 10. Technical Probability Scoring (Cooper 2023, Table 2)
 // ---------------------------------------------------------------------------
@@ -449,7 +495,7 @@ export function calculateTechProbability(factors: {
  *                            projections (`calculateProjectedPortfolioNpvi` passes a future anchor).
  * @returns NPVI as decimal (0–1), or null if totalAnnualSales === 0.
  *
- * @see Industrial Research Institute (IRI) (2020). "Industrial R&D Survey." (25-32% best-in-class benchmark)
+ * @see Cooper, R.G., Desai, M., Green, L. & Kleinschmidt, E.J. (2024). "Strategies to Improve Portfolio Management of New Products." Research-Technology Management, 67(1), 55–66.
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. (NPVI definition + portfolio context)
  * @see docs/research/02-ecv-financial-models.md (in-repo NPVI section + benchmark history)
  * @see docs/research/sources/cooper-2024-ai-npd-rtm.md
@@ -488,16 +534,15 @@ export function calculateNpvi(
  *   - pv (present value)
  *   - probabilityTechnicalSuccess (Pt = Pd × Pv)
  *   - probabilityOverallSuccess (Ps = Pc × Pt)
- *   - ecv (gate-specific)
- *   - ecvTwoFactor
- *   - ecvAgile (if plannedIterations set)
+ *   - ecv (gate-specific, on the costs still ahead)
+ *   - resourcesRemaining, when it is in dollars (the costs still ahead)
  *   - riskReturnRatio
  *   - productivityIndex
  *
  * Does NOT mutate the input — returns a new object via spread.
  *
- * CRITICAL: gateNumber drives ECV formula selection. At Gate 1, ecv is null (too early)
- * and productivityIndex is undefined.
+ * CRITICAL: gateNumber drives ECV formula selection. At Gate 1 (too early) and without a cash flow
+ * (nothing to weigh the costs against), ecv is null and productivityIndex is undefined.
  *
  * @param financials  - Source ProjectFinancials (input).
  * @param gateNumber  - Current gate number (1–5).
@@ -515,13 +560,8 @@ export function calculateAllFinancials(
     probabilityDevelopmentSuccess: pd,
     probabilityValidationSuccess: pv,
     probabilityCommercialSuccess: pc,
-    probabilityFeasibilitySuccess: pf,
     commercializationCost: c,
-    validationCost: v,
     devCost: d,
-    feasibilityCost: f,
-    resourcesRemaining,
-    plannedIterations,
   } = financials;
 
   // 1. Present Value
@@ -530,38 +570,31 @@ export function calculateAllFinancials(
   // 2. Derived probabilities
   const { pt, ps } = derivedSuccess(pc, pd, pv);
 
-  // 3. Gate-specific ECV (primary)
-  // Null at Gate 1: no ECV, and therefore no productivity index either.
-  const ecvValue = calculateEcvForGate(gateNumber, pvValue, pc, pd, pv, pf, c, v, d, f);
+  // 3. Gate-specific ECV (primary), on the costs still ahead.
+  // Null at Gate 1 (too early) and without a cash flow (no payoff to weigh), and then no productivity index either.
+  const ecvValue = cashFlows.length === 0 ? null : calculateEcvForGate(gateNumber, ecvInputs({ ...financials, pv: pvValue }, gateNumber));
 
-  // 4. Two-factor ECV (use Pt as pts, Pc as pcs)
-  const ecvTwoFactorValue = calculateEcvTwoFactor(pt, pc, pvValue, d, c);
+  // The investment yet to be made: the same costs the ECV counts. Person-days have no cost to come from, so they stay as entered.
+  const resourcesRemaining =
+    financials.resourcesRemainingUnit === 'dollars' ? costsAhead(financials, gateNumber).total : financials.resourcesRemaining;
 
-  // 5. Agile ECV (only when plannedIterations is set)
-  const totalCost = d + c;
-  const ecvAgileValue =
-    plannedIterations !== undefined && plannedIterations >= 1
-      ? (calculateEcvAgile(pvValue, ps, totalCost, plannedIterations) ?? undefined)
-      : undefined;
+  // 4. Risk-Return Ratio on the whole project's cost from Development on, the C of Cooper's (P × R − C) / C.
+  const riskReturnRatioValue = calculateRiskReturnRatio(ps, pvValue, d + financials.validationCost + c) ?? undefined;
 
-  // 6. Risk-Return Ratio on D + C, the cost basis the Financials card names: (Ps × S − (D + C)) / (D + C)
-  const riskReturnRatioValue = calculateRiskReturnRatio(ps, pvValue, totalCost) ?? undefined;
-
-  // 7. Productivity Index
+  // 5. Productivity Index
   const productivityIndexValue =
     ecvValue === null ? undefined : (calculateProductivityIndex(ecvValue, resourcesRemaining) ?? undefined);
 
   // Drop the optional derived outputs first, so a stale value does not survive
   // when this run cannot compute it (PI at Gate 1, for example).
-  const { ecvAgile: _ecvAgile, riskReturnRatio: _riskReturnRatio, productivityIndex: _productivityIndex, ...inputs } = financials;
+  const { riskReturnRatio: _riskReturnRatio, productivityIndex: _productivityIndex, ...inputs } = financials;
   return {
     ...inputs,
     pv: pvValue,
     probabilityTechnicalSuccess: pt,
     probabilityOverallSuccess: ps,
+    resourcesRemaining,
     ecv: ecvValue,
-    ecvTwoFactor: ecvTwoFactorValue,
-    ...(ecvAgileValue === undefined ? {} : { ecvAgile: ecvAgileValue }),
     ...(riskReturnRatioValue === undefined ? {} : { riskReturnRatio: riskReturnRatioValue }),
     ...(productivityIndexValue === undefined ? {} : { productivityIndex: productivityIndexValue }),
   };

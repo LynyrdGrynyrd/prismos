@@ -23,6 +23,7 @@ import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { formatDate } from '@/shared/lib/format-utils';
 import { ObjectiveDialog } from './ObjectiveDialog';
 import { krAmount, krRange, objectiveAnchorId, unmeasuredReason } from './objective-text';
+import { ProgressBar } from './ProgressBar';
 
 /**
  * Progress as a bar and a whole percent (`progressPercent`), with "Done" when `done`; or, with no
@@ -40,12 +41,7 @@ function ProgressLine({ progress, done, empty }: { progress: number | null; done
   const percent = progressPercent(progress);
   return (
     <span className="flex items-center gap-2">
-      <span aria-hidden="true" className="h-2 w-full max-w-48 overflow-hidden rounded-full bg-muted [print-color-adjust:exact]">
-        <span
-          className="block h-full rounded-full [print-color-adjust:exact]"
-          style={{ width: `${percent}%`, background: 'var(--viz-emphasis)' }}
-        />
-      </span>
+      <ProgressBar percent={percent} />
       <span className="text-sm tabular-nums">{percent}%</span>
       {done && (
         <span className="inline-flex items-center gap-1 text-sm font-medium">
@@ -71,7 +67,7 @@ function KeyResultRow({ kr }: { kr: KeyResult }) {
 }
 
 /**
- * One objective on the strategy page (S-06): its progress, its key results, the projects that
+ * One objective on the strategy page: its progress, its key results, the projects that
  * serve it, and Edit and Delete. Deleting removes its id from those projects.
  */
 export function ObjectiveCard({
@@ -94,10 +90,10 @@ export function ObjectiveCard({
   const headingId = useId();
 
   return (
-    // The target of the coverage card's links (S-08); scroll-mt clears the sticky header.
+    // The target of the coverage card's links; scroll-mt clears the sticky header.
     <Card id={objectiveAnchorId(objective.id)} role="article" aria-labelledby={headingId} className="scroll-mt-20">
       <CardHeader className="flex flex-row flex-wrap items-start gap-2 space-y-0">
-        {/* Edit and Delete wrap below the title before it gets narrower than 12rem (A-32). */}
+        {/* Edit and Delete wrap below the title before it gets narrower than 12rem. */}
         <div className="min-w-0 flex-1 basis-48">
           <h3 id={headingId} className="font-semibold leading-snug">
             {objective.title}
@@ -142,7 +138,7 @@ export function ObjectiveCard({
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
                   <AlertDialogAction
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    variant="destructive"
                     onClick={() => {
                       deleting.current = true;
                     }}

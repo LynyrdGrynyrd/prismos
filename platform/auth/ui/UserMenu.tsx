@@ -22,11 +22,11 @@ export function UserMenu() {
   const { name, email, image } = session.user;
   const initialSource = name || email;
   const initial = initialSource ? initialSource.charAt(0).toUpperCase() : '?';
-  // The button's name starts with the name it shows, so voice control can say it (D-17).
+  // The button's name starts with the name it shows, so voice control can say it.
   const menuLabel = initialSource ? `${initialSource}, account menu` : 'Account menu';
 
   // The sidebar mounts this menu only when auth is on, so every sign-out clears the shared data. Sign-in
-  // loads as a new page, so nothing of this user's portfolio stays in memory for Back to show (D-06).
+  // loads as a new page, so nothing of this user's portfolio stays in memory for Back to show.
   async function handleSignOut() {
     await authClient.signOut();
     clearSharedPrismosData();
@@ -50,7 +50,7 @@ export function UserMenu() {
               className="h-6 w-6 rounded-full object-cover shrink-0"
             />
           ) : (
-            // Its own text color: the sidebar's white text on bg-muted was 1.10:1 in light (D-18).
+            // Its own text color: the sidebar's white text on bg-muted was 1.10:1 in light.
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-foreground text-xs font-semibold">
               {initial}
             </span>
@@ -70,7 +70,7 @@ export function UserMenu() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {/* One name for the page in the menu, its heading and its title (D-24). */}
+        {/* One name for the page in the menu, its heading and its title. */}
         <DropdownMenuItem asChild>
           <Link href="/auth/mfa-setup" className="flex items-center gap-2 cursor-pointer">
             <Shield className="h-4 w-4" />

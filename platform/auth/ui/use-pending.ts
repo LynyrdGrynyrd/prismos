@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 export const PENDING_CLASS = 'aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
 
 /**
- * One request at a time from buttons that keep keyboard focus while it runs (D-11): `disabled`
+ * One request at a time from buttons that keep keyboard focus while it runs: `disabled`
  * drops focus to <body>, so a busy button takes `aria-disabled={pending}` and PENDING_CLASS, and a
  * second press while the first runs does nothing.
  */

@@ -15,7 +15,7 @@
   The field's organizing framework: decompose selection into stages (pre-screen → individual analysis → screening → *optimal portfolio selection* → adjustment), technique chosen per stage. Interdependencies are a portfolio-stage problem, not a scoring input.
   → **Improves PrismOS:** keep PRISM/ECV at project level; make the optimizer a visibly separate portfolio step.
 
-- **[2] Dickinson, Thornton & Graves (2001)**, *IEEE Trans. Eng. Mgmt* 48(4):518–532. DOI 10.1109/17.969547. Grade B.
+- **[2] Dickinson, Thornton & Graves (2001)**, *IEEE Trans. Eng. Mgmt* 48(4):518–527. DOI 10.1109/17.969428. Grade B.
   Boeing: a **dependency matrix** quantifying revenue interactions between projects feeds a nonlinear integer program (budget, project-count, and minimum-support-per-strategic-objective constraints; value + risk + balance over multiple periods).
   → **Improves/warns:** the canonical demonstration that rank-and-fill cannot represent interactions at all. This is the upgrade path for the scenarios optimizer — dependency matrix in, constrained selection out.
 
@@ -47,7 +47,7 @@
 
 **Headline: there is no causal test of strategic buckets. The evidence stack is (a) correlational benchmarking, (b) two Management Science theory papers that justify buckets on mechanism grounds Cooper never used, and (c) one experiments paper showing buckets distort the very decisions they're meant to guide.**
 
-- **[12] Cooper, Edgett & Kleinschmidt (2004)**, *Research-Technology Management* 47(1):31–44 (APQC, n = 105). Grade B+. DOI not verified this pass.
+- **[12] Cooper, Edgett & Kleinschmidt (2004)**, *Research-Technology Management* 47(3):50–59 (Part II; APQC, n = 105). Grade B+. DOI 10.1080/08956308.2004.11671630. *(Corrected 2026-12-15, report 32: the bucket figures are Part II content; the pass gave Part I's issue.)*
   Buckets are a weak practice overall — only **26.9%** of businesses do them well — but discriminate performance: **41.4% of Best Performers vs. 15.4% of Worst Performers** use them. Self-reported, correlational.
   → **Validates, with the caveat printed on the tin:** "associated with best performers," not "proven to cause performance." PrismOS copy should say exactly that.
 
@@ -79,7 +79,7 @@
   Adds the **corrective-action option** to abandonment — and then breaks the textbook intuition: across five R&D uncertainty types (market payoff, budget, performance, market requirements, schedule), **more variability can *reduce* the value of flexibility** when uncertainty resolves only after decisions are locked, because contingencies smear and the flexibility is less likely ever to be exercised.
   → **Warns, hard:** any PrismOS heuristic of the form "uncertainty ↑ ⇒ option value ↑ ⇒ favour the radical project" is contradicted by the field's own canonical R&D paper. What matters is *when uncertainty resolves relative to the next gate*.
 
-- **[15] Perlitz, Peske & Schrank (1999)**, *R&D Management* 29(3):255–269. Grade B. DOI not verified this pass.
+- **[15] Perlitz, Peske & Schrank (1999)**, *R&D Management* 29(3):255–270. Grade B. DOI not verified this pass.
   The early systematic critique: option pricing assumes traded underlyings in near-perfect markets; R&D has neither — no replicating portfolio, no observable volatility, discontinuities everywhere. Their Geske compound-option demonstration comes with the warning that applicability problems *grow* in R&D.
   → **Warns:** "volatility" of an NPD project is an invented input. Any ROV in PrismOS is a structured estimate, not a market-consistent valuation — label it so.
 
@@ -97,7 +97,7 @@
 
 - **[18] Borges et al. (2018)**, COG-FPOM (working paper 2017). Grade B−. DOI not located this pass.
   **Documented defect:** the original FPOM can return a **negative real option value** — impossible for an option — because the possibilistic mean weights the distribution's extremes asymmetrically. Centre-of-gravity defuzzification (CoG-FPOM) removes the pathology. Metzger & Schinas (2019) find the two variants rank similarly *provided they are never mixed in one comparison*.
-  → **Warns/fixes a live bug class:** the Cooper-registry pass already flagged an app anomaly (ROV identical to possibilistic mean). Test PrismOS's FPOM with left-heavy fuzzy NPVs; either adopt CoG-FPOM or clamp-and-flag negatives — and never mix variants within one portfolio view.
+  → **Warns/fixes a live bug class:** the Cooper-registry pass already flagged an app anomaly (ROV identical to possibilistic mean). Test PrismOS's FPOM with left-heavy fuzzy NPVs; either adopt CoG-FPOM or clamp-and-flag negatives — and never mix variants within one portfolio view. *(Corrected 2026-12-15, report 32: as implemented, PrismOS's FPOM cannot return a negative ROV for ordered inputs; ROV equals the possibilistic mean when every outcome is positive. The 2009 defect stands as literature only.)*
 
 ---
 

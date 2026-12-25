@@ -14,7 +14,7 @@ export interface BarListItem {
 }
 
 /**
- * A horizontal bar list in plain HTML (U-31): it draws with the page, needs no chart library, and
+ * A horizontal bar list in plain HTML: it draws with the page, needs no chart library, and
  * keeps the chart rules: bars from zero, a label at each bar's end, a zero bar with its "0". The
  * list is named by `label`, the chart's title.
  */

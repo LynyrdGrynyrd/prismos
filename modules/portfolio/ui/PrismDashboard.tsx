@@ -1,143 +1,64 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
-import { isProductProject } from '@/modules/projects/model';
 import { detectGridlock } from '@/modules/portfolio/model/gridlock';
+import { portfolioAnalytics } from '@/modules/portfolio/model/prism-portfolio';
 import { SectionErrorBoundary } from '@/shared/components/error-boundary';
-import { PortfolioKpiCards } from './PortfolioKpiCards';
-import { GateMonitorCard } from '@/modules/gates/ui/GateMonitor';
-import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-// Plain HTML and SVG charts: they draw with the page, with no chart chunk to wait for (U-31).
-import { PrismStageFunnelChart } from './PrismStageFunnelChart';
-import { InnovationTypePieChart } from './InnovationTypePieChart';
-import { PortfolioBubbleChart } from './PortfolioBubbleChart';
-
-const INNOVATION_TYPES = ['Incremental', 'Adjacent', 'Transformational', 'Radical'] as const;
-type InnovationType = (typeof INNOVATION_TYPES)[number];
-
-/** A filter chip, filled while it is the active filter. */
-function chipClass(active: boolean): string {
-  return `rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
-    active ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-  }`;
-}
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { GateMonitorCard } from '@/modules/gates/ui/GateMonitor';
+import { AttentionKpiCards } from './PortfolioKpiCards';
+import { TopRisks } from './TopRisks';
+import { UpcomingGatesCard } from './UpcomingGates';
 
 /**
- * PrismOS portfolio dashboard — composed view with KPIs, charts, and demo banner.
- * All data flows from the Zustand store (prismProjects, prismIdeas, prismPortfolio).
+ * The dashboard answers one question: what needs a decision this week. The gate reviews the monitor
+ * asks for, the ones coming up, and the worst open risks. Whether the mix is right is the Portfolio
+ * page's question.
  */
 export function PrismDashboard({ banner }: { banner?: ReactNode }) {
-  const {
-    prismProjects,
-    prismIdeas,
-    gridlockThreshold,
-  } = useStore(
+  const { prismProjects, prismIdeas, gridlockThreshold } = useStore(
     useShallow((state) => ({
       prismProjects: state.prismProjects,
       prismIdeas: state.prismIdeas,
-      gridlockThreshold: state.gridlockThreshold,
+      gridlockThreshold: portfolioAnalytics(state.portfolioSettings).gridlockThreshold,
     })),
   );
-  const [typeFilter, setTypeFilter] = useState<InnovationType | null>(null);
-
-  const filteredProjects = useMemo(
-    () =>
-      // An AI-adoption project has no innovation type, only a hidden stored default (S-12).
-      typeFilter
-        ? prismProjects.filter((project) => isProductProject(project) && project.innovationType === typeFilter.toLowerCase())
-        : prismProjects,
-    [prismProjects, typeFilter],
-  );
-  const portfolioKpis = useMemo(
-    () => generatePortfolioKpis(filteredProjects, prismIdeas),
-    [filteredProjects, prismIdeas],
-  );
-  const gridlock = useMemo(
-    () => detectGridlock(prismProjects, gridlockThreshold ?? 10),
-    [prismProjects, gridlockThreshold],
-  );
+  const kpis = useMemo(() => generatePortfolioKpis(prismProjects, prismIdeas), [prismProjects, prismIdeas]);
+  const gridlock = useMemo(() => detectGridlock(prismProjects, gridlockThreshold), [prismProjects, gridlockThreshold]);
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <SectionErrorBoundary fallbackLabel="First-Visit Strip">{banner}</SectionErrorBoundary>
 
-      {/* Filter bar */}
-      <div
-        role="group"
-        aria-label="Filter by innovation type"
-        className="flex flex-wrap items-center gap-2 print:hidden"
-      >
-        <button
-          onClick={() => setTypeFilter(null)}
-          className={chipClass(typeFilter === null)}
-          aria-pressed={typeFilter === null}
-        >
-          All
-        </button>
-        {INNOVATION_TYPES.filter((type) =>
-          prismProjects.some((project) => isProductProject(project) && project.innovationType === type.toLowerCase()),
-        ).map((type) => (
-          <button
-            key={type}
-            onClick={() => setTypeFilter(typeFilter === type ? null : type)}
-            className={chipClass(typeFilter === type)}
-            aria-pressed={typeFilter === type}
-          >
-            {type}
-          </button>
-        ))}
-      </div>
-
       <SectionErrorBoundary fallbackLabel="KPI Cards">
-        {/* scroll-mt clears the sticky header when the tour scrolls the cards to the top (A-36). */}
         <div id="tour-kpi-cards" className="scroll-mt-16">
-          <PortfolioKpiCards kpis={portfolioKpis} gridlock={gridlock} />
+          <AttentionKpiCards kpis={kpis} gridlock={gridlock} />
         </div>
       </SectionErrorBoundary>
 
       <SectionErrorBoundary fallbackLabel="Gate Monitor">
-        <GateMonitorCard projects={filteredProjects} />
+        <GateMonitorCard projects={prismProjects} />
       </SectionErrorBoundary>
 
-      {/* Print: tighter chart headers keep the dashboard to two Letter pages with every chart note (U-17). */}
-      <div className="grid gap-6 lg:grid-cols-2 print:grid-cols-2">
+      <div className="grid items-start gap-6 lg:grid-cols-2 print:grid-cols-2">
+        <SectionErrorBoundary fallbackLabel="Upcoming Gate Reviews">
+          <UpcomingGatesCard projects={prismProjects} />
+        </SectionErrorBoundary>
         <Card className="border-border/60 shadow-sm break-inside-avoid">
-          <CardHeader className="print:pb-2">
-            <SectionHeader title="Stage Funnel" />
+          <CardHeader>
+            <SectionHeader title="Top Risks" />
           </CardHeader>
           <CardContent>
-            <SectionErrorBoundary fallbackLabel="Stage Funnel Chart">
-              <PrismStageFunnelChart projects={filteredProjects} filterType={typeFilter} />
-            </SectionErrorBoundary>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/60 shadow-sm break-inside-avoid">
-          <CardHeader className="print:pb-2">
-            <SectionHeader title="Innovation Mix" />
-          </CardHeader>
-          <CardContent>
-            <SectionErrorBoundary fallbackLabel="Innovation Type Chart">
-              <InnovationTypePieChart projects={filteredProjects} />
+            <SectionErrorBoundary fallbackLabel="Top Risks">
+              <TopRisks projects={prismProjects} />
             </SectionErrorBoundary>
           </CardContent>
         </Card>
       </div>
-
-      <Card id="tour-bubble-chart" className="border-border/60 shadow-sm break-inside-avoid">
-        <CardHeader className="print:pb-2">
-          <SectionHeader title="Portfolio Map" />
-        </CardHeader>
-        <CardContent>
-          <SectionErrorBoundary fallbackLabel="Portfolio Bubble Chart">
-            <PortfolioBubbleChart projects={filteredProjects} />
-          </SectionErrorBoundary>
-        </CardContent>
-      </Card>
     </div>
   );
 }

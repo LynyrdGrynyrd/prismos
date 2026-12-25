@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
@@ -6,7 +6,7 @@ import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 const { push, toastSuccess, updatePrismIdea, addPrismProject } = vi.hoisted(() => ({
   push: vi.fn(),
   toastSuccess: vi.fn(),
-  updatePrismIdea: vi.fn(),
+  updatePrismIdea: vi.fn(async () => true),
   addPrismProject: vi.fn(),
 }));
 
@@ -88,7 +88,7 @@ describe('IdeasPageContent', () => {
 
   it('filters ideas by status tab and reopens declined ideas', async () => {
     const user = userEvent.setup();
-    render(<IdeasPageContent />);
+    render(<IdeasPageContent ideasUnreadable={false} />);
 
     await user.click(screen.getByRole('button', { name: /declined 1/i }));
 
@@ -98,12 +98,12 @@ describe('IdeasPageContent', () => {
     await user.click(screen.getByRole('button', { name: /reopen/i }));
 
     expect(updatePrismIdea).toHaveBeenCalledWith('idea-declined', { status: 'submitted' });
-    expect(toastSuccess).toHaveBeenCalledWith('Idea reopened');
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Idea reopened'));
   });
 
-  it('filters with toggle buttons in a named group, not tabs without a panel (C-07)', async () => {
+  it('filters with toggle buttons in a named group, not tabs without a panel', async () => {
     const user = userEvent.setup();
-    render(<IdeasPageContent />);
+    render(<IdeasPageContent ideasUnreadable={false} />);
 
     const group = screen.getByRole('group', { name: 'Filter ideas by status' });
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
@@ -118,7 +118,7 @@ describe('IdeasPageContent', () => {
 
   it('opens the review dialog from submitted and under-review actions', async () => {
     const user = userEvent.setup();
-    render(<IdeasPageContent />);
+    render(<IdeasPageContent ideasUnreadable={false} />);
 
     await user.click(screen.getByRole('button', { name: 'Start Review' }));
     expect(screen.getByText('review-dialog:Submitted idea')).toBeInTheDocument();
@@ -126,7 +126,7 @@ describe('IdeasPageContent', () => {
 
   it('opens the submit modal from the page header action', async () => {
     const user = userEvent.setup();
-    render(<IdeasPageContent />);
+    render(<IdeasPageContent ideasUnreadable={false} />);
 
     await user.click(screen.getByRole('button', { name: /submit idea/i }));
 

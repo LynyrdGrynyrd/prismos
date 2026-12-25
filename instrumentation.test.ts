@@ -39,6 +39,19 @@ describe('onRequestError', () => {
   });
 });
 
+describe('onRequestError on a failed query', () => {
+  it('logs its code and table, never its values', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const cause = Object.assign(new Error('SQLITE_BUSY: database is locked'), { name: 'LibsqlError', code: 'SQLITE_BUSY' });
+    const { DrizzleQueryError } = await import('drizzle-orm/errors');
+
+    await onRequestError(new DrizzleQueryError('select * from "inviteTokens" where "token" = ?', ['LOGSECRET'], cause), request, context);
+
+    expect(JSON.parse(String(consoleError.mock.calls[0]?.[0]))).toEqual({ route: '/dashboard', routeType: 'render', message: 'Failed query: SQLITE_BUSY, table inviteTokens' });
+    consoleError.mockRestore();
+  });
+});
+
 describe('register', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'prismos-register-'));
 
@@ -97,11 +110,28 @@ describe('register', () => {
     await expectExit('BETTER_AUTH_URL is required when PRISMOS_DB is set');
   });
 
-  it('exits in DB mode with an auth URL that is not https outside localhost (X-06)', async () => {
+  it('exits in DB mode with an auth URL that is not https outside localhost', async () => {
     vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'unused.db')}`);
     vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
     vi.stubEnv('BETTER_AUTH_URL', 'http://prismos.example.com');
     await expectExit('BETTER_AUTH_URL must be an https URL');
+  });
+
+  it('warns when a public server does not say which header holds the client address', async () => {
+    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'prismos.db')}`);
+    vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
+    vi.stubEnv('BETTER_AUTH_URL', 'https://prismos.example.com');
+    vi.stubEnv('PRISMOS_OWNER_EMAIL', 'owner@example.test');
+    vi.stubEnv('PRISMOS_TRUSTED_IP_HEADER', '');
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await register();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('PRISMOS_TRUSTED_IP_HEADER is not set'));
+
+    warn.mockClear();
+    vi.stubEnv('PRISMOS_TRUSTED_IP_HEADER', 'x-real-ip');
+    await register();
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('migrates the database before the server answers', async () => {
@@ -142,7 +172,7 @@ describe('register', () => {
     expect(tables?.rows).toHaveLength(1);
   });
 
-  it('exits on a database with no account and no owner email, after migrating it (X-06)', async () => {
+  it('exits on a database with no account and no owner email, after migrating it', async () => {
     (await import('@/db/client')).getDbClient()?.close();
     vi.resetModules();
     vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'ownerless.db')}`);

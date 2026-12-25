@@ -22,6 +22,7 @@ import {
   assertWeightIntegrity,
   raterResult,
   scoredCriteria,
+  toCriterionScores,
 } from '../prism-calculator';
 import { PRISM_CRITERIA } from '../prism-criteria';
 import type { PrismRater, PrismRaterScores } from '@/modules/projects/model';
@@ -414,18 +415,34 @@ describe('calculateGroupStats', () => {
     expect(result.debateZones).toEqual([]);
     for (const c of PRISM_CRITERIA) {
       expect(result.means[c.id]).toBe(0);
-      expect(result.stdDevs[c.id]).toBe(0);
     }
+    expect(result.stdDevs).toEqual({});
   });
 
-  it('returns stdDevs=0 for a single rater (no inter-rater disagreement)', () => {
+  it('gives no spread for a single rater: 0 would read as agreement', () => {
     const raters = [makeRater('r1')];
     const raterScores = [makeUniformRaterScores('r1', 7)];
     const result = calculateGroupStats(raters, raterScores);
     expect(result.debateZones).toEqual([]);
-    for (const c of PRISM_CRITERIA) {
-      expect(result.stdDevs[c.id]).toBe(0);
-    }
+    expect(result.stdDevs).toEqual({});
+  });
+
+  it('gives no spread where raters scored different criteria, or only part of the same one', () => {
+    const raters = [makeRater('r1'), makeRater('r2')];
+    const partMa = { raterId: 'r2', criterionScores: [{ criterionId: 'MA', subFactorScores: [{ subFactorId: 'MA1', score: 1 }] }] };
+    const apart = calculateGroupStats(raters, [makeRaterScores('r1', { PA: 8 }), makeRaterScores('r2', { MA: 5 })]);
+    expect(apart).toMatchObject({ stdDevs: {}, debateZones: [] });
+    const partly = calculateGroupStats(raters, [makeRaterScores('r1', { MA: 9 }), partMa]);
+    expect(partly).toMatchObject({ stdDevs: {}, debateZones: [] });
+  });
+
+  it('is not a debate zone at a spread of exactly 1.5', () => {
+    // 2 and 5, each 1.5 from their mean: squares 2.25 + 2.25 over 2 is 2.25, whose root is 1.5.
+    const raters = ['r1', 'r2'].map((id) => makeRater(id));
+    const at = (id: string, PA: number) => makeRaterScores(id, { PA });
+    const exact = calculateGroupStats(raters, [at('r1', 2), at('r2', 5)]);
+    expect(exact.stdDevs['PA']).toBe(1.5);
+    expect(exact.debateZones).toEqual([]);
   });
 
   it('returns correct mean scores for two raters with known scores', () => {
@@ -442,19 +459,17 @@ describe('calculateGroupStats', () => {
     const raters = [makeRater('r1'), makeRater('r2')];
     const raterScores = [makeUniformRaterScores('r1', 4), makeUniformRaterScores('r2', 8)];
     const result = calculateGroupStats(raters, raterScores);
-    // Sample std dev of [4, 8]: mean=6, variance=(4-6)²+(8-6)²)/1 = 8, σ=2√2≈2.828
+    // [4, 8]: mean 6, variance (4 + 4) / 2 = 4, σ = 2.
     for (const c of PRISM_CRITERIA) {
-      expect(result.stdDevs[c.id]).toBeCloseTo(2 * Math.sqrt(2), 3);
+      expect(result.stdDevs[c.id]).toBeCloseTo(2, 5);
     }
   });
 
   it('does NOT flag a debate zone at σ = 1.4 (below threshold 1.5)', () => {
-    // Construct two raters where σ is just under 1.5
-    // For sample std dev = 1.4: [mean-x, mean+x] where 2x² = (1.4)²×1 → x = 1.4/√2 ≈ 0.99
-    // Let mean=5, scores=[5-0.99, 5+0.99] = [4.01, 5.99] → σ ≈ 1.4
+    // Two raters each 1.4 from their mean.
     const raters = [makeRater('r1'), makeRater('r2')];
-    const score1 = 5 - 1.4 / Math.sqrt(2); // ≈ 4.01
-    const score2 = 5 + 1.4 / Math.sqrt(2); // ≈ 5.99
+    const score1 = 5 - 1.4;
+    const score2 = 5 + 1.4;
     // Use EF (only 2 sub-factors, clean weights), set PA–TF to same score
     const rs1: PrismRaterScores = {
       raterId: 'r1',
@@ -476,9 +491,9 @@ describe('calculateGroupStats', () => {
   });
 
   it('flags debate zone at σ = 1.6 (above threshold 1.5)', () => {
-    // For sample std dev ≈ 1.6: scores=[5-1.6/√2, 5+1.6/√2]
+    // Two raters each 1.6 from their mean.
     const raters = [makeRater('r1'), makeRater('r2')];
-    const offset = 1.6 / Math.sqrt(2);
+    const offset = 1.6;
     const rs1: PrismRaterScores = {
       raterId: 'r1',
       criterionScores: PRISM_CRITERIA.map((c) => ({
@@ -505,6 +520,7 @@ describe('calculateGroupStats', () => {
 
   it('LTS is in debate zone for Robo-Crop fixture (σ=2.24 per RTM paper)', () => {
     const result = calculateGroupStats(roboCropRaters, roboCropRaterScores);
+    expect(result.stdDevs['LTS']).toBeCloseTo(2.24, 2);
     expect(result.debateZones).toContain('LTS');
   });
 
@@ -525,9 +541,9 @@ describe('calculateGroupStats', () => {
       }],
     };
     const result = calculateGroupStats(raters, [rs1, rs2]);
-    // Only r1 has PA → n=1 → stdDev=0, mean=8
+    // Only r1 has PA: a mean, and no spread.
     expect(result.means['PA']).toBeCloseTo(8, 5);
-    expect(result.stdDevs['PA']).toBe(0);
+    expect(result.stdDevs).not.toHaveProperty('PA');
   });
 });
 
@@ -726,7 +742,7 @@ describe('calculateAllPrism: no total or Ps until 7 of 7 criteria are scored', (
     expect(result.ps).toBeCloseTo(68, 1);
   });
 
-  it('an AI rater never moves the total, Ps or criterion scores (P-03)', () => {
+  it('an AI rater never moves the total, Ps or criterion scores', () => {
     const result = calculateAllPrism(
       { raters: [makeRater('r1'), aiRater], raterScores: [makeUniformRaterScores('r1', 8), makeUniformRaterScores('ai', 4)] },
       DEFAULT_PS_MODEL,
@@ -736,7 +752,7 @@ describe('calculateAllPrism: no total or Ps until 7 of 7 criteria are scored', (
     expect(result.mainScores['PA']).toBe(8);
   });
 
-  it('group stats leave AI raters out (P-03)', () => {
+  it('group stats leave AI raters out', () => {
     const result = calculateAllPrism(
       {
         raters: [makeRater('r1'), makeRater('r2'), aiRater],
@@ -765,13 +781,36 @@ describe('calculateAllPrism: no total or Ps until 7 of 7 criteria are scored', (
     expect(Object.keys(twoHumans.groupStats?.standardDeviations ?? {})).toEqual(['PA', 'MA']);
     expect(twoHumans.groupStats?.debateZones).toEqual(['PA']);
   });
+
+  it('has no group stats while no criterion has two raters', () => {
+    const result = calculateAllPrism(
+      { raters: [makeRater('r1'), makeRater('r2')], raterScores: [makeRaterScores('r1', { PA: 2 }), makeRaterScores('r2', { MA: 8 })] },
+      DEFAULT_PS_MODEL,
+    );
+    expect(result.groupStats).toBeUndefined();
+  });
+
+  it("the team's score is the mean of the complete cards: one still being filled in moves nothing", () => {
+    const raters = [makeRater('ana'), makeRater('ben'), makeRater('cal')];
+    const team = (...raterScores: PrismRaterScores[]) => calculateAllPrism({ raters, raterScores }, DEFAULT_PS_MODEL);
+
+    const oneAndAHalf = team(makeUniformRaterScores('ana', 8), makeRaterScores('ben', { PA: 2, MA: 2 }));
+    expect(oneAndAHalf.totalScore).toBeCloseTo(80, 10);
+    expect(oneAndAHalf.mainScores['PA']).toBeCloseTo(8, 10);
+    // The spread is there for the two criteria both have scored.
+    expect(Object.keys(oneAndAHalf.groupStats?.standardDeviations ?? {})).toEqual(['PA', 'MA']);
+
+    const two = team(makeUniformRaterScores('ana', 8), makeUniformRaterScores('ben', 5), makeRaterScores('cal', { PA: 1 }));
+    expect(two.totalScore).toBeCloseTo(65, 10);
+    expect(two.mainScores['PA']).toBeCloseTo(6.5, 10);
+  });
 });
 
 // ---------------------------------------------------------------------------
 // 8. assertWeightIntegrity
 // ---------------------------------------------------------------------------
 
-describe('raterResult and scoredCriteria: one rater, 7 of 7 (P-02)', () => {
+describe('raterResult and scoredCriteria: one rater, 7 of 7', () => {
   const rater = makeRater('r1');
   const full = makeUniformRaterScores('r1', 6);
 
@@ -806,5 +845,15 @@ describe('assertWeightIntegrity', () => {
       const sum = c.subFactors.reduce((acc, sf) => acc + sf.weight, 0);
       expect(sum).toBeCloseTo(10.0, 3);
     }
+  });
+});
+
+describe('toCriterionScores', () => {
+  it('groups a flat map by criterion and leaves out what is absent', () => {
+    expect(toCriterionScores({ PA2: 7, PA1: 8, EF2: 3 })).toEqual([
+      { criterionId: 'PA', subFactorScores: [{ subFactorId: 'PA1', score: 8 }, { subFactorId: 'PA2', score: 7 }] },
+      { criterionId: 'EF', subFactorScores: [{ subFactorId: 'EF2', score: 3 }] },
+    ]);
+    expect(toCriterionScores({})).toEqual([]);
   });
 });

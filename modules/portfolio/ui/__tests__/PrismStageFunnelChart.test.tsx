@@ -13,7 +13,7 @@ const projects = [
 import { PrismStageFunnelChart } from '../PrismStageFunnelChart';
 
 function fills() {
-  const list = screen.getByRole('list', { name: '3 Active, Most in Discovery' });
+  const list = screen.getByRole('list', { name: '3 Open, 2 in Discovery' });
   return Object.fromEntries(
     within(list)
       .getAllByRole('listitem')
@@ -25,43 +25,43 @@ describe('PrismStageFunnelChart', () => {
   it('titles the chart with the active count and the busiest stage', () => {
     render(<PrismStageFunnelChart projects={projects as never} />);
 
-    // 3 active (killed excluded), most in Discovery
-    expect(screen.getByRole('heading', { name: '3 Active, Most in Discovery' })).toBeInTheDocument();
+    // 3 open (killed excluded), 2 in Discovery
+    expect(screen.getByRole('heading', { name: '3 Open, 2 in Discovery' })).toBeInTheDocument();
   });
 
-  it('names the chart surface after its title (U-08)', () => {
+  it('names the chart surface after its title', () => {
     render(<PrismStageFunnelChart projects={projects as never} />);
 
-    expect(screen.getByRole('list', { name: '3 Active, Most in Discovery' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: '3 Open, 2 in Discovery' })).toBeInTheDocument();
   });
 
-  it('shows only its title when no project is active (U-12)', () => {
+  it('shows only its title when no project is active', () => {
     render(<PrismStageFunnelChart projects={[projects[3]] as never} />);
 
-    expect(screen.getByRole('heading', { name: 'No Active Projects' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No Open Projects' })).toBeInTheDocument();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Table' })).not.toBeInTheDocument();
   });
 
-  it('puts a single project in its stage, not "most" in it (A-38)', () => {
+  it('puts a single project in its stage, not "most" in it', () => {
     render(<PrismStageFunnelChart projects={projects.slice(2) as never} />);
-    expect(screen.getByRole('heading', { name: '1 Active, in Development' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1 Open, in Development' })).toBeInTheDocument();
   });
 
-  it('says "one each" when every stage with a project holds one, not "most" (A-38)', () => {
+  it('says "one each" when every stage with a project holds one, not "most"', () => {
     const spread = [
       { id: 'a', name: 'A', status: 'active', stage: 'discovery' },
       { id: 'b', name: 'B', status: 'active', stage: 'development' },
     ];
     render(<PrismStageFunnelChart projects={spread as never} />);
-    expect(screen.getByRole('heading', { name: '2 Active, One Each in Discovery and Development' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '2 Open, One Each in Discovery and Development' })).toBeInTheDocument();
   });
 
   it('names every stage tied for the most projects', () => {
     const tied = [...projects, { id: '5', name: 'P5', status: 'active', stage: 'development' }];
     render(<PrismStageFunnelChart projects={tied as never} />);
 
-    expect(screen.getByRole('heading', { name: '4 Active, Most in Discovery and Development' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '4 Open, 2 Each in Discovery and Development' })).toBeInTheDocument();
   });
 
   it('colors the stage the title names and leaves the rest gray', () => {
@@ -76,7 +76,7 @@ describe('PrismStageFunnelChart', () => {
   it('prints every stage and its count, a zero included', () => {
     render(<PrismStageFunnelChart projects={projects as never} />);
 
-    const rows = within(screen.getByRole('list', { name: '3 Active, Most in Discovery' })).getAllByRole('listitem');
+    const rows = within(screen.getByRole('list', { name: '3 Open, 2 in Discovery' })).getAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
       'Discovery2',
       'Scoping0',
@@ -114,7 +114,7 @@ describe('PrismStageFunnelChart', () => {
   it('says so when nothing is active', () => {
     render(<PrismStageFunnelChart projects={[]} />);
 
-    expect(screen.getByRole('heading', { name: 'No Active Projects' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No Open Projects' })).toBeInTheDocument();
   });
 
   it('has no axe violations', async () => {

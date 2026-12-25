@@ -1,7 +1,7 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 
 /**
- * An objective and its key results as portfolio settings stored them before S-04. Nothing writes
+ * An objective and its key results as older portfolio settings stored them. Nothing writes
  * it any more: it is read only to convert older data (`objectivesFromLegacyOkrs`).
  */
 export const OkrSchema = z.object({
@@ -12,7 +12,7 @@ export const OkrSchema = z.object({
 
 export type Okr = z.output<typeof OkrSchema>;
 
-/** A measurable result an objective is reached by (S-04). */
+/** A measurable result an objective is reached by. */
 export const KeyResultSchema = z.object({
   id: z.string(),
   title: z.string().trim().min(1),
@@ -34,7 +34,7 @@ export const KeyResultSchema = z.object({
 
 export type KeyResult = z.output<typeof KeyResultSchema>;
 
-/** A portfolio objective with its key results, stored as its own record (S-04). */
+/** A portfolio objective with its key results, stored as its own record. */
 export const ObjectiveSchema = z.object({
   id: z.string(),
   portfolioId: z.string(),
@@ -82,7 +82,7 @@ export function objectiveProgress(objective: Pick<Objective, 'keyResults'>): { p
 }
 
 /**
- * Objectives from OKRs that portfolio settings held before S-04. Each keeps its id, so projects'
+ * Objectives from OKRs that older portfolio settings held. Each keeps its id, so projects'
  * `okrIds` still match; each key result becomes a record with no numbers yet. Blank key results
  * are dropped. A blank objective takes its id as its title, or "Objective <n>" when that is blank
  * too, so every result passes `ObjectiveSchema`. Migration `drizzle/0012_move_legacy_okrs.sql`

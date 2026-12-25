@@ -8,13 +8,14 @@ import { TwoFactorPasswordDialog, type TwoFactorChangeResult } from '@/platform/
 import { Button } from '@/shared/ui/button';
 import { ShieldCheck, ShieldOff, KeyRound } from 'lucide-react';
 import { PageHeader } from '@/shared/components/PageHeader';
+import { PreviewNotice } from '@/platform/auth/ui/PreviewNotice';
 import { toast } from 'sonner';
 
 export function MfaSetupPageContent() {
   const [mfaOpen, setMfaOpen] = useState(false);
   const [passkeyOpen, setPasskeyOpen] = useState(false);
   const { data: session, refetch } = authClient.useSession();
-  // Says whether two-factor is on, and offers what fits it (D-14).
+  // Says whether two-factor is on, and offers what fits it.
   const twoFactorOn = session?.user.twoFactorEnabled === true;
   // Verifying the setup code refreshes the session, which then says on: the setup dialog stays open
   // through its backup codes, and once it closes, focus goes to New Backup Codes in its trigger's place.
@@ -29,6 +30,7 @@ export function MfaSetupPageContent() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Security" />
+      <PreviewNotice />
       <div className="flex max-w-sm flex-col gap-3">
         {session && (
           <p className="flex items-center gap-2 text-sm font-medium">

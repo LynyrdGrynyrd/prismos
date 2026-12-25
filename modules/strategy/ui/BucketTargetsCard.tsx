@@ -9,10 +9,11 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
+import { FieldError } from '@/shared/components/FieldError';
 
 const FIELD_ERROR = 'Enter a target from 0 to 100.';
 
-/** The strategic bucket targets, which must sum to 100%, with their own Save (S-06). */
+/** The strategic bucket targets, which must sum to 100%, with their own Save. */
 export function BucketTargetsCard() {
   const savedBuckets = useStore((s) => s.portfolioSettings.strategicBuckets);
   const updateBucketTargets = useStore((s) => s.updateBucketTargets);
@@ -26,7 +27,7 @@ export function BucketTargetsCard() {
 
   const values = savedBuckets.map((b) => parseFloat(inputs[b.id] ?? ''));
   const total = values.reduce((sum, value) => sum + (Number.isNaN(value) ? 0 : value), 0);
-  // Each field names its own problem; the total speaks only to the sum (A-17).
+  // Each field names its own problem; the total speaks only to the sum.
   const inRange = values.map((value) => value >= 0 && value <= 100);
   const fieldError = values.map((value, i) => !inRange[i] && (triedSave || !Number.isNaN(value)));
   const sumIs100 = Math.abs(total - 100) < 0.01;
@@ -47,7 +48,7 @@ export function BucketTargetsCard() {
       return;
     }
     // Write only what changed, so a repeat Save is a no-op. "Saved" only once it is stored: a
-    // refused write has reported itself (C-17).
+    // refused write has reported itself.
     if (savedBuckets.some((b, i) => b.targetAllocationPercent !== values[i])) {
       void updateBucketTargets(savedBuckets.map((b, i) => ({ ...b, targetAllocationPercent: values[i]! }))).then((saved) => {
         if (saved) toast.success('Bucket targets saved');
@@ -61,8 +62,8 @@ export function BucketTargetsCard() {
     <form onSubmit={save} noValidate className="max-w-md">
       <Card>
         <CardContent className="flex flex-col gap-4 pt-6">
-          {/* One label column for every row, so the inputs line up (A-32). */}
-          {/* Read-only to a role without edit:portfolio-config (D-02). */}
+          {/* One label column for every row, so the inputs line up. */}
+          {/* Read-only to a role without edit:portfolio-config. */}
           <fieldset disabled={!canEdit} className="grid min-w-0 grid-cols-[max-content_auto] items-center gap-x-3 gap-y-4">
             {savedBuckets.map((bucket, i) => {
               const id = `bucket-${bucket.id}`;
@@ -84,16 +85,16 @@ export function BucketTargetsCard() {
                     className="w-24"
                   />
                   {fieldError[i] && (
-                    <p id={`${id}-error`} className="col-span-2 text-xs text-red-600 dark:text-red-400">
+                    <FieldError id={`${id}-error`} className="col-span-2">
                       {FIELD_ERROR}
-                    </p>
+                    </FieldError>
                   )}
                 </div>
               );
             })}
           </fieldset>
           <p
-            className={`flex items-center gap-1.5 text-sm font-medium ${sumIs100 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}
+            className={`flex items-center gap-1.5 text-sm font-medium ${sumIs100 ? 'text-success' : 'text-destructive'}`}
             aria-live="polite"
           >
             {sumIs100 ? (

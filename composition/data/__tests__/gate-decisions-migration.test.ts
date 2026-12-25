@@ -9,7 +9,7 @@ import { openOlderDatabase, type OlderDatabase } from './older-database';
 const MIGRATION = '0002_gate_decisions_to_reviews';
 
 /**
- * Decisions as a project stored them before G-01: one full, one bare with blank notes, a second one at
+ * Decisions as a project stored them in an older version: one full, one bare with blank notes, a second one at
  * that gate and date, and one whose date no clock can read. Their ids sort in this order.
  */
 const LEGACY = [
@@ -105,7 +105,7 @@ beforeAll(async () => {
 
 afterAll(() => older.close());
 
-describe(`migration ${MIGRATION} (G-01)`, () => {
+describe(`migration ${MIGRATION}`, () => {
   it('turns each legacy decision into the review fromLegacyGateDecision gives', async () => {
     // Read as the Drizzle DAL reads (dal-server.ts), so the boolean column maps.
     const rows = await db

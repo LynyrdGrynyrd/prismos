@@ -1,7 +1,7 @@
 import { encode } from 'uqr';
 
 /**
- * An otpauth:// URI as a QR code for an authenticator app to scan (D-15). Dark on white in either
+ * An otpauth:// URI as a QR code for an authenticator app to scan. Dark on white in either
  * theme, with the 4-module quiet zone the QR code standard asks for, drawn as one SVG path.
  */
 export function TotpQrCode({ uri }: { uri: string }) {

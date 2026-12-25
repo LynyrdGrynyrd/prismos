@@ -2,6 +2,7 @@
 
 import { useRef } from 'react';
 import { flushSync } from 'react-dom';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { AlertTriangle } from 'lucide-react';
 import { useStore } from '@/composition/store';
@@ -16,11 +17,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog';
-import { createPrismProjectFromIdea } from '@/modules/ideas/state/create-prism-project-from-idea';
+import { createPrismProjectFromIdea } from '@/modules/ideas/model';
+import { DEFAULT_PORTFOLIO_ID } from '@/modules/portfolio/model';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { useIdeaReviewDraft, type ReviewErrors, type ReviewField } from './useIdeaReviewDraft';
 import { IdeaReviewTagEditor } from './IdeaReviewTagEditor';
 import { IdeaDeclinePanel } from './IdeaDeclinePanel';
+import { FieldError } from '@/shared/components/FieldError';
+import { changesBetween } from '@/shared/lib/patch';
+import { authClient } from '@/platform/auth/auth-client';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 /** Each review field's input id; its error is `${id}-error`. */
 const REVIEW_FIELD_IDS: Record<ReviewField, string> = {
@@ -29,7 +35,7 @@ const REVIEW_FIELD_IDS: Record<ReviewField, string> = {
   declineReason: 'decline-reason',
 };
 
-/** Ties a field to its error (C-06): announced with the field, and marked invalid. */
+/** Ties a field to its error: announced with the field, and marked invalid. */
 function errorProps(field: ReviewField, errors: ReviewErrors) {
   return errors[field]
     ? { 'aria-invalid': true, 'aria-describedby': `${REVIEW_FIELD_IDS[field]}-error` }
@@ -48,12 +54,39 @@ interface IdeaReviewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Where focus goes once the dialog has closed: it has no trigger to return to. */
-  onCloseAutoFocus?: (event: Event) => void;
+  onCloseAutoFocus: (event: Event) => void;
 }
 
-export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }: IdeaReviewDialogProps) {
+/** Takes a promotion back: the project goes, and the idea is as it was before its review. */
+async function undoPromotion(idea: IdeaModel, projectId: string): Promise<void> {
+  const { prismProjects, deletePrismProject, updatePrismIdea } = useStore.getState();
+  const project = prismProjects.find((p) => p.id === projectId);
+  if (project && project.updatedAt !== project.createdAt) {
+    toast.error('The project has changed since. Delete it on its own page.');
+    return;
+  }
+  // A refused delete has said why, and the idea stays the project's.
+  if (project && !(await deletePrismProject(projectId))) return;
+  const { title, description, status, score, reviewNotes, reviewedAt, reviewedBy, tags } = idea;
+  await updatePrismIdea(idea.id, { title, description, status, score, reviewNotes, reviewedAt, reviewedBy, tags, promotedToProjectId: undefined });
+}
+
+export function IdeaReviewDialog(props: IdeaReviewDialogProps) {
+  return isAuthEnabled() ? <SignedInIdeaReviewDialog {...props} /> : <ReviewDialog {...props} signedInName={null} />;
+}
+
+/** In DB mode the signed-in member reviews under their own name, as they submit under it. */
+function SignedInIdeaReviewDialog(props: IdeaReviewDialogProps) {
+  const { data: session } = authClient.useSession();
+  const name = session?.user ? session.user.name || session.user.email : null;
+  return <ReviewDialog {...props} signedInName={name} />;
+}
+
+function ReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus, signedInName }: IdeaReviewDialogProps & { signedInName: string | null }) {
+  const router = useRouter();
   const updatePrismIdea = useStore((s) => s.updatePrismIdea);
   const addPrismProject = useStore((s) => s.addPrismProject);
+  const saving = useRef(false);
   const prismPortfolio = useStore((s) => s.prismPortfolio);
   const defaultDiscountRate = useStore((s) => s.portfolioSettings.defaultDiscountRate);
   const {
@@ -81,32 +114,40 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
   } = useIdeaReviewDraft(idea);
   const declineButton = useRef<HTMLButtonElement>(null);
 
-  /** The reviewed fields that Save Draft, Promote and Decline all write. */
+  /** The reviewed fields that Save Draft, Promote and Decline all write: those the reviewer changed, and who did. */
   function reviewedFields() {
+    const { title: was, description: described, score: scored, reviewNotes: notes = '', tags: tagged = [] } = idea;
     return {
-      title: title.trim(),
-      description: description.trim(),
-      score,
-      reviewNotes,
-      reviewedBy: reviewerName.trim() || undefined,
-      tags,
+      ...changesBetween(
+        { title: was, description: described, score: scored, reviewNotes: notes, tags: tagged },
+        { title: title.trim(), description: description.trim(), score, reviewNotes, tags },
+      ),
+      reviewedBy: signedInName ?? (reviewerName.trim() || undefined),
     };
+  }
+
+  /** Runs one save at a time; says so and closes once it lands. A refused one has said why, and the dialog keeps the review. */
+  async function saveAndClose(save: () => Promise<boolean>, announce: () => void): Promise<void> {
+    if (saving.current) return;
+    saving.current = true;
+    const saved = await save();
+    saving.current = false;
+    if (!saved) return;
+    announce();
+    onOpenChange(false);
   }
 
   function handleSaveDraft() {
     if (focusInvalid(validateFields())) return;
     const now = new Date().toISOString();
-    updatePrismIdea(idea.id, {
-      ...reviewedFields(),
-      status: 'under-review',
-      reviewedAt: now,
-    });
-    toast.success('Review saved');
-    onOpenChange(false);
+    void saveAndClose(
+      () => updatePrismIdea(idea.id, { ...reviewedFields(), status: 'under-review', reviewedAt: now }),
+      () => toast.success('Review saved'),
+    );
   }
 
   function handlePromote() {
-    if (focusInvalid(validateFields())) return;
+    if (saving.current || focusInvalid(validateFields())) return;
     const { prismIdeas, prismProjects } = useStore.getState();
     const linkedId = prismIdeas.find((i) => i.id === idea.id)?.promotedToProjectId;
     if (prismProjects.some((p) => p.id === linkedId)) {
@@ -118,41 +159,44 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
     const now = new Date().toISOString();
     const projectId = crypto.randomUUID();
 
-    addPrismProject(createPrismProjectFromIdea({
+    const project = createPrismProjectFromIdea({
       projectId,
       title,
       description,
       submittedBy: idea.submittedBy,
       tags,
-      portfolioId: prismPortfolio?.id,
+      portfolioId: prismPortfolio?.id ?? DEFAULT_PORTFOLIO_ID,
       discountRate: defaultDiscountRate,
       createdAt: now,
-      trl: 1,
       canvasDescription: description,
-    }));
-    updatePrismIdea(idea.id, {
-      ...reviewedFields(),
-      status: 'promoted',
-      promotedToProjectId: projectId,
-      reviewedAt: now,
     });
-
-    toast.success('Idea promoted to pipeline');
-    onOpenChange(false);
+    void saveAndClose(async () => {
+      // The idea first: when someone else has just decided it, this is refused and makes no second project.
+      const promoted = await updatePrismIdea(idea.id, {
+        ...reviewedFields(),
+        status: 'promoted',
+        promotedToProjectId: projectId,
+        reviewedAt: now,
+      });
+      if (!promoted) return false;
+      if (await addPrismProject(project)) return true;
+      await updatePrismIdea(idea.id, { status: idea.status, promotedToProjectId: undefined, reviewedAt: idea.reviewedAt });
+      return false;
+    }, () =>
+      toast.success('Idea promoted to pipeline', {
+        action: { label: 'Open', onClick: () => router.push(`/pipeline/${projectId}`) },
+        cancel: { label: 'Undo', onClick: () => void undoPromotion(idea, projectId) },
+      }));
   }
 
   function handleDeclineConfirm() {
     if (focusInvalid(validateFields(true))) return;
     const now = new Date().toISOString();
-    // The reviewer's edits are part of the decision, as in Save Draft and Promote (C-09).
-    updatePrismIdea(idea.id, {
-      ...reviewedFields(),
-      status: 'declined',
-      declineReason: declineReason.trim(),
-      reviewedAt: now,
-    });
-    toast.success('Idea declined');
-    onOpenChange(false);
+    // The reviewer's edits are part of the decision, as in Save Draft and Promote.
+    void saveAndClose(
+      () => updatePrismIdea(idea.id, { ...reviewedFields(), status: 'declined', declineReason: declineReason.trim(), reviewedAt: now }),
+      () => toast.success('Idea declined'),
+    );
   }
 
   const submittedDate = new Date(idea.submittedAt).toLocaleDateString('en-US', {
@@ -166,10 +210,10 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
       <DialogContent
         className="max-w-2xl max-h-[90vh] overflow-y-auto"
         aria-describedby={undefined}
-        {...(onCloseAutoFocus && { onCloseAutoFocus })}
+        onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogHeader>
-          <DialogTitle className="font-display text-navy-800 dark:text-slate-100">
+          <DialogTitle className="font-display text-primary">
             Review Idea
           </DialogTitle>
         </DialogHeader>
@@ -194,9 +238,9 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
               placeholder="Idea title"
             />
             {errors.title && (
-              <p id="review-title-error" className="text-xs text-destructive">
+              <FieldError id="review-title-error">
                 {errors.title}
-              </p>
+              </FieldError>
             )}
           </div>
 
@@ -215,14 +259,14 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
               rows={3}
             />
             {errors.description && (
-              <p id="review-description-error" className="text-xs text-destructive">
+              <FieldError id="review-description-error">
                 {errors.description}
-              </p>
+              </FieldError>
             )}
           </div>
 
-          {/* Reviewer Name */}
-          <div className="space-y-1.5">
+          {/* Reviewer Name: the signed-in member's own in DB mode */}
+          {signedInName === null && <div className="space-y-1.5">
             <label className="block text-sm font-medium" htmlFor="reviewer-name">
               Reviewer Name
             </label>
@@ -232,9 +276,9 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
               onChange={(e) => handleReviewerNameChange(e.target.value)}
               placeholder="Your name"
             />
-          </div>
+          </div>}
 
-          {/* Score: 0-10 discrete button group, the shared one (C-10) */}
+          {/* Score: 0-10 discrete button group, the shared one */}
           <div className="space-y-1.5">
             <p className="text-sm font-medium">Score (0–10)</p>
             <ScoreButtonGroup
@@ -286,7 +330,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
         <DialogFooter className="flex-col sm:flex-row gap-2 pt-2">
           {/* Promote warning if no score */}
           {score === undefined && (
-            <p className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400 w-full sm:w-auto sm:mr-auto">
+            <p className="flex items-center gap-1.5 text-xs text-warning w-full sm:w-auto sm:mr-auto">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               Score recommended before promoting
             </p>
@@ -314,7 +358,6 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
 
           <Button
             type="button"
-            className="bg-navy-800 hover:bg-navy-800/90 text-white"
             onClick={handlePromote}
           >
             Promote to Project

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// U-12: an empty portfolio says so and offers the next step; no tile or chart
+// An empty portfolio says so and offers the next step; no tile or chart
 // shows a number it has no input for.
 test.describe('An empty portfolio', () => {
   test.beforeEach(async ({ page }) => {
@@ -14,25 +14,27 @@ test.describe('An empty portfolio', () => {
     await expect(page.getByText('All portfolio data cleared')).toBeVisible();
   });
 
-  test('the dashboard shows no 0%, and its charts are titles with no plot or table', async ({ page }) => {
+  test('the dashboard says that nothing needs a decision', async ({ page }) => {
     await page.goto('/dashboard');
-    await expect(page.getByRole('heading', { name: 'No Active Projects', exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'No Scored Projects to Map' })).toBeVisible();
-    await expect(page.getByText('0%', { exact: true })).toHaveCount(0);
-    await expect(page.locator('main figure svg')).toHaveCount(0);
-    await expect(page.locator('main figure').getByRole('button', { name: /^(Table|Export PNG)$/ })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'No project needs a gate review' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'No gate reviews in the next 30 days' })).toBeVisible();
+    await expect(page.getByText('No open risks.')).toBeVisible();
+    await expect(page.getByText(/%/)).toHaveCount(0);
   });
 
   test('/portfolio shows no 50% and no kill rates, and the map draws no axes', async ({ page }) => {
     await page.goto('/portfolio');
     await expect(page.getByRole('heading', { name: 'No Scored Projects to Map' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'No Open Projects', exact: true })).toBeVisible();
     await expect(page.getByText('50%')).toHaveCount(0);
+    await expect(page.getByText('0%', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Killed Before Development')).toHaveCount(0);
     await expect(page.getByText('Killed in Development or Later')).toHaveCount(0);
     // The bucket chart keeps its table of targets; no chart draws a plot.
     await expect(page.locator('main figure svg.recharts-surface')).toHaveCount(0);
     const map = page.getByRole('figure', { name: 'No Scored Projects to Map' });
     await expect(map.getByRole('button')).toHaveCount(0);
+    await expect(map.getByRole('link', { name: 'Pipeline' })).toBeVisible();
   });
 
   test('/pipeline says so and offers the one Add Project button', async ({ page }) => {

@@ -67,7 +67,7 @@ describe('PrismRecalibrationTab', () => {
     useStore.setState({ prismProjects: [], postLaunchReviews: [], isPostLaunchReviewsHydrated: true });
   });
 
-  it('says in one line that it is a PrismOS convention (U-23)', () => {
+  it('says in one line that it is a PrismOS convention', () => {
     render(<PrismRecalibrationTab />);
     expect(screen.getByText('PrismOS convention, not a Cooper method.')).toBeInTheDocument();
     expect(screen.queryByText(/Cooper has not published/i)).not.toBeInTheDocument();
@@ -118,12 +118,12 @@ describe('PrismRecalibrationTab', () => {
 
   it('loads the post-launch reviews when they are not loaded yet', () => {
     const loadPostLaunchReviews = vi.fn(async () => {});
-    useStore.setState({ isPostLaunchReviewsHydrated: false, loadPostLaunchReviews });
+    useStore.setState({ isHydrated: true, isPostLaunchReviewsHydrated: false, loadPostLaunchReviews });
     render(<PrismRecalibrationTab />);
     expect(loadPostLaunchReviews).toHaveBeenCalled();
   });
 
-  describe('table layout (C-16, C-22, C-33)', () => {
+  describe('table layout', () => {
     function withSuggestions() {
       polarized(10);
       return render(<PrismRecalibrationTab />);
@@ -137,21 +137,21 @@ describe('PrismRecalibrationTab', () => {
       expect(screen.getAllByText(/Product Advantage/).length).toBeGreaterThan(0);
     });
 
-    it('titles the suggestions as a section, in the one heading rhythm (C-16)', () => {
+    it('titles the suggestions as a section, in the one heading rhythm', () => {
       withSuggestions();
       expect(screen.getByRole('heading', { level: 2, name: 'Per-criterion suggestions' })).toBeInTheDocument();
     });
 
-    it('scrolls the table in a region the keyboard can reach (C-22)', async () => {
+    it('scrolls the table in a region the keyboard can reach', async () => {
       const { container } = withSuggestions();
       const region = screen.getByRole('region', { name: 'Per-criterion suggestions' });
       expect(region).toHaveAttribute('tabindex', '0');
-      expect(region).toHaveClass('overflow-x-auto', 'focus-visible:ring-2');
+      expect(region).toHaveClass('overflow-auto', 'focus-visible:ring-2');
       expect(region).toContainElement(screen.getByRole('table'));
       expect(await axe(container)).toHaveNoViolations();
     });
 
-    it('lines the table up with the card title (C-33)', () => {
+    it('lines the table up with the card title', () => {
       withSuggestions();
       expect(screen.getByRole('columnheader', { name: /Criterion/i })).toHaveClass('pl-6');
       expect(screen.getAllByRole('cell')[0]).toHaveClass('pl-6');

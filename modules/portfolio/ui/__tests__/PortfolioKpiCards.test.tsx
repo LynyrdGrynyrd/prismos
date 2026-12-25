@@ -1,145 +1,94 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { axe } from 'vitest-axe';
 import { describe, expect, it } from 'vitest';
 import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
-import { PortfolioKpiCards } from '../PortfolioKpiCards';
+import { detectGridlock, type GridlockResult } from '@/modules/portfolio/model/gridlock';
+import { AttentionKpiCards, MixKpiCards } from '../PortfolioKpiCards';
 
-const projects = [
-  {
-    id: '1',
-    name: 'Test Project',
-    status: 'active',
-    stage: 'development',
-    innovationType: 'incremental',
-    financials: { ecv: 500000, resourcesRemaining: 100000, resourcesRemainingUnit: 'dollars' },
-    prismEvaluations: [{ calculations: { ps: 72, totalScore: 75 } }],
-  },
-  {
-    id: '2',
-    name: 'Risk Project',
-    status: 'active',
-    stage: 'scoping',
-    innovationType: 'transformational',
-    financials: { ecv: 100000, resourcesRemaining: 200000, resourcesRemainingUnit: 'dollars' },
-    prismEvaluations: [{ calculations: { ps: 30, totalScore: 45 } }],
-  },
-];
+const WITHIN_CAPACITY = detectGridlock([], 10);
+const OVER_CAPACITY: GridlockResult = { activeCount: 13, threshold: 10, isGridlocked: true, severity: 'critical', message: '' };
 
-const ideas = [
+const project = (id: string, status: string, ps: number, ecv: number | null) => ({
+  id,
+  name: `Project ${id}`,
+  status,
+  innovationType: 'incremental',
+  financials: { ecv, resourcesRemaining: 100_000, resourcesRemainingUnit: 'dollars' },
+  prismEvaluations: [{ calculations: { ps, totalScore: 60 } }],
+});
+const PROJECTS = [project('1', 'active', 72, 500_000), project('2', 'red-flag', 30, 100_000), project('3', 'on-hold', 60, null)];
+const IDEAS = [
   { id: 'i1', status: 'submitted' },
   { id: 'i2', status: 'under-review' },
   { id: 'i3', status: 'promoted' },
 ];
+const kpis = generatePortfolioKpis(PROJECTS as never, IDEAS as never);
+const NO_KPIS = generatePortfolioKpis([], []);
 
-describe('PortfolioKpiCards', () => {
-  it('shows a dash for Average Ps when no project has one (U-12)', () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis([], [])} />);
+const tile = (title: string) => screen.getByText(title).closest('.border-l-4') as HTMLElement;
 
-    const tile = screen.getByText('Average Ps (PRISM estimate)').closest('[class*="card"]') as HTMLElement;
-    expect(within(tile).getByText('—')).toBeInTheDocument();
+describe('AttentionKpiCards', () => {
+  it('counts what waits for someone, each tile a link to where it is decided', () => {
+    render(<AttentionKpiCards kpis={kpis} gridlock={WITHIN_CAPACITY} />);
+    const links = screen.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]);
+    expect(links).toEqual([
+      ['Open Projects3', '/pipeline?status=active&status=on-hold&status=red-flag'],
+      ['Red Flags1', '/pipeline?status=red-flag'],
+      ['On Hold1', '/pipeline?status=on-hold'],
+      ['Pending Ideas2', '/ideas'],
+    ]);
+  });
+
+  it('stays neutral until the portfolio is over capacity, then says so in words', () => {
+    const { rerender } = render(<AttentionKpiCards kpis={kpis} gridlock={WITHIN_CAPACITY} />);
+    expect(tile('Open Projects')).toHaveClass('border-l-muted-foreground/40');
+    expect(screen.queryByText(/over capacity/i)).not.toBeInTheDocument();
+
+    rerender(<AttentionKpiCards kpis={kpis} gridlock={OVER_CAPACITY} />);
+    expect(tile('Open Projects')).toHaveClass('border-l-destructive');
+    expect(tile('Open Projects')).toHaveTextContent('Over capacity: 13/10 portfolio-wide');
+  });
+});
+
+describe('MixKpiCards', () => {
+  it('shows each number with what it rests on', () => {
+    render(<MixKpiCards kpis={kpis} />);
+    expect(tile('Total Pipeline Value')).toHaveTextContent('$600K2 of 3 open projects have an ECV');
+    // The mean of 72, 30 and 60.
+    expect(tile('Average Ps (PRISM estimate)')).toHaveTextContent('54%3 scored projects.');
+    // "High risk" is the newness matrix's word on this page: the tile names its own measure.
+    expect(tile('Ps Under 40%')).toHaveTextContent('1Of 3 scored projects');
+    expect(screen.queryByText(/high risk/i)).toBeNull();
+  });
+
+  it('shows a dash for Average Ps when no project has one', () => {
+    render(<MixKpiCards kpis={NO_KPIS} />);
+    expect(within(tile('Average Ps (PRISM estimate)')).getByText('—')).toBeInTheDocument();
     expect(screen.queryByText('0%')).not.toBeInTheDocument();
   });
 
-  it('cites the exact Ps disclaimer on the Average Ps tile', async () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} />);
+  it('cites the exact Ps disclaimer and the 2026 gap on the Average Ps tile', async () => {
+    render(<MixKpiCards kpis={kpis} />);
+    fireEvent.focus(within(tile('Average Ps (PRISM estimate)')).getByRole('button', { name: 'Show 3 sources' }));
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip).toHaveTextContent('Ps approximation from examples Cooper published (2025), never checked against outcomes. The exact algorithm was not disclosed.');
+    expect(tooltip).toHaveTextContent('Ps 80% at 71.26 and 87% at 74.88, 15-18 points above the 2025 table');
+    expect(tooltip).toHaveTextContent(/chance of success, technical and commercial/);
+  });
 
-    // The label row: the title and its citation.
-    const tile = screen.getByText('Average Ps (PRISM estimate)').parentElement!;
-    fireEvent.focus(within(tile).getByRole('button'));
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(
-      'Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.',
+  it('says what Total Pipeline Value measures in its sources popover', async () => {
+    render(<MixKpiCards kpis={kpis} />);
+    fireEvent.focus(within(tile('Total Pipeline Value')).getByRole('button', { name: /^Show \d+ sources?$/ }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/expected commercial value \(ECV\)/);
+  });
+
+  it('has no axe violations, with either set of tiles', async () => {
+    const { container } = render(
+      <>
+        <AttentionKpiCards kpis={kpis} gridlock={OVER_CAPACITY} />
+        <MixKpiCards kpis={kpis} />
+      </>,
     );
-  });
-
-  it('cites the 2026 gap on the Average Ps tile, as the settings card does (P-09)', async () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} />);
-
-    const tile = screen.getByText('Average Ps (PRISM estimate)').parentElement!;
-    const button = within(tile).getByRole('button', { name: 'Show 3 sources' });
-    fireEvent.focus(button);
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(
-      'Ps 80% at 71.26 and 87% at 74.88, 15-18 points above the 2025 table',
-    );
-  });
-
-  it('renders all 5 KPI card titles', () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} />);
-
-    expect(screen.getByText('Active Projects')).toBeInTheDocument();
-    expect(screen.getByText('Total Pipeline Value')).toBeInTheDocument();
-    expect(screen.getByText('Average Ps (PRISM estimate)')).toBeInTheDocument();
-    expect(screen.getByText('High Risk (Ps < 40%)')).toBeInTheDocument();
-    expect(screen.getByText('Pending Ideas')).toBeInTheDocument();
-  });
-
-  it('displays the pipeline value as formatted currency', () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} />);
-
-    // 500000 + 100000 = 600000 → "$600K"
-    expect(screen.getByText('$600K')).toBeInTheDocument();
-  });
-
-  it('displays average Ps as percentage', () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} />);
-
-    // Mean of 72 and 30 = 51%
-    expect(screen.getByText('51%')).toBeInTheDocument();
-  });
-
-  it('shows high risk count for projects with Ps < 40', () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} />);
-
-    // 1 high risk project (Ps=30) — find within the High Risk card
-    const highRiskTitle = screen.getByText('High Risk (Ps < 40%)');
-    const card = highRiskTitle.closest('[class*="card"]');
-    expect(card).toBeInTheDocument();
-    // The value "1" should be present in the card
-    expect(card?.textContent).toContain('1');
-  });
-
-  it('keeps every tile neutral until a status needs attention', () => {
-    const accent = (title: string) =>
-      screen.getByText(title).closest('.border-l-4')?.className.match(/border-l-\S+-\d+/)?.[0];
-    const base = { activeCount: 6, threshold: 10, isGridlocked: false, severity: 'ok' as const, message: '' };
-    const { rerender } = render(
-      <PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} gridlock={base} />,
-    );
-    for (const title of ['Active Projects', 'Total Pipeline Value', 'Average Ps (PRISM estimate)', 'High Risk (Ps < 40%)', 'Pending Ideas']) {
-      expect(accent(title)).toBe('border-l-warm-slate-400');
-    }
-
-    rerender(
-      <PortfolioKpiCards
-        kpis={generatePortfolioKpis(projects as never, ideas as never)}
-        gridlock={{ ...base, activeCount: 13, isGridlocked: true, severity: 'critical' }}
-      />,
-    );
-    expect(accent('Active Projects')).toBe('border-l-warm-rose-600');
-  });
-
-  it('warns on the Active tile only when the portfolio is over capacity', () => {
-    const base = { activeCount: 6, threshold: 10, isGridlocked: false, severity: 'ok' as const, message: '' };
-    const { rerender } = render(
-      <PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} gridlock={base} />,
-    );
-    expect(screen.queryByText(/over capacity/i)).not.toBeInTheDocument();
-
-    rerender(
-      <PortfolioKpiCards
-        kpis={generatePortfolioKpis(projects as never, ideas as never)}
-        gridlock={{ ...base, activeCount: 13, isGridlocked: true, severity: 'critical' }}
-      />,
-    );
-    expect(screen.getByText(/over capacity: 13\/10/i)).toBeInTheDocument();
-  });
-
-  // UX review 2026-12-15: the tiles named ECV and Ps without saying what they are.
-  it('says what Total Pipeline Value and Average Ps measure in their sources popover', () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis([], [])} />);
-    const sources = screen.getAllByRole('button', { name: /^Show \d+ sources?$/ });
-    fireEvent.focus(sources[0]!);
-    expect(screen.getByRole('tooltip')).toHaveTextContent(/expected commercial value \(ECV\)/);
-    fireEvent.blur(sources[0]!);
-    fireEvent.focus(sources[1]!);
-    expect(screen.getAllByRole('tooltip').at(-1)).toHaveTextContent(/chance of commercial success/);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

@@ -41,6 +41,13 @@ describe('proxy auth protection', () => {
     expect(forwardedCsp).toContain("style-src 'self' 'unsafe-inline'");
   });
 
+  it("allows eval only in development, where React's build needs it", async () => {
+    const policy = async () => (await proxy(new NextRequest('http://localhost/dashboard'))).headers.get('content-security-policy');
+    expect(await policy()).not.toContain('unsafe-eval');
+    vi.stubEnv('NODE_ENV', 'development');
+    expect(await policy()).toMatch(/script-src [^;]*'unsafe-eval'/);
+  });
+
   it('treats any value but "true" as auth off', async () => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'false');
 
@@ -122,7 +129,7 @@ describe('proxy auth protection', () => {
   });
 
   it.each(['/sign-up?token=abc', '/sign-in/two-factor?callbackUrl=%2Fpipeline'])(
-    'lets %s through without a session: sign-up by link and the two-factor step come before one (X-05)',
+    'lets %s through without a session: sign-up by link and the two-factor step come before one',
     async (url) => {
       vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
       mockGetAuthenticatedUser.mockResolvedValue(null);
@@ -141,7 +148,7 @@ describe('proxy auth protection', () => {
     expect(mockGetAuthenticatedUser).not.toHaveBeenCalled();
   });
 
-  // D-16: sign-in and sign-up showed their forms to a signed-in visitor.
+  // Sign-in and sign-up showed their forms to a signed-in visitor.
   it.each([
     ['/sign-in?callbackUrl=%2Fpipeline', 'http://localhost/pipeline'],
     ['/sign-up', 'http://localhost/dashboard'],
@@ -157,9 +164,12 @@ describe('proxy auth protection', () => {
     expect(response.headers.get('content-security-policy')).toContain("script-src 'self' 'nonce-");
   });
 
-  it('keeps auth and DAL APIs out of the matcher', () => {
-    expect(config.matcher).toEqual([
-      '/((?!api/auth|api/dal|api/health|api/ready|_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
-    ]);
+  it('runs on every page, whatever a project id looks like, and on no API or static file', () => {
+    const [matcher] = config.matcher;
+    const runsOn = (path: string) => new RegExp(`^${matcher}$`).test(path);
+    for (const page of ['/', '/dashboard', '/pipeline/p-1', '/pipeline/a.js', '/pipeline/report.csv/prism', '/sign-in']) expect(runsOn(page), page).toBe(true);
+    for (const other of ['/api/auth/get-session', '/api/dal/projects', '/api/health', '/_next/static/chunks/a.js', '/sw.js', '/icon.svg', '/landing.webp', '/prismos-import-template.csv']) {
+      expect(runsOn(other), other).toBe(false);
+    }
   });
 });

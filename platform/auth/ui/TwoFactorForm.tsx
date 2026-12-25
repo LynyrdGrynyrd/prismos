@@ -11,7 +11,7 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { PageHeader } from '@/shared/components/PageHeader';
 
-/** The second step of signing in to an account with two-factor on (X-05): a code, or a backup code. */
+/** The second step of signing in to an account with two-factor on: a code, or a backup code. */
 export function TwoFactorForm() {
   const router = useRouter();
   const searchParams = useSearchParams();

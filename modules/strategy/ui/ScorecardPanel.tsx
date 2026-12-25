@@ -35,6 +35,7 @@ import { Card, CardContent } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
+import { FieldError } from '@/shared/components/FieldError';
 
 /** One scored item: its name and what 0, 5 and 10 mean. */
 export interface ScorecardItem {
@@ -43,7 +44,7 @@ export interface ScorecardItem {
   anchors: readonly [string, string, string];
 }
 
-/** What sets one scorecard apart from another; the panel does the rest (VBS, S-09; SPARK, S-11). */
+/** What sets one scorecard apart from another; the panel does the rest (VBS or SPARK). */
 export interface ScorecardDefinition {
   kind: ScorecardRecord['kind'];
   title: string;
@@ -63,8 +64,9 @@ const ROLE_LABEL = { gatekeeper: 'Gatekeeper', team: 'Team' } as const;
 
 const oneDecimal = (value: number | null) => (value === null ? NO_VALUE : value.toFixed(1));
 
-function AddRaterForm({ onAdd }: { onAdd: (name: string, role: ScorecardRater['role']) => void }) {
-  const [name, setName] = useState('');
+/** Adds any rater by name or, given `self`, the signed-in member alone. */
+function AddRaterForm({ self, onAdd }: { self?: string | undefined; onAdd: (name: string, role: ScorecardRater['role']) => void }) {
+  const [name, setName] = useState(self ?? '');
   const [role, setRole] = useState<ScorecardRater['role']>('gatekeeper');
   const [error, setError] = useState<string | null>(null);
   const nameId = useId();
@@ -83,21 +85,23 @@ function AddRaterForm({ onAdd }: { onAdd: (name: string, role: ScorecardRater['r
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-3">
-      <div className="flex min-w-48 flex-1 flex-col gap-1.5">
-        <Label htmlFor={nameId}>Rater name</Label>
-        <Input
-          id={nameId}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          aria-invalid={error !== null}
-          aria-describedby={error ? `${nameId}-error` : undefined}
-        />
-        {error && (
-          <p id={`${nameId}-error`} className="text-sm text-red-600 dark:text-red-400">
-            {error}
-          </p>
-        )}
-      </div>
+      {self === undefined && (
+        <div className="flex min-w-48 flex-1 flex-col gap-1.5">
+          <Label htmlFor={nameId}>Rater name</Label>
+          <Input
+            id={nameId}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            aria-invalid={error !== null}
+            aria-describedby={error ? `${nameId}-error` : undefined}
+          />
+          {error && (
+            <FieldError id={`${nameId}-error`}>
+              {error}
+            </FieldError>
+          )}
+        </div>
+      )}
       <div className="flex flex-col gap-1.5">
         <span id={roleId} className="text-sm font-medium">
           Role
@@ -120,7 +124,7 @@ function AddRaterForm({ onAdd }: { onAdd: (name: string, role: ScorecardRater['r
       </div>
       <Button type="submit" variant="outline">
         <Plus className="h-4 w-4" aria-hidden="true" />
-        Add Rater
+        Add {self ?? 'Rater'}
       </Button>
     </form>
   );
@@ -153,11 +157,14 @@ export function ScorecardPanel({
       removeScorecardRater: s.removeScorecardRater,
     })),
   );
-  // Scorecards save through a route that takes run:prism (D-02).
+  // Scorecards save through a route that takes run:prism, and one row of their own from a member
+  // without edit:projects.
   const canScore = useStore((s) => allows(s.viewerRole, 'run:prism'));
+  const self = useStore((s) => (allows(s.viewerRole, 'edit:projects') ? null : s.viewer));
   const raters = scorecard?.raters ?? [];
+  const canChange = (rater: ScorecardRater) => canScore && (self === null || rater.userId === self.id);
   const [chosenId, setChosenId] = useState<string | null>(null);
-  const selected = raters.find((rater) => rater.id === chosenId) ?? raters[0];
+  const selected = raters.find((rater) => rater.id === chosenId) ?? raters.find(canChange) ?? raters[0];
 
   const means = gatekeeperMeans(raters, itemIds);
   const total = totalOf(means);
@@ -186,7 +193,7 @@ export function ScorecardPanel({
           {references[item.id] && <span className="text-sm tabular-nums">{references[item.id]}</span>}
           {flagged.includes(item.id) && (
             <span className="inline-flex items-center gap-1 text-sm font-medium">
-              <AlertTriangle className="h-4 w-4" style={{ color: 'var(--viz-warning)' }} aria-hidden="true" />
+              <AlertTriangle className="h-4 w-4 text-warning" aria-hidden="true" />
               Disagreement
             </span>
           )}
@@ -216,11 +223,13 @@ export function ScorecardPanel({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
-          {canScore && (
+          {canScore && (self === null || !raters.some(canChange)) && (
             <AddRaterForm
+              self={self?.name}
               onAdd={(name, role) => {
                 const id = crypto.randomUUID();
-                saveScorecardRater(project.id, kind, gate, { id, name, role, scores: {}, scoredAt: new Date().toISOString() });
+                const owner = self === null ? {} : { userId: self.id };
+                saveScorecardRater(project.id, kind, gate, { id, name, role, ...owner, scores: {}, scoredAt: new Date().toISOString() });
                 setChosenId(id);
               }}
             />
@@ -253,7 +262,7 @@ export function ScorecardPanel({
                     </h3>
                     {blind && <p className="text-sm">Scores hidden until gatekeepers finish</p>}
                   </div>
-                  {canScore && (
+                  {canChange(selected) && (
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="ghost" size="sm" aria-label={`Remove ${selected.name}`}>
@@ -268,7 +277,7 @@ export function ScorecardPanel({
                         <AlertDialogFooter>
                           <AlertDialogCancel>Cancel</AlertDialogCancel>
                           <AlertDialogAction
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            variant="destructive"
                             onClick={() => {
                               removeScorecardRater(scorecard.id, selected.id);
                               setChosenId(null);
@@ -282,8 +291,8 @@ export function ScorecardPanel({
                   )}
                 </div>
 
-                {/* Read-only to a role without run:prism (D-02). */}
-                <fieldset disabled={!canScore} className="flex min-w-0 flex-col gap-5">
+                {/* Read-only where the API would refuse the save. */}
+                <fieldset disabled={!canChange(selected)} className="flex min-w-0 flex-col gap-5">
                   {sections.map((section) =>
                     section.name ? (
                       <fieldset key={section.id} className="flex flex-col gap-4">
@@ -370,7 +379,7 @@ export function ScorecardPanel({
             {flagged.length > 0 && (
               <div className="flex flex-col gap-1 text-sm">
                 <span className="inline-flex items-center gap-1.5 font-medium">
-                  <AlertTriangle className="h-4 w-4" style={{ color: 'var(--viz-warning)' }} aria-hidden="true" />
+                  <AlertTriangle className="h-4 w-4 text-warning" aria-hidden="true" />
                   Disagreement
                 </span>
                 <ul className="list-disc pl-6">

@@ -39,7 +39,7 @@ function filterIdeasByTab(prismIdeas: IdeaModel[], activeTab: FilterTab) {
 
 /**
  * Focuses the idea card's action, which a status change may have replaced (Start Review becomes
- * Continue Review), or the page heading once the card has left the filtered list (C-04).
+ * Continue Review), or the page heading once the card has left the filtered list.
  */
 function focusIdeaCard(id: string): void {
   const action = document.getElementById(ideaCardId(id))?.querySelector<HTMLElement>('button, a[href]');
@@ -53,9 +53,9 @@ function focusIdeaCard(id: string): void {
 
 /**
  * `ideasUnreadable`: the saved ideas could not be read. Saving them is blocked until they are reset
- * (the storage banner), so the page neither claims there are none nor takes a new one (C-34).
+ * (the storage banner), so the page neither claims there are none nor takes a new one.
  */
-export function IdeasPageContent({ ideasUnreadable = false }: { ideasUnreadable?: boolean }) {
+export function IdeasPageContent({ ideasUnreadable }: { ideasUnreadable: boolean }) {
   const { prismIdeas, updatePrismIdea } = useStore(
     useShallow((state) => ({
       prismIdeas: state.prismIdeas,
@@ -75,9 +75,11 @@ export function IdeasPageContent({ ideasUnreadable = false }: { ideasUnreadable?
 
   const handleReopen = useCallback((id: string) => {
     // Reopen replaces itself with Start Review: render that first, then focus it.
-    flushSync(() => updatePrismIdea(id, { status: 'submitted' }));
+    const saving = flushSync(() => updatePrismIdea(id, { status: 'submitted' }));
     focusIdeaCard(id);
-    toast.success('Idea reopened');
+    void saving.then((saved) => {
+      if (saved) toast.success('Idea reopened');
+    });
   }, [updatePrismIdea]);
 
   const handleSubmitIdea = useCallback(() => {
@@ -112,8 +114,7 @@ export function IdeasPageContent({ ideasUnreadable = false }: { ideasUnreadable?
             <PrismIdeaCard
               key={idea.id}
               idea={idea}
-              onStartReview={setReviewIdea}
-              onOpenReview={setReviewIdea}
+              onReview={setReviewIdea}
               onReopen={handleReopen}
             />
           ))}

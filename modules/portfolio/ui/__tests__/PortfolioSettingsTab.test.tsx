@@ -9,13 +9,13 @@ const { state, toast } = vi.hoisted(() => {
     state: {
       viewerRole: null as 'director' | 'evaluator' | 'viewer' | null,
       prismProjects: [],
-      portfolioRevenue: 0,
-      gridlockThreshold: 10,
       portfolioSettings: {
         defaultDiscountRate: 0.05,
         npviLookbackYears: 5,
         psModel: { type: 'lookup' },
         strategicBuckets: [{ id: 'b1', name: 'Incremental', targetAllocationPercent: 100 }],
+        portfolioRevenue: 0,
+        gridlockThreshold: 10,
       },
       // Each resolves (or returns) whether its write was stored.
       updateDiscountRate: vi.fn((_rate: number) => Promise.resolve(true)),
@@ -48,6 +48,24 @@ async function replace(label: RegExp, value: string) {
 describe('PortfolioSettingsTab', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('reads the spend to date as a share of one year of revenue, with no benchmark, and a dash when none is entered', () => {
+    const spent = () => screen.getByText('Spent to date, all projects').nextElementSibling;
+    const { projects, revenue } = { projects: state.prismProjects, revenue: state.portfolioSettings.portfolioRevenue };
+    onTestFinished(() => {
+      state.prismProjects = projects;
+      state.portfolioSettings.portfolioRevenue = revenue;
+    });
+    state.portfolioSettings.portfolioRevenue = 10_000_000;
+    state.prismProjects = [{ financials: { actualCostByStage: { development: 4_000_000, testing: 480_000 } } }] as never;
+    const { unmount } = render(<PortfolioSettingsTab />);
+    expect(spent()).toHaveTextContent('45% of a year’s revenue');
+    expect(screen.queryByText(/intensity|specialty chemicals/i)).toBeNull();
+    unmount();
+    state.prismProjects = [{ financials: {} }] as never;
+    render(<PortfolioSettingsTab />);
+    expect(spent()?.textContent).toBe('—');
+  });
+
   it('has one Save for the whole tab and a label on every input', async () => {
     const { container } = render(<PortfolioSettingsTab />);
 
@@ -62,7 +80,7 @@ describe('PortfolioSettingsTab', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('shows a role without edit:portfolio-config the settings, read-only, with no Save (D-02)', () => {
+  it('shows a role without edit:portfolio-config the settings, read-only, with no Save', () => {
     state.viewerRole = 'viewer';
     onTestFinished(() => {
       state.viewerRole = null;
@@ -75,7 +93,7 @@ describe('PortfolioSettingsTab', () => {
     expect(screen.getByRole('button', { name: 'Show 3 sources' })).toBeEnabled();
   });
 
-  it('names the Ps model for what it holds and cites its sources (P-09)', () => {
+  it('names the Ps model for what it holds and cites its sources', () => {
     render(<PortfolioSettingsTab />);
     expect(screen.getByText('Lookup table: 8 published points, 3 extrapolated')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Show 3 sources' })).toBeInTheDocument();
@@ -95,7 +113,24 @@ describe('PortfolioSettingsTab', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
   });
 
-  it('saves nothing when any field is invalid, and says why under the field (C-18)', async () => {
+  it('shows what another tab saves, and does not write it back with a change of its own', async () => {
+    const settings = state.portfolioSettings;
+    onTestFinished(() => {
+      state.portfolioSettings = settings;
+    });
+    const { rerender } = render(<PortfolioSettingsTab />);
+    await replace(/discount rate/i, '8');
+
+    state.portfolioSettings = { ...settings, portfolioRevenue: 50_000_000 };
+    rerender(<PortfolioSettingsTab />);
+    expect(screen.getByLabelText(/portfolio revenue/i)).toHaveValue('50,000,000');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(state.updateDiscountRate).toHaveBeenCalledExactlyOnceWith(0.08);
+    expect(state.setPortfolioRevenue).not.toHaveBeenCalled();
+  });
+
+  it('saves nothing when any field is invalid, and says why under the field', async () => {
     render(<PortfolioSettingsTab />);
 
     await replace(/discount rate/i, '8');
@@ -111,7 +146,7 @@ describe('PortfolioSettingsTab', () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it('refuses a part project as the gridlock threshold instead of cutting it to a whole one (C-18)', async () => {
+  it('refuses a part project as the gridlock threshold instead of cutting it to a whole one', async () => {
     render(<PortfolioSettingsTab />);
 
     await replace(/gridlock/i, '2.7');
@@ -128,7 +163,7 @@ describe('PortfolioSettingsTab', () => {
     expect(state.setGridlockThreshold).toHaveBeenCalledWith(3);
   });
 
-  it('says "Settings saved" only when every write was stored (C-17)', async () => {
+  it('says "Settings saved" only when every write was stored', async () => {
     state.updateDiscountRate.mockImplementationOnce(() => Promise.resolve(false));
     render(<PortfolioSettingsTab />);
 
@@ -141,7 +176,7 @@ describe('PortfolioSettingsTab', () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it('does not say saved when the shared revenue write is refused (C-17, D-20)', async () => {
+  it('does not say saved when the shared revenue write is refused', async () => {
     state.setPortfolioRevenue.mockImplementationOnce(() => Promise.resolve(false));
     render(<PortfolioSettingsTab />);
 
@@ -155,24 +190,24 @@ describe('PortfolioSettingsTab', () => {
 
   // Owner, 2026-12-15: a nine-digit revenue was a plain number box, with no thousands separators.
   it('shows the portfolio revenue with grouped digits', () => {
-    state.portfolioRevenue = 75_000_000;
+    state.portfolioSettings.portfolioRevenue = 75_000_000;
     onTestFinished(() => {
-      state.portfolioRevenue = 0;
+      state.portfolioSettings.portfolioRevenue = 0;
     });
     render(<PortfolioSettingsTab />);
     expect(screen.getByLabelText(/portfolio revenue/i)).toHaveValue('75,000,000');
   });
 
-  it('titles each section with a section heading (C-16)', () => {
+  it('titles each section with a section heading', () => {
     render(<PortfolioSettingsTab />);
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Financial Defaults',
-      'Portfolio Benchmarks',
+      'Portfolio Size',
       'Ps Conversion Model',
     ]);
   });
 
-  it('has no bucket targets: they are on /strategy (S-06)', () => {
+  it('has no bucket targets: they are on /strategy', () => {
     render(<PortfolioSettingsTab />);
     expect(screen.queryByLabelText(/incremental/i)).toBeNull();
     expect(screen.queryByText(/^Total:/)).toBeNull();

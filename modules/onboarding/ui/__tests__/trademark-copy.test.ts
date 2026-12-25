@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Guard (U-15): UI copy writes "stage-gate process" in lowercase. Comments, citation
+ * Guard: UI copy writes "stage-gate process" in lowercase. Comments, citation
  * titles (`text:` lines) and the trademark notices keep the published capitals.
  */
 const ROOT = join(__dirname, '..', '..', '..', '..');

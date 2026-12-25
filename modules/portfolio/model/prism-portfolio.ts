@@ -3,8 +3,8 @@
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." Research-Technology Management.
  */
 
-import { z } from '@/shared/lib/zod';
-import { PsModelConfigSchema } from '@/modules/prism/model';
+import * as z from '@/shared/lib/zod';
+import { DEFAULT_PS_MODEL, PsModelConfigSchema } from '@/modules/prism/model';
 import { OkrSchema, StrategicBucketSchema } from '@/modules/strategy/model';
 
 // ---------------------------------------------------------------------------
@@ -36,13 +36,82 @@ export const PortfolioSettingsSchema = z.object({
   ),
   /** Business objectives that projects link to through `okrIds`. */
   okrs: z.array(OkrSchema).exactOptional(),
-  /** Annual portfolio revenue in $, for R&D intensity and NPVI; absent reads as 0, none entered (D-20). */
+  /** Annual portfolio revenue in $, for R&D intensity and NPVI; absent reads as 0, none entered. */
   portfolioRevenue: z.number().min(0).exactOptional(),
-  /** Active projects past which the dashboard warns of gridlock; absent reads as 10 (D-20). */
+  /** Open projects past which the dashboard warns of gridlock; absent reads as 10. */
   gridlockThreshold: z.number().int().min(1).exactOptional(),
 });
 
 export type PortfolioSettings = z.output<typeof PortfolioSettingsSchema>;
+
+/** The settings a portfolio holds until someone changes them, and when no record is stored. */
+export const DEFAULT_PORTFOLIO_SETTINGS: PortfolioSettings = {
+  defaultDiscountRate: 0.05,
+  npviLookbackYears: 5,
+  psModel: DEFAULT_PS_MODEL,
+  strategicBuckets: [
+    {
+      id: 'bucket-incremental',
+      name: 'Incremental',
+      targetAllocationPercent: 30,
+    },
+    {
+      id: 'bucket-adjacent',
+      name: 'Adjacent',
+      targetAllocationPercent: 30,
+    },
+    {
+      id: 'bucket-transformational',
+      name: 'Transformational',
+      targetAllocationPercent: 40,
+    },
+    // A target of none, so a Radical project shows on the chart instead of falling outside it.
+    {
+      id: 'bucket-radical',
+      name: 'Radical',
+      targetAllocationPercent: 0,
+    },
+  ],
+  // Each gate asks for the work of the stage it closes: no prototype before Development, no field test before Testing.
+  gateTemplates: {
+    '1': {
+      mustMeet: ['Strategic alignment confirmed', 'No regulatory barriers identified'],
+      shouldMeet: ['Market size adequate', 'Technical feasibility plausible', 'Team available'],
+    },
+    '2': {
+      mustMeet: ['Still fits the strategy after scoping', 'No showstopper found', 'A technical route identified'],
+      shouldMeet: ['ECV > $0', 'PRISM score ≥ 65', 'Market attractive on first research'],
+    },
+    '3': {
+      mustMeet: [
+        'Business case completed',
+        'VoC research conducted (≥10 customers)',
+        'IP freedom-to-operate confirmed',
+        'Development plan approved',
+      ],
+      shouldMeet: ['PI ranks well against the other projects', 'PRISM score ≥ 65', 'Resource plan realistic'],
+    },
+    '4': {
+      mustMeet: ['Prototype meets spec', 'Test plan ready', 'Launch plan drafted'],
+      shouldMeet: ['ECV comfortably above $0', 'Customers like the prototype', 'Margin target met'],
+    },
+    '5': {
+      mustMeet: [
+        'Beta testing complete',
+        'Manufacturing process validated',
+        'Regulatory/compliance confirmed',
+        'Launch supply chain secured',
+        'Sales force trained',
+      ],
+      shouldMeet: ['Customer satisfaction ≥8/10', 'Revenue forecast validated', 'Launch budget approved'],
+    },
+  },
+};
+
+/** Revenue and the gridlock threshold the settings hold: none entered reads as $0 and 10 projects. */
+export function portfolioAnalytics(settings: PortfolioSettings): { portfolioRevenue: number; gridlockThreshold: number } {
+  return { portfolioRevenue: settings.portfolioRevenue ?? 0, gridlockThreshold: settings.gridlockThreshold ?? 10 };
+}
 
 // ---------------------------------------------------------------------------
 // Portfolio
@@ -60,12 +129,15 @@ export const PortfolioSchema = z.object({
 
 export type Portfolio = z.output<typeof PortfolioSchema>;
 
+/** The portfolio a first settings save creates, and the one a project made before it belongs to. */
+export const DEFAULT_PORTFOLIO_ID = 'portfolio-default';
+
 /** The portfolio record to save when none exists yet. */
 export function makeEmptyPortfolio(settings: Portfolio['settings']): Portfolio {
   const now = new Date().toISOString();
 
   return {
-    id: 'portfolio-default',
+    id: DEFAULT_PORTFOLIO_ID,
     name: 'PrismOS Portfolio',
     description: '',
     createdAt: now,
@@ -73,6 +145,23 @@ export function makeEmptyPortfolio(settings: Portfolio['settings']): Portfolio {
     strategicBuckets: settings.strategicBuckets,
     settings,
   };
+}
+
+/** Revenue and the gridlock threshold as they were once kept beside the portfolio. */
+export interface LegacyAnalytics {
+  portfolioRevenue: number;
+  gridlockThreshold: number;
+}
+
+/**
+ * Settings that hold neither revenue nor the gridlock threshold take the values kept beside them
+ * once: a browser's own key, or an older export file's `analytics`. Settings that hold
+ * either keep their own; the portfolio comes back as it is when nothing changes.
+ */
+export function withLegacyAnalytics(portfolio: Portfolio, legacy: LegacyAnalytics | undefined): Portfolio {
+  const { settings } = portfolio;
+  if (!legacy || settings.portfolioRevenue !== undefined || settings.gridlockThreshold !== undefined) return portfolio;
+  return { ...portfolio, settings: { ...settings, ...legacy } };
 }
 
 /** The Cooper sample portfolio's id; a project made from an idea outside any portfolio gets it. */

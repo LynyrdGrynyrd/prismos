@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { PC_TABLE_TITLE, PT_TABLE_TITLE } from '@/modules/financials/model';
-import { PcEstimate, PtEstimate, type PcChoice, type TechScores } from '@/modules/financials/ui/ProbabilityEstimators';
+import { LaunchedSuccessTable, PcEstimate, PtEstimate, type PcChoice, type TechScores } from '@/modules/financials/ui/ProbabilityEstimators';
 
 /** Cooper's two probability tables (2023): Pc from Table 1, and Pt with Pd = Pt / Pv from Table 2. */
 export function ProbabilityCalculator() {
@@ -13,6 +13,7 @@ export function ProbabilityCalculator() {
   return (
     <div className="grid gap-8 lg:grid-cols-2">
       <section aria-label="Pc, Table 1" className="space-y-3">
+        <LaunchedSuccessTable />
         <p className="text-sm font-semibold">{PC_TABLE_TITLE}</p>
         <PcEstimate choice={choice} onChange={setChoice} />
       </section>

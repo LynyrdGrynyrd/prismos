@@ -1,5 +1,5 @@
 /**
- * The AI jury (roadmap P-03): AI-PRISM runs from several models, compared with the
+ * The AI jury: AI-PRISM runs from several models, compared with the
  * team, never averaged into the team's score (`calculateAllPrism` reads humans only).
  */
 
@@ -63,7 +63,7 @@ export interface AiJury {
   superseded: string[];
   /** AI runs not scored on every sub-factor: no vote. */
   incomplete: string[];
-  /** AI runs saved without a model (before P-03): no vote. */
+  /** AI runs saved without a model, as older ones are: no vote. */
   noModel: string[];
   /** Null with fewer than 2 models: one model is no jury. */
   median: number | null;

@@ -34,7 +34,7 @@ test.describe('DB mode', () => {
   let evaluatorSession: Awaited<ReturnType<BrowserContext['storageState']>> | undefined;
   let ownerSession: Awaited<ReturnType<BrowserContext['storageState']>> | undefined;
 
-  test('a project keeps its sponsor, lead, end market and discontinue after a reload', async ({ page }) => {
+  test('a project keeps its sponsor, lead, end market and Kill after a reload', async ({ page }) => {
     await page.goto('/sign-up');
     await page.getByLabel('Name').fill('E2E Owner');
     await page.getByLabel('Email').fill(OWNER);
@@ -54,10 +54,79 @@ test.describe('DB mode', () => {
     expect((await created).status()).toBe(201);
     await expect(page.getByRole('heading', { level: 1, name: 'E2E Low-Haze Film' })).toBeVisible();
 
+    // A financial edit goes straight to the project write queue, which saves it.
+    const projectPage = page.url();
+    await page.goto(`${projectPage}/financials`);
+    const costSaved = page.waitForResponse((response) => response.url().includes('/api/dal/projects/') && response.request().method() === 'PATCH');
+    await page.getByLabel('Development estimate (D, $)').fill('1,250,000');
+    await page.keyboard.press('Tab');
+    expect((await costSaved).ok()).toBe(true);
+    await page.reload();
+    await expect(page.getByLabel('Development estimate (D, $)')).toHaveValue('1,250,000');
+
+    // A reload inside the queue's 750 ms: the save goes out as the page unloads, and only a
+    // kept-alive request outlives the page. (A Playwright route cannot hold one: it loses it.)
+    await page.getByLabel('Development estimate (D, $)').fill('1,300,000');
+    await page.keyboard.press('Tab');
+    await page.reload();
+    await expect
+      .poll(async () => {
+        await page.reload();
+        return page.getByLabel('Development estimate (D, $)').inputValue();
+      }, { timeout: 10_000 })
+      .toBe('1,300,000');
+    await page.goto(projectPage);
+
+    // A risk is stored in its own column (migration 0056).
+    await page.getByRole('button', { name: 'Add risk' }).click();
+    const riskForm = page.getByRole('form', { name: 'Add risk' });
+    await riskForm.getByLabel('Risk', { exact: true }).fill('E2E resin shortage');
+    await riskForm.getByRole('combobox', { name: 'Category' }).click();
+    await page.getByRole('option', { name: 'Supply' }).click();
+    await riskForm.getByRole('group', { name: 'Likelihood' }).getByRole('button', { name: 'Medium' }).click();
+    await riskForm.getByRole('group', { name: 'Impact' }).getByRole('button', { name: 'High' }).click();
+    const riskSaved = page.waitForResponse((response) => response.url().includes('/api/dal/projects/') && response.request().method() === 'PATCH');
+    await riskForm.getByRole('button', { name: 'Add risk' }).click();
+    expect((await riskSaved).ok()).toBe(true);
+    await page.reload();
+    await expect(page.getByRole('listitem').filter({ hasText: 'E2E resin shortage' })).toContainText('Supply · Likelihood Medium · Impact High');
+
+    // Two saves of a project over 32 KB, the second queued behind the first: the browser counts a
+    // kept-alive request against its 64 KiB until the answer's body arrives, so both must still go.
+    await page.goto('/pipeline');
+    await page.getByRole('button', { name: 'Add Project' }).click();
+    const bigDialog = page.getByRole('dialog');
+    await bigDialog.getByPlaceholder('Project name').fill('E2E Large Brief');
+    await bigDialog.getByPlaceholder('Lead name').fill('E2E Lead');
+    await bigDialog.getByPlaceholder('Sponsor name').fill('E2E Sponsor');
+    await bigDialog.getByPlaceholder('Project summary and objectives').fill('x'.repeat(40_000));
+    await bigDialog.getByRole('button', { name: 'Add Project' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'E2E Large Brief' })).toBeVisible();
+    await page.goto(`${page.url()}/financials`);
+    await page.route('**/api/dal/projects/*', async (route) => {
+      if (route.request().method() === 'PATCH') await new Promise((resolve) => setTimeout(resolve, 2_000));
+      await route.continue();
+    });
+    const bigSaves: number[] = [];
+    page.on('response', (response) => {
+      if (response.request().method() === 'PATCH') bigSaves.push(response.status());
+    });
+    await page.getByLabel('Development estimate (D, $)').fill('1,111,111');
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(900);
+    await page.getByLabel('Development estimate (D, $)').fill('2,222,222');
+    await page.keyboard.press('Tab');
+    await expect.poll(() => bigSaves, { timeout: 10_000 }).toEqual([200, 200]);
+    await page.unroute('**/api/dal/projects/*');
+    await expect(page.getByText(/could not be saved/)).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByLabel('Development estimate (D, $)')).toHaveValue('2,222,222');
+    await page.goto(projectPage);
+
     await page.getByRole('button', { name: 'Edit project' }).click();
     await page.getByRole('group', { name: 'End markets' }).getByRole('button', { name: 'Packaging' }).click();
-    await page.getByRole('button', { name: 'Discontinue' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Discontinue' }).click();
+    await page.getByRole('button', { name: 'Kill' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Kill' }).click();
     const saved = page.waitForResponse((response) => response.url().includes('/api/dal/projects/') && response.request().method() === 'PATCH');
     await page.getByRole('button', { name: 'Save' }).click();
     expect((await saved).ok()).toBe(true);
@@ -65,8 +134,9 @@ test.describe('DB mode', () => {
     await page.reload();
     const main = page.getByRole('main');
     await expect(main.getByText('Killed', { exact: true }).first()).toBeVisible();
-    await expect(main.getByText('Sponsor:', { exact: true }).locator('..')).toHaveText('Sponsor: E2E Sponsor');
-    await expect(main.getByText('Lead:', { exact: true }).locator('..')).toHaveText('Lead: E2E Lead');
+    const fact = (term: string) => main.getByText(term, { exact: true }).locator('xpath=following-sibling::dd[1]');
+    await expect(fact('Sponsor')).toHaveText('E2E Sponsor');
+    await expect(fact('Lead')).toHaveText('E2E Lead');
     await expect(main.getByText('Packaging', { exact: true })).toBeVisible();
   });
 
@@ -115,7 +185,7 @@ test.describe('DB mode', () => {
     await stranger.close();
   });
 
-  // D-01: PRISM scores live on the project, whose save took edit:projects, so an evaluator's scores
+  // PRISM scores live on the project, whose save took edit:projects, so an evaluator's scores
   // were refused (403) and lost on reload.
   test('an evaluator scores PRISM, and the score survives a reload', async ({ browser }) => {
     if (!evaluatorSession) throw new Error('runs after the invite test, which signs the evaluator up');
@@ -161,12 +231,59 @@ test.describe('DB mode', () => {
     await context.close();
   });
 
-  test('an evaluator gets no edit control the API would refuse (D-02)', async ({ browser }) => {
+  test('a director and an evaluator score one project at the same time, and both keep their scores', async ({ browser }) => {
+    if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
+    const contexts = await Promise.all([ownerSession, evaluatorSession].map((storageState) => browser.newContext({ storageState })));
+    const [director, evaluator] = await Promise.all(contexts.map((context) => context.newPage()));
+    if (!director || !evaluator) throw new Error('no pages');
+    const refused: string[] = [];
+    for (const page of [director, evaluator]) {
+      page.on('response', (response) => {
+        if (response.url().includes('/api/dal/') && response.status() >= 400) refused.push(`${response.status()} ${response.url()}`);
+      });
+    }
+    const projects: { id: string; name: string }[] = await (await director.request.get('/api/dal/projects')).json();
+    const id = projects.find((project) => project.name === 'E2E Low-Haze Film')?.id;
+    const button = (page: Page, item: number, score: number) =>
+      page.getByRole('toolbar', { name: / score$/ }).nth(item).getByRole('button', { name: `Score ${score} of 10` });
+
+    // Both pages open before either saves, so each save is made from a copy the other's has outdated.
+    for (const page of [director, evaluator]) await page.goto(`/pipeline/${id}/prism`);
+    await expect(button(evaluator, 0, 7)).toHaveAttribute('aria-pressed', 'true');
+    await expect(button(director, 0, 7)).toHaveAttribute('aria-pressed', 'false');
+    await button(director, 0, 3).click();
+    await button(evaluator, 1, 8).click();
+    await evaluator.waitForTimeout(900);
+    await button(director, 1, 2).click();
+    await button(evaluator, 2, 9).click();
+
+    type Stored = { prismEvaluations: { raters: { id: string; name: string }[]; raterScores: { raterId: string; criterionScores: { subFactorScores: { score: number }[] }[] }[] }[] };
+    await expect
+      .poll(async () => {
+        const stored: Stored = await (await director.request.get(`/api/dal/projects/${id}`)).json();
+        const evaluation = stored.prismEvaluations.at(-1);
+        return evaluation?.raters
+          .map((rater) => {
+            const scores = evaluation.raterScores.find((record) => record.raterId === rater.id)?.criterionScores.flatMap((c) => c.subFactorScores.map((s) => s.score));
+            return `${rater.name}: ${scores?.join(' ')}`;
+          })
+          .sort();
+      }, { timeout: 10_000 })
+      .toEqual(['E2E Evaluator: 7 8 9', 'E2E Owner: 3 2']);
+    for (const page of [director, evaluator]) await page.reload();
+    await expect(button(evaluator, 2, 9)).toHaveAttribute('aria-pressed', 'true');
+    await expect(button(director, 1, 2)).toHaveAttribute('aria-pressed', 'true');
+    expect(refused).toEqual([]);
+    for (const context of contexts) await context.close();
+  });
+
+  test('an evaluator gets no edit control the API would refuse', async ({ browser }) => {
     if (!evaluatorSession) throw new Error('runs after the invite test, which signs the evaluator up');
     const context = await browser.newContext({ storageState: evaluatorSession });
     const page = await context.newPage();
 
-    await page.goto('/pipeline');
+    // Killed above, so out of the pipeline's first view.
+    await page.goto('/pipeline?status=all');
     const row = page.getByRole('row', { name: /^E2E Low-Haze Film / });
     await expect(row).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add Project' })).toHaveCount(0);
@@ -176,19 +293,274 @@ test.describe('DB mode', () => {
     await expect(page.getByRole('button', { name: 'Edit project' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Add customer' })).toHaveCount(0);
 
+    // On PRISM their own card opens; the director's is there to read, and stays hidden until theirs is complete.
+    await page.getByRole('link', { name: 'PRISM', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'E2E Evaluator’s PRISM card' })).toBeVisible();
+    await expect(page.getByRole('tabpanel', { name: 'Individual' }).getByRole('button', { name: /^(Add Rater|Rename |Remove )/ })).toHaveCount(0);
+    await page.getByRole('group', { name: 'PRISM raters' }).getByRole('button', { name: /^E2E Owner/ }).click();
+    const directors = page.getByRole('region', { name: 'E2E Owner’s PRISM card' });
+    await expect(directors.getByText('Scores hidden until your own card is complete')).toBeVisible();
+    await expect(directors.getByRole('button', { name: 'Score 3 of 10' }).first()).toBeDisabled();
+    await expect(directors.locator('button[aria-pressed="true"]')).toHaveCount(0);
+
     await page.goto('/strategy');
     await expect(page.getByRole('heading', { name: 'Objectives' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add Objective' })).toHaveCount(0);
     await context.close();
   });
 
-  test("a director's portfolio revenue and gridlock threshold reach every member's browser (D-20)", async ({ browser }) => {
+  test("a member's first visit, with data of their own in the browser, loads the team's and copies nothing", async ({ browser }) => {
+    if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
+    const [director, member] = await Promise.all([ownerSession, evaluatorSession].map((storageState) => browser.newContext({ storageState })));
+    if (!director || !member) throw new Error('no contexts');
+    // As on a server whose director has not opened the app yet: no browser's data is marked copied.
+    const flag = (value: boolean) => director.request.put('/api/dal/settings', { data: { key: 'prismos-migration-done', value } });
+    expect((await flag(false)).status()).toBe(200);
+    const team: { id: string }[] = await (await director.request.get('/api/dal/projects')).json();
+    await member.addInitScript((project) => {
+      localStorage.setItem('prismos-prism-projects', JSON.stringify([project]));
+    }, { ...team[0], id: 'my-own', name: 'My Own Film' });
+    const page = await member.newPage();
+    const refused: string[] = [];
+    page.on('response', (response) => {
+      if (response.url().includes('/api/dal/') && response.status() >= 400) refused.push(`${response.request().method()} ${response.url()} ${response.status()}`);
+    });
+
+    // Killed in the first test, so out of the pipeline's first view.
+    await page.goto('/pipeline?status=all');
+    await expect(page.getByRole('row', { name: /^E2E Low-Haze Film / })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'could not be loaded' })).toHaveCount(0);
+    expect(refused).toEqual([]);
+    expect(await (await director.request.get('/api/dal/projects')).json()).toHaveLength(team.length);
+
+    expect((await flag(true)).status()).toBe(200);
+    for (const context of [director, member]) await context.close();
+  });
+
+  test('a gate decision is stored with its project or not at all, and an edit of a deleted project says so', async ({ browser }) => {
+    if (!ownerSession) throw new Error('runs after the invite test, which keeps both sessions');
+    const context = await browser.newContext({ storageState: ownerSession });
+    const [first] = await (await context.request.get('/api/dal/projects')).json();
+    const project = { ...first, id: 'e2e-decision', name: 'E2E Decision Film', stage: 'discovery', gateNumber: 1, status: 'active' };
+    delete project.killedAt;
+    expect((await context.request.post('/api/dal/projects', { data: project })).status()).toBe(201);
+    const reviews = async () => (await (await context.request.get('/api/dal/gate-reviews?projectId=e2e-decision')).json()).length;
+    const stored = async () => (await context.request.get('/api/dal/projects/e2e-decision')).json();
+
+    const page = await context.newPage();
+    const kill = async () => {
+      const review = page.getByRole('dialog', { name: 'Gate 1 Review' });
+      if (!(await review.isVisible())) {
+        await page.getByRole('button', { name: 'New Review' }).click();
+        await review.getByRole('radio', { name: 'Kill' }).click();
+        await review.getByLabel(/^Rationale/).fill('No customer asked for it twice.');
+      }
+      await review.getByRole('button', { name: 'Record Review' }).click();
+    };
+    await page.goto('/pipeline/e2e-decision');
+    await expect(page.getByRole('heading', { level: 1, name: 'E2E Decision Film' })).toBeVisible();
+    // Someone else renames it after this page loaded it.
+    const renamed = { ...(await stored()), name: 'E2E Renamed Film', updatedAt: new Date().toISOString() };
+    expect(
+      (await context.request.patch('/api/dal/projects/e2e-decision', { data: renamed, headers: { 'x-prismos-base-version': project.updatedAt } })).status(),
+    ).toBe(200);
+
+    await kill();
+    await expect(page.getByText('Someone else changed “E2E Renamed Film”, so your change was not saved. Their version is shown.')).toBeVisible();
+    expect(await reviews()).toBe(0);
+    expect(await stored()).toMatchObject({ name: 'E2E Renamed Film', status: 'active' });
+
+    // The form kept the decision; made from their version, it goes through.
+    await kill();
+    await expect(page.getByText('Gate 1: Kill. Project killed.')).toBeVisible();
+    expect(await reviews()).toBe(1);
+    expect(await stored()).toMatchObject({ status: 'killed' });
+
+    expect((await context.request.delete('/api/dal/projects/e2e-decision')).status()).toBe(200);
+    await page.getByRole('button', { name: 'Edit project' }).click();
+    await page.getByLabel('Project Name').fill('Too late');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('“E2E Renamed Film” was deleted, so your change was not saved.')).toBeVisible();
+    await expect(page.getByText('Project updated')).toHaveCount(0);
+    await context.close();
+  });
+
+  test('two people edit one brief: the second is shown both texts, and neither is lost until they choose', async ({ browser }) => {
+    if (!ownerSession) throw new Error('runs after the invite test, which keeps the session');
+    const [first, second] = await Promise.all([browser.newContext({ storageState: ownerSession }), browser.newContext({ storageState: ownerSession })]);
+    const [mine, theirs] = await Promise.all([second.newPage(), first.newPage()]);
+    const projects: { id: string; name: string }[] = await (await mine.request.get('/api/dal/projects')).json();
+    const id = projects.find((project) => project.name === 'E2E Low-Haze Film')?.id;
+    const storedBrief = async () => {
+      const project: { canvas?: { productDescription?: string; targetMarket?: string } } = await (await mine.request.get(`/api/dal/projects/${id}`)).json();
+      return [project.canvas?.productDescription, project.canvas?.targetMarket];
+    };
+    for (const page of [mine, theirs]) {
+      await page.goto(`/pipeline/${id}`);
+      await page.getByRole('button', { name: 'Toggle project brief' }).click();
+    }
+    await theirs.getByLabel('Product Description').fill('Their film');
+    await theirs.getByLabel('Target Market').fill('Their market');
+    await expect.poll(storedBrief).toEqual(['Their film', 'Their market']);
+
+    await mine.getByLabel('Product Description').fill('My film');
+    await expect(mine.getByRole('alert').filter({ hasText: 'Someone else changed this brief' })).toBeVisible();
+    await expect(mine.getByRole('group', { name: 'Their version: Product Description' })).toContainText('Their film');
+    await expect(mine.getByRole('textbox', { name: 'Product Description' })).toHaveValue('My film');
+    // Longer than the autosave rests, so a second try would have landed.
+    await mine.waitForTimeout(3_500);
+    expect(await storedBrief()).toEqual(['Their film', 'Their market']);
+
+    await mine.getByRole('button', { name: 'Keep mine: Product Description' }).click();
+    await expect.poll(storedBrief).toEqual(['My film', 'Their market']);
+    await Promise.all([first.close(), second.close()]);
+  });
+
+  test('two directors after the meeting: both sign-offs stay, and costs they change side by side are both saved', async ({ browser }) => {
+    if (!ownerSession) throw new Error('runs after the invite test, which keeps the session');
+    const contexts = await Promise.all([ownerSession, ownerSession].map((storageState) => browser.newContext({ storageState })));
+    const [ann, bob] = await Promise.all(contexts.map((context) => context.newPage()));
+    if (!ann || !bob) throw new Error('no pages');
+    const get = async <T,>(path: string): Promise<T> => (await ann.request.get(`/api/dal/${path}`)).json();
+    const [first] = await get<{ killedAt?: string }[]>('projects');
+    const { killedAt: _killedAt, ...rest } = first!;
+    const project = { ...rest, id: 'e2e-signed', name: 'E2E Signed Film', stage: 'business-case', gateNumber: 2, status: 'active' };
+    expect((await ann.request.post('/api/dal/projects', { data: project })).status()).toBe(201);
+    const at = '2026-12-20T09:00:00.000Z';
+    const review = {
+      id: 'e2e-signed-g2', projectId: 'e2e-signed', gateNumber: 2, reviewDate: '2026-12-20', decision: 'go', rationale: 'Three converters asked for it.',
+      attendees: ['Lee', 'Kim'].map((name) => ({ id: name, name, role: 'Gatekeeper', signedOff: false })), deliverables: [], mustMeet: [], shouldMeet: [], createdAt: at, updatedAt: at,
+    };
+    expect((await ann.request.post('/api/dal/gate-reviews', { data: review })).status()).toBe(201);
+    const signedOff = async () =>
+      (await get<(typeof review)[]>('gate-reviews?projectId=e2e-signed'))[0]!.attendees.map(({ signedOff: signed }) => signed);
+
+    for (const page of [ann, bob]) {
+      await page.goto('/pipeline/e2e-signed');
+      await page.getByRole('button', { name: 'Expand review details' }).click();
+    }
+    await ann.getByRole('checkbox', { name: 'Lee sign-off' }).click();
+    await expect.poll(signedOff).toEqual([true, false]);
+    await bob.getByRole('checkbox', { name: 'Kim sign-off' }).click();
+    await expect(bob.getByText('Someone else changed the Gate 2 review, so your change was not saved. Their version is shown.')).toBeVisible();
+    await expect(bob.getByRole('checkbox', { name: 'Lee sign-off' })).toBeChecked();
+    expect(await signedOff()).toEqual([true, false]);
+    await bob.getByRole('checkbox', { name: 'Kim sign-off' }).click();
+    await expect.poll(signedOff).toEqual([true, true]);
+
+    for (const page of [ann, bob]) {
+      await page.goto('/pipeline/e2e-signed/financials');
+      await expect(page.getByLabel('Launch estimate (C, $)')).toBeVisible();
+    }
+    const costs = async () => {
+      const { financials } = await get<{ financials: { commercializationCost: number; validationCost: number } }>('projects/e2e-signed');
+      return [financials.commercializationCost, financials.validationCost];
+    };
+    await ann.getByLabel('Launch estimate (C, $)').fill('910,000');
+    await ann.keyboard.press('Tab');
+    await expect.poll(async () => (await costs())[0]).toBe(910_000);
+    await bob.getByLabel('Testing estimate (V, $)').fill('450,000');
+    await bob.keyboard.press('Tab');
+    await expect.poll(costs).toEqual([910_000, 450_000]);
+    await expect(bob.getByLabel('Launch estimate (C, $)')).toHaveValue('910,000');
+    await expect(bob.getByText(/Someone else changed “E2E Signed Film”/)).toHaveCount(0);
+
+    expect((await ann.request.delete('/api/dal/projects/e2e-signed')).status()).toBe(200);
+    await Promise.all(contexts.map((context) => context.close()));
+  });
+
+  test('two directors: the second to save is told, keeps what was typed, and overwrites nothing', async ({ browser }) => {
+    if (!ownerSession) throw new Error('runs after the invite test, which keeps the session');
+    const contexts = await Promise.all([ownerSession, ownerSession].map((storageState) => browser.newContext({ storageState })));
+    const [ann, bob] = await Promise.all(contexts.map((context) => context.newPage()));
+    if (!ann || !bob) throw new Error('no pages');
+    const get = async <T,>(path: string): Promise<T> => (await ann.request.get(`/api/dal/${path}`)).json();
+    const changed = (page: Page, name: string) => page.getByText(`Someone else changed ${name}, so your change was not saved. Their version is shown.`);
+
+    // Shared settings.
+    for (const page of [ann, bob]) {
+      await page.goto('/settings');
+      await expect(page.getByLabel('NPVI lookback (years)')).toBeVisible();
+    }
+    await ann.getByLabel('Annual portfolio revenue ($)').fill('50000000');
+    await ann.getByRole('button', { name: 'Save' }).click();
+    await expect(ann.getByText('Settings saved')).toBeVisible();
+    await bob.getByLabel('NPVI lookback (years)').fill('7');
+    await bob.getByRole('button', { name: 'Save' }).click();
+    await expect(changed(bob, 'the portfolio settings')).toBeVisible();
+    await bob.getByRole('button', { name: 'Save' }).click();
+    await expect(bob.getByText('Settings saved')).toBeVisible();
+    expect(await get('portfolio')).toMatchObject({ settings: { portfolioRevenue: 50_000_000, npviLookbackYears: 7 } });
+
+    // One idea, promoted by both: one project.
+    const at = new Date().toISOString();
+    const idea = { id: 'e2e-idea', title: 'E2E Twice Promoted', description: 'A grade.', submittedBy: 'Lee', submittedAt: at, status: 'under-review', createdAt: at, updatedAt: at };
+    expect((await ann.request.post('/api/dal/ideas', { data: idea })).status()).toBe(201);
+    for (const page of [ann, bob]) {
+      await page.goto('/ideas');
+      await page.getByRole('button', { name: 'Continue Review' }).click();
+    }
+    await ann.getByRole('dialog').getByRole('button', { name: 'Promote to Project' }).click();
+    await expect(ann.getByText('Idea promoted to pipeline')).toBeVisible();
+    await bob.getByRole('dialog').getByRole('button', { name: 'Promote to Project' }).click();
+    await expect(changed(bob, '“E2E Twice Promoted”')).toBeVisible();
+    await bob.getByRole('dialog').getByRole('button', { name: 'Promote to Project' }).click();
+    await expect(bob.getByText('This idea is already a project')).toBeVisible();
+    const projects = (await get<{ id: string; name: string }[]>('projects')).filter(({ name }) => name === 'E2E Twice Promoted');
+    expect(projects).toHaveLength(1);
+
+    // The project's edit form: a failing server costs no word, and another field merges.
+    const path = `/pipeline/${projects[0]!.id}`;
+    for (const page of [ann, bob]) {
+      await page.goto(path);
+      await page.getByRole('button', { name: 'Edit project' }).click();
+    }
+    const save = (page: Page) => page.getByRole('button', { name: 'Save', exact: true }).click();
+    await ann.getByLabel('Lead').fill('Ann');
+    await save(ann);
+    await expect(ann.getByText('Project updated')).toBeVisible();
+    const evidence = bob.getByLabel('What customers said or did, with who and when');
+    await evidence.fill('Six customers, visited in person.');
+    await bob.route('**/api/dal/projects/*', (route) => (route.request().method() === 'PATCH' ? route.fulfill({ status: 500, body: '{}' }) : route.continue()));
+    await save(bob);
+    await expect(bob.getByRole('alert').filter({ hasText: '“E2E Twice Promoted” could not be saved.' })).toBeVisible();
+    await expect(evidence).toHaveValue('Six customers, visited in person.');
+    await bob.unroute('**/api/dal/projects/*');
+    await save(bob);
+    await expect(bob.getByText('Project updated')).toBeVisible();
+    expect(await get(`projects/${projects[0]!.id}`)).toMatchObject({ lead: 'Ann', vocEvidenceNotes: 'Six customers, visited in person.' });
+
+    // An answer lost after the server had stored the save.
+    await bob.goto(`${path}/financials`);
+    await bob.route('**/api/dal/projects/*', async (route) => {
+      if (route.request().method() !== 'PATCH') return route.continue();
+      await route.fetch();
+      await route.abort();
+    });
+    await bob.getByLabel('Development estimate (D, $)').fill('810,000');
+    await bob.keyboard.press('Tab');
+    await expect.poll(async () => (await get<{ financials: { devCost: number } }>(`projects/${projects[0]!.id}`)).financials.devCost).toBe(810_000);
+    await bob.waitForTimeout(500);
+    await bob.unroute('**/api/dal/projects/*');
+    await bob.getByLabel('Testing estimate (V, $)').fill('220,000');
+    await bob.keyboard.press('Tab');
+    await expect
+      .poll(async () => (await get<{ financials: { devCost: number; validationCost: number } }>(`projects/${projects[0]!.id}`)).financials)
+      .toMatchObject({ devCost: 810_000, validationCost: 220_000 });
+    await expect(bob.getByText(/could not be saved|Someone else/)).toHaveCount(0);
+
+    expect((await ann.request.delete(`/api/dal/projects/${projects[0]!.id}`)).status()).toBe(200);
+    await Promise.all(contexts.map((context) => context.close()));
+  });
+
+  test("a director's portfolio revenue and gridlock threshold reach every member's browser", async ({ browser }) => {
     if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
     const director = await browser.newContext({ storageState: ownerSession });
     const page = await director.newPage();
     await page.goto('/settings');
+    await expect(page.getByText(/experimental preview/)).toHaveCount(1);
     await page.getByLabel('Annual portfolio revenue ($)').fill('75000000');
-    await page.getByLabel('Gridlock threshold (active projects)').fill('14');
+    await page.getByLabel('Gridlock threshold (open projects)').fill('14');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('Settings saved')).toBeVisible();
     await director.close();
@@ -197,11 +569,11 @@ test.describe('DB mode', () => {
     const memberPage = await member.newPage();
     await memberPage.goto('/settings');
     await expect(memberPage.getByLabel('Annual portfolio revenue ($)')).toHaveValue('75,000,000');
-    await expect(memberPage.getByLabel('Gridlock threshold (active projects)')).toHaveValue('14');
+    await expect(memberPage.getByLabel('Gridlock threshold (open projects)')).toHaveValue('14');
     await member.close();
   });
 
-  test("a director changes a member's role, then removes them, and their session ends (D-19)", async ({ browser }) => {
+  test("a director changes a member's role, then removes them, and their session ends", async ({ browser }) => {
     if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
     const director = await browser.newContext({ storageState: ownerSession });
     const page = await director.newPage();
@@ -233,7 +605,7 @@ test.describe('DB mode', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Current password').fill(PASSWORD);
     await dialog.getByRole('button', { name: 'Generate Secret' }).click();
-    // D-15: a QR code to scan, beside the secret to type.
+    // A QR code to scan, beside the secret to type.
     await expect(dialog.getByRole('img', { name: 'QR code for your authenticator app' })).toBeVisible();
     const secret = (await dialog.getByText('TOTP Secret', { exact: true }).locator('xpath=following-sibling::p').textContent()) ?? '';
     expect(secret).toMatch(/^[A-Z2-7]+=*$/);
@@ -252,7 +624,7 @@ test.describe('DB mode', () => {
     await page.getByRole('button', { name: 'Verify', exact: true }).click();
     await expect(page).toHaveURL(/\/pipeline/);
 
-    // D-14: the page says two-factor is on; new backup codes replace the old ones, and it turns off.
+    // The page says two-factor is on; new backup codes replace the old ones, and it turns off.
     await page.goto('/auth/mfa-setup');
     await expect(page.getByText('Two-factor authentication is on')).toBeVisible();
     await page.getByRole('button', { name: 'New Backup Codes' }).click();

@@ -101,7 +101,7 @@ function makeEvaluation(overrides: Partial<PrismEvaluationModel> = {}): PrismEva
 // ---------------------------------------------------------------------------
 
 describe('generatePrismPrompt', () => {
-  it('lets the AI recommend a Conditional Go (G-10)', () => {
+  it('lets the AI recommend a Conditional Go', () => {
     expect(generatePrismPrompt(makeProject())).toContain('[Go / Conditional Go / Kill / Hold / Recycle]');
   });
 
@@ -109,6 +109,12 @@ describe('generatePrismPrompt', () => {
     const project = makeProject();
     const prompt = generatePrismPrompt(project);
     expect(prompt).toContain('Robo-Picker');
+  });
+
+  it('says a TRL nobody set is not set, rather than claim one', () => {
+    const { trl: _trl, ...unclaimed } = makeProject();
+    expect(generatePrismPrompt(unclaimed)).toContain('TRL: not set\n');
+    expect(generatePrismPrompt(makeProject({ trl: 6 }))).toContain('TRL: 6 / 9\n');
   });
 
   it('contains all 7 PRISM criteria names', () => {
@@ -145,7 +151,7 @@ describe('generatePrismPrompt', () => {
     expect(prompt).toContain('Commercialization Cost (C)');
   });
 
-  it("takes no evaluation, so the team's scores never reach the AI (P-03)", () => {
+  it("takes no evaluation, so the team's scores never reach the AI", () => {
     const project = makeProject();
     // @ts-expect-error the scoring prompt takes the project alone
     const prompt = generatePrismPrompt(project, makeEvaluation());
@@ -202,7 +208,7 @@ describe('PS_DISCLAIMER', () => {
   });
 
   it('references Cooper, 2025', () => {
-    expect(PS_DISCLAIMER).toContain('Cooper, 2025');
+    expect(PS_DISCLAIMER).toContain('Cooper published (2025)');
   });
 
   it('mentions that exact algorithm was not disclosed', () => {
@@ -210,7 +216,7 @@ describe('PS_DISCLAIMER', () => {
   });
 });
 
-describe('the AI scores on its own (P-03) against one cut-off (P-07)', () => {
+describe('the AI scores on its own against one cut-off', () => {
   const scored = makeProject({
     prismEvaluations: [makeEvaluation()],
     financials: { ...makeProject().financials, probabilityTechnicalSuccess: 0.8 },
@@ -236,7 +242,7 @@ describe('the AI scores on its own (P-03) against one cut-off (P-07)', () => {
   });
 });
 
-describe('the prompt asks for the AI-PRISM output (P-04)', () => {
+describe('the prompt asks for the AI-PRISM output', () => {
   const prompt = generatePrismPrompt(makeProject());
 
   it('names every section the paste keeps, and the SDs as the model\'s own uncertainty', () => {

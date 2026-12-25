@@ -15,7 +15,7 @@ import { Textarea } from '@/shared/ui/textarea';
 const EMPTY_FINDING: Stage1Finding = { pasted: '', reviewed: '', reviewedAt: null };
 
 /**
- * Cooper and Brem's Stage 1 tasks as steps (P-06): copy a step's prompt, paste the AI's answer,
+ * Cooper and Brem's Stage 1 tasks as steps: copy a step's prompt, paste the AI's answer,
  * edit it into the team's findings and tick them reviewed. A step's prompt unlocks only when every
  * earlier step is reviewed, as their agent "pauses and awaits the team's review".
  *
@@ -62,7 +62,7 @@ export function Stage1ResearchPanel({ project, evaluationId }: { project: PrismP
                 </span>
               )}
               {!locked && reviewed && (
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-success">
                   <Check className="h-3 w-3" aria-hidden="true" />
                   Reviewed
                 </span>

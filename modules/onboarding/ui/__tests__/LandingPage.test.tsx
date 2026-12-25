@@ -1,114 +1,83 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
+import 'vitest-axe/extend-expect';
+import { TERMS } from '@/shared/lib/terms';
 import { LandingPage } from '../LandingPage';
 
-// Mock next/navigation (required by any component using Link)
-vi.mock('next/navigation', () => ({
-  usePathname: () => '/',
-  useRouter: () => ({ push: vi.fn() }),
-}));
+/** Everything above the methods section, where a first-time visitor decides. */
+const hero = () => screen.getByRole('region', { name: 'Decide which new products to fund' });
 
 describe('LandingPage', () => {
-  it('renders the hero section with product name and value prop', () => {
-    render(<LandingPage frameworkCount={13} />);
+  afterEach(() => vi.unstubAllEnvs());
 
-    expect(screen.getByRole('heading', { level: 1, name: /prismos/i })).toBeInTheDocument();
-    expect(screen.getByText(/open-source innovation portfolio management/i)).toBeInTheDocument();
+  it('says what a gate team can do, in words that need no method', () => {
+    render(<LandingPage />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Decide which new products to fund' })).toBeInTheDocument();
+    expect(within(hero()).getAllByRole('listitem')).toHaveLength(3);
+    expect(hero().textContent).not.toMatch(/PRISM\b|ECV|Cooper|MIT|portfolio management/);
   });
 
-  it('displays Cooper attribution in the hero area', () => {
-    render(<LandingPage frameworkCount={13} />);
-
-    expect(
-      screen.getByText(/built on dr\. robert g\. cooper/i),
-    ).toBeInTheDocument();
+  it('says it is free, needs no account and keeps data in the browser', () => {
+    render(<LandingPage />);
+    expect(within(hero()).getByText('Free. No account. Your data stays in this browser.')).toBeInTheDocument();
   });
 
-  it('shows the framework count it is given (U-15)', () => {
-    render(<LandingPage frameworkCount={13} />);
-    expect(screen.getByText('Interactive reference for 13 innovation frameworks')).toBeInTheDocument();
+  it('has one button, and it opens the sample portfolio', () => {
+    const { container } = render(<LandingPage />);
+    // Links dressed as buttons carry the button's fixed height; nothing else on the page may.
+    const buttons = [...container.querySelectorAll('a, button')].filter((el) => /\bh-(9|10|11)\b/.test(el.className));
+    expect(buttons.map((el) => [el.textContent, el.getAttribute('href')])).toEqual([['Open the sample portfolio', '/dashboard']]);
   });
 
-  it('has no tagline under the hero (C-27)', () => {
-    render(<LandingPage frameworkCount={13} />);
-
-    expect(screen.queryByText(/no signup/i)).not.toBeInTheDocument();
+  it('shows one real picture of the product, with its size so nothing moves as it loads', () => {
+    render(<LandingPage />);
+    const picture = screen.getByRole('img', { name: /dashboard/ });
+    const bytes = readFileSync(join(__dirname, '..', '..', '..', '..', 'public', picture.getAttribute('src')!));
+    // A WebP canvas holds its width and height minus one, 24 bits each, or 14 bits in a plain VP8 file.
+    const size = bytes.toString('latin1', 12, 16) === 'VP8X'
+      ? [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1]
+      : [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
+    expect(size.map(String)).toEqual([picture.getAttribute('width'), picture.getAttribute('height')]);
+    expect(bytes.length).toBeLessThan(100_000);
   });
 
-  it('has Launch App CTA linking to /dashboard', () => {
-    render(<LandingPage frameworkCount={13} />);
-
-    const launchLinks = screen.getAllByRole('link', { name: /launch app/i });
-    expect(launchLinks.length).toBeGreaterThanOrEqual(1);
-    // The hero CTA should link to /dashboard
-    const heroCta = launchLinks.find(
-      (link) => link.getAttribute('href') === '/dashboard',
-    );
-    expect(heroCta).toBeDefined();
+  it("names Cooper's methods once, below, each with its sentence and the case study", () => {
+    render(<LandingPage />);
+    const methods = screen.getByRole('region', { name: 'Methods' });
+    for (const term of ['PRISM', 'ECV', 'PI'] as const) {
+      expect(within(methods).getByText(TERMS[term]).previousElementSibling).toHaveTextContent(term);
+    }
+    expect(within(methods).getByRole('link', { name: 'Case Study' })).toHaveAttribute('href', '/case-study');
   });
 
-  it('links the hero to the case study (U-33)', () => {
-    render(<LandingPage frameworkCount={13} />);
-    expect(screen.getByRole('link', { name: 'Case Study' })).toHaveAttribute('href', '/case-study');
-  });
-
-  it('has View on GitHub CTA linking to the repository', () => {
-    render(<LandingPage frameworkCount={13} />);
-
-    const githubLink = screen.getByRole('link', { name: /view on github/i });
-    expect(githubLink).toHaveAttribute(
+  it('keeps the trademark notice and the non-affiliation line', () => {
+    render(<LandingPage />);
+    const footer = screen.getByRole('contentinfo');
+    expect(footer).toHaveTextContent('PrismOS is not affiliated with, endorsed by, or connected to Dr. Robert G. Cooper, Stage-Gate International, or ITONICS.');
+    expect(footer).toHaveTextContent('Stage-Gate® is a registered trademark of Stage-Gate International.');
+    expect(within(footer).getByRole('link', { name: 'Source code (MIT License)' })).toHaveAttribute(
       'href',
       'https://github.com/LynyrdGrynyrd/prismos',
     );
   });
 
-  it('renders all four feature cards, each headed by an h2 (C-16)', () => {
-    render(<LandingPage frameworkCount={13} />);
-
-    for (const name of ['PRISM Scoring', 'ECV Calculator', 'Portfolio Dashboard', 'Methodology Hub']) {
-      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
-    }
+  it('promises no browser-only data on a team server', () => {
+    vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
+    render(<LandingPage />);
+    expect(hero().textContent).not.toMatch(/No account|stays in this browser|sample/);
+    expect(within(hero()).getByRole('link', { name: 'Open the dashboard' })).toHaveAttribute('href', '/dashboard');
   });
 
-  it('includes the Cooper citation and Stage-Gate trademark notice', () => {
-    render(<LandingPage frameworkCount={13} />);
-
-    expect(
-      screen.getByText(/based on the published research of dr\. robert g\. cooper/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/stage-gate.*is a registered trademark/i),
-    ).toBeInTheDocument();
+  it('sends no JavaScript of its own: it is a server component', () => {
+    const source = readFileSync(join(__dirname, '..', 'LandingPage.tsx'), 'utf8');
+    expect(source).not.toMatch(/['"]use client['"]/);
   });
 
-  it('displays MIT license badge', () => {
-    render(<LandingPage frameworkCount={13} />);
-
-    expect(screen.getByText('MIT License')).toBeInTheDocument();
-  });
-
-  it('counts the ECV formulas right, and does not lift the feature cards as if they were links (C-28)', () => {
-    render(<LandingPage frameworkCount={13} />);
-
-    expect(screen.getByText('Gate-specific Expected Commercial Value, a formula for each of Gates 2-5')).toBeInTheDocument();
-    expect(screen.queryByText(/5 formula variants/)).not.toBeInTheDocument();
-    for (const name of ['PRISM Scoring', 'ECV Calculator', 'Portfolio Dashboard', 'Methodology Hub']) {
-      const card = screen.getByRole('heading', { level: 2, name }).closest('.rounded-lg');
-      expect(card?.className).not.toMatch(/hover:/);
-    }
-  });
-
-  it('keeps its sticky header below the skip link, which is z-50 (C-20)', () => {
-    const { container } = render(<LandingPage frameworkCount={13} />);
-    const header = container.querySelector('header');
-    expect(header).toHaveClass('sticky', 'z-40');
-    expect(header).not.toHaveClass('z-50');
-  });
-
-  // UX review 2026-12-15: the landing page named ECV but never said what Ps and PI are.
-  it('says what Ps and PI are in its feature lines', () => {
-    render(<LandingPage frameworkCount={13} />);
-    expect(screen.getByText(/probability of success \(Ps\)/)).toBeInTheDocument();
-    expect(screen.getByText(/productivity index \(PI\)/)).toBeInTheDocument();
+  it('has no accessibility violations', async () => {
+    const { container } = render(<LandingPage />);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

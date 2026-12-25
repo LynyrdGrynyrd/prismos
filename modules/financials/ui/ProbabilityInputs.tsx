@@ -1,0 +1,97 @@
+'use client';
+
+import { memo, useState } from 'react';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { SectionHeader } from '@/shared/components/SectionHeader';
+import { Button } from '@/shared/ui/button';
+import { Label } from '@/shared/ui/label';
+import { formatPercent } from '@/shared/lib/format-utils';
+import { PS_PC_PT_LABEL, derivedSuccess, type ProjectFinancials } from '@/modules/financials/model';
+import { EstimatePcDialog, EstimatePtDialog } from './ProbabilityEstimators';
+import { PercentField } from './saved-field';
+
+/** The ECV probabilities, in the order the stages come. */
+const PROBABILITIES = [
+  { name: 'probabilityFeasibilitySuccess', id: 'pf', label: 'Pf (feasibility success, %)' },
+  { name: 'probabilityDevelopmentSuccess', id: 'pd', label: 'Pd (development success, %)' },
+  { name: 'probabilityValidationSuccess', id: 'pv', label: 'Pv (validation success, %)' },
+  { name: 'probabilityCommercialSuccess', id: 'pc', label: 'Pc (commercial success, not Ps, %)' },
+] as const;
+
+type Probabilities = Partial<Pick<ProjectFinancials, (typeof PROBABILITIES)[number]['name']>>;
+
+/**
+ * The probabilities the ECV weighs its costs and payoff by.
+ *
+ * CRITICAL: Pc (commercial) is an input, apart from Ps (overall), which is Pc x Pt and read-only.
+ *
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
+ */
+export const ProbabilityInputs = memo(function ProbabilityInputs({ financials, onUpdate }: {
+  financials: ProjectFinancials;
+  onUpdate: (patch: Partial<ProjectFinancials>) => void;
+}) {
+  // Cooper's Tables 1 and 2 (2023): each dialog starts afresh, from the project's current Pv.
+  const [estimating, setEstimating] = useState<'pc' | 'pt' | null>(null);
+  /** Records when an estimate was entered, so a later check can tell one from a new project's default. */
+  const enter = (probabilities: Probabilities) => onUpdate({ ...probabilities, probabilitiesSetAt: new Date().toISOString() });
+
+  const { pt, ps } = derivedSuccess(
+    financials.probabilityCommercialSuccess,
+    financials.probabilityDevelopmentSuccess,
+    financials.probabilityValidationSuccess,
+  );
+
+  return (
+    <Card>
+      <CardHeader>
+        <SectionHeader title="Chances of Success" className="mb-0" />
+      </CardHeader>
+      <CardContent className="@container flex flex-col gap-4">
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => setEstimating('pc')}>
+            Estimate Pc
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => setEstimating('pt')}>
+            Estimate Pt
+          </Button>
+        </div>
+        <div className="grid gap-4 @sm:grid-cols-2">
+          {PROBABILITIES.map(({ name, id, label }) => (
+            <div key={name} className="flex flex-col gap-1.5">
+              <Label htmlFor={id}>{label}</Label>
+              <div>
+                <PercentField id={id} value={financials[name]} isDefault={financials.probabilitiesSetAt === undefined} onSave={(probability) => enter({ [name]: probability })} className="tabular-nums" />
+              </div>
+            </div>
+          ))}
+        </div>
+        <dl className="grid gap-3 rounded-lg border bg-muted/50 p-4 @sm:grid-cols-2">
+          <div>
+            <dt className="text-xs text-muted-foreground">Pt = Pd x Pv (technical success)</dt>
+            <dd className="mt-1 text-sm font-medium tabular-nums" data-testid="pt-display">{formatPercent(pt * 100)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">{PS_PC_PT_LABEL}</dt>
+            <dd className="mt-1 text-sm font-medium tabular-nums" data-testid="ps-derived-display">{formatPercent(ps * 100)}</dd>
+          </div>
+        </dl>
+        {estimating === 'pc' && (
+          <EstimatePcDialog
+            open
+            onOpenChange={(open) => setEstimating(open ? 'pc' : null)}
+            onUse={(pc) => enter({ probabilityCommercialSuccess: pc })}
+          />
+        )}
+        {estimating === 'pt' && (
+          <EstimatePtDialog
+            open
+            onOpenChange={(open) => setEstimating(open ? 'pt' : null)}
+            pv={financials.probabilityValidationSuccess}
+            onUse={({ pd, pv }) => enter({ probabilityDevelopmentSuccess: pd, probabilityValidationSuccess: pv })}
+          />
+        )}
+      </CardContent>
+    </Card>
+  );
+});

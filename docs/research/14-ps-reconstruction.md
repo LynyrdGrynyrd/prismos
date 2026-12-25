@@ -530,3 +530,4 @@ The deprecated equation is not involved: for reference it gives 64.32 and 68.99 
 - [ECV Financial Models](02-ecv-financial-models.md) — ECV formulas consume Ps as input; accuracy of Ps reconstruction directly affects ECV reliability
 - [AI in NPD](05-ai-in-npd.md) — AI-PRISM's Ps mapping and the simplified ECV formula that uses the reconstructed Ps
 - [Cooper in the AI Era, 2024-2026](30-cooper-ai-era-2024-2026.md) — the 2026 Ps examples, CORE and project-type weights
+- [Builder Packet v2.2](32-builder-packet-v2.md) — corrects the addendum's counts: its 18 points are 17 individual 2025 ratings and runs plus Project XXX's AI-PRISM mean (78.8 → 74.0), and its AI-PRISM points are ten runs on two projects plus that mean. Without the mean the least-squares line is 1.2181 × score − 21.98 (RMSE 0.327). The "linear fallback" is an alternative only a stored setting selects

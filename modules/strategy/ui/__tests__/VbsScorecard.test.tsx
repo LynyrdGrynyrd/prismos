@@ -4,6 +4,7 @@ import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { localStorageDAL } from '@/composition/data/dal-client';
+import { seedStore } from '@/composition/testing/seed-store';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
@@ -37,22 +38,48 @@ const results = () => screen.getByRole('region', { name: "Gatekeepers' result" }
 /** The big number before "of 100". */
 const total = () => within(results()).getByText('of 100').previousElementSibling;
 
-describe('VbsScorecard (S-09)', () => {
+describe('VbsScorecard', () => {
   beforeEach(() => {
     window.localStorage.clear();
     setDAL(localStorageDAL);
-    useStore.setState({ prismProjects: [PROJECT], scorecards: [] });
+    seedStore({ prismProjects: [PROJECT], scorecards: [] });
   });
 
   afterEach(() => resetDALForTests());
 
-  it('shows a viewer the scores and result, with no way to add, score or remove a rater (D-02)', () => {
-    useStore.setState({ scorecards: [scorecard([rater('g1', 'gatekeeper', all(7))])], viewerRole: 'viewer' });
+  it('shows a viewer the scores and result, with no way to add, score or remove a rater', () => {
+    seedStore({ scorecards: [scorecard([rater('g1', 'gatekeeper', all(7))])], viewerRole: 'viewer' });
     onTestFinished(() => useStore.setState({ viewerRole: null }));
     render(<VbsScorecard project={PROJECT} />);
     expect(total()).toHaveTextContent('70');
     expect(screen.queryByRole('button', { name: /^Add|^Remove/ })).toBeNull();
     for (const button of screen.getAllByRole('button', { name: /Score \d+ of 10/ })) expect(button).toBeDisabled();
+  });
+
+  // The server takes an evaluator's own row and nothing else.
+  it('lets an evaluator add, score and take off their own row only', async () => {
+    const user = userEvent.setup();
+    const stored = scorecard([rater('g1', 'gatekeeper', all(7))]);
+    await localStorageDAL.projects.create(PROJECT);
+    await localStorageDAL.scorecards.create(stored);
+    useStore.setState({ scorecards: [stored], viewerRole: 'evaluator', viewer: { id: 'eve', name: 'Eve Evaluator' } });
+    onTestFinished(() => useStore.setState({ viewerRole: null, viewer: null }));
+    render(<VbsScorecard project={PROJECT} />);
+
+    expect(screen.queryByLabelText('Rater name')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
+    for (const button of screen.getAllByRole('button', { name: /Score \d+ of 10/ })) expect(button).toBeDisabled();
+
+    await user.click(screen.getByRole('radio', { name: 'Team' }));
+    await user.click(screen.getByRole('button', { name: 'Add Eve Evaluator' }));
+    expect(screen.queryByRole('button', { name: 'Add Eve Evaluator' })).toBeNull();
+    await user.click(screen.getAllByRole('button', { name: 'Score 4 of 10' })[0]!);
+    expect(useStore.getState().scorecards[0]?.raters[1]).toMatchObject({ name: 'Eve Evaluator', role: 'team', userId: 'eve', scores: { S1: 4 } });
+
+    await user.click(screen.getByRole('button', { name: /g1/ }));
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /^Eve Evaluator/ }));
+    expect(screen.getByRole('button', { name: 'Remove Eve Evaluator' })).toBeInTheDocument();
   });
 
   it('adds a gatekeeper, scores all ten items, and shows the total, its band and the factors', async () => {
@@ -92,7 +119,7 @@ describe('VbsScorecard (S-09)', () => {
 
   it('shows no total until all ten items are scored', () => {
     const { W6: _missing, ...nine } = all(7);
-    useStore.setState({ scorecards: [scorecard([rater('a', 'gatekeeper', nine)])] });
+    seedStore({ scorecards: [scorecard([rater('a', 'gatekeeper', nine)])] });
     render(<VbsScorecard project={PROJECT} />);
 
     const panel = results();
@@ -102,11 +129,11 @@ describe('VbsScorecard (S-09)', () => {
   });
 
   it.each([
-    [5, 'Below 60', 'bg-amber-100'],
-    [6, '60–65', 'bg-slate-100'],
-    [7, '65 or above', 'bg-emerald-100'],
+    [5, 'Below 60', 'bg-warning/10'],
+    [6, '60–65', 'bg-muted'],
+    [7, '65 or above', 'bg-success/10'],
   ])('labels a total of all %s with its band: a color, an icon and a word', (score, band, color) => {
-    useStore.setState({ scorecards: [scorecard([rater('a', 'gatekeeper', all(score))])] });
+    seedStore({ scorecards: [scorecard([rater('a', 'gatekeeper', all(score))])] });
     render(<VbsScorecard project={PROJECT} />);
     // All 5s give 49.98, all 6s 59.98 (shown 60.0), all 7s 69.98.
     const badge = within(results()).getByText(band);
@@ -117,7 +144,7 @@ describe('VbsScorecard (S-09)', () => {
   it('lets a team member score blind until every gatekeeper is done', async () => {
     const user = userEvent.setup();
     const { W6: _missing, ...nine } = all(6);
-    useStore.setState({ scorecards: [scorecard([rater('a', 'gatekeeper', nine), rater('t', 'team', { S1: 2 })])] });
+    seedStore({ scorecards: [scorecard([rater('a', 'gatekeeper', nine), rater('t', 'team', { S1: 2 })])] });
     render(<VbsScorecard project={PROJECT} />);
 
     await user.click(screen.getByRole('button', { name: 'Member t · Team' }));
@@ -133,7 +160,7 @@ describe('VbsScorecard (S-09)', () => {
 
   it('reads the gatekeepers only, flags an item they disagree on, and hides team scores until every gatekeeper is done', () => {
     const { W6: _missing, ...nine } = all(6);
-    useStore.setState({
+    seedStore({
       scorecards: [
         scorecard([
           rater('a', 'gatekeeper', { ...all(8), S1: 2 }),
@@ -152,7 +179,7 @@ describe('VbsScorecard (S-09)', () => {
     expect(within(panel).getByText('Strategy and mission').nextElementSibling).toHaveTextContent('6.0');
     unmount();
 
-    useStore.setState({
+    seedStore({
       scorecards: [scorecard([rater('a', 'gatekeeper', all(8)), rater('b', 'gatekeeper', all(6)), rater('t', 'team', all(0))])],
     });
     render(<VbsScorecard project={PROJECT} />);
@@ -162,7 +189,7 @@ describe('VbsScorecard (S-09)', () => {
   it('scores the scorecard for the gate under review, leaving another gate’s alone', async () => {
     const user = userEvent.setup();
     const earlier = scorecard([rater('old', 'gatekeeper', all(9))], 3);
-    useStore.setState({ scorecards: [earlier] });
+    seedStore({ scorecards: [earlier] });
     render(<VbsScorecard project={PROJECT} />);
     expect(screen.getByText('Gate 4')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Gatekeeper old/ })).toBeNull();
@@ -180,7 +207,7 @@ describe('VbsScorecard (S-09)', () => {
   it('leaves the project and its PRISM evaluations untouched when the VBS is scored', async () => {
     const user = userEvent.setup();
     const projects = useStore.getState().prismProjects;
-    useStore.setState({ scorecards: [scorecard([rater('a', 'gatekeeper', {})])] });
+    seedStore({ scorecards: [scorecard([rater('a', 'gatekeeper', {})])] });
     render(<VbsScorecard project={PROJECT} />);
 
     await user.click(within(screen.getByRole('toolbar', { name: 'Strategic importance' })).getByRole('button', { name: 'Score 9 of 10' }));
@@ -199,7 +226,7 @@ describe('VbsScorecard (S-09)', () => {
 
   it('removes a rater and their scores after a confirm', async () => {
     const user = userEvent.setup();
-    useStore.setState({ scorecards: [scorecard([rater('a', 'gatekeeper', all(8)), rater('b', 'gatekeeper', all(6))])] });
+    seedStore({ scorecards: [scorecard([rater('a', 'gatekeeper', all(8)), rater('b', 'gatekeeper', all(6))])] });
     render(<VbsScorecard project={PROJECT} />);
 
     await user.click(screen.getByRole('button', { name: 'Remove Gatekeeper a' }));
@@ -211,16 +238,16 @@ describe('VbsScorecard (S-09)', () => {
 
   it('puts the gate ECV beside NPV and the PI against the active mean beside the productivity index', () => {
     const other = makeProject({ id: 'p2' });
-    useStore.setState({ prismProjects: [PROJECT, other], scorecards: [scorecard([rater('a', 'gatekeeper', {})])] });
+    seedStore({ prismProjects: [PROJECT, other], scorecards: [scorecard([rater('a', 'gatekeeper', {})])] });
     render(<VbsScorecard project={PROJECT} />);
     expect(screen.getByText(/^Gate 4 ECV \$/)).toBeInTheDocument();
     expect(screen.getByText(/^PI \d+\.\d\d · active mean \d+\.\d\d$/)).toBeInTheDocument();
   });
 
-  it('leaves AI-adoption projects out of the active-mean PI (S-12)', () => {
+  it('leaves AI-adoption projects out of the active-mean PI', () => {
     const aiPeer = makeProject({ id: 'p-ai', trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2 });
     const cheaper = { ...aiPeer, financials: { ...aiPeer.financials, resourcesRemaining: 1000 } };
-    useStore.setState({ prismProjects: [PROJECT, cheaper], scorecards: [scorecard([rater('a', 'gatekeeper', {})])] });
+    seedStore({ prismProjects: [PROJECT, cheaper], scorecards: [scorecard([rater('a', 'gatekeeper', {})])] });
     render(<VbsScorecard project={PROJECT} />);
     // The mean is the project's own PI: the AI peer's would be a thousand times larger.
     const [, own, mean] = screen.getByText(/^PI .* · active mean /).textContent!.match(/^PI (\S+) · active mean (\S+)$/)!;

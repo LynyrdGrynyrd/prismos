@@ -16,7 +16,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const results = () => screen.getByRole('region', { name: "Gatekeepers' result" });
 const total = () => within(results()).getByText('of 100').previousElementSibling;
 
-describe('SparkScorecard (S-11)', () => {
+describe('SparkScorecard', () => {
   beforeEach(() => {
     window.localStorage.clear();
     setDAL(localStorageDAL);

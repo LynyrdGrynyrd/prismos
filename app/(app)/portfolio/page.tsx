@@ -16,10 +16,10 @@ export default function PortfolioPage() {
       <PageHeader
         title="Portfolio"
         actions={
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline" size="sm" className="print:hidden">
             <Link href="/portfolio/review">
               <Printer className="mr-1 h-4 w-4" aria-hidden="true" />
-              Review pack
+              Portfolio Review
             </Link>
           </Button>
         }

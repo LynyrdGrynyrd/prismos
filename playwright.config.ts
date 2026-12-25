@@ -13,7 +13,11 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: deployed ?? 'http://localhost:3015',
-    trace: 'on-first-retry',
+    // CI keeps what a failed test did, and uploads it; recording costs too much for every local run.
+    trace: process.env.CI ? 'retain-on-failure' : 'off',
+    screenshot: 'only-on-failure',
+    // A service worker's requests bypass page.route; only the offline spec wants it.
+    serviceWorkers: 'block',
     // Give the app time to seed localStorage on first load
     actionTimeout: 10_000,
   },

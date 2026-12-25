@@ -50,7 +50,7 @@ describe('house lint rules', () => {
   it('reads the auth flag only through isAuthEnabled(), and zod only through shared/lib/zod', async () => {
     expect(await ruleIds('export const on = !!process.env.NEXT_PUBLIC_AUTH_ENABLED;\n', 'composition/shell/example.tsx')).toContain('no-restricted-syntax');
     expect(await ruleIds("import { z } from 'zod';\nexport const s = z.string();\n", 'modules/prism/model/example.ts')).toContain('no-restricted-imports');
-    expect(await ruleIds("import { z } from '@/shared/lib/zod';\nexport const s = z.string();\n", 'modules/prism/model/example.ts')).toEqual([]);
+    expect(await ruleIds("import * as z from '@/shared/lib/zod';\nexport const s = z.string();\n", 'modules/prism/model/example.ts')).toEqual([]);
   });
 
   it('keeps models free of state, UI and composition imports', async () => {

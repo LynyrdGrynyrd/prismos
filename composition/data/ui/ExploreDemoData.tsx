@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import { Database } from 'lucide-react';
 import { useStore } from '@/composition/store';
+import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { Button } from '@/shared/ui/button';
-import { demoSnapshot } from '@/composition/data/replace-all-snapshot';
-import { applyReplaceAll, ReplaceAllDialog, replacedData, storedPageLoadedCounts, type ReplaceAllRequest } from './ReplaceAllDialog';
+import { applyReplaceAll, ReplaceAllDialog } from './ReplaceAllDialog';
+import { demoRequest, type ReplaceAllRequest } from './replace-all-requests';
 
 /**
  * The first-visit strip's Load Sample Data button, shown over an empty portfolio. It loads the
@@ -16,17 +17,11 @@ export function ExploreDemoData() {
   const [request, setRequest] = useState<ReplaceAllRequest | null>(null);
 
   async function handleClick(): Promise<void> {
-    // Storage that cannot be read counts as data to lose: ask.
-    const stored = await storedPageLoadedCounts().then(
-      ({ gateReviews, postLaunchReviews, scenarios }) => gateReviews + postLaunchReviews + scenarios,
-      (error: unknown) => {
-        console.error('[ExploreDemoData] Stored reviews and scenarios could not be counted; asking first.', error);
-        return 1;
-      },
-    );
+    // Reviews and scenarios load only on the pages that show them. What cannot be read counts as data to lose: ask.
+    await reloadSharedData();
     const s = useStore.getState();
     const isEmpty =
-      stored +
+      s.loadFailures.length +
         s.prismProjects.length +
         s.prismIdeas.length +
         s.gateReviews.length +
@@ -36,13 +31,7 @@ export function ExploreDemoData() {
         s.scorecards.length ===
       0;
     const [demo] = (await import('@/composition/demo/demo-sets')).DEMO_SETS;
-    const next: ReplaceAllRequest = {
-      title: `Replace ${replacedData()} with ${demo.label}?`,
-      confirmLabel: `Replace ${replacedData()}`,
-      snapshot: demoSnapshot(demo),
-      done: `${demo.label} loaded`,
-      failed: 'Failed to load demo data.',
-    };
+    const next = demoRequest(demo);
     if (!isEmpty) {
       setRequest(next);
       return;

@@ -5,11 +5,12 @@ export function formatCurrencyShort(amount: number): string {
   const absolute = Math.abs(amount);
   const sign = amount < 0 ? '-' : '';
 
-  if (absolute >= 1_000_000_000) {
+  // From where the smaller unit would round up to "$1000K" or "$1000.0M".
+  if (absolute >= 999_950_000) {
     return `${sign}$${(absolute / 1_000_000_000).toFixed(1)}B`;
   }
 
-  if (absolute >= 1_000_000) {
+  if (absolute >= 999_500) {
     return `${sign}$${(absolute / 1_000_000).toFixed(1)}M`;
   }
 
@@ -67,6 +68,14 @@ export function todayIso(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
+/** Said beside a date field whose year cannot be meant. */
+export const YEAR_ERROR = 'Enter a year from 2000 to 2099';
+
+/** Whether a typed day (YYYY-MM-DD) has a year a project can have; an empty field passes. A date field hands over "27" as the year 27, not 2027. */
+export function hasLikelyYear(day: string): boolean {
+  return day === '' || /^20\d{2}-/.test(day);
+}
+
 export function formatDate(iso: string): string {
   // A date-only string parses as UTC midnight, which is the day before west of UTC: read it as local.
   const timestamp = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso);
@@ -116,4 +125,9 @@ export function formatPercent(value: number, decimals = 1): string {
 
 export function labelize(value: string): string {
   return value.split('-').map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join(' ');
+}
+
+/** A 0-1 fraction as a percent with at most two decimals, for an input that takes percents: 0.055 → 5.5. */
+export function fractionToPercent(fraction: number): number {
+  return Math.round(fraction * 10000) / 100;
 }

@@ -11,10 +11,10 @@ import { InnovationTypePieChart } from '../InnovationTypePieChart';
 import { NewnessRiskMatrix } from '../NewnessRiskMatrix';
 import { PortfolioBubbleChart } from '../PortfolioBubbleChart';
 import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
-import { PortfolioKpiCards } from '../PortfolioKpiCards';
-import { PrismDashboard } from '../PrismDashboard';
+import { AttentionKpiCards, MixKpiCards } from '../PortfolioKpiCards';
 import { ProductRoadmapTimeline } from '../ProductRoadmapTimeline';
 import { PrismStageFunnelChart } from '../PrismStageFunnelChart';
+import { detectGridlock } from '@/modules/portfolio/model/gridlock';
 
 /** docs/specs/strategy.md, S-12: the product charts leave AI-adoption projects out and say so. */
 const NOTE = 'Excludes 1 AI-adoption project.';
@@ -28,7 +28,7 @@ const product = makeProject({
   endMarkets: ['transportation'],
 });
 const second = makeProject({ id: 'p2', name: 'Second', innovationType: 'adjacent', technologyNewness: 'base', marketNewness: 'base' });
-// Stored defaults stay on an AI-adoption project (S-12), so without the filter it would count everywhere.
+// Stored defaults stay on an AI-adoption project, so without the filter it would count everywhere.
 const { productivityIndex: _pi, ...aiFinancials } = product.financials;
 const aiTool: PrismProject = {
   ...product,
@@ -53,26 +53,27 @@ describe('product charts with an AI-adoption project', () => {
 
   it('stage funnel under a type filter does not count an AI-adoption project of that hidden type', () => {
     render(<PrismStageFunnelChart projects={[product, aiTool]} filterType="incremental" />);
-    expect(screen.getByRole('heading', { name: '1 Active, in Development' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1 Open, in Development' })).toBeInTheDocument();
     expect(screen.queryByText(NOTE)).toBeNull();
   });
 
   it('stage funnel counts product projects only, and passes axe', async () => {
     const { container } = render(<PrismStageFunnelChart projects={[product, aiTool]} />);
-    expect(screen.getByRole('heading', { name: '1 Active, in Development' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1 Open, in Development' })).toBeInTheDocument();
     expect(screen.getByText(NOTE)).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 
   it('newness/risk matrix plots product projects only', () => {
     render(<NewnessRiskMatrix projects={[product, second, aiTool]} />);
-    expect(screen.getByRole('heading', { name: '1 of 2 Projects Sits in a High-Risk Zone' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1 of 2 Projects Is High Risk by Newness' })).toBeInTheDocument();
     expect(screen.getByText(NOTE)).toBeInTheDocument();
   });
 
   it('risk-return map says why the AI-adoption project is missing, apart from the unscored ones', () => {
     render(<PortfolioBubbleChart projects={[product, aiTool]} />);
-    expect(screen.getByText(/1 active project without a PRISM score or ECV is not plotted: Robo-Picker\. Excludes 1 AI-adoption project\./)).toBeInTheDocument();
+    expect(screen.getByText(/^A project needs a PRISM score and an ECV/)).toHaveTextContent('Start with Robo-Picker.');
+    expect(screen.getByText(NOTE)).toBeInTheDocument();
   });
 
   it('end markets do not count the AI-adoption project as one without an ECV', () => {
@@ -92,10 +93,16 @@ describe('product charts with an AI-adoption project', () => {
   });
 
   it('Average Ps says it leaves the AI-adoption project out, while the active count keeps it', () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis([product, aiTool], [])} />);
+    const kpis = generatePortfolioKpis([product, aiTool], []);
+    render(
+      <>
+        <MixKpiCards kpis={kpis} />
+        <AttentionKpiCards kpis={kpis} gridlock={detectGridlock([], 10)} />
+      </>,
+    );
     const psTile = screen.getByText('Average Ps (PRISM estimate)').closest('[class*="card"]') as HTMLElement;
-    expect(within(psTile).getByText(NOTE)).toBeInTheDocument();
-    const activeTile = screen.getByText('Active Projects').closest('[class*="card"]') as HTMLElement;
+    expect(psTile).toHaveTextContent(NOTE);
+    const activeTile = screen.getByText('Open Projects').closest('[class*="card"]') as HTMLElement;
     expect(within(activeTile).getByText('2')).toBeInTheDocument();
   });
 
@@ -105,19 +112,5 @@ describe('product charts with an AI-adoption project', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Table' }));
     const row = screen.getByRole('cell', { name: 'Formulation Copilot' }).closest('tr')!;
     expect(within(row).getByRole('cell', { name: 'AI Adoption' })).toBeInTheDocument();
-  });
-
-  it('dashboard offers no chip for an AI-adoption project’s hidden type, and a type filter leaves it out', async () => {
-    const radicalTool = { ...aiTool, innovationType: 'radical' as const };
-    useStore.setState({ prismProjects: [product, radicalTool], prismIdeas: [], gateReviews: [], isGateReviewsHydrated: true });
-    render(<PrismDashboard />);
-    const chips = screen.getByRole('group', { name: 'Filter by innovation type' });
-    expect(within(chips).queryByRole('button', { name: 'Radical' })).toBeNull();
-
-    await userEvent.click(within(chips).getByRole('button', { name: 'Incremental' }));
-    const activeTile = screen.getByText('Active Projects').closest('[class*="card"]') as HTMLElement;
-    expect(within(activeTile).getByText('1')).toBeInTheDocument();
-    // Under a type filter the funnel does not count it either.
-    expect(screen.getByRole('figure', { name: /^1 Active, in / })).not.toHaveTextContent('AI-adoption');
   });
 });

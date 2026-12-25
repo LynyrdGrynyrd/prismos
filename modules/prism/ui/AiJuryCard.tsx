@@ -1,6 +1,7 @@
 'use client';
 
-import { memo, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { memo, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useShallow } from 'zustand/shallow';
 import { AlertTriangle, Check, ChevronRight, ClipboardCopy } from 'lucide-react';
 import {
   Cell,
@@ -15,6 +16,7 @@ import {
   ZAxis,
 } from 'recharts';
 import { ChartFrame } from '@/shared/components/ChartFrame';
+import { ticksWithin } from '@/shared/components/charts/scale';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
@@ -23,18 +25,21 @@ import { formatDate, formatSigned, NO_VALUE } from '@/shared/lib/format-utils';
 import { cn } from '@/shared/lib/utils';
 import { useStore } from '@/composition/store';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
-import { calculateAiJury, CORE_STUDY_MODELS, JURY_AGREEMENT_BAND, JURY_GAP_FLAG, type AiJury } from '@/modules/prism/model/ai-jury';
+import { CORE_STUDY_MODELS, JURY_AGREEMENT_BAND, JURY_GAP_FLAG, type AiJury } from '@/modules/prism/model/ai-jury';
 import { calculateCriterionScore, raterResult, scoredCriteria } from '@/modules/prism/model/prism-calculator';
 import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from '@/modules/prism/model/prism-criteria';
 import type { PsModelConfig } from '@/modules/prism/model/ps-model';
 import { promptOf } from '@/modules/prism/model/prompt-records';
 import { copyToClipboard } from '@/shared/lib/clipboard';
-import { AI_MODEL_NAME_MAX, type AiRunOutput, type PrismEvaluationModel, type PrismRater, type PrismRaterScores, type RiskLevel } from '@/modules/projects/model';
+import { AI_MODEL_NAME_MAX, newRisk, type AiRunOutput, type PrismEvaluationModel, type PrismRater, type PrismRaterScores, type ProjectRisk, type RiskLevel } from '@/modules/projects/model';
+import { allows } from '@/platform/auth/permissions';
+import { STATUS_TONE } from '@/shared/components/status-tone';
 
 export interface AiJuryCardProps {
   projectId: string;
   evaluationId: string;
   evaluation: Pick<PrismEvaluationModel, 'raters' | 'raterScores' | 'calculations' | 'prompts'>;
+  jury: AiJury;
   psModel: PsModelConfig;
 }
 
@@ -43,7 +48,6 @@ export interface AiJuryCardProps {
 function juryTitle(jury: AiJury, teamTotal: number | null, scoredCriteria: number): string {
   if (jury.votes.length === 0) {
     const runs = jury.noModel.length + jury.incomplete.length;
-    if (runs === 0) return 'No AI Runs Yet';
     return `${runs} AI Run${runs === 1 ? '' : 's'}, None in the Jury Yet`;
   }
   if (jury.votes.length === 1) return '1 Model So Far: A Jury Needs 2';
@@ -58,20 +62,21 @@ function juryTitle(jury: AiJury, teamTotal: number | null, scoredCriteria: numbe
   return `AI Consensus ${consensus}, ${gap} ${jury.gap > 0 ? 'Below' : 'Above'} the Team`;
 }
 
-const warningIcon = <AlertTriangle role="img" aria-label="Warning" className="h-3.5 w-3.5 shrink-0 text-[var(--viz-warning)]" />;
+const warningIcon = <AlertTriangle role="img" aria-label="Warning" className="h-3.5 w-3.5 shrink-0 text-warning" />;
 
 /**
- * The AI jury (P-03): one vote per model, the consensus of the models that agree, and the
- * team's gap from it, on a total-score axis with Cooper's 65-point gate cut-off (P-07).
+ * The AI jury: one vote per model, the consensus of the models that agree, and the
+ * team's gap from it, on a total-score axis with Cooper's 65-point gate cut-off.
  * AI runs never enter the team's score.
  *
  * @see Cooper, R.G. (2026). "Finding the CORE: How an AI Meta-Construct Sharpens
  *      New-Product Investment Decisions." Product Development Institute.
  */
-export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, evaluation, psModel }: AiJuryCardProps) {
+export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, evaluation, jury, psModel }: AiJuryCardProps) {
   const setPrismRaterModel = useStore((s) => s.setPrismRaterModel);
+  // A run without a model was saved before runs named one or whose they are: a project edit.
+  const canSetModel = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const modelsListId = useId();
-  const jury = useMemo(() => calculateAiJury(evaluation, psModel), [evaluation, psModel]);
   const { totalScore: teamTotal, ps: teamPs, scoredCriteria } = evaluation.calculations;
   const title = juryTitle(jury, teamTotal, scoredCriteria);
 
@@ -84,7 +89,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
       if (!next.delete(id)) next.add(id);
       return next;
     });
-  const runProps = (rater: PrismRater) => ({ rater, evaluation, open: openRuns.has(rater.id), onToggle: () => toggleRun(rater.id) });
+  const runProps = (rater: PrismRater) => ({ projectId, rater, evaluation, open: openRuns.has(rater.id), onToggle: () => toggleRun(rater.id) });
 
   // Rows are keyed by rater, so a model named "Team" keeps its own row.
   const points = [
@@ -101,7 +106,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
   const values = [...points.map((p) => p.x), PRISM_GATE_CUTOFF];
   const lo = Math.max(0, Math.floor((Math.min(...values) - 5) / 10) * 10);
   const hi = Math.min(100, Math.ceil((Math.max(...values) + 5) / 10) * 10);
-  const ticks = Array.from({ length: (hi - lo) / 10 + 1 }, (_, i) => lo + i * 10);
+  const ticks = ticksWithin(lo, hi, 10);
   // Under 2 models there is no jury to agree; 2 or more that disagree have no consensus.
   const noConsensus = jury.median === null ? NO_VALUE : (
     <span className="inline-flex items-center gap-1">
@@ -186,7 +191,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
           <option key={m} value={m} />
         ))}
       </datalist>
-      {/* The scroller on a phone, focusable so the keyboard can scroll it (B-11); the Table's own wrapper stays still. */}
+      {/* The scroller on a phone, focusable so the keyboard can scroll it; the Table's own wrapper stays still. */}
       <div
         role="region"
         aria-label="AI jury runs"
@@ -251,11 +256,13 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
                   <TableCell>
                     <div className="flex flex-wrap items-center gap-2">
                       <span>Not in jury: model not recorded</span>
-                      <SetModelForm
-                        raterName={rater.name}
-                        listId={modelsListId}
-                        onSet={(model) => setPrismRaterModel(projectId, evaluationId, id, model)}
-                      />
+                      {canSetModel && (
+                        <SetModelForm
+                          raterName={rater.name}
+                          listId={modelsListId}
+                          onSet={(model) => setPrismRaterModel(projectId, evaluationId, id, model)}
+                        />
+                      )}
                     </div>
                   </TableCell>
                 </RunRows>
@@ -317,9 +324,10 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
 
 /**
  * One AI run's row: its name, the cells between, its stated SD and when it was pasted. A run that
- * kept its AI-PRISM output (P-04) opens a row below with it.
+ * kept its AI-PRISM output opens a row below with it.
  */
 function RunRows({
+  projectId,
   rater,
   label,
   evaluation,
@@ -329,6 +337,7 @@ function RunRows({
   nameClassName,
   children,
 }: {
+  projectId: string;
   rater: PrismRater;
   label: string;
   evaluation: Pick<PrismEvaluationModel, 'raterScores' | 'prompts'>;
@@ -368,7 +377,7 @@ function RunRows({
           <TableCell colSpan={6} className="bg-muted/30">
             {/* Held at the visible width while the table scrolls sideways. */}
             <div className="sticky left-4 max-w-[calc(100cqw-2rem)]">
-              <AiRunDetails rater={rater} raterScores={evaluation.raterScores} output={output} />
+              <AiRunDetails projectId={projectId} rater={rater} raterScores={evaluation.raterScores} output={output} />
             </div>
           </TableCell>
         </TableRow>
@@ -378,14 +387,25 @@ function RunRows({
 }
 
 const LEVEL_TEXT: Record<RiskLevel, string> = { low: 'Low', medium: 'Medium', high: 'High' };
+/** One empty list, so the store selector returns the same value while a project has no register. */
+const NO_RISKS: readonly ProjectRisk[] = [];
 
 /**
- * What an AI run said beyond its scores (P-04): each criterion score with the model's stated SD,
+ * What an AI run said beyond its scores: each criterion score with the model's stated SD,
  * its reasoning, strengths, weaknesses, bear case, risk register, next steps and recommendation.
  *
  * @see Cooper, R.G. & Brem, A. (2026). "Stage-Gate Agentic." Table 1, tools 13 and 15.
  */
-function AiRunDetails({ rater, raterScores, output }: { rater: PrismRater; raterScores: PrismRaterScores[]; output: AiRunOutput }) {
+function AiRunDetails({ projectId, rater, raterScores, output }: { projectId: string; rater: PrismRater; raterScores: PrismRaterScores[]; output: AiRunOutput }) {
+  const { register, updatePrismProject } = useStore(
+    useShallow((s) => ({ register: s.prismProjects.find((p) => p.id === projectId)?.risks ?? NO_RISKS, updatePrismProject: s.updatePrismProject })),
+  );
+  // Adding saves the project, which takes edit:projects, as the API has it.
+  const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
+  const registered = new Set(register.map((risk) => risk.title));
+  const InRegisterIcon = STATUS_TONE.success.Icon;
+  // Add swaps its button for the status; focus follows it there, not to <body>.
+  const [justAdded, setJustAdded] = useState<string | null>(null);
   const scored = scoredCriteria(raterScores.filter((rs) => rs.raterId === rater.id));
   const reasoning = output.reasoning;
   const list = (title: string, items: string[] | undefined, Tag: 'ul' | 'ol' = 'ul') =>
@@ -458,6 +478,7 @@ function AiRunDetails({ rater, raterScores, output }: { rater: PrismRater; rater
                 <TableHead className="h-8 px-2">Likelihood</TableHead>
                 <TableHead className="h-8 px-2">Impact</TableHead>
                 <TableHead className="h-8 min-w-40 px-2">Mitigation</TableHead>
+                <TableHead className="h-8 px-2">Register</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -467,6 +488,43 @@ function AiRunDetails({ rater, raterScores, output }: { rater: PrismRater; rater
                   <TableCell className="px-2 py-1.5">{LEVEL_TEXT[r.likelihood]}</TableCell>
                   <TableCell className="px-2 py-1.5">{LEVEL_TEXT[r.impact]}</TableCell>
                   <TableCell className="px-2 py-1.5">{r.mitigation}</TableCell>
+                  <TableCell className="px-2 py-1.5">
+                    {registered.has(r.risk) ? (
+                      <span
+                        ref={justAdded === r.risk ? (element) => element?.focus() : undefined}
+                        tabIndex={justAdded === r.risk ? -1 : undefined}
+                        onBlur={() => setJustAdded(null)}
+                        className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-sm', STATUS_TONE.success.text)}
+                      >
+                        <InRegisterIcon className="h-3 w-3" aria-hidden="true" />
+                        In register
+                      </span>
+                    ) : canEdit ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs"
+                        aria-label={`Add ${r.risk} to the register`}
+                        onClick={() => {
+                          setJustAdded(r.risk);
+                          updatePrismProject(projectId, {
+                            risks: [
+                              ...register,
+                              {
+                                id: crypto.randomUUID(),
+                                ...newRisk({ title: r.risk, category: 'other', likelihood: r.likelihood, impact: r.impact, mitigation: r.mitigation }, new Date().toISOString()),
+                              },
+                            ],
+                          });
+                        }}
+                      >
+                        Add
+                      </Button>
+                    ) : (
+                      NO_VALUE
+                    )}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -504,7 +562,7 @@ function SetModelForm({ raterName, listId, onSet }: { raterName: string; listId:
 
 /**
  * When an AI run was pasted, with read-only views of the prompt it answered and the output as
- * pasted (P-05). A run saved before the audit trail shows a dash.
+ * pasted. A run saved before the audit trail shows a dash.
  */
 function PastedCell({
   rater,

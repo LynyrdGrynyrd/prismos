@@ -76,7 +76,7 @@ describe('calculateBucketAllocation', () => {
     expect(result.excluded.onHold).toBe(1);
   });
 
-  it('leaves out AI-adoption projects and counts them (S-12)', () => {
+  it('leaves out AI-adoption projects and counts them', () => {
     const tool = { ...makeProject('ai1', { innovationType: 'adjacent', resources: 900 }), trackType: 'ai-adoption' as const, processVariant: 'rapid' as const };
     const result = calculateBucketAllocation([makeProject('i1', { innovationType: 'incremental', resources: 100 }), tool], BUCKETS);
 

@@ -1,6 +1,6 @@
 # ADR 0001: Modular monolith, reached in one move
 
-- **Status:** accepted by the owner, 2026-12-09. Amended the same day for model order A (owner decision) and for the gaps the X-01 spec found (`docs/specs/platform.md`). Not yet applied; the move is the first build step in `docs/ROADMAP.md`.
+- **Status:** accepted by the owner, 2026-12-09. Amended the same day for model order A (owner decision) and for the gaps the X-01 spec found (`docs/specs/platform.md`). Applied in December 2026: the whole tree follows it. The text below is the decision as it was made.
 - **File map:** [`adr-0001-module-map.tsv`](adr-0001-module-map.tsv), generated on 2026-12-09: 314 files (210 sources, 104 tests), current path to target path.
 
 ## Context
@@ -63,7 +63,7 @@ A new module takes a place in this order when its spec is written, as `strategy`
 | `app/` | everything |
 | tests (`__tests__/`) | what their layer may import, any module's `index.ts`, `composition/`, and `composition/testing/fixtures/` |
 
-Three imports point up from a module, because Zustand keeps one store and slices load and save through one data-access layer: the store hook, `getDAL` and `tryGetDAL` from `composition/store/dal-provider.ts`, and `import type` of the DAL from `composition/data/`. Deep imports into another module's `model/` or `state/` (anything other than its `index.ts`) are not allowed.
+Four imports point up from a module, because Zustand keeps one store and slices load and save through one data-access layer: the store hook, `getDAL` and `tryGetDAL` from `composition/store/dal-provider.ts`, the shared load and save from `composition/store/shared-records.ts`, and `import type` of the DAL from `composition/data/`. Deep imports into another module's `model/` or `state/` (anything other than its `index.ts`) are not allowed.
 
 Cycles count value imports only. The root store and its slices import each other's types, which is not a cycle. A module's `ui/` may import another module's `ui/`, so there is no module-level cycle check across layers; the graph check works on files.
 

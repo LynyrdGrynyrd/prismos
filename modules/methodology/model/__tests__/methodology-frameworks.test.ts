@@ -3,7 +3,7 @@ import { GATE_2_PAYOFF_NOTE } from '@/modules/financials/model';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
 import { getFrameworkById, METHODOLOGY_FRAMEWORKS } from '../methodology-frameworks';
 
-describe('the PRISM methodology entry (P-09)', () => {
+describe('the PRISM methodology entry', () => {
   const theory = getFrameworkById('prism')!.theory;
 
   it('scores each criterion 1-10', () => {
@@ -29,7 +29,7 @@ describe('the PRISM methodology entry (P-09)', () => {
   });
 });
 
-describe('the Ps disclaimer in framework texts (C-36)', () => {
+describe('the Ps disclaimer in framework texts', () => {
   it('gives the PRISM formula notes PS_DISCLAIMER, not a hand-typed wording', () => {
     expect(getFrameworkById('prism')!.formula.notes).toContain(PS_DISCLAIMER);
   });
@@ -40,7 +40,7 @@ describe('the Ps disclaimer in framework texts (C-36)', () => {
   });
 });
 
-describe('the ECV Standard entry (C-23)', () => {
+describe('the ECV Standard entry', () => {
   it('defines Pts as the overall probability of success, as calculateEcvStandard does', () => {
     const pts = getFrameworkById('ecv-standard')!.formula.variables!.find((v) => v.symbol === 'Pts');
     expect(pts?.description).toBe('Overall probability of success (technical and commercial)');
@@ -73,7 +73,7 @@ describe('the ECV entries, against the registry', () => {
   });
 });
 
-describe('the frameworks\' calls to action (C-30)', () => {
+describe('the frameworks\' calls to action', () => {
   it.each(METHODOLOGY_FRAMEWORKS.map((f) => [f.id, f] as const))('%s leads to an app page, not back to its own page', (id, framework) => {
     expect(framework.tryItHref.startsWith(`/methodology/${id}`)).toBe(false);
   });
@@ -116,5 +116,15 @@ describe('the method limits from the literature pass', () => {
   it('gates with teeth: one survey found strict gates hurt novel products', () => {
     expect(notes('gates-with-teeth')).toMatch(/One survey of 120 projects .* \(Sethi & Iqbal 2008\)/);
     expect(sources('gates-with-teeth')).toMatch(/Sethi, R\., & Iqbal, Z\. \(2008\)/);
+  });
+});
+
+// Cooper's 1981 paper is 10.1109/TEM.1981.6448587; ...6448589 is Steward's design structure paper.
+describe('Cooper (1981) citation', () => {
+  it('links every citation of the paper to its own DOI', () => {
+    const citations = METHODOLOGY_FRAMEWORKS.flatMap((framework) => framework.citations)
+      .filter((citation) => citation.text.includes('An Empirically Derived New Product Project Selection Model'));
+    expect(citations.length).toBeGreaterThan(1);
+    for (const citation of citations) expect(citation.doi).toBe('10.1109/TEM.1981.6448587');
   });
 });

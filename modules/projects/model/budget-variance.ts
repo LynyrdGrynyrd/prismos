@@ -1,39 +1,39 @@
+import { STAGES } from './stage-gate-map';
 import type { PrismProject } from './prism-project';
 import type { BudgetVarianceSummary } from './budget-tracking';
 
-function sumRecord(record: Record<string, number>): number {
-  return Object.values(record).reduce((acc, v) => acc + v, 0);
-}
+/** Within 5% of plan is on budget (PrismOS convention). */
+const ON_BUDGET_PERCENT = 5;
 
-export function calculateBudgetVariance(project: PrismProject): BudgetVarianceSummary {
-  const { plannedCostByStage, actualCostByStage } = project.financials;
+/**
+ * Actual spend against plan, over the stages that can be compared: those the project has finished,
+ * and the one it is in once that has spent more than its whole plan. A stage still running below its
+ * plan says nothing yet, and counting its unspent money would hide an overrun in the stages before it.
+ */
+export function calculateBudgetVariance({ id, stage, status, financials }: PrismProject): BudgetVarianceSummary {
+  const { plannedCostByStage = {}, actualCostByStage = {} } = financials;
+  const current = STAGES.indexOf(stage);
+  const compared = STAGES.filter((s, i) => {
+    const planned = plannedCostByStage[s];
+    const actual = actualCostByStage[s];
+    if (planned === undefined || actual === undefined) return false;
+    return i < current || status === 'completed' || (i === current && actual > planned);
+  });
 
-  if (plannedCostByStage == null || actualCostByStage == null) {
-    return {
-      projectId: project.id,
-      totalPlanned: null,
-      totalActual: null,
-      varianceAbsolute: null,
-      variancePercent: null,
-      status: 'no-data',
-    };
+  const totalPlanned = compared.reduce((sum, s) => sum + (plannedCostByStage[s] ?? 0), 0);
+  const totalActual = compared.reduce((sum, s) => sum + (actualCostByStage[s] ?? 0), 0);
+  if (totalPlanned === 0) {
+    return { projectId: id, stages: compared, totalPlanned: null, totalActual: null, varianceAbsolute: null, variancePercent: null, status: 'no-data' };
   }
-
-  const totalPlanned = sumRecord(plannedCostByStage);
-  const totalActual = sumRecord(actualCostByStage);
   const varianceAbsolute = totalActual - totalPlanned;
-  const variancePercent = totalPlanned !== 0 ? (varianceAbsolute / totalPlanned) * 100 : null;
-
-  let status: BudgetVarianceSummary['status'];
-  if (variancePercent == null) {
-    status = 'no-data';
-  } else if (Math.abs(variancePercent) <= 5) {
-    status = 'on-budget';
-  } else if (variancePercent > 5) {
-    status = 'over-budget';
-  } else {
-    status = 'under-budget';
-  }
-
-  return { projectId: project.id, totalPlanned, totalActual, varianceAbsolute, variancePercent, status };
+  const variancePercent = (varianceAbsolute / totalPlanned) * 100;
+  return {
+    projectId: id,
+    stages: compared,
+    totalPlanned,
+    totalActual,
+    varianceAbsolute,
+    variancePercent,
+    status: Math.abs(variancePercent) <= ON_BUDGET_PERCENT ? 'on-budget' : variancePercent > 0 ? 'over-budget' : 'under-budget',
+  };
 }

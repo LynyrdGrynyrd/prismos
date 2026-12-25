@@ -19,7 +19,7 @@ beforeAll(async () => {
 
 afterAll(() => older.close());
 
-describe(`migration ${MIGRATION} (G-11)`, () => {
+describe(`migration ${MIGRATION}`, () => {
   it('reads a project saved before the column with no request', async () => {
     const [row] = await older.db.select().from(dbSchema.projects).where(eq(dbSchema.projects.id, 'before'));
     const project = decodeRow(projectCodec, row!);

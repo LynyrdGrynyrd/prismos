@@ -12,7 +12,7 @@ const bannedPackages = [
   { name: 'glpk.js', message: 'GPL-3.0, incompatible with MIT: use yalps (docs/architecture/dependency-audit.md).' },
   { name: 'jest-axe', message: 'The project runs Vitest: use vitest-axe.' },
   { name: '@radix-ui/react-slider', message: NO_SLIDERS },
-  { name: 'zod', message: "Import z from '@/shared/lib/zod': it turns off Zod's eval probe, which the CSP reports, before any schema is built." },
+  { name: 'zod', message: "Write `import * as z from '@/shared/lib/zod'`: it turns off Zod's eval probe, which the CSP reports, before any schema is built." },
 ];
 
 // Module rules from ADR 0001 (docs/architecture/adr-0001-modular-monolith.md). A block replaces the
@@ -50,8 +50,8 @@ const moduleBlocks = MODULES.flatMap((m, i) => {
         APP_DB,
         { regex: '^@/modules/[^/]+/ui(/|$)', message: 'A slice may not import UI.' },
         {
-          regex: '^@/composition(?!/store(/index)?$|/store/dal-provider$|/data/)',
-          message: 'From composition/ a slice imports only the store type, the DAL type and getDAL (ADR 0001).',
+          regex: '^@/composition(?!/store(/index)?$|/store/(dal-provider|shared-records)$|/data/)',
+          message: 'From composition/ a slice imports only the store type, the DAL type, getDAL and the shared load and save (ADR 0001).',
         },
         { regex: '^@/composition/(store(/index)?|data/.+)$', allowTypeImports: true, message: 'A slice imports only types from the root store and the DAL.' },
       ]),
@@ -85,6 +85,10 @@ const config = defineConfig([
         'error',
         { selector: "JSXOpeningElement[name.name='Slider']", message: NO_SLIDERS },
         { selector: "JSXAttribute[name.name='type'][value.value='range']", message: NO_SLIDERS },
+        {
+          selector: "ImportDeclaration[source.value='@/shared/lib/zod'] > ImportSpecifier[imported.name='z']",
+          message: 'Write `import * as z`: the `z` object carries every Zod language pack into the page (57 KB gzip).',
+        },
         { selector: 'Literal[value=1.29]', message: OLD_PS },
         { selector: 'Literal[value=27.61]', message: OLD_PS },
         {
@@ -119,12 +123,12 @@ const config = defineConfig([
   },
   {
     // Slices save through the DAL. One exception keeps per-browser values: settings-slice (UI
-    // preferences). Revenue and the gridlock threshold are portfolio settings now (D-20).
+    // preferences). Revenue and the gridlock threshold are portfolio settings now.
     files: ['modules/*/state/**/*.ts', 'composition/store/**/*.ts'],
     ignores: ['**/__tests__/**', 'composition/store/settings-slice.ts'],
     rules: {
-      'no-restricted-globals': ['error', { name: 'localStorage', message: 'Slices save through the DAL: call persist() or updateProject().' }],
-      'no-restricted-properties': ['error', { object: 'window', property: 'localStorage', message: 'Slices save through the DAL: call persist() or updateProject().' }],
+      'no-restricted-globals': ['error', { name: 'localStorage', message: 'Slices save through the DAL: call a recordWriter or updateProject().' }],
+      'no-restricted-properties': ['error', { object: 'window', property: 'localStorage', message: 'Slices save through the DAL: call a recordWriter or updateProject().' }],
     },
   },
   {

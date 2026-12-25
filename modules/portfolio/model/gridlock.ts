@@ -1,6 +1,6 @@
 /**
  * Pipeline gridlock detector — pure function, no side effects.
- * Implements Cooper's "portfolio gridlock" concept: too many active projects
+ * Implements Cooper's "portfolio gridlock" concept: too many open projects
  * starves each of resources, degrading speed and quality across the board.
  *
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. §Resource Gridlock.
@@ -19,7 +19,7 @@ export interface GridlockResult {
 
 
 /**
- * Detect pipeline gridlock by comparing active project count against a capacity threshold.
+ * Detect pipeline gridlock by comparing open project count against a capacity threshold.
  *
  * Severity bands:
  * - ok:       activeCount <= threshold
@@ -41,13 +41,13 @@ export function detectGridlock(
 
   if (activeCount <= safeThreshold) {
     severity = 'ok';
-    message = `Portfolio is within capacity (${activeCount}/${safeThreshold} active projects).`;
+    message = `Portfolio is within capacity (${activeCount}/${safeThreshold} open projects).`;
   } else if (activeCount <= warningBound) {
     severity = 'warning';
     message = `Portfolio is slightly over capacity (${activeCount}/${safeThreshold}). Resources may be stretched.`;
   } else {
     severity = 'critical';
-    message = `Portfolio is gridlocked (${activeCount}/${safeThreshold}). Excess active projects will degrade speed and quality across the board.`;
+    message = `Portfolio is gridlocked (${activeCount}/${safeThreshold}). Excess open projects will degrade speed and quality across the board.`;
   }
 
   return {

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// S-09: the Value-Based Scorecard on a project's PRISM page, kept in one stored record.
+// The Value-Based Scorecard on a project's PRISM page, kept in one stored record.
 test.describe('Value-Based Scorecard', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');

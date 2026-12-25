@@ -6,7 +6,7 @@ const STAGE_LABELS: Record<StageGateStage, string> = {
 };
 
 /**
- * RAPID's names for the stored stages it reuses (S-12). Ongoing production follows Scale to
+ * RAPID's names for the stored stages it reuses. Ongoing production follows Scale to
  * Production but is not formally part of RAPID.
  *
  * @see Cooper, R.G. (2026). "Driving Business Value: A Strategic Framework for AI Adoption and Deployment Success." IEEE EMR, early access.

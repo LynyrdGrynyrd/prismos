@@ -1,11 +1,14 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Check, ChevronDown, ChevronUp, ClipboardList, CornerDownRight, Users, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, ClipboardList, CornerDownRight, Printer, Users, X } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
+import { Checkbox } from '@/shared/ui/checkbox';
+import { Label } from '@/shared/ui/label';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,19 +23,19 @@ import {
 import { formatDate, labelize, todayIso } from '@/shared/lib/format-utils';
 import { useStore } from '@/composition/store';
 import { conditionStatus, linkedCustomer, projectConditions } from '@/modules/gates/model/gate-conditions';
-import { byRecorded, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
+import { byRecorded, withSignOff, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { getStageLabel, type PrismProject, type ProcessVariant } from '@/modules/projects/model';
-import { GATE_REVIEW_DECISION_META } from './gate-review-meta';
+import { allows } from '@/platform/auth/permissions';
+import { CriteriaAnswers } from './recorded-answers';
+import { GATE_REVIEW_DECISION_META, reviewSheetPath } from './gate-review-meta';
 import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateConditions';
-
-/** Where focus goes when a dialog closes and the control that opened it has gone. */
-type FocusLost = (event: Event, opener: HTMLElement | null) => void;
 
 interface Props {
   projectId: string;
   /** While the project form is in edit mode: its save would overwrite an undo's effect. */
   disabled?: boolean;
-  onFocusLost?: FocusLost | undefined;
+  /** Takes the focus when an undo takes its own button away. */
+  onFocusLost?: (() => void) | undefined;
 }
 
 /** Undo the latest decision, after a confirm: the review goes and the project returns to `before`. */
@@ -47,7 +50,7 @@ function UndoDecision({
   before: GateProjectState;
   variant: ProcessVariant | undefined;
   disabled: boolean;
-  onFocusLost: FocusLost | undefined;
+  onFocusLost: (() => void) | undefined;
 }) {
   const deleteGateReview = useStore((s) => s.deleteGateReview);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -61,7 +64,13 @@ function UndoDecision({
           Undo decision
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent onCloseAutoFocus={(event) => onFocusLost?.(event, trigger.current)}>
+      <AlertDialogContent
+        onCloseAutoFocus={(event) => {
+          if (trigger.current?.isConnected || !onFocusLost) return;
+          event.preventDefault();
+          onFocusLost();
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>
             Undo the Gate {review.gateNumber} {label}?
@@ -75,8 +84,7 @@ function UndoDecision({
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => {
-              if (deleteGateReview(review.id)) toast.success(`Gate ${review.gateNumber} ${label} undone.`);
-              else toast.error('Only the latest decision can be undone.');
+              deleteGateReview(review.id, (undone) => undone && toast.success(`Gate ${review.gateNumber} ${label} undone.`));
             }}
           >
             Undo decision
@@ -98,6 +106,7 @@ function ReviewConditions({
   homes: ReadonlyMap<string, GateReviewRecord>;
 }) {
   const markGateConditionMet = useStore((s) => s.markGateConditionMet);
+  const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const today = todayIso();
   return (
     <ul aria-label="Conditions" className="mt-2 flex flex-col gap-1.5">
@@ -115,7 +124,7 @@ function ReviewConditions({
               <ConditionStatusLabel status={status} />
             )}
             <ConditionText condition={condition} project={project} />
-            {home?.id === review.id && status !== 'met' && !linkedCustomer(condition, project) && (
+            {canEdit && home?.id === review.id && status !== 'met' && !linkedCustomer(condition, project) && (
               <Button
                 size="sm"
                 variant="outline"
@@ -144,10 +153,12 @@ function ReviewCard({
   review: GateReviewRecord;
   latest: boolean;
   disabled: boolean;
-  onFocusLost: FocusLost | undefined;
+  onFocusLost: (() => void) | undefined;
   project: Pick<PrismProject, 'customerQualifications'> & { processVariant?: ProcessVariant };
   homes: ReadonlyMap<string, GateReviewRecord>;
 }) {
+  const updateGateReview = useStore((s) => s.updateGateReview);
+  const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const [expanded, setExpanded] = useState(false);
   const meta = GATE_REVIEW_DECISION_META[review.decision];
   const dateStr = formatDate(review.reviewDate);
@@ -166,14 +177,14 @@ function ReviewCard({
     <div className="relative pl-6">
       {/* Timeline dot */}
       <span
-        className="absolute left-0 top-3 h-3 w-3 rounded-full border-2 border-navy-800 bg-background"
+        className="absolute left-0 top-3 h-3 w-3 rounded-full border-2 border-primary bg-background"
         aria-hidden="true"
       />
 
       <Card className="mb-4">
         <CardContent className="pt-4 pb-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-start justify-end gap-3">
+            <div className="min-w-0 flex-1 basis-64">
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   Gate {review.gateNumber}
@@ -192,8 +203,8 @@ function ReviewCard({
                     role="status"
                     className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium ${
                       allComplete
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300'
-                        : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300'
+                        ? 'border-success/40 bg-success/10 text-success'
+                        : 'border-warning/40 bg-warning/10 text-warning'
                     }`}
                     aria-label={`${completeDeliverables} of ${totalDeliverables} deliverables complete`}
                   >
@@ -209,7 +220,7 @@ function ReviewCard({
                   <Badge
                     variant="outline"
                     role="status"
-                    className="inline-flex items-center gap-1 border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300"
+                    className="inline-flex items-center gap-1 border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
                     aria-label={`${signedOffCount} of ${totalSignOffs} attendees signed off`}
                   >
                     <Users className="h-3 w-3" aria-hidden="true" />
@@ -226,6 +237,12 @@ function ReviewCard({
             </div>
 
             {latest && review.before && <UndoDecision review={review} before={review.before} variant={project.processVariant} disabled={disabled} onFocusLost={onFocusLost} />}
+            <Button asChild size="sm" variant="outline" className="h-7 shrink-0 text-xs">
+              <Link href={reviewSheetPath(review.projectId, review.id)} aria-label={`Print the Gate ${review.gateNumber} review of ${dateStr}`}>
+                <Printer aria-hidden="true" />
+                Print
+              </Link>
+            </Button>
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
@@ -243,6 +260,8 @@ function ReviewCard({
 
           {expanded && (
             <div className="mt-4 space-y-4 border-t pt-4">
+              <CriteriaAnswers mustMeet={review.mustMeet} shouldMeet={review.shouldMeet} />
+
               {/* Attendees */}
               {review.attendees.length > 0 && (
                 <div>
@@ -251,14 +270,24 @@ function ReviewCard({
                   </p>
                   <ul className="space-y-1" aria-label="Attendees">
                     {review.attendees.map((att) => (
-                      <li key={att.id} className="flex items-center gap-2 text-sm">
-                        {att.signedOff ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-600" aria-label="Signed off" />
-                        ) : (
-                          <ClipboardList className="h-3.5 w-3.5 text-muted-foreground" aria-label="Pending sign-off" />
-                        )}
-                        <span className="font-medium">{att.name}</span>
-                        <span className="text-xs text-muted-foreground">{att.role}</span>
+                      <li key={att.id}>
+                        {/* People sign the printed page, which exists only once the decision is recorded. */}
+                        <Label className="flex min-h-6 cursor-pointer items-center gap-2 text-sm">
+                          <Checkbox
+                            checked={att.signedOff}
+                            disabled={!canEdit}
+                            aria-label={`${att.name} sign-off`}
+                            onCheckedChange={(signedOff) =>
+                              void updateGateReview(review.id, {
+                                attendees: review.attendees.map((a) => (a.id === att.id ? withSignOff(a, signedOff === true, new Date().toISOString()) : a)),
+                              })
+                            }
+                          />
+                          <span className="font-medium">{att.name}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {[att.role, att.signedAt && formatDate(att.signedAt), att.signedBy && `recorded by ${att.signedBy}`].filter(Boolean).join(' · ')}
+                          </span>
+                        </Label>
                       </li>
                     ))}
                   </ul>
@@ -275,9 +304,9 @@ function ReviewCard({
                     {review.deliverables.map((d) => (
                       <li key={d.id} className="flex items-center gap-2 text-sm">
                         {d.complete ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-600" aria-label="Complete" />
+                          <Check className="h-3.5 w-3.5 text-success" aria-label="Complete" />
                         ) : (
-                          <X className="h-3.5 w-3.5 text-red-500" aria-label="Incomplete" />
+                          <X className="h-3.5 w-3.5 text-destructive" aria-label="Incomplete" />
                         )}
                         <span className={d.complete ? 'text-muted-foreground line-through' : ''}>
                           {d.label}
@@ -309,6 +338,7 @@ function ReviewCard({
 
 export function GateReviewHistory({ projectId, disabled = false, onFocusLost }: Props) {
   const { reviews: allReviews, hydrated } = useGateReviews();
+  const failed = useStore((s) => s.loadFailures.includes('gateReviews'));
   const reviews = useMemo(
     () =>
       allReviews
@@ -330,7 +360,7 @@ export function GateReviewHistory({ projectId, disabled = false, onFocusLost }: 
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10 text-center">
         <ClipboardList className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
         <p className="text-sm font-medium text-muted-foreground">
-          {hydrated ? 'No gate reviews recorded yet' : 'Loading gate reviews...'}
+          {failed ? 'Gate reviews could not be loaded.' : hydrated ? 'No gate reviews recorded yet' : 'Loading gate reviews...'}
         </p>
       </div>
     );

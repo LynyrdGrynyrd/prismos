@@ -27,7 +27,7 @@
  * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
 
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 
 // ---------------------------------------------------------------------------
 // ECV Formula Variant Enum
@@ -91,26 +91,3 @@ export const EcvSnapshotSchema = z.object({
 });
 
 export type EcvSnapshot = z.output<typeof EcvSnapshotSchema>;
-
-// ---------------------------------------------------------------------------
-// Agile ECV inputs (RM-Factor)
-// ---------------------------------------------------------------------------
-
-/**
- * Agile ECV (N-iteration sprint model).
- *
- * ECV = R × P - C × RM_Factor
- * RM_Factor = (1/N) × (1-P) / (1 - P^(1/N))
- *
- * @see Cooper, R.G. (2023). "Agile-Stage-Gate." PDMA.
- */
-export const AgileEcvInputsSchema = z.object({
-  /** N = number of planned sprints/iterations. */
-  plannedIterations: z.number().int().min(1),
-  /** R = expected reward (PV of payoff). */
-  reward: z.number(),
-  /** P = probability of project success. */
-  probability: z.number().min(0).max(1),
-  /** C = total project cost. */
-  cost: z.number(),
-});

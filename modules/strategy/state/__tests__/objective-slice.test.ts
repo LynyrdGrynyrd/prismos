@@ -77,7 +77,7 @@ describe('objective slice', () => {
     useStore.getState().addObjective(objective('b', 1));
     await settle();
 
-    useStore.getState().deleteObjective('a');
+    await useStore.getState().deleteObjective('a');
     await flushQueuedPrismProjectWrites();
     await settle();
 
@@ -89,7 +89,7 @@ describe('objective slice', () => {
     expect(await localStorageDAL.objectives.get('a')).toBeNull();
   });
 
-  it('takes a key result an edit removes off the projects that served it, and leaves the rest (S-07)', async () => {
+  it('takes a key result an edit removes off the projects that served it, and leaves the rest', async () => {
     useStore.setState({
       prismProjects: [
         makeProject({ id: 'through-result', keyResultIds: ['a-kr-1'] }),
@@ -99,7 +99,7 @@ describe('objective slice', () => {
     useStore.getState().addObjective(objective('a', 0));
     await settle();
 
-    useStore.getState().updateObjective('a', (draft) => {
+    await useStore.getState().updateObjective('a', (draft) => {
       draft.keyResults = [];
     });
     await flushQueuedPrismProjectWrites();
@@ -118,7 +118,7 @@ describe('objective slice', () => {
     expect(useStore.getState().prismProjects[0]?.okrIds).toEqual(['b']);
   });
 
-  it("removes a deleted objective's key-result ids too, from projects linked through them alone (S-07)", async () => {
+  it("removes a deleted objective's key-result ids too, from projects linked through them alone", async () => {
     useStore.setState({
       prismProjects: [
         makeProject({ id: 'through-result', keyResultIds: ['a-kr-1'] }),
@@ -129,7 +129,7 @@ describe('objective slice', () => {
     useStore.getState().addObjective(objective('b', 1));
     await settle();
 
-    useStore.getState().deleteObjective('a');
+    await useStore.getState().deleteObjective('a');
     await flushQueuedPrismProjectWrites();
 
     const projects = Object.fromEntries(useStore.getState().prismProjects.map((p) => [p.id, p]));

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PRISM_CRITERIA, assertCriterionWeightSum, assertSubFactorWeightSums } from '../prism-criteria';
 
-// Copied from docs/research/wiki/prism-scoring.md, "Complete Sub-Factor Reference" (Cooper's wording, P-14).
+// Copied from docs/research/wiki/prism-scoring.md, "Complete Sub-Factor Reference" (Cooper's wording).
 const COOPER_SUB_FACTORS = [
   ['PA1', 'Unique features or functionality', 4.0],
   ['PA2', 'Superior quality or performance vs. competitors', 3.0],

@@ -1,15 +1,17 @@
-import { isActiveProject, isProductProject } from '@/modules/projects/model';
+import { isActiveProject, missingCosts, noRank } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
-import type { ScenarioResult, ScenarioDelta } from './scenario';
+import type { ScenarioDecision, ScenarioResult, ScenarioDelta } from './scenario';
 
 /**
- * Compute aggregate portfolio metrics for a subset of projects.
+ * Compute aggregate portfolio metrics for a subset of the active projects: a project killed or
+ * completed since a scenario was saved counts for nothing in it.
  *
  * Portfolio PI = total ECV / total resourcesRemaining, both over the included projects that have an
- * ECV. A Gate 1 or AI-adoption project has no ECV, so no PI: it is left out of the PI, not counted as
- * worth $0. It still counts in totalResources, which it will spend.
- * If FPOM data is present, aggregates ROV and computes a weighted success factor
- * (weighted by absolute ROV so high-magnitude projects drive the composite).
+ * ECV and all its costs entered, and count their resources in dollars. A Gate 1 or AI-adoption project has no ECV, so no PI: it
+ * is left out of the PI, not counted as worth $0. It still counts in totalResources, which it will
+ * spend. A project counted in person-days is left out of both: dollars and days don't add.
+ * If fuzzy pay-offs are stored, sums their option values and takes the mean of their success factors,
+ * each project counting once, so a hopeless one pulls it down.
  *
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
  */
@@ -18,115 +20,112 @@ export function calculateScenarioResult(
   includedIds: string[],
 ): ScenarioResult {
   const includedSet = new Set(includedIds);
-  const included = projects.filter((p) => includedSet.has(p.id));
+  const included = projects.filter((p) => isActiveProject(p) && includedSet.has(p.id));
 
   const totalEcv = included.reduce((sum, p) => sum + (p.financials.ecv ?? 0), 0);
-  const totalResources = included.reduce(
-    (sum, p) => sum + p.financials.resourcesRemaining,
-    0,
-  );
+  const inDollars = included.filter(countsDollars);
+  const totalResources = inDollars.reduce((sum, p) => sum + p.financials.resourcesRemaining, 0);
   const withEcv = included.filter((p) => p.financials.ecv !== null);
-  const ecvResources = withEcv.reduce((sum, p) => sum + p.financials.resourcesRemaining, 0);
-  const portfolioPi = ecvResources === 0 ? null : totalEcv / ecvResources;
+  // Both sides over the same projects: an ECV whose cost is in person-days has no dollars to divide by.
+  // A cost nobody entered counts as $0 in both, so the PI would look better than it is.
+  const comparable = inDollars.filter((p) => p.financials.ecv !== null && missingCosts(p) === null);
+  const comparableEcv = comparable.reduce((sum, p) => sum + (p.financials.ecv ?? 0), 0);
+  const comparableResources = comparable.reduce((sum, p) => sum + p.financials.resourcesRemaining, 0);
+  const portfolioPi = comparableResources === 0 ? null : comparableEcv / comparableResources;
 
-  // Innovation type is a product mix: an AI-adoption project has none (S-12).
-  const innovationBalance: Record<string, number> = {};
-  for (const p of included.filter(isProductProject)) {
-    innovationBalance[p.innovationType] =
-      (innovationBalance[p.innovationType] ?? 0) + 1;
-  }
-
-  // Excluded = all active project IDs not in includedIds
-  const excludedProjectIds = projects
-    .filter((p) => isActiveProject(p) && !includedSet.has(p.id))
-    .map((p) => p.id);
-
-  // FPOM aggregation: ROV sum + weighted success factor (weight = |ROV|), over the projects
-  // whose stored pay-off has both.
+  // Over the projects whose stored pay-off has both.
   const fpom = included.flatMap((p) => {
     const { rov, positiveAreaFraction } = p.financials.fuzzyPayoff ?? {};
     return rov === undefined || positiveAreaFraction === undefined ? [] : [{ rov, positiveAreaFraction }];
   });
 
-  let aggregateRov: number | null = null;
-  let weightedSuccessFactor: number | null = null;
-
-  if (fpom.length > 0) {
-    aggregateRov = fpom.reduce((sum, { rov }) => sum + rov, 0);
-
-    let weightedSum = 0;
-    let totalWeight = 0;
-    for (const { rov, positiveAreaFraction } of fpom) {
-      const weight = Math.abs(rov);
-      weightedSum += positiveAreaFraction * weight;
-      totalWeight += weight;
-    }
-    weightedSuccessFactor = totalWeight === 0 ? null : weightedSum / totalWeight;
-  }
+  const aggregateRov = fpom.length === 0 ? null : fpom.reduce((sum, { rov }) => sum + rov, 0);
+  const meanSuccessFactor =
+    fpom.length === 0 ? null : fpom.reduce((sum, { positiveAreaFraction }) => sum + positiveAreaFraction, 0) / fpom.length;
 
   return {
     totalEcv,
     totalResources,
     portfolioPi,
-    innovationBalance,
     projectCount: included.length,
     projectsWithoutEcv: included.length - withEcv.length,
-    excludedProjectIds,
+    projectsInPersonDays: included.length - inDollars.length,
+    projectsWithPayoff: fpom.length,
     aggregateRov,
-    weightedSuccessFactor,
+    meanSuccessFactor,
   };
+}
+
+/** Resources counted in dollars, so a budget in dollars can pay for them and one PI ranks against another. */
+export function countsDollars({ financials }: Pick<PrismProject, 'financials'>): boolean {
+  return financials.resourcesRemainingUnit === 'dollars';
+}
+
+/**
+ * A project the optimizers may fund: active, with a PI that can rank (`noRank`) and worth more than $0
+ * from here. A project that loses value on average is never funded, however much of the budget is left;
+ * one with nothing left to spend costs the budget nothing.
+ */
+export type FundableProject = PrismProject & { financials: PrismProject['financials'] & { ecv: number } };
+
+export function isFundable(p: PrismProject): p is FundableProject {
+  return isActiveProject(p) && noRank(p) === null && p.financials.ecv !== null && Number.isFinite(p.financials.ecv) && p.financials.ecv > 0;
+}
+
+/** Why a project was not funded: what rules it out at any budget first, then the budget. */
+export function leftOutReason(project: PrismProject): string {
+  return noRank(project)?.reason ?? ((project.financials.ecv ?? 0) > 0 ? 'Did not fit the budget' : 'Worth $0 or less');
+}
+
+/**
+ * The decisions a selection asks for, project by project: fund the ones in it and hold the rest,
+ * except the ones nobody can value yet, which leaving out says nothing about. The ones that change
+ * where a project stands come first. A launched product has nothing left to fund, so it is not listed.
+ */
+export function scenarioDecisions(projects: readonly PrismProject[], includedIds: readonly string[]): ScenarioDecision[] {
+  const included = new Set(includedIds);
+  return projects
+    .filter((p) => isActiveProject(p) && p.stage !== 'post-launch')
+    .map((project): ScenarioDecision => {
+      const notValued = noRank(project)?.reason ?? null;
+      const onHold = project.status === 'on-hold';
+      if (included.has(project.id)) return { project, decision: 'fund', changes: onHold, notValued };
+      return notValued === null ? { project, decision: 'hold', changes: !onHold, notValued } : { project, decision: 'not-valued', changes: false, notValued };
+    })
+    .toSorted((a, b) => Number(b.changes) - Number(a.changes));
 }
 
 /**
  * Greedy PI-ranked portfolio optimizer.
  *
- * Sorts active projects by PI = ECV / resourcesRemaining descending, then greedily
- * includes projects until the resource constraint is exhausted. After the greedy pass,
- * a fill pass checks remaining projects (in PI order) for any that fit in leftover capacity.
+ * Sorts the fundable projects by PI = ECV / resourcesRemaining descending (one with nothing left to
+ * spend first), then greedily
+ * includes each that still fits the budget.
  *
  * NOTE: This is a greedy approximation of 0-1 knapsack and is NOT globally optimal —
  * a project with slightly lower PI but lower cost could unlock more total value.
  * Cooper explicitly recommends PI-ranked greedy as the practical portfolio method.
  *
  * @see Cooper, R.G. & Sommer, A.F. (2023). "Dynamic Portfolio Management for New Product Development." Research-Technology Management, 66(3), 19–31 (rank by PI until resources run out).
- * @see Cooper, R.G. (2025). "Predicting New-Product Success." Research-Technology Management.
  */
 export function optimizePortfolio(
   projects: PrismProject[],
   resourceConstraint: number,
 ): string[] {
-  // Ranked by PI, so projects without an ECV (Gate 1) are not candidates.
   const candidates = projects
-    .flatMap((p) => {
-      const ecv = p.financials.ecv;
-      return isActiveProject(p) && p.financials.resourcesRemaining > 0 && ecv !== null && Number.isFinite(ecv)
-        ? [{ id: p.id, pi: ecv / p.financials.resourcesRemaining, resources: p.financials.resourcesRemaining }]
-        : [];
-    })
-    .sort((a, b) => b.pi - a.pi);
+    .filter(isFundable)
+    .map((p) => ({ id: p.id, pi: p.financials.ecv / p.financials.resourcesRemaining, resources: p.financials.resourcesRemaining }))
+    .sort((a, b) => (a.pi === b.pi ? 0 : b.pi - a.pi)); // two projects at Infinity stay in order
 
   const included: string[] = [];
-  const excluded: typeof candidates = [];
   let remaining = resourceConstraint;
-
-  // Greedy pass
   for (const c of candidates) {
-    if (c.resources <= remaining) {
-      included.push(c.id);
-      remaining -= c.resources;
-    } else {
-      excluded.push(c);
-    }
-  }
-
-  // Fill pass: check skipped projects in PI order for any that now fit
-  for (const c of excluded) {
+    // One too big for what is left is passed over, and the next in PI order gets its chance.
     if (c.resources <= remaining) {
       included.push(c.id);
       remaining -= c.resources;
     }
   }
-
   return included;
 }
 

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  fractionToPercent,
   formatSigned,
   formatCurrencyShort,
   formatCurrencyTick,
@@ -166,5 +167,17 @@ describe('formatNumberWithCommas', () => {
 
   it('returns empty string for non-numeric string', () => {
     expect(formatNumberWithCommas('abc')).toBe('');
+  });
+});
+
+describe('fractionToPercent', () => {
+  it.each([
+    [0.055, 5.5],
+    [0.5499999999999999, 55],
+    [1, 100],
+    [0, 0],
+    [0.12345, 12.35],
+  ])('reads %s as %s', (fraction, percent) => {
+    expect(fractionToPercent(fraction)).toBe(percent);
   });
 });

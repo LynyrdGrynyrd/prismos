@@ -68,12 +68,14 @@ describe('PRISM results are re-derived, not trusted from storage', () => {
     expect(evaluationOf()?.calculations).toMatchObject({ totalScore: null, ps: null });
   });
 
-  it('updatePsModel re-derives every stored Ps', () => {
+  it("uses the portfolio's own Ps model", () => {
     useStore.setState({ prismProjects: [makeProject({ prismEvaluations: [ALL_FIVES] })] });
     rederivePrism();
     const before = evaluationOf()?.calculations.ps;
 
-    useStore.getState().updatePsModel({ type: 'linear', linear: { slope: 1.2255, intercept: -22.56 } });
+    const { portfolioSettings } = useStore.getState();
+    useStore.setState({ portfolioSettings: { ...portfolioSettings, psModel: { type: 'linear', linear: { slope: 1.2255, intercept: -22.56 } } } });
+    rederivePrism();
 
     const after = evaluationOf()?.calculations;
     expect(after?.psModel).toBe('linear');

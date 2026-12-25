@@ -34,4 +34,9 @@ describe('objective form values', () => {
       ['keyResults.0.dueDate', 'Enter a date'],
     ]);
   });
+
+  it('refuses the year 27 a date field makes of "27"', () => {
+    const result = ObjectiveFormSchema.safeParse({ title: 'Grow', owner: '', period: '', keyResults: [{ ...emptyKeyResult(), title: 'A result', dueDate: '0027-02-01' }] });
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual(['Enter a year from 2000 to 2099']);
+  });
 });

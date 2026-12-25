@@ -13,7 +13,6 @@ import { waitFor } from '@testing-library/react';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import { useStore } from '@/composition/store/index';
 import { PROJECT_NAME_MAX, type PrismProject } from '@/modules/projects/model/prism-project';
-import type { IdeaModel } from '@/modules/ideas/model';
 import { DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { calculateAllFinancials } from '@/modules/financials/model';
@@ -75,17 +74,6 @@ const BASE_PROJECT: PrismProject = {
   prismEvaluations: [],
   financials: ZERO_FINANCIALS,
   tags: [],
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
-};
-
-const BASE_IDEA: IdeaModel = {
-  id: 'test-idea-1',
-  title: 'Bio-degradable packaging',
-  description: 'A new eco-friendly packaging material',
-  submittedBy: 'Jane Smith',
-  submittedAt: '2026-01-01T00:00:00.000Z',
-  status: 'submitted',
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
@@ -174,6 +162,27 @@ describe('prism-project-slice — demo data on first visit', () => {
     expect(roboPicker?.financials.ecv).toBeCloseTo(1_112_500, 0);
   });
 
+  // A failed list once reset the settings to defaults, which the next settings save wrote over the
+  // stored portfolio (review of the settings single source, 2026-12-16).
+  it('keeps the stored settings when only the project list fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const upsert = vi.fn<DataAccessLayer['portfolio']['upsert']>().mockResolvedValue(undefined);
+    const record = { ...DEMO_PORTFOLIO, settings: { ...DEMO_PORTFOLIO.settings, defaultDiscountRate: 0.12, portfolioRevenue: 50_000_000 } };
+    setDAL({
+      ...localStorageDAL,
+      projects: { ...localStorageDAL.projects, list: () => Promise.reject(new Error('500')) },
+      portfolio: { ...localStorageDAL.portfolio, get: () => Promise.resolve(record), upsert },
+    });
+
+    await useStore.getState().loadPrismData();
+    expect(useStore.getState().portfolioSettings).toEqual(record.settings);
+
+    await useStore.getState().updateNpviLookbackYears(7);
+    const written = upsert.mock.calls.at(-1)?.[0];
+    expect(written?.id).toBe(record.id);
+    expect(written?.settings).toMatchObject({ defaultDiscountRate: 0.12, portfolioRevenue: 50_000_000, npviLookbackYears: 7 });
+  });
+
   it('falls back to empty arrays when localStorage contains invalid JSON', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     localStorage._store['prismos-prism-projects'] = 'not-valid-json{{{';
@@ -200,14 +209,14 @@ describe('prism-project-slice — addPrismProject', () => {
     resetDALForTests();
   });
 
-  it('adds a project to the empty array', () => {
-    useStore.getState().addPrismProject(BASE_PROJECT);
+  it('adds a project to the empty array', async () => {
+    await useStore.getState().addPrismProject(BASE_PROJECT);
 
     expect(useStore.getState().prismProjects).toHaveLength(1);
     expect(useStore.getState().prismProjects[0]!.name).toBe('Test Project Alpha');
   });
 
-  it('calculates financials when adding a project', () => {
+  it('calculates financials when adding a project', async () => {
     const projectWithCashFlows: PrismProject = {
       ...BASE_PROJECT,
       financials: {
@@ -222,29 +231,29 @@ describe('prism-project-slice — addPrismProject', () => {
       gateNumber: 3,
     };
 
-    useStore.getState().addPrismProject(projectWithCashFlows);
+    await useStore.getState().addPrismProject(projectWithCashFlows);
 
     const stored = useStore.getState().prismProjects[0]!;
     // PV should be computed (not zero)
     expect(stored.financials.pv).toBeGreaterThan(0);
   });
 
-  it('cuts a name longer than PROJECT_NAME_MAX, as from an idea title (B-32)', () => {
-    useStore.getState().addPrismProject({ ...BASE_PROJECT, name: 'x'.repeat(200) });
+  it('cuts a name longer than PROJECT_NAME_MAX, as from an idea title', async () => {
+    await useStore.getState().addPrismProject({ ...BASE_PROJECT, name: 'x'.repeat(200) });
 
     expect(useStore.getState().prismProjects[0]!.name).toBe('x'.repeat(PROJECT_NAME_MAX));
   });
 
-  it('stores multiple projects', () => {
+  it('stores multiple projects', async () => {
     const p2 = { ...BASE_PROJECT, id: 'proj-2', name: 'Project Beta' };
-    useStore.getState().addPrismProject(BASE_PROJECT);
-    useStore.getState().addPrismProject(p2);
+    await useStore.getState().addPrismProject(BASE_PROJECT);
+    await useStore.getState().addPrismProject(p2);
 
     expect(useStore.getState().prismProjects).toHaveLength(2);
   });
 
   it('saves an added project exactly once', async () => {
-    useStore.getState().addPrismProject(BASE_PROJECT);
+    await useStore.getState().addPrismProject(BASE_PROJECT);
     await Promise.resolve();
 
     const saved = JSON.parse(localStorage._store['prismos-prism-projects'] ?? '[]') as PrismProject[];
@@ -406,109 +415,6 @@ describe('prism-project-slice — project status transitions', () => {
   });
 });
 
-describe('prism-project-slice — idea promotion', () => {
-  beforeEach(() => {
-    const localStorage = makeLocalStorageMock();
-    vi.stubGlobal('localStorage', localStorage);
-    resetStore();
-    useStore.setState({ prismIdeas: [BASE_IDEA] });
-  });
-
-  it('promotes idea to project by updating status to promoted and linking project ID', () => {
-    const promotedProjectId = 'new-proj-from-idea';
-    useStore.getState().updatePrismIdea('test-idea-1', {
-      status: 'promoted',
-      promotedToProjectId: promotedProjectId,
-    });
-
-    const idea = useStore.getState().prismIdeas[0]!;
-    expect(idea.status).toBe('promoted');
-    expect(idea.promotedToProjectId).toBe(promotedProjectId);
-  });
-
-  it('transitions idea to declined status', () => {
-    useStore.getState().updatePrismIdea('test-idea-1', {
-      status: 'declined',
-      declineReason: 'Out of strategic scope',
-    });
-
-    const idea = useStore.getState().prismIdeas[0]!;
-    expect(idea.status).toBe('declined');
-    expect(idea.declineReason).toBe('Out of strategic scope');
-  });
-
-  it('transitions idea to under-review', () => {
-    useStore.getState().updatePrismIdea('test-idea-1', { status: 'under-review' });
-
-    expect(useStore.getState().prismIdeas[0]!.status).toBe('under-review');
-  });
-});
-
-describe('prism-project-slice — idea CRUD', () => {
-  beforeEach(() => {
-    const localStorage = makeLocalStorageMock();
-    vi.stubGlobal('localStorage', localStorage);
-    resetStore();
-  });
-
-  it('adds an idea', () => {
-    useStore.getState().addPrismIdea(BASE_IDEA);
-
-    expect(useStore.getState().prismIdeas).toHaveLength(1);
-    expect(useStore.getState().prismIdeas[0]!.title).toBe('Bio-degradable packaging');
-  });
-
-  it('updates an idea', () => {
-    useStore.setState({ prismIdeas: [BASE_IDEA] });
-
-    useStore.getState().updatePrismIdea('test-idea-1', { title: 'Updated Title' });
-
-    expect(useStore.getState().prismIdeas[0]!.title).toBe('Updated Title');
-  });
-
-  it('logs error on updatePrismIdea for missing ID', () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    useStore.getState().updatePrismIdea('nonexistent', { title: 'X' });
-
-    expect(useStore.getState().prismIdeas).toHaveLength(0);
-    spy.mockRestore();
-  });
-
-  it('deletes an idea', () => {
-    useStore.setState({ prismIdeas: [BASE_IDEA] });
-
-    useStore.getState().deletePrismIdea('test-idea-1');
-
-    expect(useStore.getState().prismIdeas).toHaveLength(0);
-  });
-});
-
-describe('prism-project-slice — updatePrismPortfolio', () => {
-  beforeEach(() => {
-    const localStorage = makeLocalStorageMock();
-    vi.stubGlobal('localStorage', localStorage);
-    resetStore();
-  });
-
-  it('updates portfolio name when portfolio exists', () => {
-    useStore.setState({ prismPortfolio: DEMO_PORTFOLIO });
-
-    useStore.getState().updatePrismPortfolio({ name: 'Renamed Portfolio' });
-
-    expect(useStore.getState().prismPortfolio?.name).toBe('Renamed Portfolio');
-  });
-
-  it('is a no-op when portfolio is null (logs warn, no crash)', () => {
-    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    useStore.setState({ prismPortfolio: null });
-
-    useStore.getState().updatePrismPortfolio({ name: 'X' });
-
-    expect(useStore.getState().prismPortfolio).toBeNull();
-    spy.mockRestore();
-  });
-});
-
 describe('prism-project-slice — DB mode update persistence', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
@@ -542,6 +448,7 @@ describe('prism-project-slice — DB mode update persistence', () => {
         delete: vi.fn(async () => undefined),
       },
       gateReviews: {
+        record: vi.fn(async () => undefined),
         list: vi.fn(async () => []),
         listByProject: vi.fn(async () => []),
         get: vi.fn(async () => null),

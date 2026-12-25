@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ScoreAnchors } from '../ScoreAnchors';
 
 describe('ScoreAnchors', () => {
-  it('shows the anchors in sentence case, the high one at the right (P-10)', async () => {
+  it('shows the anchors in sentence case, the high one at the right', async () => {
     const { container } = render(<ScoreAnchors low="Me-too product" high="Clear unique capabilities" />);
 
     const low = screen.getByText('Me-too product');

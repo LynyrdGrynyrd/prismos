@@ -16,17 +16,31 @@ export const SHARED_DATA_KEYS = Object.values(STORAGE_KEYS);
 
 /**
  * Revenue and the gridlock threshold as a browser kept them before they joined the portfolio
- * settings (D-20); the localStorage DAL still reads it for settings that have neither.
+ * settings; the localStorage DAL still reads it for settings that have neither.
  */
 export const LEGACY_ANALYTICS_KEY = 'prismos-portfolio-analytics';
 
+/** The name this browser last signed a review with, filled in on the next review. */
+export const REVIEWER_NAME_KEY = 'prismos-reviewer-name';
+
+/** What the last import, sample data, Start Fresh or Clear All replaced, kept so it can be put back (composition/data/previous-data.ts). */
+export const PREVIOUS_DATA_KEY = 'prismos-previous-data';
+
+/** The version of the record shapes the shared data was last saved in (composition/data/data-format.ts), so an older page never saves over newer data. */
+export const DATA_FORMAT_KEY = 'prismos-data-format';
+
+/** Gate reviews begun and not recorded yet (modules/gates/ui/kept-draft.ts). */
+export const GATE_DRAFTS_KEY = 'prismos-gate-drafts';
+
 /** Per-browser data that Clear All and Start Fresh also remove. */
-export const BROWSER_DATA_KEYS = ['prismos-reviewer-name', LEGACY_ANALYTICS_KEY] as const;
+export const BROWSER_DATA_KEYS = [REVIEWER_NAME_KEY, LEGACY_ANALYTICS_KEY, GATE_DRAFTS_KEY] as const;
 
 /** Every localStorage key PrismOS uses. A test fails when the source names a prismos- key missing here. */
 export const PRISMOS_KEYS = [
   ...SHARED_DATA_KEYS,
   ...BROWSER_DATA_KEYS,
+  PREVIOUS_DATA_KEY,
+  DATA_FORMAT_KEY,
   'prismos-app-settings',
   'prismos-ui-settings',
   'prismos-welcome-dismissed',

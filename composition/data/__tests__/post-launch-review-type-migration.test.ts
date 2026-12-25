@@ -26,7 +26,7 @@ beforeAll(async () => {
 
 afterAll(() => older.close());
 
-describe(`migration ${MIGRATION} (G-06)`, () => {
+describe(`migration ${MIGRATION}`, () => {
   it('reads a review as Final when its project is completed, else Initial, as withReviewType does', async () => {
     // Read as the Drizzle DAL reads (dal-server.ts).
     const rows = await older.db.select().from(dbSchema.postLaunchReviews);

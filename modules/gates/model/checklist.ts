@@ -1,7 +1,7 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 
 /**
- * An answer to a gate checklist question (G-12, G-13). There is no score, and an answer informs the
+ * An answer to a gate checklist question. There is no score, and an answer informs the
  * decision without blocking it.
  */
 export const ChecklistAnswerSchema = z.enum(['yes', 'no', 'not-applicable']);
@@ -31,5 +31,22 @@ export function checklistSchema<const Id extends string>(ids: readonly Id[]) {
       seen.add(parsed.data.item);
       return [parsed.data];
     });
+  });
+}
+
+/** The answers being given, by item id; a note is kept only with an answer. */
+export const ChecklistDraftSchema = z.partialRecord(z.string(), z.object({ answer: ChecklistAnswerSchema, note: z.string() }));
+export type ChecklistDraft = z.output<typeof ChecklistDraftSchema>;
+
+/** The answered items, in the checklist's order, with trimmed notes. */
+export function checklistEntries<Id extends string>(
+  items: readonly { id: Id }[],
+  draft: ChecklistDraft,
+): { item: Id; answer: ChecklistAnswer; note?: string }[] {
+  return items.flatMap(({ id }) => {
+    const given = draft[id];
+    if (!given) return [];
+    const note = given.note.trim();
+    return [{ item: id, answer: given.answer, ...(note ? { note } : {}) }];
   });
 }

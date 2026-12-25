@@ -1,44 +1,53 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
+import type { PrismProject } from '@/modules/projects/model';
 
 export const ScenarioSchema = z.object({
   id: z.string(),
   name: z.string().min(1).max(200),
   /** Project IDs included in this scenario. */
   includedProjectIds: z.array(z.string()),
-  /** Resource capacity constraint (dollars or FTEs). */
-  resourceConstraint: z.number().min(0).exactOptional(),
-  resourceUnit: z.enum(['dollars', 'person-days']).exactOptional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
 export type Scenario = z.infer<typeof ScenarioSchema>;
 
-export const ScenarioResultSchema = z.object({
+/** A scenario's totals, computed from the projects it includes; never stored. */
+export interface ScenarioResult {
   /** Aggregate ECV of included projects. */
-  totalEcv: z.number(),
-  /** Aggregate resources remaining for included projects. */
-  totalResources: z.number(),
+  totalEcv: number;
+  /** Dollars still to be spent on the included projects. */
+  totalResources: number;
   /** Portfolio-level PI: total ECV / resources remaining, over the included projects with an ECV. */
-  portfolioPi: z.number().nullable(),
-  /** Innovation type balance: { incremental: N, adjacent: N, transformational: N }. */
-  innovationBalance: z.record(z.string(), z.number()),
+  portfolioPi: number | null;
   /** Number of active projects in scenario. */
-  projectCount: z.number(),
+  projectCount: number;
   /** Included projects with no ECV (Gate 1, AI adoption), which the portfolio PI leaves out. */
-  projectsWithoutEcv: z.number(),
-  /** Projects excluded from baseline. */
-  excludedProjectIds: z.array(z.string()),
-  /** If FPOM data available: aggregate ROV, weighted success factor. */
-  aggregateRov: z.number().nullable(),
-  weightedSuccessFactor: z.number().nullable(),
-});
-export type ScenarioResult = z.infer<typeof ScenarioResultSchema>;
+  projectsWithoutEcv: number;
+  /** Included projects that count their resources in person-days, which totalResources and the portfolio PI leave out. */
+  projectsInPersonDays: number;
+  /** Included projects with a stored fuzzy pay-off. */
+  projectsWithPayoff: number;
+  /** Over those projects: their option values added, their success factors averaged. */
+  aggregateRov: number | null;
+  meanSuccessFactor: number | null;
+}
 
-export const ScenarioDeltaSchema = z.object({
-  deltaEcv: z.number(),
-  deltaPi: z.number().nullable(),
-  deltaProjectCount: z.number(),
-  deltaResources: z.number(),
-  deltaRov: z.number().nullable(),
-});
-export type ScenarioDelta = z.infer<typeof ScenarioDeltaSchema>;
+/** How a scenario's totals differ from the baseline's. */
+export interface ScenarioDelta {
+  deltaEcv: number;
+  deltaPi: number | null;
+  deltaProjectCount: number;
+  deltaResources: number;
+  deltaRov: number | null;
+}
+
+/** What a scenario asks of one project. */
+export interface ScenarioDecision {
+  project: PrismProject;
+  /** `not-valued`: left out, but nobody can say yet what it is worth, so leaving it out is no verdict. */
+  decision: 'fund' | 'hold' | 'not-valued';
+  /** Whether it changes where the project stands: funding one on hold, or holding one that runs. */
+  changes: boolean;
+  /** Why its value cannot be compared (`noRank`), or null when it can. */
+  notValued: string | null;
+}

@@ -15,6 +15,7 @@ import { useStore } from '@/composition/store';
 import { calculateBucketAllocation } from '@/modules/strategy/model/bucket-allocation';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { formatResources, NO_VALUE } from '@/shared/lib/format-utils';
+import { wholePercents } from '@/shared/lib/whole-percents';
 import type { PrismProject } from '@/modules/projects/model';
 import { aiAdoptionNote } from '@/modules/projects/ui/product-scope';
 import type { StrategicBucket } from '@/modules/strategy/model/strategic-buckets';
@@ -106,14 +107,13 @@ function BucketMark({
   return (
     <g>
       <Rectangle x={x} y={y} width={width} height={height} radius={[0, 4, 4, 0]} fill={payload.fill} />
-      <line
-        x1={targetX}
-        x2={targetX}
-        y1={y - 4}
-        y2={y + height + 4}
-        stroke="var(--color-foreground)"
-        strokeWidth={2}
-      />
+      {/* A gap in the card's color keeps the target visible on a dark bar that runs past it. */}
+      {[
+        { stroke: 'var(--color-card)', strokeWidth: 6 },
+        { stroke: 'var(--color-foreground)', strokeWidth: 2 },
+      ].map((line) => (
+        <line key={line.stroke} x1={targetX} x2={targetX} y1={y - 4} y2={y + height + 4} {...line} />
+      ))}
       {first && (
         <text x={targetX} y={y - 8} textAnchor="middle" fontSize={11} fill="var(--color-muted-foreground)">
           Target
@@ -135,7 +135,7 @@ function BucketMark({
 interface StrategicBucketsChartProps {
   projects?: PrismProject[];
   buckets?: StrategicBucket[];
-  /** Shorter rows, so the review pack prints on two Letter pages (A-24). */
+  /** Shorter rows, so the review pack prints on two Letter pages. */
   compact?: boolean;
 }
 
@@ -188,10 +188,11 @@ export function StrategicBucketsChart({ projects, buckets, compact = false }: St
     );
   }
 
-  const data: ChartRow[] = allocation.buckets.map((bucket) => ({
+  const shares = wholePercents(allocation.buckets.map((bucket) => bucket.resources));
+  const data: ChartRow[] = allocation.buckets.map((bucket, i) => ({
     name: bucket.bucketName,
     target: bucket.targetPercent,
-    actual: Math.round(bucket.actualPercent ?? 0),
+    actual: shares[i]!,
     resources: bucket.resources,
   }));
 

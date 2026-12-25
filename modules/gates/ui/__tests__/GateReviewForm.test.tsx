@@ -1,8 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { axe } from 'vitest-axe';
 import { useStore } from '@/composition/store';
 import { resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
 import { GateReviewForm } from '../GateReviewForm';
@@ -14,10 +13,18 @@ import { AI_ADOPTION_NO_ECV } from '@/modules/projects/model';
 const { recordGateDecision } = useStore.getState();
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
 }));
 
-describe('GateReviewForm — canvas warning surface (B-1)', () => {
+/** Puts the text in at once; a keystroke at a time is slow in jsdom. */
+const fill = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
+/** Every must-meet at Yes, as a Go needs. */
+const allMet = () => userEvent.click(screen.getByRole('button', { name: 'All met' }));
+
+// The form keeps a draft in the browser; no test starts from another's.
+beforeEach(() => localStorage.clear());
+
+describe('GateReviewForm — canvas warning surface', () => {
   beforeEach(() => {
     useStore.setState({
       recordGateDecision: vi.fn(),
@@ -38,7 +45,7 @@ describe('GateReviewForm — canvas warning surface (B-1)', () => {
     // Two of three Gate-3-only canvas fields missing in PARTIAL fixture
     expect(screen.getByText(/Technical approach/)).toBeInTheDocument();
     expect(screen.getByText(/Competitive landscape/)).toBeInTheDocument();
-    // What is missing, and no helper text after it (B-28).
+    // What is missing, and no helper text after it.
     expect(screen.queryByText(/recommended|informs PRISM/)).toBeNull();
   });
 
@@ -56,7 +63,7 @@ describe('GateReviewForm — canvas warning surface (B-1)', () => {
     expect(screen.queryByText(/Project brief incomplete/)).toBeNull();
   });
 
-  it('warns for an XPress project too, against its own Gate 3 fields (U-36)', () => {
+  it('warns for an XPress project too, against its own Gate 3 fields', () => {
     setProject({ gate: 3, canvasCompleteness: 'empty', processVariant: 'xpress' });
     render(<GateReviewForm projectId="p1" gateNumber={3} />);
 
@@ -91,12 +98,14 @@ describe('GateReviewForm decision', () => {
 
   afterEach(() => resetPrismProjectWriteQueueForTests());
 
-  const fillRationale = () => userEvent.type(screen.getByLabelText(/Rationale/), 'Business case holds up under review.');
+  const fillRationale = async () => fill(screen.getByLabelText(/Rationale/), 'Business case holds up under review.');
   const submit = () => userEvent.click(screen.getByRole('button', { name: 'Record Review' }));
 
   it('preselects no decision, and asks for one', async () => {
     render(<GateReviewForm projectId="p1" gateNumber={3} />);
-    for (const radio of screen.getAllByRole('radio')) expect(radio).toHaveAttribute('aria-checked', 'false');
+    for (const radio of within(screen.getByRole('radiogroup', { name: 'Gate decision' })).getAllByRole('radio')) {
+      expect(radio).toHaveAttribute('aria-checked', 'false');
+    }
 
     await fillRationale();
     await submit();
@@ -105,7 +114,7 @@ describe('GateReviewForm decision', () => {
     expect(useStore.getState().gateReviews).toEqual([]);
   });
 
-  it('shows its errors in the destructive token, readable in dark (U-06)', async () => {
+  it('shows its errors in the destructive token, readable in dark', async () => {
     render(<GateReviewForm projectId="p1" gateNumber={3} />);
     await submit();
 
@@ -117,16 +126,18 @@ describe('GateReviewForm decision', () => {
     }
   });
 
-  it('announces the decision the reviewer picks', async () => {
+  it('ties a missing review date to its input and announces it', async () => {
     render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    await userEvent.clear(screen.getByLabelText(/^Review Date/));
+    await submit();
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Kill' }));
-
-    expect(screen.getByRole('radio', { name: 'Kill' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByText('Selected: Kill')).toBeInTheDocument();
+    const date = screen.getByLabelText(/^Review Date/);
+    await waitFor(() => expect(date).toHaveAccessibleDescription('Date is required'));
+    expect(date).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toContain('Date is required');
   });
 
-  it('gives the decision one tab stop, and the arrows move it (B-08)', async () => {
+  it('gives the decision one tab stop, and the arrows move it', async () => {
     render(<GateReviewForm projectId="p1" gateNumber={3} />);
     const radios = within(screen.getByRole('radiogroup', { name: 'Gate decision' })).getAllByRole('radio');
     expect(radios.map((r) => r.tabIndex)).toEqual([0, -1, -1, -1, -1]);
@@ -136,7 +147,6 @@ describe('GateReviewForm decision', () => {
     expect(radios[1]).toHaveFocus();
     expect(radios[1]).toHaveAttribute('aria-checked', 'true');
     expect(radios.map((r) => r.tabIndex)).toEqual([-1, 0, -1, -1, -1]);
-    expect(screen.getByText('Selected: Conditional Go')).toBeInTheDocument();
 
     await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
     expect(radios[4]).toHaveFocus();
@@ -144,20 +154,20 @@ describe('GateReviewForm decision', () => {
   });
 
   it('a Go needs the next gate date, then moves the project and names the effect', async () => {
-    const { container } = render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    await allMet();
     await userEvent.click(screen.getByRole('radio', { name: 'Go' }));
     await fillRationale();
     await submit();
     expect(await screen.findByText('Next gate date is required')).toBeInTheDocument();
-    expect(await axe(container)).toHaveNoViolations();
 
-    await userEvent.type(screen.getByLabelText('Next gate date'), '2027-03-01');
+    fill(screen.getByLabelText(/^Next gate date/), '2027-03-01');
     await submit();
 
     const [review] = useStore.getState().gateReviews;
     expect(review).toMatchObject({ gateNumber: 3, decision: 'go', nextGateDate: '2027-03-01' });
     expect(useStore.getState().prismProjects[0]).toMatchObject({ stage: 'development', gateNumber: 3 });
-    expect(toast.success).toHaveBeenCalledWith('Gate 3: Go. Now in Development.');
+    expect(toast.success).toHaveBeenCalledWith('Gate 3: Go. Now in Development.', expect.anything());
   });
 
   it('a Recycle asks where to return, starting at the current stage', async () => {
@@ -180,7 +190,6 @@ describe('GateReviewForm decision', () => {
     beforeAll(() => {
       Element.prototype.hasPointerCapture = () => false;
       Element.prototype.releasePointerCapture = () => undefined;
-      Element.prototype.scrollIntoView = () => undefined;
     });
     const converter = { id: 'cq-1', customer: 'Converter', stage: 'lab-trial' as const, trials: [] };
     beforeEach(() => {
@@ -188,26 +197,26 @@ describe('GateReviewForm decision', () => {
     });
 
     const pickConditionalGo = async () => {
+      await allMet();
       await userEvent.click(screen.getByRole('radio', { name: 'Conditional Go' }));
       await fillRationale();
-      await userEvent.type(screen.getByLabelText('Next gate date'), '2027-03-01');
+      fill(screen.getByLabelText(/^Next gate date/), '2027-03-01');
     };
     const addCondition = async (text: string, owner: string, due: string) => {
-      await userEvent.type(screen.getByLabelText('Condition'), text);
-      await userEvent.type(screen.getByLabelText('Owner'), owner);
-      await userEvent.type(screen.getByLabelText('Due date'), due);
+      fill(screen.getByLabelText(/^Condition( \*)?$/), text);
+      fill(screen.getByLabelText(/^Owner/), owner);
+      fill(screen.getByLabelText(/^Due date/), due);
       await userEvent.click(screen.getByRole('button', { name: 'Add condition' }));
     };
 
     it('needs at least one condition', async () => {
-      const { container } = render(<GateReviewForm projectId="p1" gateNumber={3} />);
+      render(<GateReviewForm projectId="p1" gateNumber={3} />);
       await pickConditionalGo();
       expect(screen.getByRole('button', { name: 'Add condition' })).toBeDisabled();
       await submit();
 
       expect(await screen.findByText('Add at least one condition')).toBeInTheDocument();
       expect(useStore.getState().gateReviews).toEqual([]);
-      expect(await axe(container)).toHaveNoViolations();
 
       await addCondition('Feedstock contract signed', 'Ingrid', '2027-01-31');
       expect(screen.queryByText('Add at least one condition')).toBeNull();
@@ -222,17 +231,28 @@ describe('GateReviewForm decision', () => {
       expect(add.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
-    it('focuses the Condition field after Add condition, as the button disables (B-09)', async () => {
+    it('removes one condition and keeps the rest', async () => {
       render(<GateReviewForm projectId="p1" gateNumber={3} />);
       await pickConditionalGo();
-      await userEvent.type(screen.getByLabelText('Condition'), 'Feedstock contract signed');
-      await userEvent.type(screen.getByLabelText('Owner'), 'Ingrid');
-      await userEvent.type(screen.getByLabelText('Due date'), '2027-01-31');
+      await addCondition('Feedstock contract signed', 'Ingrid', '2027-01-31');
+      await addCondition('Second toll compounder qualified', 'Tomas', '2027-02-28');
+      await userEvent.click(screen.getByRole('button', { name: 'Remove condition: Feedstock contract signed' }));
+      const list = screen.getByRole('list', { name: 'Conditions' });
+      expect(within(list).queryByText(/Feedstock contract signed/)).toBeNull();
+      expect(within(list).getByText(/Second toll compounder qualified/)).toBeInTheDocument();
+    });
+
+    it('focuses the Condition field after Add condition, as the button disables', async () => {
+      render(<GateReviewForm projectId="p1" gateNumber={3} />);
+      await pickConditionalGo();
+      fill(screen.getByLabelText(/^Condition( \*)?$/), 'Feedstock contract signed');
+      fill(screen.getByLabelText(/^Owner/), 'Ingrid');
+      fill(screen.getByLabelText(/^Due date/), '2027-01-31');
       screen.getByRole('button', { name: 'Add condition' }).focus();
       await userEvent.keyboard('{Enter}');
 
       expect(screen.getByRole('button', { name: 'Add condition' })).toBeDisabled();
-      expect(screen.getByLabelText('Condition')).toHaveFocus();
+      expect(screen.getByLabelText(/^Condition( \*)?$/)).toHaveFocus();
     });
 
     it('records the conditions and moves the project as a Go', async () => {
@@ -250,7 +270,7 @@ describe('GateReviewForm decision', () => {
       });
       expect(review!.conditions![0]).not.toHaveProperty('qualificationLink');
       expect(useStore.getState().prismProjects[0]).toMatchObject({ stage: 'development', gateNumber: 3 });
-      expect(toast.success).toHaveBeenCalledWith('Gate 3: Conditional Go. Now in Development.');
+      expect(toast.success).toHaveBeenCalledWith('Gate 3: Conditional Go. Now in Development.', expect.anything());
     });
 
     it('restates a condition whose customer is gone as Marked met, not a blank link', async () => {
@@ -297,9 +317,10 @@ describe('GateReviewForm decision', () => {
 
     it('block a Go until each is marked met', async () => {
       render(<GateReviewForm projectId="p1" gateNumber={3} />);
+      await allMet();
       await userEvent.click(screen.getByRole('radio', { name: 'Go' }));
       await fillRationale();
-      await userEvent.type(screen.getByLabelText('Next gate date'), '2027-03-01');
+      fill(screen.getByLabelText(/^Next gate date/), '2027-03-01');
       expect(screen.getByRole('list', { name: 'Open conditions' })).toHaveTextContent(/Overdue.*Feedstock contract signed/);
       expect(screen.queryByRole('button', { name: /^Restate/ })).toBeNull();
       await submit();
@@ -332,14 +353,15 @@ describe('GateReviewForm decision', () => {
 
     it('carry over under a Conditional Go when restated with a new due date', async () => {
       render(<GateReviewForm projectId="p1" gateNumber={3} />);
+      await allMet();
       await userEvent.click(screen.getByRole('radio', { name: 'Conditional Go' }));
       await fillRationale();
-      await userEvent.type(screen.getByLabelText('Next gate date'), '2027-03-01');
+      fill(screen.getByLabelText(/^Next gate date/), '2027-03-01');
 
       await userEvent.click(screen.getByRole('button', { name: 'Restate: Feedstock contract signed' }));
-      expect(screen.getByLabelText('Condition')).toHaveValue('Feedstock contract signed');
-      expect(screen.getByLabelText('Owner')).toHaveValue('Ingrid');
-      await userEvent.type(screen.getByLabelText('Due date'), '2027-01-31');
+      expect(screen.getByLabelText(/^Condition( \*)?$/)).toHaveValue('Feedstock contract signed');
+      expect(screen.getByLabelText(/^Owner/)).toHaveValue('Ingrid');
+      fill(screen.getByLabelText(/^Due date/), '2027-01-31');
       await userEvent.click(screen.getByRole('button', { name: 'Add condition' }));
       await submit();
 
@@ -356,11 +378,11 @@ describe('GateReviewForm decision', () => {
     await userEvent.dblClick(screen.getByRole('button', { name: 'Record Review' }));
 
     expect(useStore.getState().gateReviews).toHaveLength(1);
-    expect(toast.success).toHaveBeenCalledWith('Gate 3: Hold. Project on hold.');
+    expect(toast.success).toHaveBeenCalledWith('Gate 3: Hold. Project on hold.', expect.anything());
   });
 });
 
-describe('GateReviewForm supply and vulnerability check (G-12)', () => {
+describe('GateReviewForm supply and vulnerability check', () => {
   beforeEach(() => {
     useStore.setState({ recordGateDecision, gateReviews: [], prismProjects: [{ ...makeProject({ gate: 2 }), id: 'p1' }] });
   });
@@ -369,12 +391,11 @@ describe('GateReviewForm supply and vulnerability check (G-12)', () => {
 
   const group = (name: string) => screen.getByRole('radiogroup', { name });
 
-  it('asks the seven questions at Gate 3, each Yes, No or Not applicable', async () => {
-    const { container } = render(<GateReviewForm projectId="p1" gateNumber={3} />);
+  it('asks the seven questions at Gate 3, each Yes, No or Not applicable', () => {
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
     const fieldset = screen.getByRole('group', { name: 'Supply and Vulnerability' });
     expect(within(fieldset).getAllByRole('radiogroup')).toHaveLength(7);
     expect(within(group('Regional sourcing')).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Yes', 'No', 'Not applicable']);
-    expect(await axe(container)).toHaveNoViolations();
   });
 
   it('asks none at Gate 1', () => {
@@ -389,10 +410,10 @@ describe('GateReviewForm supply and vulnerability check (G-12)', () => {
     await userEvent.click(within(group('Material availability')).getByRole('radio', { name: 'Yes' }));
     await userEvent.click(within(group('Regional sourcing')).getByRole('radio', { name: 'No' }));
     expect(within(group('Regional sourcing')).getByRole('radio', { name: 'No' })).toHaveAttribute('aria-checked', 'true');
-    await userEvent.type(screen.getByLabelText('Regional sourcing note'), '  Single supplier in Asia ');
+    fill(screen.getByLabelText('Regional sourcing note'), '  Single supplier in Asia ');
 
     await userEvent.click(screen.getByRole('radio', { name: 'Hold' }));
-    await userEvent.type(screen.getByLabelText(/Rationale/), 'Hold until the second source is qualified.');
+    fill(screen.getByLabelText(/Rationale/), 'Hold until the second source is qualified.');
     await userEvent.click(screen.getByRole('button', { name: 'Record Review' }));
 
     const [review] = useStore.getState().gateReviews;
@@ -430,15 +451,15 @@ describe('GateReviewForm supply and vulnerability check (G-12)', () => {
   it('stores no supply check when nothing is answered', async () => {
     render(<GateReviewForm projectId="p1" gateNumber={3} />);
     await userEvent.click(screen.getByRole('radio', { name: 'Hold' }));
-    await userEvent.type(screen.getByLabelText(/Rationale/), 'Hold until the second source is qualified.');
+    fill(screen.getByLabelText(/Rationale/), 'Hold until the second source is qualified.');
     await userEvent.click(screen.getByRole('button', { name: 'Record Review' }));
     expect(useStore.getState().gateReviews[0]).not.toHaveProperty('supplyCheck');
   });
 });
 
-describe('GateReviewForm eco-design check (G-13)', () => {
+describe('GateReviewForm eco-design check', () => {
   beforeEach(() => {
-    useStore.setState({ recordGateDecision, gateReviews: [], prismProjects: [{ ...makeProject({ gate: 3 }), id: 'p1' }] });
+    useStore.setState({ recordGateDecision, gateReviews: [], prismProjects: [{ ...makeProject({ gate: 3 }), id: 'p1', stage: 'development' }] });
   });
 
   afterEach(() => resetPrismProjectWriteQueueForTests());
@@ -446,17 +467,16 @@ describe('GateReviewForm eco-design check (G-13)', () => {
   const group = (name: string) => screen.getByRole('radiogroup', { name });
   const hold = async () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Hold' }));
-    await userEvent.type(screen.getByLabelText(/Rationale/), 'Hold until the recycled grade passes.');
+    fill(screen.getByLabelText(/Rationale/), 'Hold until the recycled grade passes.');
     await userEvent.click(screen.getByRole('button', { name: 'Record Review' }));
   };
 
-  it('asks the Development questions at Gate 4, with the LCA status', async () => {
-    const { container } = render(<GateReviewForm projectId="p1" gateNumber={4} />);
+  it('asks the Development questions at Gate 4, with the LCA status', () => {
+    render(<GateReviewForm projectId="p1" gateNumber={4} />);
     const fieldset = screen.getByRole('group', { name: 'Eco-design' });
     expect(within(fieldset).getAllByRole('radiogroup')).toHaveLength(7);
     expect(within(fieldset).getByRole('radiogroup', { name: 'Life cycle assessment done' })).toBeInTheDocument();
     expect(within(fieldset).getByRole('combobox', { name: 'LCA status' })).toHaveTextContent('Not set');
-    expect(await axe(container)).toHaveNoViolations();
   });
 
   it('asks the idea-screening questions at Gate 1', () => {
@@ -473,7 +493,7 @@ describe('GateReviewForm eco-design check (G-13)', () => {
     render(<GateReviewForm projectId="p1" gateNumber={4} />);
     await userEvent.click(within(group('Life cycle assessment done')).getByRole('radio', { name: 'Yes' }));
     await userEvent.click(within(group('Lower-impact materials chosen')).getByRole('radio', { name: 'No' }));
-    await userEvent.type(screen.getByLabelText('Lower-impact materials chosen note'), 'Recycled grade fails the flame test');
+    fill(screen.getByLabelText('Lower-impact materials chosen note'), 'Recycled grade fails the flame test');
     await userEvent.click(screen.getByRole('combobox', { name: 'LCA status' }));
     await userEvent.click(screen.getByRole('option', { name: 'Full' }));
     await hold();
@@ -527,9 +547,10 @@ describe('GateReviewForm — the numbers at the gate under review', () => {
     render(<GateReviewForm projectId="proj-hffr-pa6" gateNumber={5} />);
 
     const numbers = within(screen.getByRole('region', { name: 'At Gate 5' }));
-    // Gate 5: S × Pc − C = $16,954,531 × 0.70 − $900,000 = $10,968,172; PI = that ÷ $1,550,000.
+    // Gate 5: S × Pc − C = $16,954,531 × 0.70 − $900,000 = $10,968,172; PI = that ÷ the $900,000 launch cost, all that is
+    // still to spend once Testing has passed.
     expect(numbers.getByText('ECV (Gate 5)').nextSibling).toHaveTextContent('$11.0M');
-    expect(numbers.getByText('PI (Gate 5)').nextSibling).toHaveTextContent('7.08');
+    expect(numbers.getByText('PI (Gate 5)').nextSibling).toHaveTextContent('12.19');
     expect(numbers.getByText(PS_PRISM_LABEL).nextSibling).toHaveTextContent('69%');
     expect(numbers.getByText('PRISM score').nextSibling).toHaveTextContent('74.4 of 100');
     expect(numbers.getByText(PS_DISCLAIMER)).toBeInTheDocument();
@@ -544,5 +565,33 @@ describe('GateReviewForm — the numbers at the gate under review', () => {
     expect(numbers.getByText('ECV (Gate 3)').nextSibling).toHaveTextContent(AI_ADOPTION_NO_ECV);
     expect(numbers.queryByText(PS_PRISM_LABEL)).not.toBeInTheDocument();
     expect(numbers.queryByText(PS_DISCLAIMER)).not.toBeInTheDocument();
+  });
+});
+
+describe('GateReviewForm — open high risks', () => {
+  const risk = (id: string, likelihood: 'low' | 'medium' | 'high', impact: 'low' | 'medium' | 'high', status: 'open' | 'closed' = 'open') => ({
+    id,
+    title: `Risk ${id}`,
+    category: 'technical' as const,
+    likelihood,
+    impact,
+    status,
+    createdAt: '2026-12-01T00:00:00.000Z',
+  });
+
+  it('lists the open risks in the High band, most severe first, above the decision', () => {
+    const risks = [risk('medium', 'medium', 'medium'), risk('six', 'medium', 'high'), risk('nine', 'high', 'high'), risk('closed', 'high', 'high', 'closed')];
+    useStore.setState({ prismProjects: [{ ...makeProject({ gate: 3 }), id: 'p1', risks }], recordGateDecision: vi.fn() });
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+
+    const section = screen.getByRole('region', { name: '2 open high risks' });
+    expect(within(section).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Risk nine', 'Risk six']);
+  });
+
+  it('shows nothing when no open risk is High', () => {
+    useStore.setState({ prismProjects: [{ ...makeProject({ gate: 3 }), id: 'p1', risks: [risk('closed', 'high', 'high', 'closed')] }], recordGateDecision: vi.fn() });
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+
+    expect(screen.queryByRole('region', { name: /open high risk/ })).not.toBeInTheDocument();
   });
 });

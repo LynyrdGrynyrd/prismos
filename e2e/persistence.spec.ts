@@ -21,17 +21,18 @@ async function storedProject(page: Page, id: string): Promise<StoredProject | un
   return (await storedProjects(page)).find((p) => p.id === id);
 }
 
-async function expectNoOkrsAfterReset(page: Page): Promise<void> {
+/** The sample company's objectives and bucket targets go with its projects. */
+async function expectDefaultsAfterReset(page: Page): Promise<void> {
   await page.goto('/portfolio');
   await expect(page.getByRole('heading', { name: 'No Objectives Yet' })).toBeVisible();
   await expect(page.getByRole('figure', { name: /Have No Project Behind/ })).toHaveCount(0);
   const settings = await page.evaluate(
     () =>
-      (JSON.parse(localStorage.getItem('prismos-prism-portfolio') ?? '{}') as { settings: { strategicBuckets: unknown[] } })
+      (JSON.parse(localStorage.getItem('prismos-prism-portfolio') ?? '{}') as { settings: { strategicBuckets: { name: string }[] } })
         .settings,
   );
   expect(settings).not.toHaveProperty('okrs');
-  expect(settings.strategicBuckets).toHaveLength(4);
+  expect(settings.strategicBuckets.map(({ name }) => name)).toEqual(['Incremental', 'Adjacent', 'Transformational', 'Radical']);
   expect(await storedObjectiveIds(page)).toEqual([]);
 }
 
@@ -75,16 +76,16 @@ test.describe('Persistence', () => {
     expect(await storedProjects(page)).toEqual([]);
   });
 
-  test('Start Fresh keeps the buckets and drops the demo OKRs', async ({ page }) => {
+  test('Start Fresh drops the sample company\'s OKRs and bucket targets', async ({ page }) => {
     await page.goto('/dashboard');
     await page.getByRole('button', { name: 'Start Fresh' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Start fresh' }).click();
     await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeHidden();
 
-    await expectNoOkrsAfterReset(page);
+    await expectDefaultsAfterReset(page);
   });
 
-  test('Clear All keeps the buckets and drops the demo OKRs', async ({ page }) => {
+  test('Clear All drops the sample company\'s OKRs and bucket targets', async ({ page }) => {
     await page.goto('/dashboard');
     await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
     await page.goto('/settings');
@@ -93,7 +94,7 @@ test.describe('Persistence', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Yes, clear everything' }).click();
     await expect(page.getByText('All portfolio data cleared')).toBeVisible();
 
-    await expectNoOkrsAfterReset(page);
+    await expectDefaultsAfterReset(page);
   });
 
   test('a browser saved with OKRs in the portfolio settings moves them to objectives once', async ({ page }) => {
@@ -157,12 +158,16 @@ test.describe('Persistence', () => {
     await dialog.getByPlaceholder('Sponsor name').fill('E2E Sponsor');
     await dialog.getByPlaceholder('Project summary and objectives').fill('Must not be saved over the unread value.');
     await dialog.getByRole('button', { name: 'Add Project' }).click();
-    await expect(dialog).toBeHidden();
+    // The save is refused, so the form keeps what was typed and nothing says it was added.
+    await expect(page.getByText(`“${PROJECT_NAME}” could not be saved.`)).toBeVisible();
+    await expect(page.getByText('Project added')).toHaveCount(0);
+    await expect(dialog.getByPlaceholder('Project name')).toHaveValue(PROJECT_NAME);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await expect(banner).toBeVisible();
     expect(await storedRaw()).toBe(raw);
 
-    // C-02: Reset asks first, and Cancel keeps the unread value.
+    // Reset asks first, and Cancel keeps the unread value.
     await banner.getByRole('button', { name: 'Reset projects' }).click();
     const confirm = page.getByRole('alertdialog', { name: 'Delete the saved projects?' });
     await confirm.getByRole('button', { name: 'Cancel' }).click();
@@ -189,7 +194,7 @@ test.describe('Persistence', () => {
     expect(await storedProject(page, 'proj-novabind')).toMatchObject({ stage: 'business-case', gateNumber: 2 });
   });
 
-  test('the LCA status saves, survives a reload and reaches the one-pager (G-13)', async ({ page }) => {
+  test('the LCA status saves, survives a reload and reaches the one-pager', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6');
     await page.getByRole('button', { name: 'Edit project' }).click();
     await page.getByRole('radiogroup', { name: 'LCA status' }).getByRole('radio', { name: 'Full', exact: true }).click();
@@ -213,6 +218,7 @@ test.describe('Persistence', () => {
 
     await page.getByRole('button', { name: 'New Review' }).click();
     const dialog = page.getByRole('dialog', { name: 'Gate 3 Review' });
+    await dialog.getByRole('button', { name: 'All met' }).click();
     await dialog.getByRole('radio', { name: 'Go', exact: true }).click();
     await dialog.getByLabel('Next gate date').fill('2027-03-01');
     await dialog.getByLabel(/Rationale/).fill('Business case approved.');
@@ -231,10 +237,11 @@ test.describe('Persistence', () => {
   test('demo ECVs come from the formulas, and Gate 1 shows none', async ({ page }) => {
     await loadCooperCaseStudies(page);
     await page.goto('/pipeline/proj-robo-picker');
-    await expect(page.getByLabel('positive ECV').locator('..')).toHaveText('$1.1M');
+    const summary = page.getByRole('region', { name: 'Summary' });
+    await expect(summary.getByText('$1.1M', { exact: true })).toBeVisible();
 
     await page.goto('/pipeline/proj-flexseal-360');
-    await expect(page.getByText('Gate 1: scorecard only')).toBeVisible();
-    await expect(page.getByLabel(/(positive|negative) ECV/)).toHaveCount(0);
+    await expect(summary.getByText('Too early at Gate 1')).toBeVisible();
+    await expect(summary.getByText(/\$/)).toHaveCount(0);
   });
 });

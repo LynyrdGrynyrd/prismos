@@ -15,7 +15,7 @@ describe('SubmitIdeaModal', () => {
     expect(title).toHaveClass('font-semibold', 'font-display');
   });
 
-  it('ties each error to its field and focuses the first invalid one (C-06)', async () => {
+  it('ties each error to its field and focuses the first invalid one', async () => {
     const user = userEvent.setup();
     render(<SubmitIdeaModal open onOpenChange={vi.fn()} />);
     const title = screen.getByRole('textbox', { name: /^Title/ });
@@ -34,7 +34,7 @@ describe('SubmitIdeaModal', () => {
     expect(await axe(screen.getByRole('dialog'))).toHaveNoViolations();
   });
 
-  // Owner, 2026-12-15: scores are chosen with the 0-10 buttons Review Idea uses (C-10), not typed.
+  // Owner, 2026-12-15: scores are chosen with the 0-10 buttons Review Idea uses, not typed.
   describe('initial score', () => {
     beforeEach(() => useStore.setState({ prismIdeas: [] }));
 

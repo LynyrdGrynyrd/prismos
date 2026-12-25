@@ -28,7 +28,7 @@ describe('localStorage DAL read failures', () => {
     window.localStorage.setItem(PROJECTS_KEY, '{not json');
 
     expect(await localStorageDAL.projects.list()).toEqual([]);
-    expect(getStorageFailures()).toEqual([{ key: PROJECTS_KEY, raw: '{not json' }]);
+    expect(getStorageFailures()).toEqual([{ key: PROJECTS_KEY, raw: '{not json', unread: null, kept: 0 }]);
 
     await expect(localStorageDAL.projects.create(projectA)).rejects.toThrow(/could not be read/);
     expect(window.localStorage.getItem(PROJECTS_KEY)).toBe('{not json');
@@ -39,6 +39,7 @@ describe('localStorage DAL read failures', () => {
     window.localStorage.setItem(PROJECTS_KEY, raw);
 
     expect((await localStorageDAL.projects.list()).map((p) => p.id)).toEqual([projectA.id]);
+    expect(getStorageFailures()).toEqual([{ key: PROJECTS_KEY, raw, unread: 1, kept: 1 }]);
     await expect(localStorageDAL.projects.update(projectA.id, projectA)).rejects.toThrow();
     expect(window.localStorage.getItem(PROJECTS_KEY)).toBe(raw);
 
@@ -72,6 +73,22 @@ describe('localStorage DAL read failures', () => {
     expect(listener).toHaveBeenCalledTimes(2);
     expect(window.localStorage.getItem(GATE_REVIEWS_KEY)).toBe('[]');
     unsubscribe();
+  });
+
+  it('a key another tab has repaired since reads again, and Reset does not put the old copy over it', async () => {
+    window.localStorage.setItem(PROJECTS_KEY, JSON.stringify([projectA, { id: 'half' }]));
+    await localStorageDAL.projects.list();
+    const repaired = JSON.stringify([projectA, projectB]);
+    window.localStorage.setItem(PROJECTS_KEY, repaired);
+
+    resetStoredData(PROJECTS_KEY);
+    expect(window.localStorage.getItem(PROJECTS_KEY)).toBe(repaired);
+
+    window.localStorage.setItem(PROJECTS_KEY, '{not json');
+    await localStorageDAL.projects.list();
+    window.localStorage.setItem(PROJECTS_KEY, repaired);
+    expect(await localStorageDAL.projects.list()).toHaveLength(2);
+    expect(getStorageFailures()).toEqual([]);
   });
 
   it('removes an unreadable portfolio on reset', async () => {

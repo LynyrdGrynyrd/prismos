@@ -1,14 +1,19 @@
+import { currentMonteCarlo } from '@/modules/financials/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { localStorageDAL } from '@/composition/data/dal-client';
-import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
+import { localStorageDAL, resetStorageFailuresForTests } from '@/composition/data/dal-client';
+import { DalHttpError, resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { useStore } from '@/composition/store/index';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import { reviewGate } from '@/modules/gates/model/decision-outcome';
 import type { GateDecisionInput } from '@/modules/gates/state/gate-review-slice';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { MATERIALS_PROJECTS } from '@/composition/demo/demo-materials';
 import { calculateAllFinancials } from '@/modules/financials/model';
 import type { PrismProject } from '@/modules/projects/model';
 import { flushQueuedPrismProjectWrites, resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
+
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+vi.mock('sonner', () => ({ toast }));
 
 function makeLocalStorageMock() {
   const store: Record<string, string> = {};
@@ -35,6 +40,7 @@ const PROJECT = makeProject({ id: 'p-test', stage: 'development', gateNumber: 3 
 function makeReviewInput(overrides: Partial<GateDecisionInput> = {}): GateDecisionInput {
   return {
     projectId: 'p-test',
+    gateNumber: overrides.projectId === undefined ? (reviewGate(project()) ?? 0) : 0,
     reviewDate: '2026-04-25',
     attendees: [],
     deliverables: [],
@@ -52,10 +58,12 @@ describe('gate-review-slice', () => {
   let lsMock: ReturnType<typeof makeLocalStorageMock>;
 
   beforeEach(() => {
+    vi.clearAllMocks();
     lsMock = makeLocalStorageMock();
     Object.defineProperty(window, 'localStorage', { value: lsMock, writable: true });
     lsMock.setItem(PROJECTS_KEY, JSON.stringify([PROJECT]));
     resetDALForTests();
+    resetStorageFailuresForTests();
     setDAL(localStorageDAL);
     useStore.setState({
       prismProjects: [PROJECT],
@@ -89,6 +97,40 @@ describe('gate-review-slice', () => {
       expect(saved[0]!.id).toBe(useStore.getState().gateReviews[0]!.id);
     });
 
+    it('stores the review and the moved project in one write, then says so', async () => {
+      const record = vi.fn(localStorageDAL.gateReviews.record);
+      const update = vi.fn(localStorageDAL.projects.update);
+      setDAL({ ...localStorageDAL, gateReviews: { ...localStorageDAL.gateReviews, record }, projects: { ...localStorageDAL.projects, update } });
+      const onSettled = vi.fn();
+
+      const review = useStore.getState().recordGateDecision(makeReviewInput({ decision: 'kill' }), onSettled)!;
+      expect(onSettled).not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(onSettled).toHaveBeenCalledExactlyOnceWith(true));
+      await flushQueuedPrismProjectWrites();
+
+      expect(record).toHaveBeenCalledExactlyOnceWith(review, project());
+      expect(update).not.toHaveBeenCalled();
+      expect(JSON.parse(lsMock.getItem(PROJECTS_KEY) ?? '[]')).toMatchObject([{ status: 'killed' }]);
+    });
+
+    it('a refused decision leaves neither the review nor the move', async () => {
+      await useStore.getState().loadPrismData();
+      const theirs = { ...PROJECT, name: 'Theirs', updatedAt: '2026-12-14T09:00:00.000Z' };
+      const record = vi.fn().mockRejectedValue(new DalHttpError('DAL API error 409', 409, theirs));
+      setDAL({ ...localStorageDAL, gateReviews: { ...localStorageDAL.gateReviews, record } });
+      const onSettled = vi.fn();
+
+      useStore.getState().recordGateDecision(makeReviewInput({ decision: 'kill' }), onSettled);
+      await vi.waitFor(() => expect(toast.error).toHaveBeenCalled());
+
+      expect(useStore.getState().gateReviews).toEqual([]);
+      expect(project()).toMatchObject({ name: 'Theirs', status: 'active', stage: 'development' });
+      expect(onSettled).toHaveBeenCalledExactlyOnceWith(false);
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+        'Someone else changed “Theirs”, so your change was not saved. Their version is shown.',
+      );
+    });
+
     it('preserves attendees, deliverables, and minutesSummary', () => {
       useStore.getState().recordGateDecision(
         makeReviewInput({
@@ -115,7 +157,7 @@ describe('gate-review-slice', () => {
       expect(project().financials.ecv).toBe(atGate4.ecv);
     });
 
-    it('freezes the criterion scores and the Ps model in force with the decision (handoff block 5)', () => {
+    it('freezes the criterion scores and the Ps model in force with the decision', () => {
       const flagship = MATERIALS_PROJECTS.find((p) => p.id === 'proj-hffr-pa6')!;
       lsMock.setItem(PROJECTS_KEY, JSON.stringify([flagship]));
       // A model other than the default, so the test tells the portfolio's from the code's.
@@ -124,7 +166,7 @@ describe('gate-review-slice', () => {
       useStore.setState({ prismProjects: [flagship], portfolioSettings: { ...settings, psModel } });
 
       const review = useStore.getState().recordGateDecision(
-        makeReviewInput({ projectId: flagship.id, decision: 'hold', rationale: 'Waiting for the plant trial results.' }),
+        makeReviewInput({ projectId: flagship.id, gateNumber: 5, decision: 'hold', rationale: 'Waiting for the plant trial results.' }),
       )!;
 
       expect(review.snapshot?.psModel).toEqual(psModel);
@@ -133,7 +175,7 @@ describe('gate-review-slice', () => {
       useStore.setState({ portfolioSettings: settings });
     });
 
-    it('Go keeps the Monte Carlo summary run at the gate it leaves, and Undo makes it current again (G-09)', () => {
+    it('Go keeps the Monte Carlo summary run at the gate it leaves, and Undo makes it current again', () => {
       const summary = {
         config: {
           iterations: 10_000,
@@ -154,12 +196,12 @@ describe('gate-review-slice', () => {
       const go = useStore.getState().recordGateDecision(makeReviewInput())!;
 
       expect(project().gateNumber).toBe(4);
-      expect(project().financials.monteCarlo).toEqual(summary);
+      expect(currentMonteCarlo(project().financials, 4)).toBeUndefined();
 
       useStore.getState().deleteGateReview(go.id);
 
       expect(project().gateNumber).toBe(3);
-      expect(project().financials.monteCarlo).toEqual(summary);
+      expect(currentMonteCarlo(project().financials, 3)).toMatchObject(summary);
     });
 
     it('Go sets the project\'s next gate date to the one agreed', () => {
@@ -177,7 +219,7 @@ describe('gate-review-slice', () => {
       expect(review.conditions).toEqual(conditions);
     });
 
-    it.each(['go', 'hold'] as const)('a %s clears a requested gate review (G-11)', (decision) => {
+    it.each(['go', 'hold'] as const)('a %s clears a requested gate review', (decision) => {
       useStore.setState({ prismProjects: [{ ...PROJECT, gateReviewRequestedAt: '2026-12-01' }] });
       const review = useStore.getState().recordGateDecision(makeReviewInput({ decision }))!;
       expect('gateReviewRequestedAt' in project()).toBe(false);
@@ -208,6 +250,16 @@ describe('gate-review-slice', () => {
       expect(useStore.getState().recordGateDecision(makeReviewInput())).toBeUndefined();
       expect(useStore.getState().gateReviews).toEqual([]);
       expect(project().status).toBe(status);
+    });
+
+    it('refuses a review of a gate the project has passed since the form opened', () => {
+      const input = makeReviewInput();
+      const gate = input.gateNumber;
+      expect(useStore.getState().recordGateDecision(input)).toMatchObject({ gateNumber: gate });
+      const after = project();
+      expect(useStore.getState().recordGateDecision(input)).toBeUndefined();
+      expect(useStore.getState().gateReviews).toHaveLength(1);
+      expect(project()).toBe(after);
     });
 
     it('refuses a review where no gate closes the stage', () => {
@@ -266,18 +318,56 @@ describe('gate-review-slice', () => {
   });
 
   describe('deleteGateReview', () => {
-    it('deletes the latest review and puts the project back where it stood', () => {
+    it('deletes the latest review and puts the project back where it stood, in the store and in storage', async () => {
       const review = useStore.getState().recordGateDecision(makeReviewInput())!;
+      expect(JSON.parse(lsMock.getItem(PROJECTS_KEY) ?? '[]')).toMatchObject([{ stage: 'testing' }]);
 
-      expect(useStore.getState().deleteGateReview(review.id)).toBe(true);
+      const undone = new Promise<boolean>((resolve) => {
+        expect(useStore.getState().deleteGateReview(review.id, resolve)).toBe(true);
+      });
 
       expect(useStore.getState().gateReviews).toEqual([]);
       expect(project()).toMatchObject({ stage: 'development', gateNumber: 3, status: 'active' });
+      expect(await undone).toBe(true);
       expect(JSON.parse(lsMock.getItem(STORAGE_KEY) ?? '[]')).toEqual([]);
+      expect(JSON.parse(lsMock.getItem(PROJECTS_KEY) ?? '[]')).toMatchObject([{ stage: 'development', gateNumber: 3, status: 'active' }]);
+    });
+
+    it('changes nothing when the process no longer has the stage to go back to, and says why', async () => {
+      // Recycled from testing to development, then moved to the TD process, which has no testing stage.
+      const atGate5 = makeProject({ id: 'p-test', stage: 'testing', gateNumber: 4 });
+      lsMock.setItem(PROJECTS_KEY, JSON.stringify([atGate5]));
+      await useStore.getState().loadPrismData();
+      const recycle = useStore.getState().recordGateDecision(makeReviewInput({ decision: 'recycle', returnStage: 'development' }))!;
+      useStore.getState().updatePrismProject('p-test', { processVariant: 'td' });
+      await flushQueuedPrismProjectWrites();
+      const before = [project(), lsMock.getItem(PROJECTS_KEY), lsMock.getItem(STORAGE_KEY)];
+
+      expect(useStore.getState().deleteGateReview(recycle.id)).toBe(false);
+
+      expect(useStore.getState().gateReviews.map((r) => r.id)).toEqual([recycle.id]);
+      expect([project(), lsMock.getItem(PROJECTS_KEY), lsMock.getItem(STORAGE_KEY)]).toEqual(before);
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith("This decision cannot be undone: the project's process has no Testing stage now.");
+    });
+
+    it('keeps the review when the project cannot be saved', async () => {
+      await useStore.getState().loadPrismData();
+      const review = useStore.getState().recordGateDecision(makeReviewInput())!;
+      await vi.waitFor(() => expect(JSON.parse(lsMock.getItem(STORAGE_KEY) ?? '[]')).toHaveLength(1));
+      setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update: vi.fn().mockRejectedValue(new Error('offline')) } });
+      const onSettled = vi.fn();
+
+      expect(useStore.getState().deleteGateReview(review.id, onSettled)).toBe(true);
+      await vi.waitFor(() => expect(toast.error).toHaveBeenCalled());
+
+      expect(useStore.getState().gateReviews.map((r) => r.id)).toEqual([review.id]);
+      expect(project()).toMatchObject({ stage: 'testing', gateNumber: 4 });
+      expect(JSON.parse(lsMock.getItem(STORAGE_KEY) ?? '[]')).toHaveLength(1);
+      expect(onSettled).toHaveBeenCalledExactlyOnceWith(false);
     });
 
     it('restores the gate the project held, even one the map would not give its stage', () => {
-      // Saved before G-02: business-case at Gate 3 (the map gives business-case Gate 2).
+      // Saved by an older version: business-case at Gate 3 (the map gives business-case Gate 2).
       useStore.setState({ prismProjects: [{ ...PROJECT, stage: 'business-case', gateNumber: 3 }] });
       const review = useStore.getState().recordGateDecision(makeReviewInput())!;
       expect(project()).toMatchObject({ stage: 'development', gateNumber: 3 });
@@ -315,7 +405,7 @@ describe('gate-review-slice', () => {
       expect(project().gateReviewRequestedAt).toBe('2026-12-01');
     });
 
-    it('puts back the LCA status the review changed, or clears one it added (G-13)', () => {
+    it('puts back the LCA status the review changed, or clears one it added', () => {
       useStore.setState({ prismProjects: [{ ...PROJECT, lcaStatus: 'preliminary' }] });
       const go = useStore.getState().recordGateDecision(makeReviewInput({ lcaStatus: 'full' }))!;
       expect(project().lcaStatus).toBe('full');

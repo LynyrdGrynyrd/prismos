@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CustomerQualification } from '../prism-project';
-import { moveQualificationStage, qualificationStepStatus, stagesSkippedBy } from '../qualification-history';
+import { CustomerQualificationSchema, type CustomerQualification } from '../prism-project';
+import { moveQualificationStage, newQualification, qualificationStepStatus, stagesSkippedBy } from '../qualification-history';
 
 const T1 = '2026-06-01T09:00:00.000Z';
 const T2 = '2026-07-01T09:00:00.000Z';
@@ -13,6 +13,17 @@ const fresh: CustomerQualification = {
   trials: [],
   stageHistory: [{ stage: 'sample-request', at: T1, skipped: false }],
 };
+
+describe('newQualification', () => {
+  it('starts the customer at sample request, reached now, with no trials', () => {
+    const added = { id: 'cq-1', ...newQualification('Pouch Converter', T1) };
+
+    expect(added).toEqual(fresh);
+    expect(CustomerQualificationSchema.parse(added)).toEqual(added);
+    expect(qualificationStepStatus(added, 'sample-request')).toBe('reached');
+    expect(stagesSkippedBy(added, 'lab-trial')).toEqual([]);
+  });
+});
 
 describe('moveQualificationStage', () => {
   it('records the two steps a jump passes over as skipped', () => {

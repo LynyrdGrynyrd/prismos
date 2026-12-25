@@ -16,7 +16,7 @@ function value(term: string) {
   return screen.getByText(term, { selector: 'dt' }).nextElementSibling?.textContent;
 }
 
-describe('CaseStudy (U-33)', () => {
+describe('CaseStudy', () => {
   it('works the flagship at Gate 4, the gate its formula and labels are written for', () => {
     expect(flagship.gateNumber).toBe(4);
   });
@@ -26,7 +26,9 @@ describe('CaseStudy (U-33)', () => {
     const financials = calculateAllFinancials(flagship.financials, 4);
     expect(value('ECV (Gate 4)')).toBe(formatCurrencyShort(financials.ecv!));
     expect(value('PI')).toBe(financials.productivityIndex!.toFixed(2));
-    const { pv, probabilityCommercialSuccess: pc, probabilityValidationSuccess: pv2, commercializationCost: c, validationCost: v } = financials;
+    const { pv, probabilityCommercialSuccess: pc, probabilityValidationSuccess: pv2, commercializationCost: c } = financials;
+    // Testing has spent $210,000 of its $650,000, so $440,000 is still ahead.
+    const v = 440_000;
     expect(screen.getByText(
       `= ${formatCurrency(pv)} × ${pc.toFixed(2)} × ${pv2.toFixed(2)} − ${formatCurrency(c)} × ${pv2.toFixed(2)} − ${formatCurrency(v)} = ${formatCurrency(financials.ecv!)}`,
     )).toBeInTheDocument();
@@ -53,8 +55,8 @@ describe('CaseStudy (U-33)', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     const history = screen.getByRole('list', { name: 'Gate History' });
     expect(within(history).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      expect.stringMatching(/^Gate 3: Go, Dec 10, 2025\. .*4 of 4 deliverables done, 3 of 3 signed off\.$/),
-      expect.stringMatching(/^Gate 4: Conditional Go, Aug 12, 2026\. .*3 of 3 deliverables done, 3 of 3 signed off\. Condition: Spec approval at Tier 1 battery-pack supplier, due Feb 15, 2027\.$/),
+      expect.stringMatching(/^Gate 3: Go, Dec 10, 2025\. .*6 of 6 deliverables done, 3 of 3 signed off\.$/),
+      expect.stringMatching(/^Gate 4: Conditional Go, Aug 12, 2026\. .*4 of 4 deliverables done, 3 of 3 signed off\. Condition: Spec approval at Tier 1 battery-pack supplier, due Feb 15, 2027\.$/),
     ]);
     const customers = screen.getByRole('table', { name: 'Customer Qualification' });
     expect(within(customers).getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual([

@@ -6,7 +6,6 @@ import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
 import { ScenarioPageContent } from '../ScenarioPageContent';
 
-vi.mock('../OptimizerCompareCard', () => ({ OptimizerCompareCard: () => null }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const SAVED: Scenario = {
@@ -40,7 +39,7 @@ describe('ScenarioPageContent', () => {
     });
   });
 
-  it('keeps edits to a loaded scenario on screen until Update stores them (A-12)', async () => {
+  it('keeps edits to a loaded scenario on screen until Update stores them', async () => {
     const user = userEvent.setup();
     render(<ScenarioPageContent />);
     await loadSaved(user);
@@ -56,7 +55,7 @@ describe('ScenarioPageContent', () => {
     expect(stored()?.includedProjectIds).toEqual(['a']);
   });
 
-  it('deletes the loaded scenario after asking, and keeps focus on the page (A-13)', async () => {
+  it('deletes the loaded scenario after asking, and keeps focus on the page', async () => {
     const user = userEvent.setup();
     render(<ScenarioPageContent />);
     expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
@@ -75,7 +74,38 @@ describe('ScenarioPageContent', () => {
     await waitFor(() => expect(screen.getByLabelText('Scenario name')).toHaveFocus());
   });
 
-  it('lets a role without edit:projects try scenarios but not save or delete them (D-02)', async () => {
+  it('applies a budget run to the draft alone, and Undo puts the ticks back', async () => {
+    const user = userEvent.setup();
+    const { financials } = makeProject();
+    useStore.setState({
+      prismProjects: [
+        makeProject({ id: 'a', name: 'Alpha', financials: { ...financials, ecv: 5_000_000, resourcesRemaining: 1_000_000 } }),
+        makeProject({ id: 'b', name: 'Beta', financials: { ...financials, ecv: -807_000, resourcesRemaining: 1_000_000 } }),
+      ],
+    });
+    render(<ScenarioPageContent />);
+    await loadSaved(user);
+    // One optimizer: one budget field and one Run on the page.
+    expect(screen.getAllByRole('textbox', { name: /budget|constraint/i })).toHaveLength(1);
+    await user.type(screen.getByLabelText('Budget ($)'), '9000000');
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    expect(screen.getByRole('checkbox', { name: /^Alpha/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /^Beta/ })).not.toBeChecked();
+    expect(within(screen.getByRole('list', { name: 'Hold' })).getByText('Beta')).toBeInTheDocument();
+    expect(stored()?.includedProjectIds).toEqual(['a', 'b']);
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByRole('checkbox', { name: /^Beta/ })).toBeChecked();
+
+    // Stored with Update, a run can still be undone, and the next Update stores that.
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    await user.click(screen.getByRole('button', { name: 'Update' }));
+    expect(stored()?.includedProjectIds).toEqual(['a']);
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await user.click(screen.getByRole('button', { name: 'Update' }));
+    expect(stored()?.includedProjectIds).toEqual(['a', 'b']);
+  });
+
+  it('lets a role without edit:projects try scenarios but not save or delete them', async () => {
     const user = userEvent.setup();
     useStore.setState({ viewerRole: 'evaluator' });
     onTestFinished(() => useStore.setState({ viewerRole: null }));

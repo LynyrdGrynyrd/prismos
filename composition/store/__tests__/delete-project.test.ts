@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { localStorageDAL } from '@/composition/data/dal-client';
+import { localStorageDAL, resetStorageFailuresForTests } from '@/composition/data/dal-client';
 import { useStore } from '@/composition/store';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
@@ -9,7 +9,8 @@ import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import type { ScorecardRecord } from '@/modules/strategy/model';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('sonner', () => ({ toast }));
 
 const STAMP = '2026-12-01T00:00:00.000Z';
 
@@ -63,8 +64,6 @@ const scenario: Scenario = {
   id: 's1',
   name: 'Both',
   includedProjectIds: ['gone', 'kept'],
-  resourceConstraint: 1,
-  resourceUnit: 'dollars',
   createdAt: STAMP,
   updatedAt: STAMP,
 };
@@ -81,8 +80,10 @@ const scorecard = (id: string, projectId: string): ScorecardRecord => ({
 
 describe('the store\'s deleteProject', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     window.localStorage.clear();
     resetDALForTests();
+    resetStorageFailuresForTests();
     setDAL(localStorageDAL);
     useStore.setState({
       prismProjects: [makeProject({ id: 'gone' }), makeProject({ id: 'kept' })],
@@ -109,13 +110,36 @@ describe('the store\'s deleteProject', () => {
     expect(state.prismIdeas.find((i) => i.id === 'idea-kept')?.promotedToProjectId).toBe('kept');
   });
 
-  it('keeps the promoting idea promoted, without the link, in the store and in storage', () => {
-    useStore.getState().deleteProject('gone');
+  it('keeps the promoting idea promoted, without the link, in the store and in storage', async () => {
+    await useStore.getState().deleteProject('gone');
 
     const inStore = useStore.getState().prismIdeas.find((i) => i.id === 'idea-gone');
     expect(inStore?.status).toBe('promoted');
     expect(inStore && 'promotedToProjectId' in inStore).toBe(false);
     const stored: IdeaModel[] = JSON.parse(window.localStorage.getItem('prismos-prism-ideas') ?? '[]');
     expect(stored.find((i) => i.id === 'idea-gone')).not.toHaveProperty('promotedToProjectId');
+    expect(toast.success).toHaveBeenCalledWith('Project deleted');
+  });
+
+  it('puts the project and everything that points at it back when the delete is refused', async () => {
+    const { prismProjects, gateReviews, postLaunchReviews, scenarios, scorecards, prismIdeas } = useStore.getState();
+    const refuse = vi.fn().mockRejectedValue(new Error('offline'));
+    setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, delete: refuse } });
+    // The load says how a refused write puts a project back.
+    window.localStorage.setItem('prismos-prism-projects', JSON.stringify(prismProjects));
+    await useStore.getState().loadPrismData();
+
+    await useStore.getState().deleteProject('gone');
+
+    const state = useStore.getState();
+    const ids = (records: { id: string }[]) => records.map((record) => record.id).sort();
+    expect(ids(state.prismProjects)).toEqual(ids(prismProjects));
+    expect(ids(state.gateReviews)).toEqual(ids(gateReviews));
+    expect(ids(state.postLaunchReviews)).toEqual(ids(postLaunchReviews));
+    expect(ids(state.scorecards)).toEqual(ids(scorecards));
+    expect(state.scenarios).toEqual(scenarios);
+    expect(state.prismIdeas).toEqual(prismIdeas);
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith('“Test Project” could not be deleted, so it is back.');
   });
 });

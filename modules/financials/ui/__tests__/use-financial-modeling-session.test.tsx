@@ -1,15 +1,7 @@
 import { renderHook, act } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from '@/composition/store';
 import type { PrismProject } from '@/modules/projects/model';
-
-const { mockFlushQueuedPrismProjectWrites } = vi.hoisted(() => ({
-  mockFlushQueuedPrismProjectWrites: vi.fn(),
-}));
-
-vi.mock('@/modules/projects/state/prism-project-write', () => ({
-  flushQueuedPrismProjectWrites: mockFlushQueuedPrismProjectWrites,
-}));
 
 import { useFinancialModelingSession } from '../use-financial-modeling-session';
 
@@ -57,76 +49,39 @@ const BASE_PROJECT: PrismProject = {
 
 describe('useFinancialModelingSession', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
-    mockFlushQueuedPrismProjectWrites.mockReset();
     useStore.setState({
       prismProjects: [BASE_PROJECT],
       updateFinancials: vi.fn(),
     });
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  const updateFinancials = () => useStore.getState().updateFinancials as ReturnType<typeof vi.fn>;
 
-  // B-02: removing by year took out every row of that year.
-  it('removes only the cash flow at the given index', () => {
-    const cashFlows = [
-      { year: 3, amount: 3_900_000 },
-      { year: 3, amount: 100_000 },
-      { year: 4, amount: 400 },
-    ];
-    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, financials: { ...ZERO_FINANCIALS, cashFlows } }] });
-    const { result } = renderHook(() => useFinancialModelingSession('proj-fin-1'));
-
-    act(() => {
-      result.current.handleRemoveCashFlow(1);
-    });
-
-    expect(result.current.financials?.cashFlows).toEqual([
-      { year: 3, amount: 3_900_000 },
-      { year: 4, amount: 400 },
-    ]);
-  });
-
-  it('reflects optimistic financial edits before the store flush runs', () => {
-    const { result } = renderHook(() => useFinancialModelingSession('proj-fin-1'));
-
-    act(() => {
-      result.current.handleUpdate({ devCost: 250 });
-    });
-
-    expect(result.current.financials?.devCost).toBe(250);
-
-    const updateFinancials = useStore.getState().updateFinancials as ReturnType<typeof vi.fn>;
-    expect(updateFinancials).not.toHaveBeenCalled();
-  });
-
-  it('flushes multiple financial edits through one store update', () => {
+  // The project write queue already batches the saves (750 ms) and flushes them on page hide.
+  it('sends each edit to the store as it comes', () => {
     const { result } = renderHook(() => useFinancialModelingSession('proj-fin-1'));
 
     act(() => {
       result.current.handleUpdate({ devCost: 250 });
       result.current.handleUpdate({ discountRate: 0.08 });
-      result.current.handleAddCashFlow({ year: 2, amount: 5_000 });
+      result.current.handleUpdate({ plannedCostByStage: { development: 9 }, actualCostByStage: { testing: 4 } });
     });
 
-    const updateFinancials = useStore.getState().updateFinancials as ReturnType<typeof vi.fn>;
-    expect(updateFinancials).not.toHaveBeenCalled();
+    expect(updateFinancials().mock.calls).toEqual([
+      ['proj-fin-1', { devCost: 250 }],
+      ['proj-fin-1', { discountRate: 0.08 }],
+      ['proj-fin-1', { plannedCostByStage: { development: 9 }, actualCostByStage: { testing: 4 } }],
+    ]);
+  });
 
-    act(() => {
-      vi.advanceTimersByTime(400);
-    });
+  it('edits the cash flows the project has when the edit runs, not when it was made', () => {
+    const { result } = renderHook(() => useFinancialModelingSession('proj-fin-1'));
+    const { handleEditCashFlows } = result.current;
+    // As an Undo pressed after another edit: the handler is the old one.
+    act(() => useStore.setState({ prismProjects: [{ ...BASE_PROJECT, financials: { ...ZERO_FINANCIALS, cashFlows: [{ year: 1, amount: 7 }] } }] }));
+    act(() => handleEditCashFlows((current) => [...current, { year: 2, amount: 5_000 }]));
 
-    expect(updateFinancials).toHaveBeenCalledTimes(1);
-    expect(updateFinancials).toHaveBeenCalledWith('proj-fin-1', {
-      devCost: 250,
-      discountRate: 0.08,
-      cashFlows: [
-        { year: 1, amount: 1_000 },
-        { year: 2, amount: 5_000 },
-      ],
-    });
+    expect(updateFinancials()).toHaveBeenCalledWith('proj-fin-1', { cashFlows: [{ year: 1, amount: 7 }, { year: 2, amount: 5_000 }] });
   });
 
   // Found in the manual check, 2026-12-15: the form stamped the entry, but this session dropped it.
@@ -136,32 +91,21 @@ describe('useFinancialModelingSession', () => {
     act(() => {
       result.current.handleUpdate({ probabilityCommercialSuccess: 0.72, probabilitiesSetAt: '2026-12-15T20:00:00.000Z' });
     });
-    act(() => {
-      vi.advanceTimersByTime(400);
-    });
 
-    const updateFinancials = useStore.getState().updateFinancials as ReturnType<typeof vi.fn>;
-    expect(updateFinancials).toHaveBeenCalledWith('proj-fin-1', {
+    expect(updateFinancials()).toHaveBeenCalledWith('proj-fin-1', {
       probabilityCommercialSuccess: 0.72,
       probabilitiesSetAt: '2026-12-15T20:00:00.000Z',
     });
   });
 
-  it('flushes pending edits on unmount and forces queued persistence out', () => {
-    const { result, unmount } = renderHook(() => useFinancialModelingSession('proj-fin-1'));
+  it('passes on only the fields a user edits, never the derived ones', () => {
+    const { result } = renderHook(() => useFinancialModelingSession('proj-fin-1'));
 
     act(() => {
-      result.current.handleUpdate({ resourcesRemaining: 42_000 });
+      result.current.handleUpdate({ ecv: 999, pv: 1 });
+      result.current.handleUpdate({ resourcesRemaining: 42_000, ecv: 5 });
     });
 
-    const updateFinancials = useStore.getState().updateFinancials as ReturnType<typeof vi.fn>;
-
-    unmount();
-
-    expect(updateFinancials).toHaveBeenCalledTimes(1);
-    expect(updateFinancials).toHaveBeenCalledWith('proj-fin-1', {
-      resourcesRemaining: 42_000,
-    });
-    expect(mockFlushQueuedPrismProjectWrites).toHaveBeenCalledTimes(1);
+    expect(updateFinancials().mock.calls).toEqual([['proj-fin-1', { resourcesRemaining: 42_000 }]]);
   });
 });

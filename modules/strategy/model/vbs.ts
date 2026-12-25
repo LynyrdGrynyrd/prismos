@@ -1,5 +1,5 @@
 /**
- * The Value-Based Scorecard (S-09): ten items in three factors, scored 0-10 by gatekeepers, with the
+ * The Value-Based Scorecard: ten items in three factors, scored 0-10 by gatekeepers, with the
  * suggested weights of the 2023 paper's Table 2. Kept apart from PRISM: it never feeds Ps, ECV or PI.
  *
  * @see Cooper, R.G. & Sommer, A.F. (2023). "Value-Based Strategy-Reward-Win Portfolio Management for

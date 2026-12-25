@@ -36,6 +36,30 @@ describe('EcvFormulaReference', () => {
     expect(text).not.toMatch(/= 0\.\d{3}/);
   });
 
+  // The ECV takes only money still ahead, so the reference must not print the full estimates beside it.
+  it('plugs in the costs the ECV used, in whole dollars', async () => {
+    const user = userEvent.setup();
+    const spent = { ...FINANCIALS, pv: 11_949_613.881, actualCostByStage: { development: 250_000 }, riskReturnRatio: 0.33333 };
+    const { container } = render(<EcvFormulaReference gateNumber={3} financials={spent} />);
+    await user.click(screen.getByRole('button', { name: /ECV Formula Reference/ }));
+
+    const text = container.textContent ?? '';
+    for (const line of ['S (payoff, the PV at launch) = $11,949,614', 'D (development, still ahead) = $350,000', 'V (testing, still ahead) = $700,000', 'C (launch, still ahead) = $500,000', '(Ps × S − (D + V + C)) / (D + V + C) = 0.33']) {
+      expect(text).toContain(line);
+    }
+    expect(text).not.toContain('$600,000');
+    expect(text).not.toMatch(/\$[\d,]+\.\d/);
+  });
+
+  it('plugs in nothing while there is no ECV, so no payoff reads $0', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<EcvFormulaReference gateNumber={3} financials={{ ...FINANCIALS, pv: 0, ecv: null }} />);
+    await user.click(screen.getByRole('button', { name: /ECV Formula Reference/ }));
+
+    expect(screen.getByText('Active: Gate 3')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('$');
+  });
+
   // Owner's ruling, 2026-12-15: keep S × Ps × Pf at Gate 2, and say wherever the formula is printed
   // that Cooper (2023, p.86) prints the payoff term without Pf.
   it('says beside the formulas that Cooper prints the Gate 2 payoff term without Pf', async () => {
@@ -54,7 +78,7 @@ describe('EcvFormulaReference', () => {
     render(<EcvFormulaReference gateNumber={3} financials={FINANCIALS} />);
     await user.click(screen.getByRole('button', { name: /ECV Formula Reference/ }));
 
-    expect(screen.getByText('Development, validation and launch remain. Ps = Pc x Pt, Pt = Pd x Pv.')).toBeInTheDocument();
+    expect(screen.getByText('Development, validation and launch remain. Ps = Pc × Pt, Pt = Pd × Pv.')).toBeInTheDocument();
     expect(screen.queryByText(/Post-scoping|Post-ideation/)).toBeNull();
   });
 });

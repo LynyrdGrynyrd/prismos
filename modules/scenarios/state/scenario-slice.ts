@@ -1,18 +1,14 @@
 /**
  * PrismOS Scenario Slice — stores scenario configurations for what-if portfolio analysis.
  *
- * Loads and saves through the DAL only (see `persist` in prism-project-write.ts).
+ * Loads and saves through the DAL only (composition/store/shared-records.ts).
  */
 
-import { produce } from 'immer';
 import type { StateCreator } from 'zustand';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
 import type { AppStore } from '@/composition/store/index';
-import { getDAL } from '@/composition/store/dal-provider';
 import { isActiveProject } from '@/modules/projects/model';
-import { persist } from '@/modules/projects/state';
-
-let scenarioLoadPromise: Promise<void> | null = null;
+import { loadShared, recordWriter, withStored } from '@/composition/store/shared-records';
 
 // ---------------------------------------------------------------------------
 // Slice interface
@@ -25,95 +21,62 @@ export interface ScenarioSlice {
   isScenariosHydrated: boolean;
   /** Load scenarios through the DAL. */
   loadScenarios: () => Promise<void>;
-  /** Create a new scenario with all active projects included by default. */
-  createScenario: (name: string, includedProjectIds?: string[]) => Scenario;
-  /** Partially update an existing scenario by id. */
-  updateScenario: (id: string, patch: Partial<Omit<Scenario, 'id' | 'createdAt'>>) => void;
-  /** Delete a scenario by id. */
-  deleteScenario: (id: string) => void;
-  /** Toggle a project in/out of a scenario's included list. */
-  toggleProjectInScenario: (scenarioId: string, projectId: string) => void;
+  /** Create a new scenario with all active projects included by default. `onSettled` hears whether it was saved. */
+  createScenario: (name: string, includedProjectIds?: string[], onSettled?: (saved: boolean) => void) => Scenario;
+  /** Partially update an existing scenario by id. Resolves to whether it was saved. */
+  updateScenario: (id: string, patch: Partial<Omit<Scenario, 'id' | 'createdAt'>>) => Promise<boolean>;
+  /** Delete a scenario by id. Resolves to whether it is gone. */
+  deleteScenario: (id: string) => Promise<boolean>;
 }
 
 // ---------------------------------------------------------------------------
 // Slice creator
 // ---------------------------------------------------------------------------
 
-export const createScenarioSlice: StateCreator<AppStore, [], [], ScenarioSlice> = (set, get) => ({
-  scenarios: [],
-  isScenariosHydrated: false,
+export const createScenarioSlice: StateCreator<AppStore, [], [], ScenarioSlice> = (set, get) => {
+  const writer = recordWriter<Scenario>({
+    name: (scenario) => `“${scenario.name}”`,
+    putBack: (id, stored) => set((state) => ({ scenarios: withStored(state.scenarios, id, stored) })),
+    reload: () => get().loadScenarios(),
+  });
 
-  loadScenarios: () => {
-    if (scenarioLoadPromise) return scenarioLoadPromise;
+  return {
+    scenarios: [],
+    isScenariosHydrated: false,
 
-    scenarioLoadPromise = (async () => {
-      try {
-        const records = await getDAL().scenarios.list();
-        set({ scenarios: records, isScenariosHydrated: true });
-      } catch (err) {
-        console.error('[scenario-slice] DAL load failed.', err);
-        set({ scenarios: [], isScenariosHydrated: true });
-      }
-    })().finally(() => {
-      scenarioLoadPromise = null;
-    });
-
-    return scenarioLoadPromise;
-  },
-
-  createScenario: (name, includedProjectIds) => {
-    const now = new Date().toISOString();
-    const ids = includedProjectIds ?? get().prismProjects
-      .filter(isActiveProject)
-      .map(p => p.id);
-
-    const newScenario: Scenario = {
-      id: `sc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      name,
-      includedProjectIds: ids,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    set(
-      produce((state: ScenarioSlice) => {
-        state.scenarios.push(newScenario);
+    loadScenarios: () =>
+      loadShared(set, 'scenarios', (dal) => dal.scenarios.list(), (scenarios) => {
+        writer.remember(scenarios);
+        return { scenarios, isScenariosHydrated: true };
       }),
-    );
-    persist((dal) => dal.scenarios.create(newScenario));
 
-    return newScenario;
-  },
+    createScenario: (name, includedProjectIds, onSettled) => {
+      const now = new Date().toISOString();
+      const scenario: Scenario = {
+        id: `sc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        name,
+        includedProjectIds: includedProjectIds ?? get().prismProjects.filter(isActiveProject).map((p) => p.id),
+        createdAt: now,
+        updatedAt: now,
+      };
+      set((state) => ({ scenarios: [...state.scenarios, scenario] }));
+      void writer.save(scenario, (dal) => dal.scenarios.create(scenario)).then(onSettled);
+      return scenario;
+    },
 
-  updateScenario: (id, patch) => {
-    const existing = get().scenarios.find((s) => s.id === id);
-    if (!existing) return;
-    const updated: Scenario = { ...existing, ...patch, updatedAt: new Date().toISOString() };
+    updateScenario: async (id, patch) => {
+      const existing = get().scenarios.find((s) => s.id === id);
+      if (!existing) return false;
+      const updated: Scenario = { ...existing, ...patch, updatedAt: new Date().toISOString() };
+      set((state) => ({ scenarios: withStored(state.scenarios, id, updated) }));
+      return writer.save(updated, (dal) => dal.scenarios.update(id, updated));
+    },
 
-    set(
-      produce((state: ScenarioSlice) => {
-        const idx = state.scenarios.findIndex((s) => s.id === id);
-        if (idx !== -1) state.scenarios[idx] = updated;
-      }),
-    );
-    persist((dal) => dal.scenarios.update(id, updated));
-  },
-
-  deleteScenario: (id) => {
-    set(
-      produce((state: ScenarioSlice) => {
-        state.scenarios = state.scenarios.filter((s) => s.id !== id);
-      }),
-    );
-    persist((dal) => dal.scenarios.delete(id));
-  },
-
-  toggleProjectInScenario: (scenarioId, projectId) => {
-    const scenario = get().scenarios.find((s) => s.id === scenarioId);
-    if (!scenario) return;
-    const includedProjectIds = scenario.includedProjectIds.includes(projectId)
-      ? scenario.includedProjectIds.filter((id) => id !== projectId)
-      : [...scenario.includedProjectIds, projectId];
-    get().updateScenario(scenarioId, { includedProjectIds });
-  },
-});
+    deleteScenario: async (id) => {
+      const existing = get().scenarios.find((s) => s.id === id);
+      if (!existing) return false;
+      set((state) => ({ scenarios: state.scenarios.filter((s) => s.id !== id) }));
+      return writer.remove(existing, (dal) => dal.scenarios.delete(id));
+    },
+  };
+};

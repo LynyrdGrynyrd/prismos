@@ -1,10 +1,13 @@
-import { z } from '@/shared/lib/zod';
-export const BudgetVarianceSummarySchema = z.object({
-  projectId: z.string(),
-  totalPlanned: z.number().nullable(),
-  totalActual: z.number().nullable(),
-  varianceAbsolute: z.number().nullable(),
-  variancePercent: z.number().nullable(),
-  status: z.enum(['on-budget', 'over-budget', 'under-budget', 'no-data']),
-});
-export type BudgetVarianceSummary = z.infer<typeof BudgetVarianceSummarySchema>;
+import type { StageGateStage } from './prism-project';
+
+/** A project's planned and actual spend over the stages that can be compared; computed, never stored. */
+export interface BudgetVarianceSummary {
+  projectId: string;
+  /** The stages both totals cover, in process order. */
+  stages: StageGateStage[];
+  totalPlanned: number | null;
+  totalActual: number | null;
+  varianceAbsolute: number | null;
+  variancePercent: number | null;
+  status: 'on-budget' | 'over-budget' | 'under-budget' | 'no-data';
+}

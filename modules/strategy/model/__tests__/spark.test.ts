@@ -14,7 +14,7 @@ import { teamScoresVisible } from '../scorecard-raters';
 const scores = (values: number[]) => Object.fromEntries(SPARK_ITEM_IDS.map((id, i) => [id, values[i]!]));
 const gatekeeper = (values: number[]) => ({ role: 'gatekeeper' as const, scores: scores(values) });
 
-describe('SPARK (S-11)', () => {
+describe('SPARK', () => {
   it('weighs the seven criteria 2.0, 2.0, 1.5, 1.5, 1.0, 1.0 and 1.0, summing to 10', () => {
     expect(SPARK_CRITERIA.map((c) => c.weight)).toEqual([2, 2, 1.5, 1.5, 1, 1, 1]);
     expect(SPARK_CRITERIA.reduce((sum, c) => sum + c.weight, 0)).toBe(10);

@@ -9,6 +9,7 @@ const store = vi.hoisted(() => ({
   prismProjects: [] as unknown[],
   portfolioSettings: { psModel: undefined as unknown },
   addPrismRaterWithScores: vi.fn(),
+  viewer: null as { id: string; name: string } | null,
 }));
 vi.mock('@/composition/store', () => ({
   useStore: (selector: (state: typeof store) => unknown) => selector(store),
@@ -45,7 +46,7 @@ describe('AddAiRaterModal live Ps', () => {
   });
 });
 
-describe('AddAiRaterModal model (P-03)', () => {
+describe('AddAiRaterModal model', () => {
   const full = Object.fromEntries(subFactorIds.map((id) => [id, 7]));
 
   it('keeps Add AI Rater disabled until the run names its model', async () => {
@@ -79,13 +80,22 @@ describe('AddAiRaterModal model (P-03)', () => {
     store.prismProjects = [];
   });
 
+  it("marks a run as the signed-in member's, who alone may change it", async () => {
+    store.viewer = { id: 'eve', name: 'Eve Evaluator' };
+    await paste(full);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), { target: { value: 'Claude' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add AI Rater' }));
+    expect(store.addPrismRaterWithScores.mock.lastCall?.[2]).toMatchObject({ type: 'ai-generated', userId: 'eve' });
+    store.viewer = null;
+  });
+
   it('has no axe violations with the model field', async () => {
     await paste(full);
     expect(await axe(document.body)).toHaveNoViolations();
   });
 });
 
-describe('AddAiRaterModal audit trail (P-05)', () => {
+describe('AddAiRaterModal audit trail', () => {
   const full = Object.fromEntries(subFactorIds.map((id) => [id, 7]));
   const prompts = [
     { id: 'p-old', kind: 'prism-score', version: 'prism-score/2', text: 'old prompt', copiedAt: '2026-12-11T09:00:00.000Z' },
@@ -161,7 +171,7 @@ describe('AddAiRaterModal audit trail (P-05)', () => {
   });
 });
 
-describe('AddAiRaterModal AI-PRISM output (P-04)', () => {
+describe('AddAiRaterModal AI-PRISM output', () => {
   const scores = Object.fromEntries(subFactorIds.map((id) => [id, 8]));
   const risk = { risk: 'Scale-up yield', likelihood: 'medium', impact: 'high', mitigation: 'Pilot run first.' };
   const run = {
@@ -239,14 +249,14 @@ describe('AddAiRaterModal paste errors', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Cut off at 50,000 characters: ask the model for a shorter answer.');
   });
 
-  it('says which score is out of range, and how many are missing, in plain words (B-23)', async () => {
+  it('says which score is out of range, and how many are missing, in plain words', async () => {
     type(JSON.stringify({ scores: { PA1: 8, PA2: 12 } }));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('PA2 (Superior quality or performance vs. competitors): the score must be a number from 0 to 10. 18 of 20 scores are missing.');
     expect(alert).not.toHaveTextContent(/Schema error|Too big|path:/);
   });
 
-  it('asks for a scores object when the paste has none (B-23)', async () => {
+  it('asks for a scores object when the paste has none', async () => {
     type(JSON.stringify({ PA1: 8 }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Expected a JSON object with a "scores" object of sub-factor scores');
   });

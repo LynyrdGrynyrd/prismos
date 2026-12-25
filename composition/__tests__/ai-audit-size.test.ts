@@ -8,10 +8,10 @@ import { PrismProjectSchema } from '@/modules/projects/model';
 import type { PrismEvaluationModel, PrismRater } from '@/modules/projects/model';
 
 /**
- * P-05: the audit trail keeps every answered prompt and each pasted output, so storage grows with the
+ * The audit trail keeps every answered prompt and each pasted output, so storage grows with the
  * runs. The caps (prompt 60,000 characters, output 50,000) and the retention rule bound it: the
  * flagship with five runs at the caps, each answering its own prompt, stays under 1 MB. Each run
- * also keeps the sections parsed from its paste (P-04), which are no bigger than the paste.
+ * also keeps the sections parsed from its paste, which are no bigger than the paste.
  */
 const text = (n: number) => 'r'.repeat(n);
 const pasted = {
@@ -26,7 +26,7 @@ const pasted = {
 };
 const rawOutput = JSON.stringify(pasted);
 const { output } = parseAiRunOutput(pasted);
-describe('AI audit trail storage (P-05)', () => {
+describe('AI audit trail storage', () => {
   it('keeps the flagship with 5 runs at the caps under 1 MB', () => {
     const flagship = MATERIALS_PROJECTS.find((p) => p.id === 'proj-hffr-pa6')!;
     let evaluation: PrismEvaluationModel = flagship.prismEvaluations.at(-1)!;

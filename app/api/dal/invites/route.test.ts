@@ -14,7 +14,7 @@ const db = drizzle(client, { schema });
 
 vi.mock('@/db/client', () => ({ getDb: () => db }));
 vi.mock('@/app/api/dal/_helpers', () => ({
-  requireDirector: async () => ({ user: { userId: 'director-1', role: 'director' }, error: null }),
+  requirePermission: async () => ({ user: { userId: 'director-1', role: 'director' }, error: null }),
 }));
 
 import { DELETE } from './[id]/route';
@@ -34,7 +34,7 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-// X-05: a director creates, lists and revokes invites; the token is shown once.
+// A director creates, lists and revokes invites; the token is shown once.
 describe('/api/dal/invites', () => {
   it('creates an invite whose token only the response carries, lists it and revokes it', async () => {
     const created = await post({ role: 'viewer' });

@@ -1,9 +1,9 @@
-import type { z } from '@/shared/lib/zod';
+import type * as z from '@/shared/lib/zod';
 import type { ProcessVariant } from '@/modules/projects/model';
 import { checklistSchema } from './checklist';
 
 /**
- * The supply and vulnerability questions a gate review answers (G-12). Asking them at Gates 2, 3 and 4
+ * The supply and vulnerability questions a gate review answers. Asking them at Gates 2, 3 and 4
  * is a PrismOS convention; there is no score, and an answer informs the decision without blocking it.
  *
  * @see Cooper, R.G. (2026). "Managed Instability" ("backup suppliers, alternative materials, and regional
@@ -27,7 +27,7 @@ const SUPPLY_CHECK_GATES: readonly number[] = [2, 3, 4];
 
 /**
  * The questions a review at this gate asks: all seven at Gates 2, 3 and 4, none elsewhere, and none
- * for RAPID, whose AI tools have no materials or manufacturing (S-12).
+ * for RAPID, whose AI tools have no materials or manufacturing.
  */
 export function supplyCheckItems(gate: number, variant: ProcessVariant): readonly SupplyCheckItem[] {
   return variant !== 'rapid' && SUPPLY_CHECK_GATES.includes(gate) ? SUPPLY_CHECK_ITEMS : [];

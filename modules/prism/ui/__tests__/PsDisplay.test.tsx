@@ -31,7 +31,7 @@ describe('PsDisplay', () => {
     const { container } = render(<PsDisplay calculations={makeCalcs(50)} />);
 
     expect(screen.getByText('Ps (PRISM estimate)')).toBeInTheDocument();
-    expect(screen.getByText('Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.')).toBeInTheDocument();
+    expect(screen.getByText('Ps approximation from examples Cooper published (2025), never checked against outcomes. The exact algorithm was not disclosed.')).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -40,7 +40,7 @@ describe('PsDisplay', () => {
     expect(screen.getByText('Lookup table model')).toBeInTheDocument();
   });
 
-  it('renders the Ps as a whole percent, as every screen does (U-38)', () => {
+  it('renders the Ps as a whole percent, as every screen does', () => {
     render(<PsDisplay calculations={makeCalcs(68.5)} />);
     expect(screen.getByText('69%')).toBeInTheDocument();
   });

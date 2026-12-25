@@ -72,6 +72,13 @@ const BASE_PROJECT: PrismProject = {
 // Tests
 // ---------------------------------------------------------------------------
 
+const FIELDS = ['Pessimistic NPV ($)', 'Most-Likely NPV ($)', 'Optimistic NPV ($)'] as const;
+
+/** Types the three NPVs. */
+async function typeRange(user: ReturnType<typeof userEvent.setup>, ...npvs: [string, string, string]) {
+  for (const [i, npv] of npvs.entries()) await user.type(screen.getByLabelText(FIELDS[i]!), npv);
+}
+
 describe('FuzzyPayoffTab', () => {
   beforeEach(() => {
     mockUpdateFuzzyPayoff.mockReset();
@@ -86,23 +93,40 @@ describe('FuzzyPayoffTab', () => {
     expect(screen.getByLabelText(/Optimistic NPV/)).toBeInTheDocument();
   });
 
-  it('pre-populates from ECV when no existing fuzzyPayoff data', () => {
-    // ECV = 1000, so pessimistic = 500, mostLikely = 1000, optimistic = 2000
+  // A range of half and double the ECV counted its risk twice and always read "100% above $0".
+  it('starts empty, whatever the ECV, and says nothing until three numbers are in', async () => {
+    const user = userEvent.setup();
     render(<FuzzyPayoffTab projectId="proj-fpom" />);
-    // B-28: no "Pre-populated from ECV … Adjust as needed." helper text; B-19: a section title.
-    expect(screen.queryByText(/Pre-populated from ECV/)).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'NPV Scenario Inputs' })).toBeInTheDocument();
-    expect(screen.getByLabelText(/Pessimistic NPV/)).toHaveValue('500');
-    expect(screen.getByLabelText(/Most-Likely NPV/)).toHaveValue('1,000');
-    expect(screen.getByLabelText(/Optimistic NPV/)).toHaveValue('2,000');
-  });
+    for (const name of FIELDS) expect(screen.getByLabelText(name)).toHaveValue('');
+    const silent = () => {
+      expect(screen.queryByText('Real Option Value (ROV)')).toBeNull();
+      expect(screen.queryByRole('figure')).toBeNull();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
+    };
+    silent();
 
-  it('shows result cards after valid inputs are present', () => {
-    render(<FuzzyPayoffTab projectId="proj-fpom" />);
-    // With valid defaults (pess=500, ml=1000, opt=2000), results render immediately
+    await user.type(screen.getByLabelText(FIELDS[0]), '500');
+    await user.type(screen.getByLabelText(FIELDS[1]), '1000');
+    silent();
+
+    await user.type(screen.getByLabelText(FIELDS[2]), '2000');
     expect(screen.getByText('Real Option Value (ROV)')).toBeInTheDocument();
     expect(screen.getByText('Success Factor')).toBeInTheDocument();
     expect(screen.getByText('Possibilistic Mean')).toBeInTheDocument();
+  });
+
+  it('Clear empties the fields and the stored range', async () => {
+    const user = userEvent.setup();
+    mockProject = { ...BASE_PROJECT, financials: { ...BASE_PROJECT.financials, fuzzyPayoff: { npvPessimistic: 1, npvMostLikely: 2, npvOptimistic: 3, computedAt: '2026-01-01T00:00:00Z' } } };
+    render(<FuzzyPayoffTab projectId="proj-fpom" />);
+    expect(screen.getByLabelText(FIELDS[1])).toHaveValue('2');
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+
+    expect(mockClearFuzzyPayoff).toHaveBeenCalledExactlyOnceWith('proj-fpom');
+    for (const name of FIELDS) expect(screen.getByLabelText(name)).toHaveValue('');
   });
 
   it('shows uncertainty warning when success factor < 50%', () => {
@@ -131,6 +155,7 @@ describe('FuzzyPayoffTab', () => {
   it('Save button calls updateFuzzyPayoff with correct projectId and values', async () => {
     const user = userEvent.setup();
     render(<FuzzyPayoffTab projectId="proj-fpom" />);
+    await typeRange(user, '500', '1000', '2000');
 
     await user.click(screen.getByRole('button', { name: /save/i }));
 
@@ -150,9 +175,7 @@ describe('FuzzyPayoffTab', () => {
     render(<FuzzyPayoffTab projectId="proj-fpom" />);
 
     // Make optimistic <= pessimistic (invalid ordering)
-    const optInput = screen.getByLabelText(/Optimistic NPV/);
-    await user.clear(optInput);
-    await user.type(optInput, '100');
+    await typeRange(user, '500', '1000', '100');
 
     // pessimistic=500 > optimistic=100 => invalid
     await waitFor(() => {
@@ -160,14 +183,13 @@ describe('FuzzyPayoffTab', () => {
     });
   });
 
-  // B-03: each keystroke was parsed and reformatted, so "-" and "." were dropped.
+  // Each keystroke was parsed and reformatted, so "-" and "." were dropped.
   it('keeps a typed minus and decimal point, and saves them', async () => {
     const user = userEvent.setup();
     render(<FuzzyPayoffTab projectId="proj-fpom" />);
     const pessimistic = screen.getByLabelText(/Pessimistic NPV/);
 
-    await user.clear(pessimistic);
-    await user.type(pessimistic, '-2500.5');
+    await typeRange(user, '-2500.5', '1000', '2000');
     await user.tab();
     expect(pessimistic).toHaveValue('-2,500.5');
 
@@ -175,33 +197,11 @@ describe('FuzzyPayoffTab', () => {
     expect(mockUpdateFuzzyPayoff).toHaveBeenCalledWith('proj-fpom', expect.objectContaining({ npvPessimistic: -2500.5 }));
   });
 
-  it('orders the suggested range when the ECV is negative, in whole dollars', () => {
-    mockProject = { ...BASE_PROJECT, financials: { ...BASE_PROJECT.financials!, ecv: -807_099.123 } };
-    render(<FuzzyPayoffTab projectId="proj-fpom" />);
-
-    expect(screen.getByLabelText(/Pessimistic NPV/)).toHaveValue('-1,614,198');
-    expect(screen.getByLabelText(/Most-Likely NPV/)).toHaveValue('-807,099');
-    expect(screen.getByLabelText(/Optimistic NPV/)).toHaveValue('-403,550');
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  });
-
-  it('opens with empty fields and no error when there is no ECV (Gate 1)', () => {
-    mockProject = { ...BASE_PROJECT, gateNumber: 1, financials: { ...BASE_PROJECT.financials!, ecv: null } };
-    render(<FuzzyPayoffTab projectId="proj-fpom" />);
-
-    expect(screen.getByLabelText(/Pessimistic NPV/)).toHaveValue('');
-    expect(screen.getByLabelText(/Optimistic NPV/)).toHaveValue('');
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /save/i })).toBeDisabled();
-  });
-
   it('says what is wrong when the range is out of order', async () => {
     const user = userEvent.setup();
     render(<FuzzyPayoffTab projectId="proj-fpom" />);
     const optimistic = screen.getByLabelText(/Optimistic NPV/);
-
-    await user.clear(optimistic);
-    await user.type(optimistic, '100');
+    await typeRange(user, '500', '1000', '100');
 
     expect(screen.getByRole('alert')).toHaveTextContent('Pessimistic must be below optimistic, with most likely between them.');
     expect(optimistic).toHaveAttribute('aria-invalid', 'true');

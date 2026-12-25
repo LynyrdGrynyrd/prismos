@@ -15,9 +15,9 @@ import { isActiveProject, type PrismProject } from '@/modules/projects/model';
 import { formatDate, labelize, todayIso } from '@/shared/lib/format-utils';
 
 const STATUS: Record<ConditionStatus, { label: string; Icon: LucideIcon; iconClass: string }> = {
-  met: { label: 'Met', Icon: Check, iconClass: 'text-emerald-600 dark:text-emerald-400' },
+  met: { label: 'Met', Icon: Check, iconClass: 'text-success' },
   open: { label: 'Open', Icon: Clock, iconClass: 'text-muted-foreground' },
-  overdue: { label: 'Overdue', Icon: AlertTriangle, iconClass: 'text-[var(--viz-critical)]' },
+  overdue: { label: 'Overdue', Icon: AlertTriangle, iconClass: 'text-destructive' },
 };
 
 export function ConditionStatusLabel({ status }: { status: ConditionStatus }) {
@@ -40,7 +40,7 @@ export function ConditionText({
 }) {
   const customer = linkedCustomer(condition, project);
   return (
-    <span className="min-w-0">
+    <span className="min-w-0 flex-1 basis-48">
       <span className="font-medium">{condition.text}</span>
       <span className="text-muted-foreground">
         {' '}· {condition.owner} · Due {formatDate(condition.dueDate)}

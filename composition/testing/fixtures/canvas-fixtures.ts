@@ -1,5 +1,5 @@
 /**
- * Shared canvas + project test fixtures for B-1 stage-gated canvas validation.
+ * Shared canvas + project test fixtures for stage-gated canvas validation.
  *
  * Robo-Picker analog regression fixtures (CLAUDE.md mandate for canonical scenarios).
  * Used by canvas-validation tests and ProjectCanvas component tests.

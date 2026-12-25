@@ -3,42 +3,35 @@
 import { useState } from 'react';
 import { Button } from '@/shared/ui/button';
 import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
-import { calculateProductivityIndex } from '@/modules/financials/model';
+import { calculateProductivityIndex, piBand, type PiBand } from '@/modules/financials/model';
+import { STATUS_TONE, type StatusTone } from '@/shared/components/status-tone';
+import { TermText } from '@/shared/components/Term';
 import { Copy } from 'lucide-react';
 import { copyValues } from './copy-values';
-import { CalculatorField, positiveAmountError } from './CalculatorField';
+import { CalculatorField, positiveAmountError, typedNumber } from './CalculatorField';
 
-// 700 in light and 400 in dark pass 4.5:1 as text on the card (C-12); the 600s did not.
-const POOR = 'text-red-700 dark:text-red-400';
-const FAIR = 'text-amber-700 dark:text-amber-400';
-const GOOD = 'text-green-700 dark:text-green-400';
+/** Each band (piBand, a PrismOS convention) as a word, a tone and its range, in scale order. */
+const BANDS: { band: PiBand; label: string; tone: StatusTone; range: string }[] = [
+  { band: 'poor', label: 'Poor', tone: 'danger', range: '< 0.5x' },
+  { band: 'fair', label: 'Fair', tone: 'warning', range: '0.5 – 1.0x' },
+  { band: 'good', label: 'Good', tone: 'success', range: '1.0 – 3.0x' },
+  { band: 'best-in-class', label: 'Best-in-class', tone: 'success', range: '> 3.0x' },
+];
 
 export function ProductivityIndexCalculator() {
   const [ecvText, setEcvText] = useState('2000000');
   const [resourcesText, setResourcesText] = useState('500000');
-  const ecv = parseFloat(ecvText);
-  const resourcesRemaining = parseFloat(resourcesText);
+  const ecv = typedNumber(ecvText);
+  const resourcesRemaining = typedNumber(resourcesText);
 
-  // ECV may be negative; the investment still to be made must be above $0 to divide by (C-13).
+  // ECV may be negative; the investment still to be made must be above $0 to divide by.
   const resourcesError = positiveAmountError(resourcesText);
   const pi = resourcesError !== null || isNaN(ecv) || isNaN(resourcesRemaining)
     ? null
     : calculateProductivityIndex(ecv, resourcesRemaining);
 
-  const getLabel = (ratio: number | null): string => {
-    if (ratio === null) return 'Invalid';
-    if (ratio < 0.5) return 'Poor';
-    if (ratio < 1) return 'Fair';
-    if (ratio <= 3) return 'Good';
-    return 'Best-in-class';
-  };
-
-  const getColor = (ratio: number | null): string => {
-    if (ratio === null) return 'text-muted-foreground';
-    if (ratio < 0.5) return POOR;
-    if (ratio < 1) return FAIR;
-    return GOOD;
-  };
+  const rated = pi === null ? null : BANDS.find(({ band }) => band === piBand(pi))!;
+  const ratedTone = rated === null ? null : STATUS_TONE[rated.tone];
 
   const handleCopy = () => {
     const amount = (n: number) => (isNaN(n) ? NO_VALUE : formatCurrencyShort(n));
@@ -47,7 +40,7 @@ export function ProductivityIndexCalculator() {
   };
 
   return (
-    // Laid out as the other calculators: no card of its own, title or tagline inside the section's card (C-27).
+    // Laid out as the other calculators: no card of its own, title or tagline inside the section's card.
     <div className="space-y-6">
       <div className="space-y-4">
         <CalculatorField
@@ -70,27 +63,28 @@ export function ProductivityIndexCalculator() {
       </div>
 
       {/* Formula Display */}
-      <div className="rounded-md bg-slate-50 p-3 dark:bg-slate-900">
-        <p className="text-xs font-mono text-slate-600 dark:text-slate-400">
-          PI = ECV ÷ Resources Remaining
+      <div className="rounded-md bg-muted p-3">
+        <p className="text-xs font-mono text-muted-foreground">
+          <TermText>PI = ECV ÷ Resources Remaining</TermText>
         </p>
       </div>
 
       {/* Result */}
       <div className="space-y-2">
-        {/* Announced as it changes with an input (C-32). */}
-        <output aria-live="polite" className={`block text-3xl font-bold ${getColor(pi)}`}>
+        {/* Announced as it changes with an input. */}
+        <output aria-live="polite" className={`block text-3xl font-bold ${ratedTone?.text ?? 'text-muted-foreground'}`}>
           {pi === null ? NO_VALUE : `${pi.toFixed(1)}x`}
         </output>
-        {pi !== null && (
+        {rated !== null && ratedTone !== null && (
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-slate-600 dark:text-slate-400">Rating</p>
-              <p className={`text-sm font-semibold ${getColor(pi)}`}>
-                {getLabel(pi)}
+              <p className="text-xs text-muted-foreground">Rating</p>
+              <p className={`flex items-center gap-1 text-sm font-semibold ${ratedTone.text}`}>
+                <ratedTone.Icon className="h-4 w-4" aria-hidden="true" />
+                {rated.label}
               </p>
             </div>
-            <div className="text-right text-xs text-slate-600 dark:text-slate-400">
+            <div className="text-right text-xs text-muted-foreground">
               <p>ECV: {formatCurrencyShort(ecv)}</p>
               <p>Resources: {formatCurrencyShort(resourcesRemaining)}</p>
             </div>
@@ -109,23 +103,20 @@ export function ProductivityIndexCalculator() {
       </Button>
 
       {/* Legend */}
-      <div className="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-800">
-        <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-          Rating Scale
+      <div className="space-y-2 border-t pt-4">
+        <p id="pi-scale" className="text-xs font-semibold text-muted-foreground">
+          Rating scale (PrismOS convention)
         </p>
-        <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-400">
-          <li>
-            <span className={POOR}>●</span> Poor: &lt; 0.5x
-          </li>
-          <li>
-            <span className={FAIR}>●</span> Fair: 0.5 – 1.0x
-          </li>
-          <li>
-            <span className={GOOD}>●</span> Good: 1.0 – 3.0x
-          </li>
-          <li>
-            <span className={GOOD}>●</span> Best-in-class: &gt; 3.0x
-          </li>
+        <ul aria-labelledby="pi-scale" className="space-y-1 text-xs text-muted-foreground">
+          {BANDS.map(({ band, label, tone, range }) => {
+            const { Icon, text } = STATUS_TONE[tone];
+            return (
+              <li key={band} className="flex items-center gap-1.5">
+                <Icon className={`h-3.5 w-3.5 ${text}`} aria-hidden="true" />
+                {label}: {range}
+              </li>
+            );
+          })}
         </ul>
       </div>
     </div>

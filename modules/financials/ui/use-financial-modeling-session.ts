@@ -1,27 +1,28 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback } from 'react';
 import { useShallow } from 'zustand/shallow';
-import { deriveFinancials } from '@/modules/projects/model';
 import { useStore } from '@/composition/store';
-import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
-
-const FINANCIAL_FLUSH_DEBOUNCE_MS = 400;
+import type { CashFlow } from './cash-flow-grid';
 
 const EDITABLE_FINANCIAL_KEYS = [
   'devCost',
   'commercializationCost',
   'validationCost',
   'feasibilityCost',
+  'zeroCosts',
   'discountRate',
   'cashFlows',
   'probabilityDevelopmentSuccess',
   'probabilityValidationSuccess',
   'probabilityCommercialSuccess',
   'probabilityFeasibilitySuccess',
-  // When the probabilities were entered: the form stamps a save that changes one (handoff block 5).
+  // When the probabilities were entered: the form stamps a save that changes one.
   'probabilitiesSetAt',
+  'plannedCostByStage',
+  'actualCostByStage',
+  // Typed in person-days only: in dollars it is derived from the costs.
   'resourcesRemaining',
   'resourcesRemainingUnit',
 ] as const;
@@ -29,6 +30,11 @@ const EDITABLE_FINANCIAL_KEYS = [
 type EditableFinancialKey = (typeof EDITABLE_FINANCIAL_KEYS)[number];
 type FinancialModelingPatch = Partial<Pick<ProjectFinancials, EditableFinancialKey>>;
 
+/**
+ * The Financials tab's edits, sent to the store as they come: it re-derives the project at once,
+ * and the project write queue batches the saves and flushes them when the page hides
+ * (`prism-project-write.ts`). Only the fields a user edits pass; derived values never do.
+ */
 export function useFinancialModelingSession(projectId: string) {
   const { project, updateFinancials } = useStore(
     useShallow((state) => ({
@@ -37,103 +43,27 @@ export function useFinancialModelingSession(projectId: string) {
     })),
   );
 
-  const [pendingPatch, setPendingPatch] = useState<FinancialModelingPatch>({});
-  const pendingPatchRef = useRef<FinancialModelingPatch>(pendingPatch);
+  const handleUpdate = useCallback(
+    (patch: Partial<ProjectFinancials>) => {
+      const editable = pickFinancialModelingPatch(patch);
+      if (Object.keys(editable).length > 0) updateFinancials(projectId, editable);
+    },
+    [projectId, updateFinancials],
+  );
 
-  useEffect(() => {
-    pendingPatchRef.current = pendingPatch;
-  }, [pendingPatch]);
-
-  const financials = useMemo(() => {
-    if (!project) return null;
-    if (Object.keys(pendingPatch).length === 0) {
-      return project.financials;
-    }
-
-    return deriveFinancials({ ...project, financials: { ...project.financials, ...pendingPatch } });
-  }, [pendingPatch, project]);
-
-  const flushPendingPatch = useCallback((persistImmediately = false) => {
-    const patch = pendingPatchRef.current;
-    if (Object.keys(patch).length === 0) return;
-
-    pendingPatchRef.current = {};
-    setPendingPatch((current) => pruneCommittedPatch(current, patch));
-    updateFinancials(projectId, patch);
-
-    if (persistImmediately) {
-      flushQueuedPrismProjectWrites();
-    }
-  }, [projectId, updateFinancials]);
-
-  const mergePendingPatch = useCallback((patch: Partial<ProjectFinancials>) => {
-    const nextPatch = pickFinancialModelingPatch(patch);
-    if (Object.keys(nextPatch).length === 0) return;
-
-    setPendingPatch((current) => ({
-      ...current,
-      ...nextPatch,
-    }));
-  }, []);
-
-  const handleAddCashFlow = useCallback((cashFlow: { year: number; amount: number }) => {
-    if (!financials) return;
-
-    mergePendingPatch({
-      cashFlows: [...financials.cashFlows, cashFlow],
-    });
-  }, [financials, mergePendingPatch]);
-
-  const handleRemoveCashFlow = useCallback((index: number) => {
-    if (!financials) return;
-
-    mergePendingPatch({
-      cashFlows: financials.cashFlows.filter((_, candidate) => candidate !== index),
-    });
-  }, [financials, mergePendingPatch]);
-
-  useEffect(() => {
-    if (Object.keys(pendingPatch).length === 0) return;
-
-    const timeoutId = window.setTimeout(() => {
-      flushPendingPatch();
-    }, FINANCIAL_FLUSH_DEBOUNCE_MS);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [flushPendingPatch, pendingPatch]);
-
-  useEffect(() => {
-    return () => {
-      flushPendingPatch(true);
-    };
-  }, [flushPendingPatch]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const handlePageHide = () => {
-      flushPendingPatch(true);
-    };
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
-        flushPendingPatch(true);
-      }
-    };
-
-    window.addEventListener('pagehide', handlePageHide);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      window.removeEventListener('pagehide', handlePageHide);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [flushPendingPatch]);
+  const handleEditCashFlows = useCallback(
+    (edit: (current: readonly CashFlow[]) => CashFlow[]) => {
+      // Read now, not when the screen last drew: an Undo runs long after its removal.
+      const current = useStore.getState().prismProjects.find((candidate) => candidate.id === projectId);
+      if (current) updateFinancials(projectId, { cashFlows: edit(current.financials.cashFlows) });
+    },
+    [projectId, updateFinancials],
+  );
 
   return {
-    financials,
-    handleAddCashFlow,
-    handleRemoveCashFlow,
-    handleUpdate: mergePendingPatch,
+    financials: project?.financials ?? null,
+    handleEditCashFlows,
+    handleUpdate,
     project,
   };
 }
@@ -145,30 +75,4 @@ function pickFinancialModelingPatch(patch: Partial<ProjectFinancials>): Financia
       return value === undefined ? [] : [[key, value]];
     }),
   ) as FinancialModelingPatch;
-}
-
-function pruneCommittedPatch(
-  current: FinancialModelingPatch,
-  committed: FinancialModelingPatch,
-): FinancialModelingPatch {
-  const next = { ...current };
-
-  for (const [key, value] of Object.entries(committed) as [EditableFinancialKey, FinancialModelingPatch[EditableFinancialKey]][]) {
-    if (arePatchValuesEqual(next[key], value)) {
-      delete next[key];
-    }
-  }
-
-  return next;
-}
-
-function arePatchValuesEqual(
-  left: FinancialModelingPatch[EditableFinancialKey],
-  right: FinancialModelingPatch[EditableFinancialKey],
-): boolean {
-  if (Array.isArray(left) || Array.isArray(right)) {
-    return JSON.stringify(left) === JSON.stringify(right);
-  }
-
-  return left === right;
 }

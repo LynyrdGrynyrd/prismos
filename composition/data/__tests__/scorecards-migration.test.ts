@@ -6,12 +6,12 @@ import { projectCodec } from '../db-codec/project';
 import { createDrizzleDAL } from '../dal-server';
 import { openOlderDatabase, type OlderDatabase } from './older-database';
 
-// The first of three: 0014 adds scorecards, 0015 scorecardRaters, 0016 scorecardScores (S-09).
+// The first of three: 0014 adds scorecards, 0015 scorecardRaters, 0016 scorecardScores.
 const MIGRATION = '0014_add_scorecards';
 
 let older: OlderDatabase;
 
-/** A database from before S-09, holding one project, migrated to today. */
+/** A database from an older version, holding one project, migrated to today. */
 beforeAll(async () => {
   older = await openOlderDatabase(MIGRATION);
   await older.insertOlderRow('projects', encodeRecord(projectCodec, makeProject({ id: 'before' })));
@@ -20,7 +20,7 @@ beforeAll(async () => {
 
 afterAll(() => older.close());
 
-describe(`migrations ${MIGRATION} to 0016 (S-09)`, () => {
+describe(`migrations ${MIGRATION} to 0016`, () => {
   it("stores a scorecard with its raters' scores on a project saved before them", async () => {
     const dal = createDrizzleDAL(older.db);
     expect(await dal.scorecards.list()).toEqual([]);
