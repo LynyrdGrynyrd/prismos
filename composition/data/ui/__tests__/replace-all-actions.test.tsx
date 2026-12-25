@@ -321,7 +321,7 @@ describe('replace-all actions', () => {
     onTestFinished(() => useStore.setState({ viewerRole: null }));
     render(<DataManagementTab />);
     expect(screen.getByRole('button', { name: /Export JSON/ })).toBeInTheDocument();
-    for (const name of [/Import JSON/, /Clear All Data/, /^Load /]) {
+    for (const name of [/with JSON/, /with CSV/, /from CSV/, /Clear All Data/, /^Load /]) {
       expect(screen.queryByRole('button', { name })).toBeNull();
     }
   });

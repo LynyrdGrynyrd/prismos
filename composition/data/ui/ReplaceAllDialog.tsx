@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
@@ -9,15 +9,15 @@ import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { DalHttpError, StorageFullError } from '@/composition/store/dal-provider';
 import { replaceProblem } from '@/composition/data/data-problem';
 import { placeOf } from '@/composition/data/import-export';
-import { hasRoomForCopy, readPreviousData } from '@/composition/data/previous-data';
+import { hasRoomForCopy, readPreviousData, type PreviousUpdate } from '@/composition/data/previous-data';
 import { replaceAll } from '@/composition/data/replace-all';
+import { saveProjects } from '@/composition/data/save-projects';
 import { savesSettled } from '@/composition/store/shared-records';
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import * as z from '@/shared/lib/zod';
 import { STATUS_TONE } from '@/shared/components/status-tone';
 import { focusPageHeading } from '@/shared/lib/focus';
-import { cn } from '@/shared/lib/utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,12 +28,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/shared/ui/alert-dialog';
-import { Button } from '@/shared/ui/button';
-import { exportPortfolio } from './export-portfolio';
-import { undoRequest, type ImportProblems, type ReplaceAllRequest } from './replace-all-requests';
+import { CsvUpdateContent, countsText } from './CsvUpdateContent';
+import { ConfirmFooter, Notes, ScrollRegion, type FocusHandlers } from './replace-all-parts';
+import { undoRequest, type CsvUpdate, type ImportProblems, type ReplaceAllRequest } from './replace-all-requests';
 
 const { Icon: Danger } = STATUS_TONE.danger;
-const { Icon: Warning } = STATUS_TONE.warning;
 
 const ENTITIES = [
   { key: 'projects', label: 'Projects', one: 'project', many: 'projects' },
@@ -71,7 +70,7 @@ function versionsShown(): string {
 /** Puts back what the last replace took away, unless someone has changed the data `since`: Undo would take that away unseen. */
 async function undoLastReplace(since: string): Promise<void> {
   const previous = readPreviousData();
-  if (!previous) {
+  if (!previous || 'writes' in previous) {
     toast.error('There is no copy to put back.');
     return;
   }
@@ -86,10 +85,59 @@ async function undoLastReplace(since: string): Promise<void> {
  * `keepCopy` is false when the user went ahead without room for one. Resolves false after a
  * failure, which it has already reported.
  */
-export async function applyReplaceAll(request: ReplaceAllRequest, keepCopy = true): Promise<boolean> {
+export function applyReplaceAll(request: ReplaceAllRequest, keepCopy = true): Promise<boolean> {
+  const counts = ENTITIES.map(({ key, one, many }) => ({ n: added(request, key), one, many }))
+    .filter(({ n }) => n > 0)
+    .map(({ n, one, many }) => `${n} ${n === 1 ? one : many}`);
+  return storeAndSay({
+    write: () => replaceAll(request.snapshot, { ...request.options, ...(keepCopy ? { replacedBy: request.source } : {}) }),
+    done: counts.length > 0 ? `${request.done}: ${counts.join(', ')}` : request.done,
+    failed: request.failed,
+    refusal: (error) => refusalOf(error, request.snapshot),
+    undo: () => {
+      const now = versionsShown();
+      return () => void undoLastReplace(now);
+    },
+  });
+}
+
+/** Stores what a CSV update's list showed, all or none; nothing once one of its projects has changed since. */
+function applyCsvUpdate({ file, added, changes }: CsvUpdate, keepCopy: boolean): Promise<boolean> {
+  const writes = [
+    ...changes.map(({ before, after }) => ({ id: before.id, base: before.updatedAt, project: after })),
+    ...added.map((project) => ({ id: project.id, base: null, project })),
+  ];
+  let previous: PreviousUpdate | null = null;
+  return storeAndSay({
+    write: async () => {
+      previous = await saveProjects(writes, keepCopy ? file : undefined);
+      return keepCopy;
+    },
+    done: `${file}: ${countsText([[changes.length, 'updated'], [added.length, 'added']])}`,
+    failed: `${file} was not imported.`,
+    refusal: (error) => (isChanged(error) ? 'One of its projects has changed since the list was made. Choose the file again.' : refusalOf(error)),
+    undo: () => () => previous && void undoUpdate(previous),
+  });
+}
+
+/** Puts back what a CSV update changed, all or none: nothing once one of its projects has changed since. */
+export async function undoUpdate({ writes, replacedBy }: PreviousUpdate): Promise<void> {
+  await storeAndSay({
+    write: async () => (await saveProjects(writes, null)) !== null,
+    done: `The projects are as before ${replacedBy}`,
+    failed: 'Nothing was undone.',
+    refusal: (error) => (isChanged(error) ? 'One of the projects has changed since.' : refusalOf(error)),
+  });
+}
+
+/** The DAL refused a write for what someone else stored, or deleted, since it was made. */
+const isChanged = (error: unknown) => error instanceof DalHttpError && [404, 409].includes(error.status);
+
+/** Runs one write of shared data, reloads the store from the DAL and says what happened, with Undo when `write` kept a copy. */
+async function storeAndSay({ write, done, failed, refusal, undo }: { write: () => Promise<boolean>; done: string; failed: string; refusal: (error: unknown) => string; undo?: () => () => void }): Promise<boolean> {
   const problem = replaceProblem();
   if (problem) {
-    toast.error(`${request.failed} ${problem}`);
+    toast.error(`${failed} ${problem}`);
     return false;
   }
   let kept: boolean;
@@ -97,31 +145,26 @@ export async function applyReplaceAll(request: ReplaceAllRequest, keepCopy = tru
     // An edit still waiting to be saved belongs to the data it was made in, and to its copy.
     await flushQueuedPrismProjectWrites();
     await savesSettled();
-    kept = await replaceAll(request.snapshot, { ...request.options, ...(keepCopy ? { replacedBy: request.source } : {}) });
+    kept = await write();
   } catch (error) {
-    console.error(request.failed, error);
-    toast.error(`${request.failed} ${refusalOf(request, error)}`);
-    // The replace read what is stored first: what the page saves next must be made from the same copy.
+    console.error(failed, error);
+    toast.error(`${failed} ${refusal(error)}`);
+    // The write read what is stored first: what the page saves next must be made from the same copy.
     await reloadSharedData();
     return false;
   }
   await reloadSharedData();
-  const counts = ENTITIES.map(({ key, one, many }) => ({ n: added(request, key), one, many }))
-    .filter(({ n }) => n > 0)
-    .map(({ n, one, many }) => `${n} ${n === 1 ? one : many}`);
-  const message = counts.length > 0 ? `${request.done}: ${counts.join(', ')}` : request.done;
-  const now = versionsShown();
-  if (kept) toast.success(message, { duration: UNDO_TOAST_MS, action: { label: 'Undo', onClick: () => void undoLastReplace(now) } });
-  else toast.success(message);
+  if (kept && undo) toast.success(done, { duration: UNDO_TOAST_MS, action: { label: 'Undo', onClick: undo() } });
+  else toast.success(done);
   return true;
 }
 
 /** Why a replace changed nothing, naming the record when one record is why. */
-function refusalOf(request: ReplaceAllRequest, error: unknown): string {
+function refusalOf(error: unknown, snapshot?: ReplaceAllRequest['snapshot']): string {
   if (error instanceof StorageFullError) return "This browser's storage has no room for it.";
-  if (error instanceof z.ZodError) {
+  if (snapshot && error instanceof z.ZodError) {
     const [issue] = error.issues;
-    const place = placeOf(request.snapshot, issue?.path ?? []);
+    const place = placeOf(snapshot, issue?.path ?? []);
     return `${place.charAt(0).toUpperCase()}${place.slice(1)} ${issue?.code === 'custom' ? issue.message : 'is not valid'}.`;
   }
   if (!(error instanceof DalHttpError)) return isAuthEnabled() ? 'The server could not be reached.' : 'The data could not be stored.';
@@ -138,13 +181,18 @@ function added(request: ReplaceAllRequest, key: keyof Counts): number {
  * so it hands focus back to the control that opened it, or to the page heading once a replace has
  * removed that control.
  */
-export function ReplaceAllDialog({ request, onClose }: { request: ReplaceAllRequest | ImportProblems | null; onClose: () => void }) {
+export function ReplaceAllDialog({ request, onClose }: { request: ReplaceAllRequest | ImportProblems | CsvUpdate | null; onClose: () => void }) {
   const opener = useRef<HTMLElement | null>(null);
 
   function restoreFocus(): void {
     if (opener.current?.isConnected) opener.current.focus();
     else focusPageHeading();
   }
+
+  /** Once the replace or the update is stored: its opener may have gone with the data. */
+  const refocus = () => {
+    if (document.activeElement === document.body) restoreFocus();
+  };
 
   const focus = {
     onOpenAutoFocus: () => {
@@ -164,28 +212,13 @@ export function ReplaceAllDialog({ request, onClose }: { request: ReplaceAllRequ
         <ReplaceAllDialogContent
           request={request}
           {...focus}
-          onConfirm={(keepCopy) =>
-            void applyReplaceAll(request, keepCopy).then(() => {
-              if (document.activeElement === document.body) restoreFocus();
-            })
-          }
+          onConfirm={(keepCopy) => void applyReplaceAll(request, keepCopy).then(refocus)}
         />
       )}
+      {request && 'changes' in request && (
+        <CsvUpdateContent update={request} {...focus} onConfirm={(keepCopy) => void applyCsvUpdate(request, keepCopy).then(refocus)} />
+      )}
     </AlertDialog>
-  );
-}
-
-interface FocusHandlers {
-  onOpenAutoFocus: () => void;
-  onCloseAutoFocus: (event: Event) => void;
-}
-
-/** A long list that scrolls inside the dialog, by keyboard too. */
-function ScrollRegion({ label, className = 'max-h-48', children }: { label: string; className?: string; children: ReactNode }) {
-  return (
-    <div role="region" aria-label={label} tabIndex={0} className={cn('overflow-y-auto rounded-md border p-3 text-left text-sm', className)}>
-      {children}
-    </div>
   );
 }
 
@@ -297,18 +330,7 @@ function ReplaceAllDialogContent({
           </table>
         </AlertDialogDescription>
       </AlertDialogHeader>
-      {request.notes && request.notes.length > 0 && (
-        <ScrollRegion label="Changes to the file">
-          <ul className="grid gap-1">
-            {request.notes.map((note) => (
-              <li key={note} className="flex items-start gap-2">
-                <Warning className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
-                {note}
-              </li>
-            ))}
-          </ul>
-        </ScrollRegion>
-      )}
+      <Notes notes={request.notes} />
       {request.listProjects && request.snapshot.projects.length > 0 && (
         <ScrollRegion label="Projects in the file">
           <ul className="grid gap-0.5">
@@ -318,28 +340,14 @@ function ReplaceAllDialogContent({
           </ul>
         </ScrollRegion>
       )}
-      {(!hasRoom || isAuthEnabled()) && (
-        <p className="flex items-start gap-2 text-sm">
-          <Warning className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
-          {hasRoom
-            ? 'The team’s copy to put back is kept by this page only: once it is reloaded or closed, this cannot be undone.'
-            : 'This browser has no room to keep a copy of the current data, so this cannot be undone.'}
-        </p>
-      )}
-      <AlertDialogFooter>
-        <AlertDialogCancel>Cancel</AlertDialogCancel>
-        {(!hasRoom || isAuthEnabled()) && (
-          <Button variant="outline" onClick={() => void exportPortfolio()}>
-            Export JSON
-          </Button>
-        )}
-        <AlertDialogAction
-          variant={request.destructive ? 'destructive' : 'default'}
-          onClick={() => onConfirm(hasRoom)}
-        >
-          {request.confirmLabel}
-        </AlertDialogAction>
-      </AlertDialogFooter>
+      <ConfirmFooter
+        hasRoom={hasRoom}
+        confirm={
+          <AlertDialogAction variant={request.destructive ? 'destructive' : 'default'} onClick={() => onConfirm(hasRoom)}>
+            {request.confirmLabel}
+          </AlertDialogAction>
+        }
+      />
     </AlertDialogContent>
   );
 }

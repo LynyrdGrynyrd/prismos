@@ -214,6 +214,7 @@ function versionedRecords<T extends Versioned>(kind: SharedData, base: string, r
     save,
     note,
     readList,
+    isStored,
     records: {
       ...requests,
       list: async (): Promise<T[]> => {
@@ -308,7 +309,17 @@ export function createApiDAL(): DataAccessLayer {
   };
 
   return {
-    projects: projects.records,
+    projects: {
+      ...projects.records,
+      // The new versions are noted by the reload that follows: an edit made meanwhile is still on the copies before them.
+      saveTogether: async (writes) => {
+        const [sent] = writes.flatMap(({ project }) => project ?? []);
+        await apiFetch('/api/dal/projects/batch', jsonRequest('POST', writes)).catch(async (error: unknown) => {
+          // All or none: when one is stored, only the answer was lost.
+          if (!isAnswerLost(error) || !sent || !(await projects.isStored(sent))) throw error;
+        });
+      },
+    },
     ideas: ideas.records,
     objectives: objectives.records,
 

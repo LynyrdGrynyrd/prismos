@@ -439,6 +439,7 @@ describe('prism-project-slice — DB mode update persistence', () => {
         create: vi.fn(async (project) => project),
         update: projectsUpdate,
         delete: vi.fn(async () => undefined),
+        saveTogether: vi.fn(async () => undefined),
       },
       ideas: {
         list: vi.fn(async () => []),

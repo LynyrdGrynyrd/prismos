@@ -61,6 +61,7 @@ vi.mock('@/composition/data/dal-server', () => ({
       get: vi.fn().mockResolvedValue({ id: 'p1' }),
       save: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
+      saveTogether: vi.fn().mockResolvedValue(undefined),
     },
     ideas: {
       list: vi.fn().mockResolvedValue([]),
@@ -120,6 +121,7 @@ vi.mock('@/composition/data/dal-server', () => ({
 // Route handler imports (after mocks are declared).
 // ---------------------------------------------------------------------------
 import { GET as projectsGET, POST as projectsPOST } from '@/app/api/dal/projects/route';
+import { POST as projectsBatchPOST } from '@/app/api/dal/projects/batch/route';
 import {
   GET as projectByIdGET,
   PATCH as projectByIdPATCH,
@@ -264,6 +266,17 @@ const MATRIX: RouteCase[] = [
         headers: { 'Content-Type': 'application/json' },
       }),
     expected: { director: 201, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'POST /projects/batch  (requires edit:projects)',
+    handler: projectsBatchPOST,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/projects/batch', {
+        method: 'POST',
+        body: json([{ id: PROJECT.id, base: null, project: PROJECT }]),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
   },
   {
     label: 'GET /projects/[id]',

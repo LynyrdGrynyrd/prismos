@@ -18,6 +18,7 @@ vi.mock('@/composition/data/dal-server', () => ({
 }));
 
 import * as projects from '@/app/api/dal/projects/route';
+import * as projectsBatch from '@/app/api/dal/projects/batch/route';
 import * as project from '@/app/api/dal/projects/[id]/route';
 import * as ideas from '@/app/api/dal/ideas/route';
 import * as idea from '@/app/api/dal/ideas/[id]/route';
@@ -39,6 +40,7 @@ type Handler = (req: Request, context: { params: Promise<{ id: string }> }) => P
 const context = { params: Promise.resolve({ id: 'x1' }) };
 const ROUTES: [string, Handler, string][] = [
   ['POST /projects', projects.POST, 'POST'],
+  ['POST /projects/batch', projectsBatch.POST, 'POST'],
   ['PATCH /projects/:id', project.PATCH, 'PATCH'],
   ['POST /ideas', ideas.POST, 'POST'],
   ['PATCH /ideas/:id', idea.PATCH, 'PATCH'],

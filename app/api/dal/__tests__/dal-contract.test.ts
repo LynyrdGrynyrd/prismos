@@ -44,6 +44,7 @@ import {
   PATCH as projectPatchById,
   DELETE as projectDeleteById,
 } from '@/app/api/dal/projects/[id]/route';
+import { POST as projectsBatchPost } from '@/app/api/dal/projects/batch/route';
 import { GET as ideasGet, POST as ideasPost } from '@/app/api/dal/ideas/route';
 import {
   PATCH as ideaPatchById,
@@ -440,6 +441,7 @@ async function dispatchApiRequest(input: RequestInfo | URL, init?: RequestInit) 
 
   if (pathname === '/api/dal/projects' && request.method === 'GET') return projectsGet(request);
   if (pathname === '/api/dal/projects' && request.method === 'POST') return projectsPost(request);
+  if (pathname === '/api/dal/projects/batch' && request.method === 'POST') return projectsBatchPost(request);
   if (pathname.startsWith('/api/dal/projects/') && request.method === 'GET') {
     return projectGetById(request, routeContext(pathname.split('/').pop() ?? ''));
   }
@@ -920,11 +922,62 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.settings.get('prismos-migration-done')).toBe(true);
   });
 
+  contract('projects', 'saveTogether changes, adds and removes several, and the writes the other way round put them back', async () => {
+    const { projects } = harness.dal;
+    const all = async () => (await projects.list()).map(({ id, name, updatedAt }) => [id, name, updatedAt]);
+    await projects.create(projectA);
+    await projects.create(projectB);
+    const before = await all();
+    const later = '2026-05-01T00:00:00.000Z';
+    const changed = { ...projectB, name: 'Changed', updatedAt: later };
+    const added = { ...projectA, id: 'contract-project-c', name: 'Added', updatedAt: later };
+
+    await projects.saveTogether([
+      { id: projectB.id, base: projectB.updatedAt, project: changed },
+      { id: added.id, base: null, project: added },
+    ]);
+    expect(await all()).toEqual([before[0], [projectB.id, 'Changed', later], [added.id, 'Added', later]]);
+
+    await projects.saveTogether([
+      { id: projectB.id, base: later, project: projectB },
+      { id: added.id, base: later, project: null },
+    ]);
+    expect(await all()).toEqual(before);
+  });
+
+  contract('projects', 'saveTogether stores nothing when one project has changed, is gone, or is to go and has records of its own', async () => {
+    const { projects, scorecards } = harness.dal;
+    await projects.create(projectA);
+    await projects.create(projectB);
+    await scorecards.create(scorecardA);
+    const before = await projects.list();
+    const later = '2026-05-01T00:00:00.000Z';
+    const first = { id: projectB.id, base: projectB.updatedAt, project: { ...projectB, name: 'Changed', updatedAt: later } };
+
+    await expect(projects.saveTogether([first, { id: projectA.id, base: '2026-04-09T00:00:00.000Z', project: { ...projectA, updatedAt: later } }])).rejects.toMatchObject({ status: 409 });
+    await expect(projects.saveTogether([first, { id: 'gone', base: later, project: { ...projectA, id: 'gone' } }])).rejects.toMatchObject({ status: expect.toBeOneOf([404, 409]) });
+    await expect(projects.saveTogether([first, { id: projectA.id, base: projectA.updatedAt, project: null }])).rejects.toMatchObject({ status: 409 });
+    expect(await projects.list()).toEqual(before);
+  });
+
   contract('settings', 'round-trips allowed settings values', async () => {
     const { dal } = harness;
 
     await dal.settings.set('prismos-migration-done', true);
     expect(await dal.settings.get('prismos-migration-done')).toBe(true);
+  });
+});
+
+// An edit made while the write is on its way sits on the copies before it: the page must not send it as made on the new ones.
+describe.each(adapterFactories.filter(({ name }) => name !== 'Drizzle DAL'))('$name saveTogether', ({ create }) => {
+  it('leaves the page on the copies it has read: a save made from them is refused until it reads again', async () => {
+    const { dal, cleanup } = await create();
+    await dal.projects.create(projectA);
+    await dal.projects.list();
+    await dal.projects.saveTogether([{ id: projectA.id, base: projectA.updatedAt, project: { ...projectA, name: 'Changed', updatedAt: '2026-05-01T00:00:00.000Z' } }]);
+
+    await expect(dal.projects.update(projectA.id, { ...projectA, sponsor: 'Typed meanwhile', updatedAt: '2026-05-02T00:00:00.000Z' })).rejects.toMatchObject({ status: 409, current: { name: 'Changed' } });
+    await cleanup?.();
   });
 });
 

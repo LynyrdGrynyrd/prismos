@@ -300,6 +300,23 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
           if (merged !== stored) await dal.projects.update(id, merged, stored.updatedAt);
         });
       },
+
+      async saveTogether(writes) {
+        await db.transaction(async (tx) => {
+          const dal = createDrizzleDAL(tx);
+          for (const { id, base, project } of writes) {
+            if (project && base !== null) await dal.projects.update(id, project, base);
+            else if (project) await dal.projects.create(project);
+            else {
+              const stored = await dal.projects.get(id);
+              const [linked] = await tx.select().from(schema.scenarioProjects).where(eq(schema.scenarioProjects.projectId, id));
+              const records = [await dal.scorecards.listByProject(id), await dal.gateReviews.listByProject(id), await dal.postLaunchReviews.listByProject(id)].flat();
+              if (stored?.updatedAt !== base || linked || records.length > 0) throw new RefusedWrite(409, CHANGED);
+              await dal.projects.delete(id);
+            }
+          }
+        });
+      },
     },
     ideas: flatRecords(schema.ideas, ideaCodec),
 

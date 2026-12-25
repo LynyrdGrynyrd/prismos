@@ -33,7 +33,8 @@ describe('the copy a replace keeps', () => {
     expect(await localStorageDAL.projects.list()).toEqual([]);
     expect(window.localStorage.getItem(REVIEWER_NAME_KEY)).toBeNull();
 
-    const copy = readPreviousData()!;
+    const copy = readPreviousData();
+    if (!copy || 'writes' in copy) throw new Error('the copy is of a replace');
     expect(copy.replacedBy).toBe('Clear All Data');
     await replaceAll(copy.snapshot, { replacedBy: 'Undo', browserData: copy.browserData });
 
@@ -108,7 +109,7 @@ describe('the copy a replace keeps', () => {
 
     expect(await replaceAll(nothing, { replacedBy: 'a.json' })).toBe(true);
 
-    expect(readPreviousData()?.snapshot.projects).toHaveLength(materials.projects.length);
+    expect(getPreviousDataInfo()).toMatchObject({ projects: materials.projects.length, isUpdate: false });
     expect(window.localStorage.getItem(PREVIOUS_DATA_KEY)).toBeNull();
     deletePreviousData();
     expect(readPreviousData()).toBeNull();

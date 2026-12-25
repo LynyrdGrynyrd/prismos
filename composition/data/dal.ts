@@ -12,7 +12,8 @@ import type { Objective } from '@/modules/strategy/model/objectives';
 import type { ScorecardRecord } from '@/modules/strategy/model/scorecards';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import type { UserRole } from '@/platform/auth/permissions';
-import type { PreviousData } from './previous-data';
+import type { PreviousData, PreviousUpdate } from './previous-data';
+import type { ProjectWrite } from './project-write';
 import type { ReplaceAllSnapshot } from './replace-all-snapshot';
 import type { SharedData } from './shared-data';
 
@@ -36,6 +37,12 @@ export interface DataAccessLayer {
     create(project: PrismProject): Promise<PrismProject>;
     update(id: string, project: PrismProject): Promise<void>;
     delete(id: string): Promise<void>;
+    /**
+     * Stores several projects, all or none: a 409 or a 404 when one is no longer the copy its write was
+     * made from, or one to remove has reviews, scorecards or a scenario. The localStorage adapter stores
+     * `previous` for Undo in the same write, or with null drops the copy kept now; without it that copy stays.
+     */
+    saveTogether(writes: readonly ProjectWrite[], previous?: PreviousUpdate | null): Promise<void>;
   };
   ideas: {
     list(): Promise<IdeaModel[]>;

@@ -106,10 +106,24 @@ const DERIVED: readonly [header: string, cell: (project: PrismProject) => Cell][
   ['Updated', (p) => p.updatedAt],
 ];
 
+/** What the export writes for a project under `header`, before quoting; undefined when it has no such column. */
+export function exportedCell(project: PrismProject, header: string): string | undefined {
+  const column = [...INPUTS, ...DERIVED].find(([name]) => name === header);
+  return column && String(column[1](project) ?? '');
+}
+
+/** The template's cells that differ between two copies of a project, as the export writes them; without `before`, every cell the new one fills. */
+export function changedCells(before: PrismProject | undefined, after: PrismProject): { column: string; from: string; to: string }[] {
+  return INPUTS.flatMap(([column, cell]) => {
+    const [from, to] = [before ? String(cell(before) ?? '') : '', String(cell(after) ?? '')];
+    return from === to ? [] : [{ column, from, to }];
+  });
+}
+
 /**
- * Every project as a CSV table. `INPUTS` are what a user can edit and import again: the import takes
- * each row as a full-process commercial project, and reads neither the money spent nor `DERIVED`.
- * There is no project id: an import makes new projects.
+ * Every project as a CSV table. `INPUTS` are what a user can edit and import again; the import reads neither
+ * the money spent nor `DERIVED`. There is no project id: an update finds a project by its name, and a row with a new
+ * name, or any row of an import that replaces, is a new full-process commercial project.
  *
  * Choices are codes ("business-case", "packaging"), dates are ISO, and a list is one cell joined with
  * ";". An unset value is an empty cell; a count is 0. The PRISM score and Ps come from the current
