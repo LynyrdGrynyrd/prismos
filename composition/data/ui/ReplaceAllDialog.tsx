@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useShallow } from 'zustand/shallow';
-import { useStore } from '@/composition/store';
+import { useStore, type AppStore } from '@/composition/store';
 import { reloadSharedData } from '@/composition/store/reload-shared-data';
-import { DalHttpError, getDAL, StorageFullError } from '@/composition/store/dal-provider';
+import { DalHttpError, StorageFullError } from '@/composition/store/dal-provider';
 import { replaceProblem } from '@/composition/data/data-problem';
 import { placeOf } from '@/composition/data/import-export';
 import { hasRoomForCopy, readPreviousData } from '@/composition/data/previous-data';
@@ -58,31 +58,36 @@ const WITHIN_PROJECTS: readonly { label: string; count: (project: SnapshotProjec
 const inAll = (projects: readonly SnapshotProject[], count: (project: SnapshotProject) => number) => projects.reduce((sum, project) => sum + count(project), 0);
 
 type Counts = Record<(typeof ENTITIES)[number]['key'], number>;
-type PageLoadedCounts = Pick<Counts, 'gateReviews' | 'postLaunchReviews' | 'scenarios'>;
-
-/**
- * How many reviews and scenarios storage holds. They load only on the pages that show them, and a
- * failed load leaves the store's list empty, so the store alone can read 0. Reading storage leaves
- * the store alone: reloading it could drop an edit still being saved.
- */
-export async function storedPageLoadedCounts(): Promise<PageLoadedCounts> {
-  const dal = getDAL();
-  const [gateReviews, postLaunchReviews, scenarios] = await Promise.all([
-    dal.gateReviews.list(),
-    dal.postLaunchReviews.list(),
-    dal.scenarios.list(),
-  ]);
-  return { gateReviews: gateReviews.length, postLaunchReviews: postLaunchReviews.length, scenarios: scenarios.length };
-}
 
 /** How long the toast that offers Undo stays; Settings, Data Management offers it until the next replace. */
 const UNDO_TOAST_MS = 10_000;
 
-/** Puts back what the last replace took away. */
-async function undoLastReplace(): Promise<void> {
+const recordsShown = (s: AppStore): Record<keyof Counts, readonly { id: string; updatedAt: string }[]> => ({
+  projects: s.prismProjects,
+  ideas: s.prismIdeas,
+  gateReviews: s.gateReviews,
+  postLaunchReviews: s.postLaunchReviews,
+  scenarios: s.scenarios,
+  objectives: s.objectives,
+  scorecards: s.scorecards,
+});
+
+/** The version of everything the store holds: a record added, changed or deleted gives another text. */
+function versionsShown(): string {
+  const s = useStore.getState();
+  return JSON.stringify([Object.values(recordsShown(s)).map((records) => records.map(({ id, updatedAt }) => `${id} ${updatedAt}`)), s.prismPortfolio?.updatedAt]);
+}
+
+/** Puts back what the last replace took away, unless someone has changed the data `since`: Undo would take that away unseen. */
+async function undoLastReplace(since: string): Promise<void> {
   const previous = readPreviousData();
-  if (previous) await applyReplaceAll(undoRequest(previous));
-  else toast.error('There is no copy to put back.');
+  if (!previous) {
+    toast.error('There is no copy to put back.');
+    return;
+  }
+  await reloadSharedData();
+  if (versionsShown() === since) await applyReplaceAll(undoRequest(previous));
+  else toast.error('Nothing was undone: the data has changed since. Settings, Data Management can still put the earlier data back, and lists what goes.');
 }
 
 /**
@@ -115,7 +120,8 @@ export async function applyReplaceAll(request: ReplaceAllRequest, keepCopy = tru
     .filter(({ n }) => n > 0)
     .map(({ n, one, many }) => `${n} ${n === 1 ? one : many}`);
   const message = counts.length > 0 ? `${request.done}: ${counts.join(', ')}` : request.done;
-  if (kept) toast.success(message, { duration: UNDO_TOAST_MS, action: { label: 'Undo', onClick: () => void undoLastReplace() } });
+  const now = versionsShown();
+  if (kept) toast.success(message, { duration: UNDO_TOAST_MS, action: { label: 'Undo', onClick: () => void undoLastReplace(now) } });
   else toast.success(message);
   return true;
 }
@@ -240,38 +246,15 @@ function ReplaceAllDialogContent({
   request: ReplaceAllRequest;
   onConfirm: (keepCopy: boolean) => void;
 }) {
-  const [stored, setStored] = useState<Partial<PageLoadedCounts>>({});
-  const [unreadable, setUnreadable] = useState(false);
-  useEffect(() => {
-    let open = true;
-    storedPageLoadedCounts().then(
-      (counts) => open && setStored(counts),
-      (error: unknown) => {
-        console.error('[ReplaceAllDialog] Stored reviews and scenarios could not be counted.', error);
-        if (open) setUnreadable(true);
-      },
-    );
-    return () => {
-      open = false;
-    };
-  }, []);
+  // Reviews and scenarios load only on the pages that show them, and a team changes the rest meanwhile.
+  useEffect(() => void reloadSharedData(), []);
+  // What `replaceProblem` reads of it: a kind that did not load shows as the reason.
+  useStore((s) => s.loadFailures);
   // Measured once: the answer holds while the dialog is open, and measuring writes to storage.
   const [hasRoom] = useState(() => hasRoomForCopy(request.snapshot));
-  const problem = replaceProblem() ?? (unreadable ? 'The data stored now could not be read. Reload the page first.' : null);
+  const problem = replaceProblem();
   const projects = useStore((s) => s.prismProjects);
-  const current = useStore(
-    useShallow(
-      (s): Counts => ({
-        projects: s.prismProjects.length,
-        ideas: s.prismIdeas.length,
-        gateReviews: s.gateReviews.length,
-        postLaunchReviews: s.postLaunchReviews.length,
-        scenarios: s.scenarios.length,
-        objectives: s.objectives.length,
-        scorecards: s.scorecards.length,
-      }),
-    ),
-  );
+  const current = useStore(useShallow((s): Counts => Object.fromEntries(Object.entries(recordsShown(s)).map(([key, records]) => [key, records.length])) as Counts));
 
   if (problem) {
     return (
@@ -309,7 +292,7 @@ function ReplaceAllDialogContent({
               {[
                 ...ENTITIES.map(({ key, label }) => ({
                   label,
-                  removed: Math.max(current[key], stored[key as keyof PageLoadedCounts] ?? 0),
+                  removed: current[key],
                   brought: added(request, key),
                 })),
                 ...WITHIN_PROJECTS.map(({ label, count }) => ({ label, removed: inAll(projects, count), brought: inAll(request.snapshot.projects, count) })),

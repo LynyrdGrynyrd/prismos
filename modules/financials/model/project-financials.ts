@@ -35,6 +35,8 @@ export const ProjectFinancialsSchema = z.object({
    * Separate from D to enable Gate 2 ECV formula.
    */
   feasibilityCost: z.number().min(0),
+  /** The costs above that someone entered as $0. Any other that is 0 is blank: nobody has said what the stage costs. */
+  zeroCosts: z.array(z.enum(['feasibilityCost', 'devCost', 'validationCost', 'commercializationCost'])).exactOptional(),
   /**
    * Discount rate for PV calculation.
    * Use risk-free rate, NOT WACC — Cooper specifies probabilities carry the risk.

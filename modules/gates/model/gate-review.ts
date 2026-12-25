@@ -10,8 +10,17 @@ export const GateReviewAttendeeSchema = z.object({
   name: z.string().min(1),
   role: z.string().min(1),
   signedOff: z.boolean().default(false),
+  /** ISO 8601, when the sign-off was ticked; absent in reviews recorded before it was kept. */
+  signedAt: z.string().exactOptional(),
+  /** Who ticked it: in DB mode the server puts the signed-in user's name here. */
+  signedBy: z.string().exactOptional(),
 });
 export type GateReviewAttendee = z.infer<typeof GateReviewAttendeeSchema>;
+
+/** An attendee signed off at `now` (ISO 8601), or with the sign-off taken back. */
+export function withSignOff({ id, name, role }: GateReviewAttendee, signedOff: boolean, now: string): GateReviewAttendee {
+  return { id, name, role, signedOff, ...(signedOff ? { signedAt: now } : {}) };
+}
 
 export const GateDeliverableSchema = z.object({
   id: z.string(),
@@ -59,12 +68,14 @@ export const GateConditionSchema = z.object({
 });
 export type GateCondition = z.output<typeof GateConditionSchema>;
 
-/** A binary must-meet criterion: all must be met for a Go. */
-export const MustMeetCriterionSchema = z.object({
-  criterion: z.string(),
-  met: z.boolean(),
-  notes: z.string().exactOptional(),
-});
+/** A criterion the review left open, kept so the record says it was. Reviews recorded before leave it out. */
+const UnansweredCriterionSchema = z.object({ criterion: z.string(), unanswered: z.literal(true) });
+
+/** A binary must-meet criterion: all must be met for a Go, so only another decision leaves one unanswered. */
+export const MustMeetCriterionSchema = z.union([
+  z.object({ criterion: z.string(), met: z.boolean(), notes: z.string().exactOptional() }),
+  UnansweredCriterionSchema,
+]);
 export type MustMeetCriterion = z.output<typeof MustMeetCriterionSchema>;
 
 /**
@@ -75,6 +86,7 @@ export type MustMeetCriterion = z.output<typeof MustMeetCriterionSchema>;
 export const ShouldMeetCriterionSchema = z.union([
   z.object({ criterion: z.string(), score: z.number().min(0).max(10), notes: z.string().exactOptional() }),
   z.object({ criterion: z.string(), met: z.boolean(), notes: z.string().exactOptional() }),
+  UnansweredCriterionSchema,
 ]);
 export type ShouldMeetCriterion = z.output<typeof ShouldMeetCriterionSchema>;
 

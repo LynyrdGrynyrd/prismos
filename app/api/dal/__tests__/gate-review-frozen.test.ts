@@ -6,11 +6,12 @@ import type { ServerDAL } from '@/composition/data/dal-server';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { Db } from '@/db/client';
 import { projects as projectsTable } from '@/db/schema';
-import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import { withSignOff, type GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { PrismProject } from '@/modules/projects/model';
 import { call, openRouteDatabase } from './route-database';
 
-vi.mock('@/platform/auth/auth-session', () => ({ getAuthenticatedUser: async () => ({ userId: 'd1', name: 'Dana Director', role: 'director' }) }));
+const session = vi.hoisted(() => ({ name: 'Dana Director' }));
+vi.mock('@/platform/auth/auth-session', () => ({ getAuthenticatedUser: async () => ({ userId: session.name, name: session.name, role: 'director' }) }));
 
 import { DELETE, PATCH } from '@/app/api/dal/gate-reviews/[id]/route';
 import { POST } from '@/app/api/dal/gate-reviews/route';
@@ -48,7 +49,11 @@ const review: GateReviewRecord = {
     resourcesRemaining: 800_000,
   },
 };
-const recorded: GateReviewRecord = { ...review, recordedBy: 'Dana Director' };
+const recorded: GateReviewRecord = {
+  ...review,
+  recordedBy: 'Dana Director',
+  attendees: review.attendees.map((attendee) => (attendee.signedOff ? { ...attendee, signedBy: 'Dana Director' } : attendee)),
+};
 
 let db: Db;
 let dal: ServerDAL;
@@ -58,11 +63,13 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  session.name = 'Dana Director';
   await db.delete(projectsTable);
   await dal.projects.create(project);
 });
 
-const patch = (body: GateReviewRecord) => call(PATCH, 'PATCH', `gate-reviews/${recorded.id}`, { body });
+const patch = (body: GateReviewRecord, base = recorded.updatedAt) =>
+  call(PATCH, 'PATCH', `gate-reviews/${recorded.id}`, { body, headers: { [BASE_VERSION_HEADER]: base } });
 const stored = () => dal.gateReviews.get(review.id);
 
 // A recorded decision is evidence for a later check of the estimates, so what it decided, why, when,
@@ -95,6 +102,66 @@ describe('PATCH /gate-reviews/:id keeps a recorded decision as recorded', () => 
 
     expect(response.status).toBe(200);
     expect(await stored()).toMatchObject({ minutesSummary: 'Plant trial booked for March.', recordedBy: 'Dana Director' });
+  });
+});
+
+// The second to sign took the first one's signature off, and neither heard of it.
+describe('sign-offs after the meeting', () => {
+  const unsigned: GateReviewRecord = {
+    ...recorded,
+    attendees: ['Ana', 'Ben'].map((name) => ({ id: name, name, role: 'Gatekeeper', signedOff: false })),
+    conditions: [{ id: 'c1', text: 'Supply contract signed', owner: 'Ana', dueDate: '2027-01-31' }],
+  };
+  const [first, second] = ['2026-04-02T09:00:00.000Z', '2026-04-02T09:05:00.000Z'];
+  const signing = (review: GateReviewRecord, name: string, at: string): GateReviewRecord => ({
+    ...review,
+    attendees: review.attendees.map((a) => (a.id === name ? withSignOff(a, true, at) : a)),
+    updatedAt: at,
+  });
+  const signed = async () => (await stored())!.attendees.map(({ signedOff, signedAt, signedBy }) => (signedOff ? [signedAt, signedBy] : null));
+
+  beforeEach(async () => {
+    await dal.gateReviews.create(unsigned);
+  });
+
+  it('are kept: one made from an older copy is refused with the stored review', async () => {
+    expect((await patch(signing(unsigned, 'Ana', first))).status).toBe(200);
+
+    session.name = 'Devon Director';
+    const response = await patch(signing(unsigned, 'Ben', second));
+
+    expect(response.status).toBe(409);
+    const { current } = await response.json();
+    expect(await signed()).toEqual([[first, 'Dana Director'], null]);
+    // Made from the stored copy, it goes in beside the first.
+    expect((await patch(signing(current, 'Ben', second), first)).status).toBe(200);
+    expect(await signed()).toEqual([[first, 'Dana Director'], [second, 'Devon Director']]);
+  });
+
+  it('so is a condition marked met', async () => {
+    const met = { ...unsigned, conditions: [{ ...unsigned.conditions![0]!, metAt: first }], updatedAt: first };
+    expect((await patch(met)).status).toBe(200);
+    expect((await patch(signing(unsigned, 'Ben', second))).status).toBe(409);
+    expect((await stored())!.conditions).toMatchObject([{ metAt: first }]);
+  });
+
+  it('carry the account that ticked them, whatever the browser says', async () => {
+    const claimed = signing(unsigned, 'Ana', first);
+    claimed.attendees[0] = { ...claimed.attendees[0]!, signedBy: 'Someone else' };
+    await patch(claimed);
+    expect(await signed()).toEqual([[first, 'Dana Director'], null]);
+
+    // A later save leaves a stored one as it is, and one taken back is gone.
+    session.name = 'Devon Director';
+    const later = signing(claimed, 'Ana', second);
+    await patch(later, first);
+    expect(await signed()).toEqual([[first, 'Dana Director'], null]);
+    await patch({ ...later, attendees: unsigned.attendees, updatedAt: '2026-04-02T09:06:00.000Z' }, second);
+    expect(await signed()).toEqual([null, null]);
+  });
+
+  it('answers 428 to a save that names no version', async () => {
+    expect((await call(PATCH, 'PATCH', `gate-reviews/${unsigned.id}`, { body: unsigned })).status).toBe(428);
   });
 });
 

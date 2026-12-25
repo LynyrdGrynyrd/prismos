@@ -199,6 +199,7 @@ function versionedRecords<T extends Versioned>(kind: SharedData, base: string, r
   const { save, note, isStored } = versionedSaves<T>(read);
   return {
     save,
+    note,
     records: {
       ...requests,
       list: async (): Promise<T[]> => {
@@ -266,18 +267,18 @@ function portfolioRequests(): DataAccessLayer['portfolio'] {
   };
 }
 
-export function createApiDAL(): DataAccessLayer {
-  const gateReviews = recordRequests<GateReviewRecord>('gateReviews', '/api/dal/gate-reviews');
-  const scenarios = recordRequests<Scenario>('scenarios', '/api/dal/scenarios');
-  const postLaunchReviews = recordRequests<PostLaunchReview>('postLaunchReviews', '/api/dal/post-launch-reviews');
+/** A record type whose route has no GET /:id. */
+const listedRecords = <T extends Versioned>(kind: SharedData, base: string) =>
+  versionedRecords<T>(kind, base, async (id) => findInList<T>(async () => (await apiFetch(base)).json(), id));
 
+export function createApiDAL(): DataAccessLayer {
   const projects = versionedRecords<PrismProject>('projects', '/api/dal/projects', (id) => getById(`/api/dal/projects/${id}`));
-  const ideas = versionedRecords<IdeaModel>('ideas', '/api/dal/ideas', async (id) =>
-    findInList<IdeaModel>(async () => (await apiFetch('/api/dal/ideas')).json(), id),
-  );
+  const ideas = listedRecords<IdeaModel>('ideas', '/api/dal/ideas');
   const objectives = versionedRecords<Objective>('objectives', '/api/dal/objectives', (id) => getById(`/api/dal/objectives/${id}`));
-  // Scorecard ids are URL-encoded; the other routes take the id as it is. A director's save replaces
-  // every rater's row, one added since included, so it is versioned too.
+  const gateReviews = listedRecords<GateReviewRecord>('gateReviews', '/api/dal/gate-reviews');
+  const postLaunchReviews = listedRecords<PostLaunchReview>('postLaunchReviews', '/api/dal/post-launch-reviews');
+  const scenarios = listedRecords<Scenario>('scenarios', '/api/dal/scenarios');
+  // Scorecard ids are URL-encoded; the other routes take the id as it is.
   const scorecardUrl = (id: string) => `/api/dal/scorecards/${encodeURIComponent(id)}`;
   const scorecards = versionedRecords<ScorecardRecord>('scorecards', '/api/dal/scorecards', (id) => getById(scorecardUrl(id)), scorecardUrl);
 
@@ -292,21 +293,19 @@ export function createApiDAL(): DataAccessLayer {
     },
 
     gateReviews: {
-      ...gateReviews,
+      ...gateReviews.records,
       // A decision moves its project, so it is a save of that project.
-      record: (review, project) => projects.save(project, '/api/dal/gate-reviews', 'POST', { review, project }, true),
-      get: async (id) => findInList(gateReviews.list, id),
+      record: async (review, project) => {
+        await projects.save(project, '/api/dal/gate-reviews', 'POST', { review, project }, true);
+        gateReviews.note(review);
+      },
       listByProject: async (projectId) => listByProject('/api/dal/gate-reviews', projectId),
     },
 
-    scenarios: {
-      ...scenarios,
-      get: async (id) => findInList(scenarios.list, id),
-    },
+    scenarios: scenarios.records,
 
     postLaunchReviews: {
-      ...postLaunchReviews,
-      get: async (id) => findInList(postLaunchReviews.list, id),
+      ...postLaunchReviews.records,
       listByProject: async (projectId) => listByProject('/api/dal/post-launch-reviews', projectId),
     },
 

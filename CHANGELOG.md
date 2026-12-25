@@ -22,13 +22,14 @@ Stored projects are re-derived on load, so these figures can differ from what an
 - A launched product has no ECV or Productivity Index: nothing is left to decide with them.
 - NPVI counts every launched product, uses the sales its latest review recorded, and never passes 100%.
 - The risk-return ratio counts development, validation and launch costs.
-- A project whose costs nobody has entered takes no rank. It used to lead the ranking as fully paid.
+- A project takes no rank while a cost it still has ahead is blank, and its page names the cost. A blank cost used to count as $0 in silence, which could lift a project to the top. Enter 0 for a stage that costs nothing; one stored as 0 before this version reads as blank.
 - The default gate criteria ask for the work of the stage each gate closes: the business case at Gate 3, a prototype at Gate 4, field tests at Gate 5. A portfolio keeps the criteria it has; Reset to defaults in Settings, Gate Criteria takes the new ones.
 - Four sample projects moved to the gate their stage implies, which lowers the sample portfolio's total ECV.
 
 ### Added
 
-- The gate meeting on one screen: numbers, open risks, criteria, decision, conditions and next date, with a sheet to hand out and a page to sign. A criterion such as "PRISM score ≥ 65" is answered from the project's own number, and attendees can sign off after the meeting.
+- The gate meeting on one screen: numbers, open risks, criteria, decision, conditions and next date, with a sheet to hand out and a page to sign. A criterion such as "PRISM score ≥ 65" is answered from the project's own number, and attendees can sign off after the meeting. The recorded page shows who signed off and when, and which criteria nobody answered.
+- A gate review begun before the meeting is kept in the browser until it is recorded or discarded.
 - PRISM scored as a team, each person on their own card, with the spread between them and a table of who scored what.
 - Projects without a value yet are listed with the reason, and take no rank. The pipeline total says how much of it is unranked.
 - Where a project's own stage chances and its PRISM estimate disagree, its page and the Portfolio Map say so. Raters whose totals fall on both sides of 65 are flagged.
@@ -44,12 +45,13 @@ Stored projects are re-derived on load, so these figures can differ from what an
 
 ### Fixed
 
-- Two tabs, or two people, stay in step, and neither overwrites the other's changes. An older tab asks for a reload instead of saving over newer data.
+- Two tabs, or two people, stay in step, and neither overwrites the other's changes. When they change different parts of one project, both changes are kept. An older tab asks for a reload instead of saving over newer data.
 - A form keeps what was typed when its save is refused, and says why.
 - When the browser's saved data is cleared while the app is open, the page keeps its copy and offers to save or export it.
 - A list that fails to load says so and offers Try again. It never reads as an empty portfolio.
 - A gate decision and the project it moves are stored together or not at all. When someone else decides the gate first, an open review says so and records nothing.
-- Replacing the data lists the PRISM scorecards, risks and customer trials that go with it.
+- Replacing the data lists the PRISM scorecards, risks and customer trials that go with it. Undo refuses when the data has changed since, and Settings lists what putting it back would remove.
+- A date field refuses a year outside 2000 to 2099. "27" was stored as the year 27.
 - Project pages print with the project's name, and chosen scores stay readable.
 - A project page, the pipeline and the portfolio screens fit phones and 200% text.
 - Portfolio charts say how many cases they rest on, and give no verdict on a few.

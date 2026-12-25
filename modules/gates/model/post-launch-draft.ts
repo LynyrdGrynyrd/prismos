@@ -1,5 +1,6 @@
 import * as z from '@/shared/lib/zod';
 import type { PrismProject } from '@/modules/projects/model';
+import { YEAR_ERROR, hasLikelyYear } from '@/shared/lib/format-utils';
 import type { Patch } from '@/shared/lib/patch';
 import { checklistEntries, type ChecklistDraft } from './checklist';
 import { POST_LAUNCH_ECO_CHECK_ITEMS } from './eco-design';
@@ -11,8 +12,8 @@ export const PostLaunchDraftSchema = z.object({
   actualRevenue12m: z.string(),
   projectedTotalCost: z.string(),
   actualTotalCost: z.string(),
-  targetLaunchDate: z.string(),
-  actualLaunchDate: z.string(),
+  targetLaunchDate: z.string().refine(hasLikelyYear, YEAR_ERROR),
+  actualLaunchDate: z.string().refine(hasLikelyYear, YEAR_ERROR),
   reviewType: z.enum(PostLaunchReviewTypeSchema.options, { error: 'Choose a review type' }),
   metFinancialObjectives: z.enum(['true', 'false'], { error: 'Choose yes or no' }),
   teamDeliveredAsPromised: z.enum(['true', 'false', '']),
@@ -21,7 +22,7 @@ export const PostLaunchDraftSchema = z.object({
   retrospectiveNotes: z.string(),
   lessonTagsRaw: z.string(),
   reviewedBy: z.string().trim().min(1, 'Reviewer name is required'),
-  reviewedAt: z.string().min(1, 'Review date is required'),
+  reviewedAt: z.string().min(1, 'Review date is required').refine(hasLikelyYear, YEAR_ERROR),
 });
 export type PostLaunchDraft = z.output<typeof PostLaunchDraftSchema>;
 

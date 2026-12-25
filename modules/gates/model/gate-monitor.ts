@@ -1,6 +1,6 @@
 import { PRISM_GATE_CUTOFF } from '@/modules/prism/model';
 import { beforeSpending, isOverEstimate } from '@/modules/financials/model';
-import { calculateBudgetVariance, deriveFinancials, getStageLabel, isProductProject, mrlLag, type PrismProject } from '@/modules/projects/model';
+import { calculateBudgetVariance, deriveFinancials, getStageLabel, isProductProject, missingCosts, mrlLag, noEcvReason, type PrismProject } from '@/modules/projects/model';
 import { latestSparkResult, sparkPositive, type ScorecardRecord } from '@/modules/strategy/model';
 import { gateSnapshot, reviewGate } from './decision-outcome';
 import { conditionStatus, projectConditions } from './gate-conditions';
@@ -45,6 +45,8 @@ export type AgendaItem =
   | GateSignal
   /** Stages compared with their plan, by name; `percent` over it, negative under. */
   | { kind: 'budget'; stages: string; percent: number }
+  /** `missing` says which ("Testing cost not entered"): the ECV counts them as free. */
+  | { kind: 'costs-not-entered'; missing: string }
   /** Trials failed at customers that have passed none since. */
   | { kind: 'trials-failed'; count: number };
 
@@ -68,9 +70,11 @@ function dropBelow(plan: number | null, now: number | null, limit: number): numb
   return now < plan * (1 - limit) ? (now - plan) / plan : null;
 }
 
-/** The budget off plan, and the trials failed since each customer last passed one. */
-function meetingFacts(project: PrismProject): AgendaItem[] {
+/** The costs the ECV at `gate` lacks, the budget off plan, and the trials failed since each customer last passed one. */
+function meetingFacts(project: PrismProject, gate: number): AgendaItem[] {
   const facts: AgendaItem[] = [];
+  const missing = noEcvReason(project, gate) === null ? missingCosts(project) : null;
+  if (missing !== null) facts.push({ kind: 'costs-not-entered', missing });
   const { status, stages, variancePercent } = calculateBudgetVariance(project);
   if ((status === 'over-budget' || status === 'under-budget') && variancePercent !== null) {
     facts.push({ kind: 'budget', stages: stages.map((s) => getStageLabel(s, project.processVariant)).join(' and '), percent: variancePercent });
@@ -163,5 +167,5 @@ export function monitorProject(
   const lag = mrlLag(project);
   if (lag !== null) signals.push({ kind: 'mrl-lag', lag });
 
-  return { plan, now, fromToday: { ecv: ecvToday, pi: piToday ?? null }, spentCounted, signals, agenda: [...signals, ...meetingFacts(project)] };
+  return { plan, now, fromToday: { ecv: ecvToday, pi: piToday ?? null }, spentCounted, signals, agenda: [...signals, ...meetingFacts(project, gate)] };
 }

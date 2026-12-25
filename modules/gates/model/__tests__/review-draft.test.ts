@@ -81,6 +81,14 @@ describe('reviewErrors', () => {
     expect(conditional(EMPTY_CONDITION_DRAFT)).toEqual([]);
   });
 
+  it('refuses the year 27, as a date field reads "27"', () => {
+    const typo = '0027-01-31';
+    const year = 'Enter a year from 2000 to 2099';
+    expect(errors(draft({ decision: 'conditional-go', nextGateDate: typo, reviewDate: typo, conditionDraft: { ...typed, due: typo } }))).toEqual([
+      ['condition-due', year], ['next-gate-date', year], ['review-date', year],
+    ]);
+  });
+
   it('takes a rationale of 20 characters, not counting spaces around it', () => {
     expect(errors(draft({ rationale: `  ${'x'.repeat(19)}  ` }))).toEqual([['rationale', 'Rationale must be at least 20 characters']]);
     expect(errors(draft({ rationale: 'x'.repeat(20) }))).toEqual([]);

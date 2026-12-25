@@ -23,8 +23,9 @@ import {
 import { formatDate, labelize, todayIso } from '@/shared/lib/format-utils';
 import { useStore } from '@/composition/store';
 import { conditionStatus, linkedCustomer, projectConditions } from '@/modules/gates/model/gate-conditions';
-import { byRecorded, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
+import { byRecorded, withSignOff, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { getStageLabel, type PrismProject, type ProcessVariant } from '@/modules/projects/model';
+import { allows } from '@/platform/auth/permissions';
 import { CriteriaAnswers } from './recorded-answers';
 import { GATE_REVIEW_DECISION_META, reviewSheetPath } from './gate-review-meta';
 import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateConditions';
@@ -105,6 +106,7 @@ function ReviewConditions({
   homes: ReadonlyMap<string, GateReviewRecord>;
 }) {
   const markGateConditionMet = useStore((s) => s.markGateConditionMet);
+  const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const today = todayIso();
   return (
     <ul aria-label="Conditions" className="mt-2 flex flex-col gap-1.5">
@@ -122,7 +124,7 @@ function ReviewConditions({
               <ConditionStatusLabel status={status} />
             )}
             <ConditionText condition={condition} project={project} />
-            {home?.id === review.id && status !== 'met' && !linkedCustomer(condition, project) && (
+            {canEdit && home?.id === review.id && status !== 'met' && !linkedCustomer(condition, project) && (
               <Button
                 size="sm"
                 variant="outline"
@@ -156,6 +158,7 @@ function ReviewCard({
   homes: ReadonlyMap<string, GateReviewRecord>;
 }) {
   const updateGateReview = useStore((s) => s.updateGateReview);
+  const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const [expanded, setExpanded] = useState(false);
   const meta = GATE_REVIEW_DECISION_META[review.decision];
   const dateStr = formatDate(review.reviewDate);
@@ -272,15 +275,18 @@ function ReviewCard({
                         <Label className="flex min-h-6 cursor-pointer items-center gap-2 text-sm">
                           <Checkbox
                             checked={att.signedOff}
+                            disabled={!canEdit}
                             aria-label={`${att.name} sign-off`}
                             onCheckedChange={(signedOff) =>
                               void updateGateReview(review.id, {
-                                attendees: review.attendees.map((a) => (a.id === att.id ? { ...a, signedOff: signedOff === true } : a)),
+                                attendees: review.attendees.map((a) => (a.id === att.id ? withSignOff(a, signedOff === true, new Date().toISOString()) : a)),
                               })
                             }
                           />
                           <span className="font-medium">{att.name}</span>
-                          <span className="text-xs text-muted-foreground">{att.role}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {[att.role, att.signedAt && formatDate(att.signedAt), att.signedBy && `recorded by ${att.signedBy}`].filter(Boolean).join(' · ')}
+                          </span>
                         </Label>
                       </li>
                     ))}

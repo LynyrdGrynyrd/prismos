@@ -724,6 +724,31 @@ describe('a copy of what was replaced', () => {
     expect(window.localStorage.getItem('prismos-reviewer-name')).toBe('Dana');
   });
 
+  // In a team, Undo removed the project a colleague had added since, and said only what came back.
+  it('undoes nothing once someone has changed the data since, and Settings lists what would go', async () => {
+    const [success, error] = [vi.spyOn(toast, 'success'), vi.spyOn(toast, 'error')];
+    onTestFinished(() => {
+      success.mockRestore();
+      error.mockRestore();
+    });
+    const user = userEvent.setup();
+    render(<DataManagementTab />);
+    await user.click(screen.getByTestId('clear-all-btn'));
+    await user.click(screen.getByRole('button', { name: 'Yes, clear everything' }));
+    await waitFor(() => expect(success).toHaveBeenCalled());
+    const theirs = { ...materials.projects[0]!, id: 'theirs', name: 'Added since' };
+    await localStorageDAL.projects.create(theirs);
+
+    const { action } = success.mock.calls[0]![1] as unknown as { action: { onClick: () => void } };
+    action.onClick();
+
+    await waitFor(() => expect(error).toHaveBeenCalledWith(expect.stringMatching(/^Nothing was undone: the data has changed since\./)));
+    expect(projectIds()).toEqual(['theirs']);
+    await user.click(screen.getByRole('button', { name: 'Put Back' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByRole('row', { name: /^Projects/ })).toHaveTextContent(`Projects1${materials.projects.length}`);
+  });
+
   it('Settings offers it until the next replace, through the same dialog, and can delete it', async () => {
     const before = projectIds();
     const user = userEvent.setup();
@@ -793,6 +818,7 @@ describe('while part of the data could not be read', () => {
 
   it.each(ACTIONS)('$name refuses, with the reason and no way to confirm', async ({ open }) => {
     useStore.setState({ loadFailures: ['scenarios'] });
+    vi.spyOn(localStorageDAL.scenarios, 'list').mockRejectedValue(new Error('storage unreadable'));
     const before = storedKeys();
     const user = userEvent.setup({ applyAccept: false });
 
@@ -807,20 +833,20 @@ describe('while part of the data could not be read', () => {
     expect(storedKeys()).toEqual(before);
   });
 
-  it('Load Sample Data over an empty list refuses too, without a dialog to say yes to', async () => {
-    const error = vi.spyOn(toast, 'error');
+  it('Load Sample Data over an empty list refuses too, with nothing to say yes to', async () => {
     useStore.setState({
       prismProjects: [], prismIdeas: [], gateReviews: [], postLaunchReviews: [], scenarios: [], objectives: [], scorecards: [],
       loadFailures: ['projects'],
     });
-    const counts = [localStorageDAL.gateReviews, localStorageDAL.postLaunchReviews, localStorageDAL.scenarios];
-    for (const list of counts) vi.spyOn(list, 'list').mockResolvedValue([]);
+    vi.spyOn(localStorageDAL.projects, 'list').mockRejectedValue(new Error('storage unreadable'));
     const user = userEvent.setup();
     render(<ExploreDemoData />);
 
     await user.click(screen.getByRole('button', { name: 'Load Sample Data' }));
 
-    await waitFor(() => expect(error).toHaveBeenCalledWith('Failed to load demo data. Projects could not be loaded. Try again first.'));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText('Projects could not be loaded. Try again first.')).toBeInTheDocument();
+    expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual(['Close']);
     expect(replaceAll).not.toHaveBeenCalled();
   });
 
@@ -1118,19 +1144,24 @@ describe('Load Sample Data', () => {
     expect(replaceAll).not.toHaveBeenCalled();
   });
 
-  it('keeps a loaded review list as it is, with an edit still being saved', async () => {
-    await replaceAll(empty);
+  it('keeps an edit still being saved', async () => {
+    await replaceAll({ ...EVERY_OTHER_ENTITY, projects: materials.projects, ideas: materials.ideas, portfolio: materials.portfolio });
     await loadStore();
     vi.mocked(replaceAll).mockClear();
-    // In the store, not yet in storage: a review whose save has not finished.
-    useStore.setState({ gateReviews: EVERY_OTHER_ENTITY.gateReviews });
+    const { update } = localStorageDAL.gateReviews;
+    const slow = vi.spyOn(localStorageDAL.gateReviews, 'update').mockImplementation(async (...edit) => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return update(...edit);
+    });
+    onTestFinished(() => slow.mockRestore());
+    void useStore.getState().updateGateReview('gr-1', { minutesSummary: 'Being saved' });
     const user = userEvent.setup();
     renderButton();
 
     await user.click(screen.getByRole('button', { name: 'Load Sample Data' }));
 
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
-    expect(useStore.getState().gateReviews).toEqual(EVERY_OTHER_ENTITY.gateReviews);
+    expect(useStore.getState().gateReviews).toMatchObject([{ id: 'gr-1', minutesSummary: 'Being saved' }]);
     expect(replaceAll).not.toHaveBeenCalled();
   });
 });

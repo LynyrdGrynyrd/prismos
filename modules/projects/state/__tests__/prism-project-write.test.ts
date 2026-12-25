@@ -4,7 +4,9 @@ import type { AppStore } from '@/composition/store/index';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import { localStorageDAL } from '@/composition/data/dal-client';
 import { DalHttpError, OutdatedPageError, StorageFullError } from '@/composition/data/dal-http-error';
-import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { deriveFinancials } from '@/modules/projects/model';
+import { settleProject } from '@/modules/projects/model/project-lifecycle';
+import type { PrismEvaluationModel, PrismProject, ProjectRisk } from '@/modules/projects/model';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { useStore } from '@/composition/store/index';
 import {
@@ -12,6 +14,7 @@ import {
   flushQueuedPrismProjectWrites,
   persistPrismProjectUpdate,
   resetPrismProjectWriteQueueForTests,
+  saveProjectNow,
   updateProject,
 } from '../prism-project-write';
 import { savesSettled } from '@/composition/store/shared-records';
@@ -71,6 +74,12 @@ function makeProject(id: string, name = `Project ${id}`): PrismProject {
     updatedAt: '2026-01-01T00:00:00.000Z',
   };
 }
+
+const risk = (id: string): ProjectRisk => ({ id, title: id, category: 'technical', likelihood: 'low', impact: 'low', status: 'open', createdAt: '2026-01-01T00:00:00.000Z' });
+const evaluation = (id: string): PrismEvaluationModel => ({
+  id, projectId: 'proj-1', name: id, mode: 'individual', raters: [], raterScores: [], criteriaVersion: 2,
+  calculations: { mainScores: {}, scoredCriteria: 0, totalScore: null, ps: null, psModel: 'lookup' }, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+});
 
 describe('prism-project-write', () => {
   let localStorage: ReturnType<typeof makeLocalStorageMock>;
@@ -360,6 +369,90 @@ describe('prism-project-write', () => {
 
       expect(useStore.getState().prismProjects[0]).toMatchObject({ name: 'Theirs', updatedAt: theirs.updatedAt });
       expect(toast.error).toHaveBeenCalledWith('Someone else changed “Theirs”, so your change was not saved. Their version is shown.');
+    });
+
+    // Olivia changed the Launch cost; Devon's Testing cost, on the same page, was refused and gone.
+    describe('made while someone else changed another part of the project', () => {
+      const stored = () => useStore.getState().prismProjects[0]!;
+      /** The DAL refuses the first save over `theirs`, then takes the next. */
+      function changedBy(theirs: PrismProject) {
+        const update = vi.fn().mockRejectedValueOnce(new DalHttpError('DAL API error 409', 409, theirs)).mockResolvedValue(undefined);
+        setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update } });
+        return update;
+      }
+      const theirVersion = (change: Partial<PrismProject>, financials: Partial<PrismProject['financials']> = {}): PrismProject =>
+        settleProject({ ...stored(), ...change, financials: { ...stored().financials, ...financials } }, stored(), '2026-12-14T09:00:00.000Z');
+      const save = (edit: (project: PrismProject) => void) => {
+        updateProject(useStore.setState, 'proj-1', edit);
+        return flushQueuedPrismProjectWrites();
+      };
+
+      it('is saved on top of theirs, with the results worked out from both', async () => {
+        const update = changedBy(theirVersion({ risks: [risk('theirs')] }, { commercializationCost: 111 }));
+
+        expect(
+          await save((project) => {
+            project.financials.validationCost = 222;
+            project.risks = [risk('mine')];
+          }),
+        ).toBe(true);
+
+        const both = { financials: { commercializationCost: 111, validationCost: 222 }, risks: [{ id: 'theirs' }, { id: 'mine' }] };
+        expect(update).toHaveBeenCalledTimes(2);
+        expect(update).toHaveBeenLastCalledWith('proj-1', expect.objectContaining({ financials: expect.objectContaining(both.financials) }));
+        expect(stored()).toMatchObject(both);
+        expect(stored().financials).toEqual(deriveFinancials(stored()));
+        expect(toast.error).not.toHaveBeenCalled();
+      });
+
+      it('takes along the edits made meanwhile, and what was cleared stays cleared', async () => {
+        await save((project) => { project.targetLaunchDate = '2027-05-01'; });
+        const update = changedBy(theirVersion({ lead: 'Theirs' }));
+        updateProject(useStore.setState, 'proj-1', (project) => { delete project.targetLaunchDate; });
+        const saving = flushQueuedPrismProjectWrites();
+        updateProject(useStore.setState, 'proj-1', (project) => { project.sponsor = 'A second later'; });
+
+        expect(await saving).toBe(true);
+        expect(update).toHaveBeenLastCalledWith('proj-1', expect.objectContaining({ lead: 'Theirs', sponsor: 'A second later' }));
+        expect(stored()).not.toHaveProperty('targetLaunchDate');
+      });
+
+      it.each<[string, Partial<PrismProject>, (project: PrismProject) => void]>([
+        ['the same field', { name: 'Theirs' }, (project) => { project.name = 'Mine'; }],
+        ['the PRISM scores on both sides', { prismEvaluations: [evaluation('theirs')] }, (project) => { project.prismEvaluations = [evaluation('mine')]; }],
+        ['where the project stands', { stage: 'testing' }, (project) => { project.status = 'on-hold'; }],
+      ])('is refused when both changed %s', async (_what, theirs, edit) => {
+        const version = theirVersion(theirs);
+        const update = changedBy(version);
+        expect(await save(edit)).toBe(false);
+        expect(update).toHaveBeenCalledOnce();
+        expect(stored()).toMatchObject(theirs);
+        expect(toast.error).toHaveBeenCalledWith(`Someone else changed “${version.name}”, so your change was not saved. Their version is shown.`);
+      });
+
+      it('gives up when every try meets another change', async () => {
+        const theirs = theirVersion({ lead: 'Theirs' });
+        const update = vi.fn().mockRejectedValue(new DalHttpError('DAL API error 409', 409, theirs));
+        setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update } });
+        expect(await save((project) => { project.sponsor = 'Mine'; })).toBe(false);
+        expect(update).toHaveBeenCalledTimes(4);
+        expect(stored()).toEqual(theirs);
+        expect(toast.error).toHaveBeenCalledOnce();
+      });
+
+      it('is refused behind a gate decision that was: it holds the stage the decision moved', async () => {
+        const theirs = theirVersion({ lead: 'Theirs' });
+        const refused = new DalHttpError('DAL API error 409', 409, theirs);
+        const update = vi.fn().mockRejectedValue(refused);
+        setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update } });
+        const decided = saveProjectNow({ ...stored(), stage: 'testing', gateNumber: 4 }, () => Promise.reject(refused));
+        updateProject(useStore.setState, 'proj-1', (project) => { project.sponsor = 'On top'; });
+
+        expect(await Promise.all([decided, flushQueuedPrismProjectWrites()])).toEqual([false, false]);
+        expect(update).toHaveBeenCalledOnce();
+        expect(stored()).toMatchObject({ lead: 'Theirs', stage: theirs.stage });
+        expect(stored().sponsor).not.toBe('On top');
+      });
     });
 
     it('drops a later edit that built on the refused one', async () => {

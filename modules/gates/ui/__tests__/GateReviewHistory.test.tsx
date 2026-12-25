@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { MATERIALS_GATE_REVIEWS } from '@/composition/demo/demo-materials';
@@ -176,6 +176,23 @@ describe('GateReviewHistory', () => {
     render(<GateReviewHistory projectId="p1" />);
     expect(screen.getByLabelText(/1 of 2 attendees signed off/i)).toBeInTheDocument();
     expect(screen.getByText(/1\/2 signed/)).toBeInTheDocument();
+  });
+
+  it('leaves the sign-offs and conditions of a role that may not change them closed', () => {
+    setReviews([
+      review({
+        decision: 'conditional-go',
+        attendees: [{ id: 'a1', name: 'Alex', role: 'Sponsor', signedOff: false }],
+        conditions: [{ id: 'c1', text: 'Supply contract signed', owner: 'Ana', dueDate: '2027-01-31' }],
+      }),
+    ]);
+    render(<GateReviewHistory projectId="p1" />);
+    fireEvent.click(screen.getByRole('button', { name: /expand review details/i }));
+    const controls = () => [screen.queryByRole('button', { name: /^Mark met/ }) !== null, screen.getByRole<HTMLButtonElement>('checkbox', { name: 'Alex sign-off' }).disabled];
+    act(() => useStore.setState({ viewerRole: 'evaluator' }));
+    expect(controls()).toEqual([false, true]);
+    act(() => useStore.setState({ viewerRole: null }));
+    expect(controls()).toEqual([true, false]);
   });
 
   it('shows the attendees and who has signed in expanded view', () => {

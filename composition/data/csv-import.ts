@@ -5,7 +5,7 @@
  * No external dependencies: a hand-rolled RFC 4180 parser.
  */
 
-import { EVEN_PROBABILITIES, PROJECT_NAME_MAX, capProjectName, newFinancials, newProject, type PrismProject } from '@/modules/projects/model';
+import { EVEN_PROBABILITIES, PROJECT_NAME_MAX, capProjectName, isActiveProject, missingCosts, newFinancials, newProject, noEcvReason, type PrismProject } from '@/modules/projects/model';
 import {
   StageGateStageSchema,
   PrismProjectSchema,
@@ -13,6 +13,7 @@ import {
   InnovationTypeSchema,
 } from '@/modules/projects/model/prism-project';
 import { openingGate } from '@/modules/projects/model/stage-gate-map';
+import { YEAR_ERROR, hasLikelyYear } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // CSV parser (RFC 4180: quoted commas, doubled quotes and line breaks)
@@ -92,6 +93,12 @@ type Column = (typeof COLUMNS)[number];
 
 const DATE_COLUMNS = ['start_date', 'next_gate_date', 'target_launch_date'] as const;
 const PROBABILITY_COLUMNS = ['prob_development', 'prob_commercial_success', 'prob_validation', 'prob_feasibility'] as const;
+const COST_COLUMNS = [
+  ['devCost', 'development_cost'],
+  ['validationCost', 'validation_cost'],
+  ['commercializationCost', 'commercialization_cost'],
+  ['feasibilityCost', 'feasibility_cost'],
+] as const;
 const AMOUNT_COLUMNS = ['payoff_pv', 'development_cost', 'validation_cost', 'commercialization_cost', 'feasibility_cost'] as const;
 
 /** "On Hold", "on_hold" and "ON-HOLD" are all on-hold, and "Payoff PV" is payoff_pv. */
@@ -301,21 +308,17 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
       if (read === null) report(column, `“${text}” could be ${text.replace(',', '')} or ${text.replace(',', '.')}. Write it without a separator.`);
       return read;
     };
-    const amount = (column: (typeof AMOUNT_COLUMNS)[number]): number => {
+    const amount = (column: (typeof AMOUNT_COLUMNS)[number]): number | null => {
       const text = numberText(column);
-      if (text === null || text === '') return 0;
+      if (text === null || text === '') return null;
       const value = parseAmount(text);
       if (value === null) report(column, `“${text}” is not an amount.`);
       else if (value < 0) report(column, `“${text}” is below 0.`);
-      return value ?? 0;
+      return value;
     };
     const payoff = amount('payoff_pv');
-    const costs = {
-      devCost: amount('development_cost'),
-      validationCost: amount('validation_cost'),
-      commercializationCost: amount('commercialization_cost'),
-      feasibilityCost: amount('feasibility_cost'),
-    };
+    const costs = COST_COLUMNS.map(([field, column]) => [field, amount(column)] as const);
+    const zeroCosts = costs.flatMap(([field, cost]) => (cost === 0 ? [field] : []));
 
     const probability = (column: (typeof PROBABILITY_COLUMNS)[number], fallback: number): number => {
       const text = numberText(column);
@@ -344,6 +347,7 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
       const value = parseDate(text, order?.first);
       if (value === 'ambiguous') report(column, `“${text}” could be two dates. Write it as YYYY-MM-DD.`);
       else if (value === null) report(column, `“${text}” is not a date. Write it as YYYY-MM-DD.`);
+      else if (!hasLikelyYear(value)) report(column, `“${text}”: ${YEAR_ERROR.toLowerCase()}.`);
       return value ?? undefined;
     };
     const [startDate, nextGateDate, targetLaunchDate] = [date('start_date'), date('next_gate_date'), date('target_launch_date')];
@@ -376,9 +380,11 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
         vocEvidenceNotes: '',
         financials: {
           ...newFinancials(discountRate, probabilities),
-          ...costs,
+          ...Object.fromEntries(costs.map(([field, cost]) => [field, cost ?? 0])),
+          // A 0 in the file is an estimate; a blank cell is none.
+          ...(zeroCosts.length > 0 && { zeroCosts }),
           cashFlows: payoff ? [{ year: 0, amount: payoff }] : [],
-          pv: payoff,
+          pv: payoff ?? 0,
           // Probabilities the file gives are entered estimates; blank ones are the defaults.
           ...(PROBABILITY_COLUMNS.some((column) => cell(column)) ? { probabilitiesSetAt: now } : {}),
         },
@@ -392,5 +398,10 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
   }
 
   if (problems.length > 0) return { problems };
+  const uncosted = projects.filter((project) => isActiveProject(project) && noEcvReason(project) === null && missingCosts(project) !== null).map(({ name }) => name);
+  if (uncosted.length > 0) {
+    const more = uncosted.length > 3 ? ` and ${uncosted.length - 3} more` : '';
+    notes.push(`A cost still ahead is blank, so there is no rank for ${uncosted.slice(0, 3).join(', ')}${more}.`);
+  }
   return projects.length > 0 ? { projects, notes } : noProjects;
 }

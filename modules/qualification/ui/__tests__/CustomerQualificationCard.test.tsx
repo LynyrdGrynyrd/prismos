@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -162,7 +162,9 @@ describe('CustomerQualificationCard', () => {
     expect(within(form).getByText('Enter the grade')).toBeInTheDocument();
     expect(update()).not.toHaveBeenCalled();
 
-    await user.type(within(form).getByLabelText('Date'), '2026-06-01');
+    fireEvent.change(within(form).getByLabelText('Date'), { target: { value: '0026-06-01' } });
+    expect(await within(form).findByText('Enter a year from 2000 to 2099')).toBeInTheDocument();
+    fireEvent.change(within(form).getByLabelText('Date'), { target: { value: '2026-06-01' } });
     await user.type(within(form).getByLabelText('Grade'), 'FG-220');
     await user.click(within(form).getByRole('button', { name: 'Pass' }));
     await user.click(within(form).getByRole('button', { name: 'Log trial' }));

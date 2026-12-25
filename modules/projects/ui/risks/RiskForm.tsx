@@ -8,7 +8,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, useForm
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
-import { labelize } from '@/shared/lib/format-utils';
+import { YEAR_ERROR, hasLikelyYear, labelize } from '@/shared/lib/format-utils';
 import { RiskCategorySchema, RiskLevelSchema, type ProjectRisk, type RiskFields } from '@/modules/projects/model';
 
 const RiskFormSchema = z.object({
@@ -18,7 +18,7 @@ const RiskFormSchema = z.object({
   impact: z.string().pipe(z.enum(RiskLevelSchema.options, 'Pick an impact')),
   owner: z.string().trim(),
   mitigation: z.string().trim(),
-  reviewDate: z.union([z.literal(''), z.iso.date('Enter a date')]),
+  reviewDate: z.union([z.literal(''), z.iso.date('Enter a date').refine(hasLikelyYear, YEAR_ERROR)]),
 });
 
 /**

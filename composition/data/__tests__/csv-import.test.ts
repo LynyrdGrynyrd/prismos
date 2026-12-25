@@ -58,6 +58,22 @@ describe('importProjectsFromCsv', () => {
     });
   });
 
+  it('takes a 0 for a cost as an estimate and a blank as none, and names the projects a blank one leaves unranked', () => {
+    const header = 'name,stage,status,payoff_pv,development_cost,validation_cost,commercialization_cost';
+    const rows = [
+      'Paid,development,active,5000000,1000,0,1000',
+      'A,development,active,5000000,1000,,1000',
+      // Nothing to rank: no cash flow, too early, killed.
+      'B,development,active,,1000,,1000', 'C,discovery,active,5000000,,,', 'D,development,killed,5000000,,,',
+      'E,testing,active,5000000,,,1000', 'F,launch,active,5000000,,,', 'G,launch,active,5000000,,,',
+    ];
+    const result = importProjectsFromCsv([header, ...rows].join('\n'), 'portfolio-1', 0.05);
+    if (!('projects' in result)) throw new Error(JSON.stringify(result));
+    expect(result.projects[0]!.financials.zeroCosts).toEqual(['validationCost']);
+    expect(result.projects[1]!.financials).not.toHaveProperty('zeroCosts');
+    expect(result.notes).toContain('A cost still ahead is blank, so there is no rank for A, E, F and 1 more.');
+  });
+
   // Probabilities in the file are entered estimates; blank ones stay the defaults.
   it('records when the probabilities were entered for a row that gives them, and not for one that leaves them blank', () => {
     const [header = '', row = ''] = TEMPLATE.split(/\r?\n/);
@@ -321,6 +337,12 @@ describe('importProjectsFromCsv', () => {
 
   it.each(['0', '12', '4.5', 'high'])('a TRL of %j is a problem, never cut to fit', (trl) => {
     expect(read(row({ trl }))).toMatchObject({ problems: [{ column: 'trl', problem: `“${trl}” is not a whole number from 1 to 9.` }] });
+  });
+
+  it('refuses a year no project has', () => {
+    expect(read(row({ target_launch_date: '0027-01-15' }))).toMatchObject({
+      problems: [{ column: 'target_launch_date', problem: '“0027-01-15”: enter a year from 2000 to 2099.' }],
+    });
   });
 
   it('refuses a gate that does not open the stage, and takes the one that does when gate_number is blank', () => {

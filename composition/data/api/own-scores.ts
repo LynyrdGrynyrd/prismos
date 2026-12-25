@@ -51,7 +51,10 @@ export function mergeOwnScores(stored: PrismProject, sent: PrismProject, { score
   if (strict) {
     const ids = (project: PrismProject) => project.prismEvaluations.map((evaluation) => evaluation.id);
     if (!sameApartFromScores(stored, sent)) refuse();
-    if (evaluations.length === 0 ? sent.prismEvaluations.length > 1 : !isDeepStrictEqual(ids(stored), ids(sent))) refuse();
+    // First scores come in an evaluation of their own; from an older copy, someone else's may have come before them.
+    const [first, ...more] = sent.prismEvaluations;
+    const areFirst = first !== undefined && more.length === 0 && !ids(stored).includes(first.id) && (!fresh || evaluations.length === 0);
+    if (!areFirst && !isDeepStrictEqual(ids(stored), ids(sent))) refuse();
   }
 
   for (const theirs of sent.prismEvaluations) {
@@ -63,8 +66,11 @@ export function mergeOwnScores(stored: PrismProject, sent: PrismProject, { score
       index = evaluations.push({ ...theirs, ...empty, projectId: stored.id, criteriaVersion: PRISM_CRITERIA_VERSION, calculations: calculateAllPrism(empty, psModel) }) - 1;
     }
     // Two people gave the first scores at once: the later ones join the evaluation the first one made.
-    if (index === -1) index = evaluations.length - 1;
-    evaluations[index] = mergeEvaluation(evaluations[index]!, theirs, { scorer, fresh, psModel }, strict, refuse);
+    const joins = index === -1;
+    if (joins) index = evaluations.length - 1;
+    // Only a person's own scores join, so a director's save that holds more is refused rather than cut down.
+    if (joins && strict && (theirs.prompts || theirs.stage1 || theirs.raters.some((rater) => rater.userId !== scorer.userId))) refuse();
+    evaluations[index] = mergeEvaluation(evaluations[index]!, theirs, { scorer, fresh, psModel }, strict && !joins, refuse);
   }
 
   const changed = evaluations.length !== stored.prismEvaluations.length || evaluations.some((evaluation, i) => evaluation !== stored.prismEvaluations[i]);
@@ -90,7 +96,9 @@ function mergeEvaluation(
     // Another member's entry in an older copy is only out of date; a fresh copy's must be as stored.
     const compared = (rater: PrismRater) => !isOwn(rater) && (fresh || storedRater.get(rater.id)?.userId === undefined);
     const sentIds = new Set(sent.raters.map((rater) => rater.id));
-    if (target.raters.some((rater) => !sentIds.has(rater.id))) refuse();
+    // An older copy also lacks the entries other members have made since.
+    const mayLack = (rater: PrismRater) => !fresh && rater.userId !== undefined && rater.userId !== scorer.userId;
+    if (target.raters.some((rater) => !sentIds.has(rater.id) && !mayLack(rater))) refuse();
     if (!isDeepStrictEqual(withRaters(target, compared), withRaters(sent, compared))) refuse();
   }
 

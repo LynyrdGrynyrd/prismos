@@ -161,6 +161,20 @@ describe('API DAL gate decisions', () => {
     expect(sentVersions(fetchMock)).toEqual([moved.updatedAt]);
   });
 
+  it("a sign-off on the decision just recorded names the review's version, and so does the next", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(answer(200, [STORED])).mockImplementation(async () => answer(201));
+    vi.stubGlobal('fetch', fetchMock);
+    const dal = createApiDAL();
+    await dal.projects.list();
+    const at = (updatedAt: string) => ({ id: 'gr-1', projectId: 'p1', updatedAt }) as never;
+
+    await dal.gateReviews.record(at('2026-12-14T10:00:00.000Z'), moved);
+    await dal.gateReviews.update('gr-1', at('2026-12-14T11:00:00.000Z'));
+    await dal.gateReviews.update('gr-1', at('2026-12-14T12:00:00.000Z'));
+
+    expect(sentVersions(fetchMock)).toEqual(['2026-12-14T10:00:00.000Z', '2026-12-14T11:00:00.000Z']);
+  });
+
   it('whatever waits behind a decision that was not stored is refused with it: it holds the stage the decision moved', async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(answer(200, [STORED])).mockImplementation(async () => answer(500));
     vi.stubGlobal('fetch', fetchMock);

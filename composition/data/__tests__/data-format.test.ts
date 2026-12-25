@@ -20,7 +20,7 @@ describe('DATA_FORMAT', () => {
     const paths = [...new Set(fieldPaths(z.toJSONSchema(ReplaceAllSnapshotSchema, { unrepresentable: 'any' })))].sort();
     expect(paths).toContain('.projects[].prismEvaluations[].raters[].userId');
     const fields = createHash('sha256').update(paths.join('\n')).digest('hex').slice(0, 12);
-    expect({ format: DATA_FORMAT, fields }).toEqual({ format: '1.5.0', fields: 'b44fedf8e7c0' });
+    expect({ format: DATA_FORMAT, fields }).toEqual({ format: '1.5.0', fields: 'a7e1bb335011' });
   });
 
   it('is behind a later major or minor version, not a later patch', () => {

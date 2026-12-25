@@ -61,7 +61,7 @@ Cooper (2023, IEEE EMR 51(2), Appendix B) prints the Gate 2 payoff term as `S ×
 
 `PI = ECV / resourcesRemaining`, the investment still to be made (not the total budget). There is no PI at Gate 1, nor an ECV or a PI once a product is launched: its costs are spent and its market has answered.
 
-Both count only money still ahead (`costsAhead`): F, D, V and C as the gate's formula has them, each less what its stage has spent. Robo-Picker with $300,000 of Development spent is worth 1,112,500 + 300,000 = $1,412,500 over $1,500,000: PI 0.94.
+Both count only money still ahead (`costsAhead`): F, D, V and C as the gate's formula has them, each less what its stage has spent. One nobody has entered counts as $0, so the figures are too good and the project takes no rank (`missingCosts`). Robo-Picker with $300,000 of Development spent is worth 1,112,500 + 300,000 = $1,412,500 over $1,500,000: PI 0.94.
 
 ## Worked check: Robo-Picker at Gate 3
 

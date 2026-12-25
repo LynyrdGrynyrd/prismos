@@ -39,10 +39,31 @@ describe('noRank', () => {
     const unknown = withFinancials({ ...none, ecv: 3_000_000 });
     expect(piStanding(unknown)).toMatchObject({ order: null, noRank: { kind: 'no-costs', reason: 'Costs not entered' } });
     expect(remainingText(unknown)).toBe('—');
-    // One that has spent its last dollar is paid for.
-    const paid = withFinancials({ ...none, ecv: 3_000_000, commercializationCost: 500_000, actualCostByStage: { launch: 500_000 } });
+  });
+
+  // Clearing two estimates took a project's PI from 1.30 to 4.01, and a budget run funded it.
+  it.each<[string, number, Partial<PrismProject['financials']>]>([
+    ['Testing cost not entered', 3, { validationCost: 0 }],
+    ['Testing and Launch costs not entered', 3, { validationCost: 0, commercializationCost: 0 }],
+    ['Feasibility, Development and Testing costs not entered', 2, { feasibilityCost: 0, devCost: 0, validationCost: 0 }],
+    ['Costs not entered', 4, { validationCost: 0, commercializationCost: 0 }],
+    ['Launch cost not entered', 5, { commercializationCost: 0 }],
+  ])('names what is blank among the costs the gate counts: %s', (reason, gateNumber, blank) => {
+    const stage = ({ 2: 'business-case', 3: 'development', 4: 'testing', 5: 'launch' } as const)[gateNumber]!;
+    const project = withFinancials(blank, { stage, gateNumber });
+    expect(piStanding(project)).toMatchObject({ order: null, noRank: { kind: 'no-costs', reason } });
+    // Entered as $0, the same costs are an answer.
+    const zeroCosts = Object.keys(blank) as NonNullable<PrismProject['financials']['zeroCosts']>;
+    expect(noRank(withFinancials({ ...blank, zeroCosts }, { stage, gateNumber }))).toBeNull();
+  });
+
+  it('asks nothing of a stage the gate no longer counts, and ranks a project that has paid for the rest first', () => {
+    expect(noRank(withFinancials({ devCost: 0, validationCost: 0 }, { stage: 'launch', gateNumber: 5 }))).toBeNull();
+    const paid = withFinancials({ resourcesRemaining: 0, actualCostByStage: { development: 600_000, testing: 700_000, launch: 500_000 } });
     expect(piStanding(paid)).toMatchObject({ order: Infinity, noRank: null });
     expect(remainingText(paid)).toBe('$0');
+    // A launched product has nothing left to pay, whatever was entered.
+    expect(remainingText(withFinancials({ commercializationCost: 0, resourcesRemaining: 0 }, { stage: 'post-launch', gateNumber: 5 }))).toBe('$0');
   });
 
   it('does not rank on the 50% chances a new project starts with, unless someone entered them', () => {

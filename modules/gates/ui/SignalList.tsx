@@ -22,6 +22,7 @@ const LOOK: Record<AgendaItem['kind'], { Icon: LucideIcon; tone: StatusTone }> =
   'hold-age': { Icon: CirclePause, tone: 'warning' },
   'mrl-lag': { Icon: AlertTriangle, tone: 'warning' },
   budget: { Icon: TrendingUp, tone: 'danger' },
+  'costs-not-entered': { Icon: AlertTriangle, tone: 'warning' },
   'trials-failed': { Icon: CircleX, tone: 'danger' },
 };
 
@@ -60,6 +61,8 @@ function itemText(item: AgendaItem): string {
       return `MRL lags TRL by ${item.lag}`;
     case 'budget':
       return `${item.stages} ${Math.abs(item.percent).toFixed(1)}% ${item.percent > 0 ? 'over' : 'under'} plan`;
+    case 'costs-not-entered':
+      return item.missing;
     case 'trials-failed':
       return `${item.count} failed ${item.count === 1 ? 'trial' : 'trials'}, no pass since`;
   }

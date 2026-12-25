@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import type { ChecklistAnswer, ChecklistItem } from '@/modules/gates/model/checklist';
-import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import type { GateReviewRecord, MustMeetCriterion, ShouldMeetCriterion } from '@/modules/gates/model/gate-review';
 import { ChecklistAnswerLabel } from './Checklist';
 
 /** What needs talking about comes first. */
@@ -32,23 +33,28 @@ export function ChecklistAnswers({
 
 const yesNo = (met: boolean) => <ChecklistAnswerLabel answer={met ? 'yes' : 'no'} />;
 
-/** The gate criteria a review answered, in two columns: a Yes or No for each must-meet, and for each should-meet the score or the Yes or No it was given. */
+function answerOf(entry: MustMeetCriterion | ShouldMeetCriterion): ReactNode {
+  if ('unanswered' in entry) return 'Not answered';
+  return 'met' in entry ? yesNo(entry.met) : `${entry.score} of 10`;
+}
+
+/** The gate criteria of a review, in two columns, each with the Yes, No or score it was given. */
 export function CriteriaAnswers({ mustMeet, shouldMeet }: Pick<GateReviewRecord, 'mustMeet' | 'shouldMeet'>) {
   const lists = [
-    { heading: 'Must meet', rows: mustMeet.map(({ criterion, met }) => ({ criterion, answer: yesNo(met) })) },
-    { heading: 'Should meet', rows: shouldMeet.map((entry) => ({ criterion: entry.criterion, answer: 'met' in entry ? yesNo(entry.met) : `${entry.score} of 10` })) },
-  ].filter(({ rows }) => rows.length > 0);
+    { heading: 'Must meet', entries: mustMeet },
+    { heading: 'Should meet', entries: shouldMeet },
+  ].filter(({ entries }) => entries.length > 0);
   if (lists.length === 0) return null;
   return (
     <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-      {lists.map(({ heading, rows }) => (
+      {lists.map(({ heading, entries }) => (
         <div key={heading}>
           <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{heading}</p>
           <ul aria-label={heading} className="flex flex-col gap-1 text-sm print:gap-0.5">
-            {rows.map(({ criterion, answer }) => (
-              <li key={criterion} className="flex items-start justify-between gap-3">
-                <span>{criterion}</span>
-                <span className="shrink-0 whitespace-nowrap font-medium tabular-nums">{answer}</span>
+            {entries.map((entry) => (
+              <li key={entry.criterion} className="flex items-start justify-between gap-3">
+                <span>{entry.criterion}</span>
+                <span className="shrink-0 whitespace-nowrap font-medium tabular-nums">{answerOf(entry)}</span>
               </li>
             ))}
           </ul>

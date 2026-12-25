@@ -25,6 +25,8 @@ import { postLaunchReviewCodec } from './db-codec/post-launch-review';
 import { keyResultCodec, objectiveCodec } from './db-codec/objective';
 import { scorecardCodec, scorecardRaterCodec } from './db-codec/scorecard';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
+import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import type { Scenario } from '@/modules/scenarios/model/scenario';
 import type { GateReviewRecord } from '@/modules/gates/model';
 import type { IdeaModel } from '@/modules/ideas/model';
 import type { Portfolio } from '@/modules/portfolio/model';
@@ -77,10 +79,13 @@ export interface ServerDAL extends DataAccessLayer {
     save(id: string, sent: PrismProject, base: string, scorer: Scorer): Promise<void>;
   };
   gateReviews: DataAccessLayer['gateReviews'] & {
+    update(id: string, review: GateReviewRecord, base?: string): Promise<void>;
     /** Stores a gate decision with the project it moved, or neither: a 409 when the project changed since `base`. */
     record(review: GateReviewRecord, project: PrismProject, base?: string): Promise<void>;
   };
   ideas: DataAccessLayer['ideas'] & { update(id: string, idea: IdeaModel, base?: string): Promise<void> };
+  postLaunchReviews: DataAccessLayer['postLaunchReviews'] & { update(id: string, review: PostLaunchReview, base?: string): Promise<void> };
+  scenarios: DataAccessLayer['scenarios'] & { update(id: string, scenario: Scenario, base?: string): Promise<void> };
   objectives: DataAccessLayer['objectives'] & { update(id: string, objective: Objective, base?: string): Promise<void> };
   portfolio: DataAccessLayer['portfolio'] & {
     /** With `base` (null when the sender had read no portfolio), a 409 when another portfolio is stored, or a newer copy of this one. */
@@ -333,10 +338,16 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
         return scenario;
       },
 
-      async update(id, scenario) {
+      async update(id: string, scenario: Scenario, base?: string) {
         await db.transaction(async (tx) => {
           const { id: _id, ...values } = encodeRecord(scenarioCodec, scenario);
-          requireRow(await tx.update(schema.scenarios).set(values).where(eq(schema.scenarios.id, id)));
+          const version = base === undefined ? undefined : eq(schema.scenarios.updatedAt, Date.parse(base));
+          const { rowsAffected } = await tx.update(schema.scenarios).set(values).where(and(eq(schema.scenarios.id, id), version));
+          if (rowsAffected === 0) {
+            const current = await createDrizzleDAL(tx).scenarios.get(id);
+            if (!current) throw new RefusedWrite(404, 'Not found');
+            throw new RefusedWrite(409, CHANGED, current);
+          }
           await tx.delete(schema.scenarioProjects).where(eq(schema.scenarioProjects.scenarioId, id));
           await linkProjects(tx, id, scenario.includedProjectIds);
         });

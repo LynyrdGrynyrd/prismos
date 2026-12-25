@@ -31,6 +31,21 @@ describe('RecordedReviewSheet', () => {
     expect(lines).toEqual(['PRISM score ≥ 65Yes', 'MRL ≥ 4No', 'Payback ≤ 3 years5 of 10']);
   });
 
+  it('says which criteria were left open, and when each attendee signed and under whose account', () => {
+    const attendees = [
+      { id: 'a', name: 'Ana', role: 'Sponsor', signedOff: true, signedAt: '2026-12-02T15:00:00.000Z', signedBy: 'Dana Cho' },
+      { id: 'b', name: 'Ben', role: 'R&D', signedOff: true },
+      { id: 'c', name: 'Cy', role: 'Finance', signedOff: false },
+    ];
+    const criteria = { mustMeet: [{ criterion: 'Pilot batch in spec', unanswered: true as const }], shouldMeet: [{ criterion: 'Resource plan realistic', unanswered: true as const }] };
+    render(<RecordedReviewSheet project={makeProject()} review={{ ...REVIEW, ...criteria, decision: 'hold', attendees }} />);
+    for (const [list, line] of [['Must meet', 'Pilot batch in specNot answered'], ['Should meet', 'Resource plan realisticNot answered']] as const) {
+      expect(screen.getByRole('list', { name: list })).toHaveTextContent(line);
+    }
+    const cells = screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').slice(2).map((cell) => cell.textContent));
+    expect(cells).toEqual([['Signed off, recorded by Dana Cho', 'Dec 2, 2026'], ['Signed off', ''], ['', '']]);
+  });
+
   it('names who decided and, in team mode, the member who recorded it', () => {
     const { unmount } = render(<RecordedReviewSheet project={makeProject()} review={REVIEW} />);
     expect(line('Recorded by')).toBeUndefined();

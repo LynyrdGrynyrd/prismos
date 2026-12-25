@@ -1,5 +1,6 @@
 import * as z from '@/shared/lib/zod';
 import { KeyResultSchema, type KeyResult, type Objective } from '@/modules/strategy/model';
+import { YEAR_ERROR, hasLikelyYear } from '@/shared/lib/format-utils';
 
 /** A number as typed, thousands commas allowed. */
 const typedNumber = (text: string) => Number(text.trim().replaceAll(',', ''));
@@ -22,7 +23,8 @@ export const ObjectiveFormSchema = z.object({
       current: NumberText,
       dueDate: z
         .string()
-        .refine((day) => day === '' || KeyResultSchema.shape.dueDate.safeParse(day).success, 'Enter a date'),
+        .refine((day) => day === '' || KeyResultSchema.shape.dueDate.safeParse(day).success, 'Enter a date')
+        .refine(hasLikelyYear, YEAR_ERROR),
     }),
   ),
 });

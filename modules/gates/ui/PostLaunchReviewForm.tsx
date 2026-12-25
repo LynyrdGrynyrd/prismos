@@ -289,14 +289,19 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange, review }: 
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium">Launch Date</legend>
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="targetLaunchDate">Target</Label>
-                  <Input id="targetLaunchDate" type="date" {...register('targetLaunchDate')} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="actualLaunchDate">Actual</Label>
-                  <Input id="actualLaunchDate" type="date" {...register('actualLaunchDate')} />
-                </div>
+                {([['targetLaunchDate', 'Target'], ['actualLaunchDate', 'Actual']] as const).map(([name, label]) => (
+                  <div key={name} className="space-y-1.5">
+                    <Label htmlFor={name}>{label}</Label>
+                    <Input
+                      id={name}
+                      type="date"
+                      {...register(name)}
+                      aria-invalid={errors[name] ? true : undefined}
+                      aria-describedby={errors[name] ? `${name}-error` : undefined}
+                    />
+                    {errors[name] && <FieldError id={`${name}-error`}>{errors[name].message}</FieldError>}
+                  </div>
+                ))}
               </div>
             </fieldset>
 

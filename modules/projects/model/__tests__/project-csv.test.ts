@@ -288,9 +288,9 @@ describe('exportProjectsToCsv numbers', () => {
     });
   });
 
-  it('are blank where nobody entered any: a payoff without a cash flow, and the chances a new project starts with', () => {
-    const row = cells({ ...base, financials: { ...base.financials, ...EVEN_PROBABILITIES, cashFlows: [], pv: 0 } });
-    expect(row).toMatchObject({ payoff_pv: '', prob_feasibility: '', prob_development: '', prob_validation: '', prob_commercial_success: '' });
+  it('are blank where nobody entered any: a payoff without a cash flow, a cost, and the chances a new project starts with', () => {
+    const row = cells({ ...base, financials: { ...base.financials, ...EVEN_PROBABILITIES, cashFlows: [], pv: 0, devCost: 0, validationCost: 0, zeroCosts: ['validationCost'] } });
+    expect(row).toMatchObject({ payoff_pv: '', development_cost: '', validation_cost: '0', prob_feasibility: '', prob_development: '', prob_validation: '', prob_commercial_success: '' });
   });
 });
 

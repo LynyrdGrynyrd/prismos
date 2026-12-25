@@ -9,6 +9,7 @@ import type { DataAccessLayer } from '@/composition/data/dal';
 import { DalHttpError, StorageClearedError, tryGetDAL } from '@/composition/store/dal-provider';
 import { reportRefusedSave, savesInFlight, trackSave } from '@/composition/store/shared-records';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
+import { changesBetween, mergeEdits } from '@/shared/lib/patch';
 
 const PRISM_PERSIST_DEBOUNCE_MS = 750;
 
@@ -103,19 +104,45 @@ function refusedSave(project: PrismProject, error: unknown): void {
   reportRefusedSave(error, `“${(restored ?? before ?? project).name}”`, restored ? 'undone' : 'kept');
 }
 
+/** What a project's stage, gate and status rest on: one side's change to them can rule out the other's. */
+const STANDING = ['stage', 'gateNumber', 'status', 'processVariant', 'trackType'] as const;
+
+/**
+ * My edits of the project stored as `before`, made again on the copy someone else stored since. Null
+ * when we both changed one field, its PRISM scores or where it stands: then theirs is shown, and mine is refused.
+ */
+function onTopOfTheirs(before: PrismProject, mine: PrismProject, theirs: PrismProject): PrismProject | null {
+  const differs = (a: PrismProject, b: PrismProject, keys: readonly (keyof PrismProject)[]) => keys.some((key) => key in changesBetween(a, b));
+  if (differs(before, mine, STANDING) && differs(before, theirs, STANDING)) return null;
+  if (differs(before, mine, ['prismEvaluations']) && differs(before, theirs, ['prismEvaluations'])) return null;
+  // Results differ on both sides without a clash: left out here, and worked out again as the project settles.
+  const inputsOf = ({ financials, ...project }: PrismProject): PrismProject => {
+    const { riskReturnRatio: _rrr, productivityIndex: _pi, probabilityTechnicalSuccess: _pt, probabilityOverallSuccess: _ps, ...inputs } = financials;
+    const ahead = inputs.resourcesRemainingUnit === 'dollars' ? { resourcesRemaining: 0 } : {};
+    return { ...project, updatedAt: '', financials: { ...inputs, pv: 0, ecv: null, ...ahead } };
+  };
+  const { merged, clashes } = mergeEdits(inputsOf(before), inputsOf(mine), inputsOf(theirs));
+  return clashes.length > 0 ? null : settleProject(merged, theirs, new Date().toISOString(), { gateEdited: true });
+}
+
+/** How often a project's saves were refused, so that one made on top of a refused one is not made again. */
+const refusals = new Map<string, number>();
+
 /** Each project's latest write, while it has no answer. */
 const latestWrite = new Map<string, Promise<boolean>>();
 
 /**
  * Runs one write that stores `project`, and settles what the store shows. Resolves to whether it was
  * stored. When it fails with a later write of the project on its way, that one decides: it carries
- * this one's change too, so undoing it here would show less than the server holds. A write that
- * stores more than the project (`alone`) is in no later one.
+ * this one's change too, so undoing it here would show less than the server holds. One refused for
+ * someone else's change is made again on their copy (`onTopOfTheirs`). A write that stores more than
+ * the project (`alone`) is in no later one, and is not made again: the meeting decided on what it saw.
  */
-function writeProject(project: PrismProject, write: (dal: DataAccessLayer) => Promise<unknown>, alone = false): Promise<boolean> {
+function writeProject(project: PrismProject, write: (dal: DataAccessLayer) => Promise<unknown>, { alone = false, triesLeft = 3 } = {}): Promise<boolean> {
   const dal = tryGetDAL();
   // No DAL (unit tests that don't exercise persistence): nothing to save, nothing failed.
   if (!dal) return Promise.resolve(true);
+  const refusedBefore = refusals.get(project.id);
   const run = async (): Promise<boolean> => {
     try {
       await write(dal);
@@ -123,11 +150,22 @@ function writeProject(project: PrismProject, write: (dal: DataAccessLayer) => Pr
       return true;
     } catch (error) {
       const later = latestWrite.get(project.id);
-      const stale = error instanceof DalHttpError && (error.status === 409 || error.status === 404);
-      if (later && later !== turn && !alone && !stale) {
+      const { status, current: theirs } = error instanceof DalHttpError ? error : { status: undefined, current: undefined };
+      if (later && later !== turn && !alone && status !== 404) {
         console.error('DAL write failed:', error);
         return later;
       }
+      const before = storedProjects.get(project.id);
+      if (theirs && before && !alone && triesLeft > 0 && refusals.get(project.id) === refusedBefore) {
+        const merged = onTopOfTheirs(before, pendingProjectUpdates.get(project.id) ?? project, theirs);
+        if (merged) {
+          pendingProjectUpdates.delete(project.id);
+          storedProjects.set(project.id, theirs);
+          putBackInStore?.(project.id, merged);
+          return writeProject(merged, (next) => next.projects.update(merged.id, merged), { triesLeft: triesLeft - 1 });
+        }
+      }
+      refusals.set(project.id, (refusedBefore ?? 0) + 1);
       refusedSave(project, error);
       return false;
     }
@@ -151,7 +189,7 @@ export function saveNewProject(project: PrismProject): Promise<boolean> {
  */
 export function saveProjectNow(project: PrismProject, write: (dal: DataAccessLayer) => Promise<unknown>): Promise<boolean> {
   pendingProjectUpdates.delete(project.id);
-  return writeProject(project, write, true);
+  return writeProject(project, write, { alone: true });
 }
 
 /** Deletes a project the store no longer shows. A refused delete puts it back; resolves to whether it is gone. */
@@ -270,6 +308,7 @@ export function resetPrismProjectWriteQueueForTests(): void {
   pendingProjectUpdates.clear();
   storedProjects.clear();
   latestWrite.clear();
+  refusals.clear();
 }
 
 function handleVisibilityFlush(): void {

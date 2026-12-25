@@ -6,7 +6,7 @@ import * as z from '@/shared/lib/zod';
 import { Button } from '@/shared/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/ui/form';
 import { Input } from '@/shared/ui/input';
-import { labelize } from '@/shared/lib/format-utils';
+import { YEAR_ERROR, hasLikelyYear, labelize } from '@/shared/lib/format-utils';
 import { LabTrialResultSchema } from '@/modules/projects/model';
 import type { LabTrial } from '@/modules/projects/model';
 
@@ -16,7 +16,7 @@ const CustomerFormSchema = z.object({
 type CustomerFormValues = z.infer<typeof CustomerFormSchema>;
 
 const TrialFormSchema = z.object({
-  date: z.iso.date('Enter a date'),
+  date: z.iso.date('Enter a date').refine(hasLikelyYear, YEAR_ERROR),
   grade: z.string().trim().min(1, 'Enter the grade'),
   result: LabTrialResultSchema,
   note: z.string().trim(),

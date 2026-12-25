@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answeredCriteria, criteriaFromLines, gateCriteria, goBlockedBy, isThreshold, mustMeetGaps, repeatedCriterion } from '../gate-criteria';
+import { criteriaFromLines, gateCriteria, goBlockedBy, isThreshold, mustMeetGaps, recordedCriteria, repeatedCriterion } from '../gate-criteria';
 import { ShouldMeetCriterionSchema } from '../gate-review';
 
 const TEMPLATES = { '3': { mustMeet: ['Prototype meets spec', 'Lead customer agreed'], shouldMeet: ['Margin target met', 'Team in place'] } };
@@ -37,15 +37,15 @@ describe('must-meets and a Go', () => {
   });
 });
 
-it('stores only the answers given, in the order the gate lists them', () => {
+it('stores every criterion the gate lists, in its order, and says which were left open', () => {
   expect(
-    answeredCriteria(GATE_3, {
-      mustMeet: { 'Lead customer agreed': false, 'Prototype meets spec': true, 'Not on this gate': true },
+    recordedCriteria(GATE_3, {
+      mustMeet: { 'Lead customer agreed': false, 'Not on this gate': true },
       shouldMeet: { 'Team in place': 7 },
     }),
   ).toEqual({
-    mustMeet: [{ criterion: 'Prototype meets spec', met: true }, { criterion: 'Lead customer agreed', met: false }],
-    shouldMeet: [{ criterion: 'Team in place', score: 7 }],
+    mustMeet: [{ criterion: 'Prototype meets spec', unanswered: true }, { criterion: 'Lead customer agreed', met: false }],
+    shouldMeet: [{ criterion: 'Margin target met', unanswered: true }, { criterion: 'Team in place', score: 7 }],
   });
 });
 
@@ -61,8 +61,8 @@ describe('a should-meet that states a threshold', () => {
   );
 
   it('is stored as met or not, a judgment as its score', () => {
-    const criteria = { mustMeet: [], shouldMeet: ['MRL ≥ 4', 'PRISM score ≥ 65', 'Team in place'] };
-    expect(answeredCriteria(criteria, { mustMeet: {}, shouldMeet: { 'Team in place': 7, 'MRL ≥ 4': false } }).shouldMeet).toEqual([
+    const criteria = { mustMeet: [], shouldMeet: ['MRL ≥ 4', 'Team in place'] };
+    expect(recordedCriteria(criteria, { mustMeet: {}, shouldMeet: { 'Team in place': 7, 'MRL ≥ 4': false } }).shouldMeet).toEqual([
       { criterion: 'MRL ≥ 4', met: false },
       { criterion: 'Team in place', score: 7 },
     ]);

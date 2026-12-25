@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { toast } from 'sonner';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
@@ -18,6 +18,7 @@ const RATIONALE = 'Trials passed and the pilot batch is in spec.';
 const project = makeProject();
 
 beforeEach(() => {
+  localStorage.clear();
   const { portfolioSettings } = useStore.getState();
   useStore.setState({
     recordGateDecision,
@@ -67,7 +68,7 @@ describe('the gate criteria', () => {
     expect(recorded()[0]).toMatchObject({
       decision: 'go',
       mustMeet: [{ criterion: 'Trials passed', met: true }, { criterion: 'Pilot in spec', met: true }],
-      shouldMeet: [{ criterion: 'Margin target met', score: 7 }],
+      shouldMeet: [{ criterion: 'Margin target met', score: 7 }, { criterion: 'Plant trial scheduled', unanswered: true }],
     });
   });
 
@@ -94,7 +95,7 @@ describe('the gate criteria', () => {
     await explain();
     await nextGate();
     await record();
-    expect(recorded()[0]).toMatchObject({ decision: 'go', shouldMeet: [{ criterion: 'MRL ≥ 4', met: false }] });
+    expect(recorded()[0]).toMatchObject({ decision: 'go', shouldMeet: [{ criterion: 'Margin target met', unanswered: true }, { criterion: 'MRL ≥ 4', met: false }, { criterion: 'PRISM score ≥ 65', unanswered: true }] });
   });
 
   it('shows the project page’s own list of signals beside the numbers', async () => {
@@ -312,7 +313,7 @@ it('answers a threshold with the number the project holds, and a measured No rul
   await record();
   expect(recorded()[0]).toMatchObject({
     mustMeet: [{ criterion: 'Pilot in spec', met: true }, { criterion: 'MRL ≥ 4', met: false }],
-    shouldMeet: [{ criterion: 'ECV > $0', met: true }],
+    shouldMeet: [{ criterion: 'ECV > $0', met: true }, { criterion: 'PRISM score ≥ 65', unanswered: true }],
   });
 });
 
@@ -346,4 +347,66 @@ it('keeps the text but takes no decision once someone else has decided the gate'
   expect(screen.getByRole('button', { name: 'Record Review' })).toBeDisabled();
   expect(screen.getByLabelText(/^Rationale/)).toHaveValue(RATIONALE);
   expect(recorded()).toHaveLength(1);
+});
+
+describe('a review begun before the meeting', () => {
+  const begin = async () => {
+    const first = show();
+    await userEvent.click(screen.getByRole('button', { name: 'All met' }));
+    await decide('Go');
+    await explain();
+    await nextGate();
+    first.unmount();
+  };
+  const rationale = () => screen.getByLabelText<HTMLTextAreaElement>(/^Rationale/).value;
+  afterEach(() => vi.useRealTimers());
+
+  it('opens as it was left, on the day of the meeting, and is gone once recorded', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T12:00:00') });
+    await begin();
+    vi.setSystemTime(new Date('2026-12-24T12:00:00'));
+    const second = show();
+    expect(rationale()).toBe(RATIONALE);
+    await record();
+    expect(recorded()).toMatchObject([{ decision: 'go', rationale: RATIONALE, reviewDate: '2026-12-24' }]);
+    second.unmount();
+
+    useStore.setState({ prismProjects: [project], gateReviews: [] });
+    show();
+    expect(rationale()).toBe('');
+  });
+
+  it('is measured again: a Go is off once the number no longer meets the bar', async () => {
+    const { portfolioSettings } = useStore.getState();
+    useStore.setState({
+      prismProjects: [{ ...project, mrl: 4 }],
+      portfolioSettings: { ...portfolioSettings, gateTemplates: { '4': { mustMeet: ['Pilot in spec', 'MRL ≥ 4'], shouldMeet: [] } } },
+    });
+    await begin();
+    useStore.setState({ prismProjects: [{ ...project, mrl: 3 }] });
+    show();
+    expect(rationale()).toBe(RATIONALE);
+    expect(screen.getByRole('radio', { name: 'Go' })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: 'Go' })).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('is not offered once the gate was decided, nor to another member of this browser', async () => {
+    useStore.setState({ viewer: { id: 'ann', name: 'Ann' } });
+    onTestFinished(() => useStore.setState({ viewer: null }));
+    await begin();
+    act(() => useStore.setState({ viewer: { id: 'ben', name: 'Ben' } }));
+    const { unmount } = show();
+    expect(rationale()).toBe('');
+    unmount();
+
+    act(() => useStore.setState({ viewer: { id: 'ann', name: 'Ann' }, gateReviews: [{ id: 'later', projectId: project.id, gateNumber: 4, reviewDate: '2026-12-24', attendees: [], deliverables: [], mustMeet: [], shouldMeet: [], decision: 'hold', rationale: RATIONALE, createdAt: '2026-12-24T00:00:00.000Z', updatedAt: '2026-12-24T00:00:00.000Z' }] }));
+    show();
+    expect(rationale()).toBe('');
+  });
+
+  it.each(['not json', '[]', '{"proj-1":{"gate":4}}'])('starts afresh over a kept copy that does not read: %s', (stored) => {
+    localStorage.setItem('prismos-gate-drafts', stored);
+    show();
+    expect(rationale()).toBe('');
+  });
 });

@@ -55,20 +55,20 @@ export function goBlockedBy(notMet: readonly string[]): string | null {
   return `Go needs every must-meet at Yes, and ${named} ${notMet.length === 1 ? 'is' : 'are'} No. Choose Conditional Go with a condition, Hold, Recycle or Kill.`;
 }
 
-/** The answers as the review stores them, in the gate's order: only what was answered. */
-export function answeredCriteria(
+/** The criteria as the review stores them, in the gate's order: each with its answer, or as left unanswered. */
+export function recordedCriteria(
   criteria: GateCriteria,
   answers: CriteriaAnswers,
 ): { mustMeet: MustMeetCriterion[]; shouldMeet: ShouldMeetCriterion[] } {
   return {
-    mustMeet: criteria.mustMeet.flatMap((criterion) => {
+    mustMeet: criteria.mustMeet.map((criterion) => {
       const met = answers.mustMeet[criterion];
-      return typeof met === 'boolean' ? [{ criterion, met }] : [];
+      return met === undefined ? { criterion, unanswered: true } : { criterion, met };
     }),
-    shouldMeet: criteria.shouldMeet.flatMap((criterion) => {
+    shouldMeet: criteria.shouldMeet.map((criterion) => {
       const answer = answers.shouldMeet[criterion];
-      if (answer === undefined) return [];
-      return [typeof answer === 'boolean' ? { criterion, met: answer } : { criterion, score: answer }];
+      if (answer === undefined) return { criterion, unanswered: true };
+      return typeof answer === 'boolean' ? { criterion, met: answer } : { criterion, score: answer };
     }),
   };
 }

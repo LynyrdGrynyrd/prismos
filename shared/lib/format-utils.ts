@@ -68,6 +68,14 @@ export function todayIso(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
+/** Said beside a date field whose year cannot be meant. */
+export const YEAR_ERROR = 'Enter a year from 2000 to 2099';
+
+/** Whether a typed day (YYYY-MM-DD) has a year a project can have; an empty field passes. A date field hands over "27" as the year 27, not 2027. */
+export function hasLikelyYear(day: string): boolean {
+  return day === '' || /^20\d{2}-/.test(day);
+}
+
 export function formatDate(iso: string): string {
   // A date-only string parses as UTC midnight, which is the day before west of UTC: read it as local.
   const timestamp = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso);

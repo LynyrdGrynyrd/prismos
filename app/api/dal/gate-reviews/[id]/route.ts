@@ -2,12 +2,14 @@ import { isDeepStrictEqual } from 'node:util';
 import { NextResponse } from 'next/server';
 import { answer } from '@/app/api/dal/_answer';
 import { parseBody } from '@/composition/data/api/parse-body';
+import { withSigners } from '@/composition/data/api/sign-offs';
 import { GateReviewRecordSchema, byRecorded } from '@/modules/gates/model/gate-review';
+import { baseVersion, missingBase } from '@/app/api/dal/_base-version';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { routeDal } from '@/app/api/dal/_route-dal';
 
 export const PATCH = answer(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
-  const { error } = await requirePermission(req, 'edit:projects');
+  const { user, error } = await requirePermission(req, 'edit:projects');
   if (error) return error;
   const dal = routeDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
@@ -22,11 +24,15 @@ export const PATCH = answer(async (req: Request, { params }: { params: Promise<{
   if (!stored) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   // The browser that recorded the decision does not know the name the server gave it.
   const { recordedBy } = stored;
-  const sent = { ...(recordedBy === undefined ? {} : { recordedBy }), ...body.data };
+  const attendees = withSigners(body.data.attendees, stored.attendees, user.name);
+  const sent = { ...(recordedBy === undefined ? {} : { recordedBy }), ...body.data, attendees };
   if (RECORDED.some((key) => !isDeepStrictEqual(stored[key], sent[key]))) {
     return NextResponse.json({ error: 'A recorded decision stays as recorded', current: stored }, { status: 409 });
   }
-  await dal.gateReviews.update(id, sent);
+  // A save made from an older copy would take back a colleague's sign-off or a condition marked met since.
+  const base = baseVersion(req);
+  if (base === null) return missingBase(stored);
+  await dal.gateReviews.update(id, sent, base);
   return NextResponse.json({ ok: true });
 });
 

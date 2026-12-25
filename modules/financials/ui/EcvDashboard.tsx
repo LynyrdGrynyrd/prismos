@@ -6,7 +6,7 @@ import { SectionHeader } from '@/shared/components/SectionHeader';
 import { STATUS_TONE } from '@/shared/components/status-tone';
 import { NO_VALUE, formatCurrency, formatCurrencyShort } from '@/shared/lib/format-utils';
 import { chanceOfGain, ecvOutcomes, formatChance } from '@/modules/financials/model';
-import { chancesUntouched, ecvGate, noEcvReason, type PrismProject } from '@/modules/projects/model';
+import { chancesUntouched, ecvGate, missingCosts, noEcvReason, type PrismProject } from '@/modules/projects/model';
 
 type EcvProject = Pick<PrismProject, 'financials' | 'gateNumber' | 'stage' | 'trackType'>;
 
@@ -46,6 +46,12 @@ export function EcvDashboard({ project }: { project: EcvProject }) {
   const outcomes = reason === null ? ecvOutcomes(financials, gate) : null;
   const { ecv, productivityIndex, resourcesRemaining, resourcesRemainingUnit } = financials;
   const inDays = resourcesRemainingUnit === 'person-days';
+  const missing = missingCosts(project);
+  // Why the figures cannot be relied on, or ranked against another project's (`noRank`).
+  const warnings = [
+    ...(missing ? [`${missing}, so the ECV counts $0.`] : []),
+    ...(chancesUntouched(financials) ? ['The chances of success are still the 50% a new project starts with.'] : []),
+  ];
   const divisor = inDays ? `${resourcesRemaining.toLocaleString()} person-days` : formatCurrency(resourcesRemaining);
 
   return (
@@ -68,15 +74,15 @@ export function EcvDashboard({ project }: { project: EcvProject }) {
             <dl className="grid gap-4 @sm:grid-cols-2">
               <Figure term="ECV" value={formatCurrency(ecv)}>Gate {gate} formula</Figure>
               <Figure term="Productivity index (PI)" value={productivityIndex === undefined ? NO_VALUE : productivityIndex.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}>
-                {resourcesRemaining === 0 ? (inDays ? 'Needs the person-days still ahead' : 'Nothing left to spend') : `ECV ÷ ${divisor} still ahead`}
+                {resourcesRemaining === 0 ? (inDays ? 'Needs the person-days still ahead' : missing ? 'Needs the costs still ahead' : 'Nothing left to spend') : `ECV ÷ ${divisor} still ahead`}
               </Figure>
             </dl>
-            {chancesUntouched(financials) && (
-              <p className={`flex items-start gap-2 text-sm font-medium ${STATUS_TONE.warning.text}`}>
+            {warnings.map((warning) => (
+              <p key={warning} className={`flex items-start gap-2 text-sm font-medium ${STATUS_TONE.warning.text}`}>
                 <STATUS_TONE.warning.Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                The chances of success are still the 50% a new project starts with.
+                {warning}
               </p>
-            )}
+            ))}
           </>
         )}
       </CardContent>

@@ -6,7 +6,7 @@ import { Button } from '@/shared/ui/button';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
-import type { GateReviewAttendee } from '@/modules/gates/model/gate-review';
+import { withSignOff, type GateReviewAttendee } from '@/modules/gates/model/gate-review';
 import type { ReviewDraft, ReviewField } from '@/modules/gates/model/review-draft';
 
 type AttendeeDraft = ReviewDraft['attendeeDraft'];
@@ -72,7 +72,7 @@ export function AttendeesEditor({
               <Checkbox
                 id={`att-signoff-${attendee.id}`}
                 checked={attendee.signedOff}
-                onCheckedChange={() => onChange(attendees.map((a) => (a.id === attendee.id ? { ...a, signedOff: !a.signedOff } : a)))}
+                onCheckedChange={() => onChange(attendees.map((a) => (a.id === attendee.id ? withSignOff(a, !a.signedOff, new Date().toISOString()) : a)))}
                 aria-label={`${attendee.name} sign-off`}
               />
               <Label htmlFor={`att-signoff-${attendee.id}`} className="flex-1 cursor-pointer text-sm">

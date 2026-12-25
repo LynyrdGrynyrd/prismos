@@ -857,6 +857,24 @@ describe('ProjectDetailView', () => {
       expect(saved()).toMatchObject({ startDate: '2025-06-01', targetLaunchDate: '2027-05-01' });
     });
 
+    // "27" typed in a date field arrives as the year 27, and was stored so.
+    it.each(['Start Date', 'Next Gate Review', 'Target Launch Date', 'Gate 4 Planned For'])('refuses the year 27 in %s', async (field) => {
+      const user = await edit();
+      fireEvent.change(screen.getByLabelText(field), { target: { value: '0027-01-15' } });
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(screen.getByLabelText(field)).toHaveAccessibleDescription('Enter a year from 2000 to 2099');
+      expect(useStore.getState().updatePrismProject).not.toHaveBeenCalled();
+    });
+
+    it('refuses a gate planned before an earlier one', async () => {
+      const user = await edit();
+      fireEvent.change(screen.getByLabelText('Gate 4 Planned For'), { target: { value: '2027-05-01' } });
+      fireEvent.change(screen.getByLabelText('Gate 5 Planned For'), { target: { value: '2027-04-30' } });
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(screen.getByLabelText('Gate 5 Planned For')).toHaveAccessibleDescription('Gate 5 is planned before Gate 4');
+      expect(useStore.getState().updatePrismProject).not.toHaveBeenCalled();
+    });
+
     it('saves a TRL as not set', async () => {
       const user = await edit();
       await pick(user, 'TRL (Technology Readiness Level, 1-9)', 'Not set');

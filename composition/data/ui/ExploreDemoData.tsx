@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { Database } from 'lucide-react';
 import { useStore } from '@/composition/store';
+import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { Button } from '@/shared/ui/button';
-import { applyReplaceAll, ReplaceAllDialog, storedPageLoadedCounts } from './ReplaceAllDialog';
+import { applyReplaceAll, ReplaceAllDialog } from './ReplaceAllDialog';
 import { demoRequest, type ReplaceAllRequest } from './replace-all-requests';
 
 /**
@@ -16,17 +17,11 @@ export function ExploreDemoData() {
   const [request, setRequest] = useState<ReplaceAllRequest | null>(null);
 
   async function handleClick(): Promise<void> {
-    // Storage that cannot be read counts as data to lose: ask.
-    const stored = await storedPageLoadedCounts().then(
-      ({ gateReviews, postLaunchReviews, scenarios }) => gateReviews + postLaunchReviews + scenarios,
-      (error: unknown) => {
-        console.error('[ExploreDemoData] Stored reviews and scenarios could not be counted; asking first.', error);
-        return 1;
-      },
-    );
+    // Reviews and scenarios load only on the pages that show them. What cannot be read counts as data to lose: ask.
+    await reloadSharedData();
     const s = useStore.getState();
     const isEmpty =
-      stored +
+      s.loadFailures.length +
         s.prismProjects.length +
         s.prismIdeas.length +
         s.gateReviews.length +

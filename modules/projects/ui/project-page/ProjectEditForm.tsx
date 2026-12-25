@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 import { FieldError } from '@/shared/components/FieldError';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-import { labelize } from '@/shared/lib/format-utils';
+import { YEAR_ERROR, hasLikelyYear, labelize } from '@/shared/lib/format-utils';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
@@ -67,6 +67,9 @@ function Field({ id, label, error, className, children }: { id: string; label: s
     </div>
   );
 }
+
+const likelyYear = (day: string) => hasLikelyYear(day) || YEAR_ERROR;
+const gateKey = (gate: number) => `gate${gate as 1 | 2 | 3 | 4 | 5}` as const;
 
 const invalid = (id: string, error: string | undefined) => (error ? { 'aria-invalid': true, 'aria-describedby': `${id}-error` } : {});
 
@@ -332,11 +335,11 @@ export function ProjectEditForm({
 
       <Section title="Dates">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Field id="edit-start-date" label="Start Date">
-            <Input id="edit-start-date" type="date" className="h-9 text-sm" {...form.register('startDate')} />
+          <Field id="edit-start-date" label="Start Date" error={errors.startDate?.message}>
+            <Input id="edit-start-date" type="date" className="h-9 text-sm" {...invalid('edit-start-date', errors.startDate?.message)} {...form.register('startDate', { validate: likelyYear })} />
           </Field>
-          <Field id="edit-next-gate" label="Next Gate Review">
-            <Input id="edit-next-gate" type="date" className="h-9 text-sm" {...form.register('nextGateDate')} />
+          <Field id="edit-next-gate" label="Next Gate Review" error={errors.nextGateDate?.message}>
+            <Input id="edit-next-gate" type="date" className="h-9 text-sm" {...invalid('edit-next-gate', errors.nextGateDate?.message)} {...form.register('nextGateDate', { validate: likelyYear })} />
           </Field>
           <Field id="edit-launch-date" label="Target Launch Date" error={errors.targetLaunchDate?.message}>
             <Input
@@ -345,16 +348,35 @@ export function ProjectEditForm({
               className="h-9 text-sm"
               {...invalid('edit-launch-date', errors.targetLaunchDate?.message)}
               {...form.register('targetLaunchDate', {
-                validate: (launch, { startDate }) => !launch || !startDate || launch >= startDate || 'The launch is before the start date',
+                validate: {
+                  likelyYear,
+                  afterStart: (launch, { startDate }) => !launch || !startDate || launch >= startDate || 'The launch is before the start date',
+                },
               })}
             />
           </Field>
           {gates.map((gate, i) => {
             // The first one also answers to `gate-dates`, for a link that needs any of them.
             const id = i === 0 ? 'edit-gate-dates' : `edit-gate-${gate}-date`;
+            const key = gateKey(gate);
+            const error = errors.gateDates?.[key]?.message;
             return (
-              <Field key={gate} id={id} label={`Gate ${gate} Planned For`}>
-                <Input id={id} type="date" className="h-9 text-sm" {...form.register(`gateDates.gate${gate as 1 | 2 | 3 | 4 | 5}`)} />
+              <Field key={gate} id={id} label={`Gate ${gate} Planned For`} error={error}>
+                <Input
+                  id={id}
+                  type="date"
+                  className="h-9 text-sm"
+                  {...invalid(id, error)}
+                  {...form.register(`gateDates.${key}`, {
+                    validate: {
+                      likelyYear,
+                      inOrder: (day, { gateDates }) => {
+                        const late = day && gates.slice(0, i).findLast((earlier) => gateDates[gateKey(earlier)] > day);
+                        return !late || `Gate ${gate} is planned before Gate ${late}`;
+                      },
+                    },
+                  })}
+                />
               </Field>
             );
           })}

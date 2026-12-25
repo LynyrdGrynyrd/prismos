@@ -25,7 +25,7 @@ import { ProjectCanvas } from '@/modules/prism/ui/ProjectCanvas';
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { ScenarioPageContent } from '@/modules/scenarios/ui/ScenarioPageContent';
 import { ObjectiveDialog } from '@/modules/strategy/ui/ObjectiveDialog';
-import { DATA_FORMAT_KEY } from '@/platform/storage/client-storage';
+import { DATA_FORMAT_KEY, GATE_DRAFTS_KEY } from '@/platform/storage/client-storage';
 
 const { toast, push } = vi.hoisted(() => ({ toast: { success: vi.fn(), error: vi.fn() }, push: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));
@@ -278,7 +278,8 @@ describe('a save that is refused', () => {
     expect(toast.error.mock.calls[0]![0]).toMatch(/could not be (saved|deleted)/);
     expect(toast.success).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
-    const now = { ...window.localStorage };
+    // The gate review form also keeps its draft in the browser.
+    const { [GATE_DRAFTS_KEY]: _draft, ...now } = { ...window.localStorage };
     expect(gaveBack ? { ...now, [gaveBack]: before[gaveBack] } : now).toEqual(before);
     await waitFor(kept);
   });

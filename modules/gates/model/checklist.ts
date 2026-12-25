@@ -35,7 +35,8 @@ export function checklistSchema<const Id extends string>(ids: readonly Id[]) {
 }
 
 /** The answers being given, by item id; a note is kept only with an answer. */
-export type ChecklistDraft = Partial<Record<string, { answer: ChecklistAnswer; note: string }>>;
+export const ChecklistDraftSchema = z.partialRecord(z.string(), z.object({ answer: ChecklistAnswerSchema, note: z.string() }));
+export type ChecklistDraft = z.output<typeof ChecklistDraftSchema>;
 
 /** The answered items, in the checklist's order, with trimmed notes. */
 export function checklistEntries<Id extends string>(

@@ -11,6 +11,7 @@ const EDITABLE_FINANCIAL_KEYS = [
   'commercializationCost',
   'validationCost',
   'feasibilityCost',
+  'zeroCosts',
   'discountRate',
   'cashFlows',
   'probabilityDevelopmentSuccess',

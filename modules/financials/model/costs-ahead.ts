@@ -1,18 +1,19 @@
 import type { ProjectFinancials } from './project-financials';
 
 /**
- * The four costs in the ECV formulas, each with the stage that spends it and the last gate at
- * which it is still ahead. Gate 5 opens Launch, so only C is ahead there.
+ * The four costs in the ECV formulas, each with its name and letter there, the stage that spends it
+ * and the last gate at which it is still ahead. Gate 5 opens Launch, so only C is ahead there.
  */
 export const STAGE_COSTS = [
-  { stage: 'business-case', field: 'feasibilityCost', lastGate: 2 },
-  { stage: 'development', field: 'devCost', lastGate: 3 },
-  { stage: 'testing', field: 'validationCost', lastGate: 4 },
-  { stage: 'launch', field: 'commercializationCost', lastGate: 5 },
+  { stage: 'business-case', name: 'Feasibility', letter: 'F', field: 'feasibilityCost', lastGate: 2 },
+  { stage: 'development', name: 'Development', letter: 'D', field: 'devCost', lastGate: 3 },
+  { stage: 'testing', name: 'Testing', letter: 'V', field: 'validationCost', lastGate: 4 },
+  { stage: 'launch', name: 'Launch', letter: 'C', field: 'commercializationCost', lastGate: 5 },
 ] as const;
 
 type CostField = (typeof STAGE_COSTS)[number]['field'];
 type CostInputs = Pick<ProjectFinancials, CostField | 'actualCostByStage'>;
+type CostEstimates = Pick<ProjectFinancials, CostField | 'zeroCosts'>;
 
 /**
  * What is still to be spent at `gate`: each cost that its formula counts, less what that stage has
@@ -33,9 +34,22 @@ export function costsAhead(financials: CostInputs, gate: number): Record<CostFie
   return { ...left, total };
 }
 
-/** Whether anyone has entered what the project costs. With no estimate and no spending, $0 ahead means unknown, not paid for. */
-export function hasCosts(financials: CostInputs): boolean {
-  return STAGE_COSTS.some(({ stage, field }) => financials[field] > 0 || (financials.actualCostByStage?.[stage] ?? 0) > 0);
+/** A stage's estimate as entered; null when nobody has, which `costsAhead` still counts as $0. */
+export function enteredCost(financials: CostEstimates, field: CostField): number | null {
+  return financials[field] > 0 || financials.zeroCosts?.includes(field) ? financials[field] : null;
+}
+
+/** The edit that enters a stage's estimate, $0 included, or with null clears it. */
+export function withCost(financials: CostEstimates, field: CostField, amount: number | null): Partial<CostEstimates> {
+  const { zeroCosts = [] } = financials;
+  const others = zeroCosts.filter((zero) => zero !== field);
+  const next = amount === 0 ? [...others, field] : others;
+  return { [field]: amount ?? 0, ...(next.length !== zeroCosts.length && { zeroCosts: next }) };
+}
+
+/** The costs still ahead at `gate` that nobody has entered. The ECV counts them as free, so it and the PI look better than they are. */
+export function costsNotEntered(financials: CostEstimates, gate: number): (typeof STAGE_COSTS)[number][] {
+  return STAGE_COSTS.filter(({ field, lastGate }) => gate <= lastGate && enteredCost(financials, field) === null);
 }
 
 /**

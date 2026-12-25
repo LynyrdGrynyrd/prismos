@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { answer } from '@/app/api/dal/_answer';
 import { parseBody } from '@/composition/data/api/parse-body';
 import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
+import { baseVersion, missingBase } from '@/app/api/dal/_base-version';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { routeDal } from '@/app/api/dal/_route-dal';
 
@@ -15,7 +16,9 @@ export const PATCH = answer(async (req: Request, { params }: { params: Promise<{
   if ('error' in body) return body.error;
   // The record keeps the id in its URL: the adapters would disagree on a changed one.
   if (body.data.id !== id) return NextResponse.json({ error: 'The record id does not match the URL' }, { status: 400 });
-  await dal.scenarios.update(id, body.data);
+  const base = baseVersion(req);
+  if (base === null) return missingBase(await dal.scenarios.get(id));
+  await dal.scenarios.update(id, body.data, base);
   return NextResponse.json({ ok: true });
 });
 

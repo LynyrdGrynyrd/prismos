@@ -20,8 +20,8 @@ import { PATCH as patchProject } from '@/app/api/dal/projects/[id]/route';
 import { POST as postScorecard } from '@/app/api/dal/scorecards/route';
 import { DELETE as deleteScorecard, PATCH as patchScorecard } from '@/app/api/dal/scorecards/[id]/route';
 
-const NAMES = { eve: 'Eve Evaluator', max: 'Max Evaluator', dana: 'Dana Director', vic: 'Vic Viewer' };
-const ROLES: Record<keyof typeof NAMES, UserRole> = { eve: 'evaluator', max: 'evaluator', dana: 'director', vic: 'viewer' };
+const NAMES = { eve: 'Eve Evaluator', max: 'Max Evaluator', dana: 'Dana Director', vic: 'Vic Viewer', devon: 'Devon Director' };
+const ROLES: Record<keyof typeof NAMES, UserRole> = { eve: 'evaluator', max: 'evaluator', dana: 'director', vic: 'viewer', devon: 'director' };
 function signIn(userId: keyof typeof NAMES) {
   session.user = { userId, name: NAMES[userId], role: ROLES[userId] };
 }
@@ -49,6 +49,7 @@ function evaluation(entries: [PrismRater, number][], more: Partial<PrismEvaluati
 const unowned: PrismRater = { id: 'r0', name: 'Primary Rater', type: 'human' };
 const dana: PrismRater = { id: 'r-dana', name: NAMES.dana, type: 'human', userId: 'dana' };
 const eve: PrismRater = { id: 'r-eve', name: NAMES.eve, type: 'human', userId: 'eve' };
+const devon: PrismRater = { id: 'r-devon', name: 'Devon Director', type: 'human', userId: 'devon' };
 const max: PrismRater = { id: 'r-max', name: NAMES.max, type: 'human', userId: 'max' };
 const eveRun: PrismRater = { id: 'ai-1', name: 'Claude run 1', type: 'ai-generated', model: 'Claude', userId: 'eve' };
 
@@ -233,6 +234,40 @@ describe('people who score one project at once', () => {
     signIn('dana');
     expect((await save(copy, [evaluation([[dana, 5], [eve, 1]])], { at: '2026-12-02T00:00:01.000Z' })).status).toBe(200);
     expect(entries(await stored())).toEqual([['r-dana', 5], ['r-eve', 9]]);
+  });
+
+  // The page of a director still open when a colleague gave a first score lost every score after it.
+  it("a director's scores land beside a card someone else started since", async () => {
+    const copy = await store(evaluation([[dana, 4]]));
+    signIn('eve');
+    await save(copy, [evaluation([[dana, 4], [eve, 9]])]);
+    signIn('dana');
+    expect((await save(copy, [evaluation([[dana, 5]])], { at: '2026-12-02T00:00:01.000Z' })).status).toBe(200);
+    expect(entries(await stored())).toEqual([['r-dana', 5], ['r-eve', 9]]);
+  });
+
+  it("two directors' first scores share the evaluation the first one made", async () => {
+    const copy = await store();
+    signIn('devon');
+    expect((await save(copy, [evaluation([[devon, 8]], { id: 'from-devon' })])).status).toBe(200);
+    signIn('dana');
+    expect((await save(copy, [evaluation([[dana, 4]], { id: 'from-dana' })], { at: '2026-12-02T00:00:01.000Z' })).status).toBe(200);
+    expect((await stored()).prismEvaluations.map((e) => e.id)).toEqual(['from-devon']);
+    expect(entries(await stored())).toEqual([['r-devon', 8], ['r-dana', 4]]);
+  });
+
+  it.each([
+    ['takes out a rater nobody owns', [[unowned, 6], [dana, 4]], [[dana, 5]]],
+    ['starts an evaluation of its own with a rater nobody owns', [[devon, 8]], [[dana, 5], [unowned, 9]]],
+  ] as [string, [PrismRater, number][], [PrismRater, number][]][])("a director's older copy that %s is refused", async (what, before, sent) => {
+    const copy = await store(evaluation(before));
+    signIn('eve');
+    await save(copy, [evaluation([...before, [eve, 9]])]);
+    const now = await stored();
+    signIn('dana');
+    const own = what.startsWith('starts') ? { id: 'from-dana' } : {};
+    expect((await save(copy, [evaluation(sent, own)], { at: '2026-12-02T00:00:01.000Z' })).status).toBe(409);
+    expect(await stored()).toEqual(now);
   });
 
   it.each([

@@ -5,6 +5,7 @@ import { useStore } from '@/composition/store';
 import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog';
 import { GateReviewForm } from './GateReviewForm';
+import { keepDraft } from './kept-draft';
 
 /**
  * The gate review, in a dialog wide enough for a projector to show the numbers beside the decision.
@@ -25,9 +26,10 @@ export function GateReviewDialog({
   onFocusLost: () => void;
 }) {
   const projectName = useStore((s) => s.prismProjects.find((p) => p.id === projectId)?.name);
+  const member = useStore((s) => s.viewer?.id ?? null);
   const [open, setOpen] = useState(false);
   // Once anything is entered, a stray click outside leaves the review open, and Escape, the close
-  // button or Cancel ask before the draft goes.
+  // button or Cancel ask what becomes of the draft.
   const [touched, setTouched] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const content = useRef<HTMLDivElement>(null);
@@ -84,8 +86,13 @@ export function GateReviewDialog({
       <DiscardDraftConfirm
         open={confirmingDiscard}
         onOpenChange={setConfirmingDiscard}
-        title="Discard this gate review?"
-        onDiscard={() => show(false)}
+        title="Close this gate review?"
+        description="A draft stays in this browser until you record or discard the review."
+        onDiscard={() => {
+          keepDraft({ projectId, member }, null);
+          show(false);
+        }}
+        onKeep={() => show(false)}
         returnFocus={() => (content.current?.isConnected ? content.current.focus() : opener.current?.focus())}
       />
     </>

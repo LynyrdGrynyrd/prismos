@@ -3,6 +3,7 @@
  * PrismOS works out from them.
  */
 
+import { enteredCost } from '@/modules/financials/model';
 import { chancesUntouched } from './new-project';
 import { currentEvaluation } from './prism-evaluation';
 import { isProductProject } from './project-lifecycle';
@@ -65,10 +66,10 @@ const INPUTS: readonly [header: string, cell: (project: PrismProject) => Cell][]
   ['sponsor', (p) => p.sponsor],
   ['lead', (p) => p.lead],
   ['payoff_pv', (p) => (p.financials.cashFlows.length === 0 ? undefined : rounded(p.financials.pv, 0))],
-  ['feasibility_cost', (p) => rounded(p.financials.feasibilityCost, 2)],
-  ['development_cost', (p) => rounded(p.financials.devCost, 2)],
-  ['validation_cost', (p) => rounded(p.financials.validationCost, 2)],
-  ['commercialization_cost', (p) => rounded(p.financials.commercializationCost, 2)],
+  ['feasibility_cost', (p) => rounded(enteredCost(p.financials, 'feasibilityCost'), 2)],
+  ['development_cost', (p) => rounded(enteredCost(p.financials, 'devCost'), 2)],
+  ['validation_cost', (p) => rounded(enteredCost(p.financials, 'validationCost'), 2)],
+  ['commercialization_cost', (p) => rounded(enteredCost(p.financials, 'commercializationCost'), 2)],
   ['prob_feasibility', (p) => chance(p, p.financials.probabilityFeasibilitySuccess)],
   ['prob_development', (p) => chance(p, p.financials.probabilityDevelopmentSuccess)],
   ['prob_validation', (p) => chance(p, p.financials.probabilityValidationSuccess)],

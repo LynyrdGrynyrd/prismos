@@ -523,7 +523,7 @@ describe('GateOnePager for a recorded gate review', () => {
 
     const signOff = region('Attendees and Sign-Off');
     expect(signOff.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Name', 'Role', 'Signature', 'Date']);
-    expect(signOff.getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual(['B. GatekeeperSponsorSigned off in the review', 'C. FinanceFinance']);
+    expect(signOff.getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual(['B. GatekeeperSponsorSigned off', 'C. FinanceFinance']);
     expect(screen.getByText(/^Ps approximation/)).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { answer } from '@/app/api/dal/_answer';
 import { parseRecord, readJson } from '@/composition/data/api/parse-body';
+import { withSigners } from '@/composition/data/api/sign-offs';
 import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
 import { PrismProjectSchema } from '@/modules/projects/model';
 import * as z from '@/shared/lib/zod';
@@ -42,7 +43,7 @@ export const POST = answer(async (req: Request) => {
     const decision = parseRecord(body.json, GateDecisionSchema);
     if ('error' in decision) return decision.error;
     const { project } = decision.data;
-    const review = { ...decision.data.review, recordedBy };
+    const review = { ...decision.data.review, attendees: withSigners(decision.data.review.attendees, [], recordedBy), recordedBy };
     if (review.projectId !== project.id) return NextResponse.json({ error: 'The review is of another project' }, { status: 400 });
     const base = baseVersion(req);
     if (base === null) return missingBase(await dal.projects.get(project.id));
@@ -52,5 +53,5 @@ export const POST = answer(async (req: Request) => {
 
   const review = parseRecord(body.json, GateReviewRecordSchema);
   if ('error' in review) return review.error;
-  return NextResponse.json(await dal.gateReviews.create({ ...review.data, recordedBy }), { status: 201 });
+  return NextResponse.json(await dal.gateReviews.create({ ...review.data, attendees: withSigners(review.data.attendees, [], recordedBy), recordedBy }), { status: 201 });
 });

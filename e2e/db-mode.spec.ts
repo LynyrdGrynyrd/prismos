@@ -416,6 +416,59 @@ test.describe('DB mode', () => {
     await Promise.all([first.close(), second.close()]);
   });
 
+  test('two directors after the meeting: both sign-offs stay, and costs they change side by side are both saved', async ({ browser }) => {
+    if (!ownerSession) throw new Error('runs after the invite test, which keeps the session');
+    const contexts = await Promise.all([ownerSession, ownerSession].map((storageState) => browser.newContext({ storageState })));
+    const [ann, bob] = await Promise.all(contexts.map((context) => context.newPage()));
+    if (!ann || !bob) throw new Error('no pages');
+    const get = async <T,>(path: string): Promise<T> => (await ann.request.get(`/api/dal/${path}`)).json();
+    const [first] = await get<{ killedAt?: string }[]>('projects');
+    const { killedAt: _killedAt, ...rest } = first!;
+    const project = { ...rest, id: 'e2e-signed', name: 'E2E Signed Film', stage: 'business-case', gateNumber: 2, status: 'active' };
+    expect((await ann.request.post('/api/dal/projects', { data: project })).status()).toBe(201);
+    const at = '2026-12-20T09:00:00.000Z';
+    const review = {
+      id: 'e2e-signed-g2', projectId: 'e2e-signed', gateNumber: 2, reviewDate: '2026-12-20', decision: 'go', rationale: 'Three converters asked for it.',
+      attendees: ['Lee', 'Kim'].map((name) => ({ id: name, name, role: 'Gatekeeper', signedOff: false })), deliverables: [], mustMeet: [], shouldMeet: [], createdAt: at, updatedAt: at,
+    };
+    expect((await ann.request.post('/api/dal/gate-reviews', { data: review })).status()).toBe(201);
+    const signedOff = async () =>
+      (await get<(typeof review)[]>('gate-reviews?projectId=e2e-signed'))[0]!.attendees.map(({ signedOff: signed }) => signed);
+
+    for (const page of [ann, bob]) {
+      await page.goto('/pipeline/e2e-signed');
+      await page.getByRole('button', { name: 'Expand review details' }).click();
+    }
+    await ann.getByRole('checkbox', { name: 'Lee sign-off' }).click();
+    await expect.poll(signedOff).toEqual([true, false]);
+    await bob.getByRole('checkbox', { name: 'Kim sign-off' }).click();
+    await expect(bob.getByText('Someone else changed the Gate 2 review, so your change was not saved. Their version is shown.')).toBeVisible();
+    await expect(bob.getByRole('checkbox', { name: 'Lee sign-off' })).toBeChecked();
+    expect(await signedOff()).toEqual([true, false]);
+    await bob.getByRole('checkbox', { name: 'Kim sign-off' }).click();
+    await expect.poll(signedOff).toEqual([true, true]);
+
+    for (const page of [ann, bob]) {
+      await page.goto('/pipeline/e2e-signed/financials');
+      await expect(page.getByLabel('Launch estimate (C, $)')).toBeVisible();
+    }
+    const costs = async () => {
+      const { financials } = await get<{ financials: { commercializationCost: number; validationCost: number } }>('projects/e2e-signed');
+      return [financials.commercializationCost, financials.validationCost];
+    };
+    await ann.getByLabel('Launch estimate (C, $)').fill('910,000');
+    await ann.keyboard.press('Tab');
+    await expect.poll(async () => (await costs())[0]).toBe(910_000);
+    await bob.getByLabel('Testing estimate (V, $)').fill('450,000');
+    await bob.keyboard.press('Tab');
+    await expect.poll(costs).toEqual([910_000, 450_000]);
+    await expect(bob.getByLabel('Launch estimate (C, $)')).toHaveValue('910,000');
+    await expect(bob.getByText(/Someone else changed “E2E Signed Film”/)).toHaveCount(0);
+
+    expect((await ann.request.delete('/api/dal/projects/e2e-signed')).status()).toBe(200);
+    await Promise.all(contexts.map((context) => context.close()));
+  });
+
   test('two directors: the second to save is told, keeps what was typed, and overwrites nothing', async ({ browser }) => {
     if (!ownerSession) throw new Error('runs after the invite test, which keeps the session');
     const contexts = await Promise.all([ownerSession, ownerSession].map((storageState) => browser.newContext({ storageState })));

@@ -1,6 +1,6 @@
 import { ECO_CHECK_ITEMS } from '@/modules/gates/model/eco-design';
 import { recordedNumbers } from '@/modules/gates/model/gate-numbers';
-import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import type { GateReviewAttendee, GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { SUPPLY_CHECK_ITEMS } from '@/modules/gates/model/supply-check';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
 import type { PrismProject } from '@/modules/projects/model';
@@ -12,7 +12,7 @@ import { Sheet, SheetFacts, SheetNumbers, SheetSection } from './sheet-parts';
 
 /** Lines to sign on: one for each attendee, or three blank ones when nobody was entered. */
 function SignOff({ attendees }: Pick<GateReviewRecord, 'attendees'>) {
-  const rows = attendees.length > 0 ? attendees : ['a', 'b', 'c'].map((id) => ({ id, name: '', role: '', signedOff: false }));
+  const rows: GateReviewAttendee[] = attendees.length > 0 ? attendees : ['a', 'b', 'c'].map((id) => ({ id, name: '', role: '', signedOff: false }));
   return (
     <table className="w-full text-left">
       <thead className="text-xs text-muted-foreground">
@@ -28,8 +28,8 @@ function SignOff({ attendees }: Pick<GateReviewRecord, 'attendees'>) {
           <tr key={attendee.id} className="h-7 border-b border-foreground/40 align-bottom">
             <td className="pb-1 font-medium">{attendee.name}</td>
             <td className="pb-1">{attendee.role}</td>
-            <td className="pb-1 text-xs text-muted-foreground">{attendee.signedOff && 'Signed off in the review'}</td>
-            <td />
+            <td className="pb-1 text-xs text-muted-foreground">{attendee.signedOff && `Signed off${attendee.signedBy ? `, recorded by ${attendee.signedBy}` : ''}`}</td>
+            <td className="pb-1">{attendee.signedAt && formatDate(attendee.signedAt)}</td>
           </tr>
         ))}
       </tbody>

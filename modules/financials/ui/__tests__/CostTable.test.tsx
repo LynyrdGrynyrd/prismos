@@ -50,6 +50,30 @@ describe('CostTable', () => {
     expect(total()).toHaveTextContent('$1,550,000');
   });
 
+  // Clearing an estimate counted it as $0 ahead, and nothing said so.
+  it('tells an estimate nobody entered from one of $0', async () => {
+    const user = userEvent.setup();
+    const { onUpdate } = renderTable();
+    const testing = screen.getByLabelText('Testing estimate (V, $)');
+
+    await user.clear(testing);
+    await user.tab();
+    expect(onUpdate).toHaveBeenLastCalledWith({ validationCost: 0 });
+    expect(testing).toHaveValue('');
+    expect(stageRow('Testing (V)').getByText('—')).toBeInTheDocument();
+
+    await user.type(testing, '0');
+    await user.tab();
+    expect(onUpdate).toHaveBeenLastCalledWith({ validationCost: 0, zeroCosts: ['validationCost'] });
+    expect(testing).toHaveValue('0');
+    expect(stageRow('Testing (V)').getByText('$0')).toBeInTheDocument();
+
+    await user.clear(testing);
+    await user.tab();
+    expect(onUpdate).toHaveBeenLastCalledWith({ validationCost: 0, zeroCosts: [] });
+    expect(testing).toHaveValue('');
+  });
+
   it('takes what is spent off what is still ahead', async () => {
     const user = userEvent.setup();
     const { onUpdate } = renderTable();

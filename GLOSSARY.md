@@ -63,7 +63,7 @@ One plain sentence each. `shared/lib/terms.ts` holds the same text, `Term` and `
 - **C, V, D, F**: commercialization, validation, development and feasibility costs.
 - **ECV**: Expected Commercial Value, the risk-adjusted value of the project. The formula depends on the gate. There is none at Gate 1 (`null`).
 - **PI**: productivity index, `ECV / resourcesRemaining`. It ranks projects for funding.
-- **resourcesRemaining**: the investment still to be made, not the total budget. In dollars it is worked out: the costs the gate's formula counts, less what each stage has spent (`costsAhead`). In person-days it is entered.
+- **resourcesRemaining**: the investment still to be made, not the total budget. In dollars it is worked out: the costs the gate's formula counts, less what each stage has spent (`costsAhead`). A cost nobody has entered counts as $0 and leaves the project unranked, until someone enters it, or enters 0. In person-days it is entered.
 - **Chance of a gain**: how likely the project is to earn more than it still costs, from the endings the ECV averages over (`ecvOutcomes`). A good ECV can rest on a small chance of a large payoff.
 - **NPVI**: New Product Vitality Index, the share of annual sales from products launched in the last N years.
 - **Strategic buckets**: named targets for how the portfolio splits (for example 70% incremental). A project counts toward the bucket whose name matches its innovation type, and the actual share is its share of resources remaining (dollars or person-days, never summed). On-hold projects are left out.

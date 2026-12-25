@@ -61,7 +61,15 @@ describe('FinancialModelingView', () => {
     expect(screen.getByText('$1,412,500')).toBeInTheDocument();
     expect(screen.getByText('ECV ÷ $1,500,000 still ahead')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '70% Chance of a Loss, Up to $1.5M' })).toBeInTheDocument();
+    // A $0 someone types reaches the store as an answer.
+    await user.clear(screen.getByLabelText('Testing estimate (V, $)'));
+    await user.tab();
+    expect(screen.getByText('Testing cost not entered, so the ECV counts $0.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Testing estimate (V, $)'), '0');
+    await user.tab();
+    expect(screen.queryByText(/not entered/)).toBeNull();
     expect(useStore.getState().prismProjects[0]!.financials).toMatchObject({
+      zeroCosts: ['validationCost'],
       actualCostByStage: { development: 300_000 },
       cashFlows: [{ year: 1, amount: 4_000_000 }, { year: 2, amount: 4_000_000 }],
       discountRate: 0,

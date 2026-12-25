@@ -21,7 +21,10 @@ function show(project: PrismProject, disabled = false) {
 const newReview = () => screen.queryByRole('button', { name: 'New Review' });
 
 describe('GateReviewsSection', () => {
-  beforeEach(() => useStore.setState({ prismProjects: [], gateReviews: [] }));
+  beforeEach(() => {
+    localStorage.clear();
+    useStore.setState({ prismProjects: [], gateReviews: [] });
+  });
 
   it('offers no New Review to a role that may not record a decision', () => {
     useStore.setState({ viewerRole: 'evaluator' });
@@ -107,7 +110,9 @@ describe('GateReviewsSection', () => {
     await user.click(screen.getByRole('button', { name: 'Expand review details' }));
     await user.click(screen.getByRole('checkbox', { name: 'Ben sign-off' }));
     expect(screen.getByLabelText('1 of 2 attendees signed off')).toBeInTheDocument();
-    expect(useStore.getState().gateReviews[0]!.attendees.map(({ signedOff }) => signedOff)).toEqual([false, true]);
+    expect(useStore.getState().gateReviews[0]!.attendees).toEqual([review.attendees[0], { ...review.attendees[1], signedOff: true, signedAt: expect.stringMatching(/^\d{4}-.*Z$/) }]);
+    await user.click(screen.getByRole('checkbox', { name: 'Ben sign-off' }));
+    expect(useStore.getState().gateReviews[0]!.attendees).toEqual(review.attendees);
   });
 
   describe('focus after a decision', () => {
@@ -156,7 +161,7 @@ describe('GateReviewsSection', () => {
       expect(screen.getByRole('dialog', { name: 'Gate 4 Review' })).toBeInTheDocument();
 
       await user.keyboard('{Escape}');
-      const confirm = await screen.findByRole('alertdialog', { name: 'Discard this gate review?' });
+      const confirm = await screen.findByRole('alertdialog', { name: 'Close this gate review?' });
       await user.click(within(confirm).getByRole('button', { name: 'Keep editing' }));
       dialog = screen.getByRole('dialog', { name: 'Gate 4 Review' });
       expect(within(dialog).getByLabelText(/Rationale/)).toHaveValue('Wait for the second source.');
@@ -167,6 +172,28 @@ describe('GateReviewsSection', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
 
+    it('keeps the draft for the next time, until it is recorded or discarded', async () => {
+      const user = userEvent.setup();
+      const { unmount } = show(makeProject());
+      await user.click(newReview()!);
+      fireEvent.change(within(await screen.findByRole('dialog')).getByLabelText(/Rationale/), { target: { value: 'Wait for the second source.' } });
+      await user.keyboard('{Escape}');
+      await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Keep draft' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+      // As after a reload.
+      unmount();
+      show(makeProject());
+      expect(newReview()).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Continue Review' }));
+      expect(within(await screen.findByRole('dialog')).getByLabelText(/Rationale/)).toHaveValue('Wait for the second source.');
+
+      await user.keyboard('{Escape}');
+      await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
+      await waitFor(() => expect(newReview()).toBeInTheDocument());
+      expect(localStorage.getItem('prismos-gate-drafts')).toBe('{}');
+    });
+
     it('asks when only a deliverable was ticked', async () => {
       const user = userEvent.setup();
       show(makeProject());
@@ -175,7 +202,7 @@ describe('GateReviewsSection', () => {
       await user.click(within(dialog).getAllByRole('checkbox')[0]!);
 
       await user.keyboard('{Escape}');
-      expect(await screen.findByRole('alertdialog', { name: 'Discard this gate review?' })).toBeInTheDocument();
+      expect(await screen.findByRole('alertdialog', { name: 'Close this gate review?' })).toBeInTheDocument();
     });
 
     it('asks when only an attendee or a deliverable is half-typed', async () => {
@@ -186,7 +213,7 @@ describe('GateReviewsSection', () => {
         const dialog = await screen.findByRole('dialog');
         await user.type(within(dialog).getByLabelText(field), 'A');
         await user.keyboard('{Escape}');
-        const confirm = await screen.findByRole('alertdialog', { name: 'Discard this gate review?' });
+        const confirm = await screen.findByRole('alertdialog', { name: 'Close this gate review?' });
         await user.click(within(confirm).getByRole('button', { name: 'Discard' }));
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       }

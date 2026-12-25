@@ -48,7 +48,7 @@ test.describe('Gate decisions', () => {
       if (section) await dialog.getByText(section, { exact: true }).click();
       await dialog.getByLabel(field).fill('A');
       await page.keyboard.press('Escape');
-      const confirm = page.getByRole('alertdialog', { name: 'Discard this gate review?' });
+      const confirm = page.getByRole('alertdialog', { name: 'Close this gate review?' });
       await expect(confirm).toBeVisible();
       await confirm.getByRole('button', { name: 'Keep editing' }).click();
       await dialog.getByLabel(field).fill('');

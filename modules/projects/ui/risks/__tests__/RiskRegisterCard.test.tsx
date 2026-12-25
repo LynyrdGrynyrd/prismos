@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -124,6 +124,10 @@ describe('RiskRegisterCard', () => {
     await user.click(screen.getByRole('option', { name: 'Financial' }));
     await user.click(within(within(form).getByRole('group', { name: 'Likelihood' })).getByRole('button', { name: 'High' }));
     await user.click(within(within(form).getByRole('group', { name: 'Impact' })).getByRole('button', { name: 'Medium' }));
+    fireEvent.change(within(form).getByLabelText('Review date'), { target: { value: '0027-01-15' } });
+    await user.click(within(form).getByRole('button', { name: 'Add risk' }));
+    expect(await within(form).findByText('Enter a year from 2000 to 2099')).toBeInTheDocument();
+    fireEvent.change(within(form).getByLabelText('Review date'), { target: { value: '' } });
     await user.click(within(form).getByRole('button', { name: 'Add risk' }));
 
     await waitFor(() => expect(update()).toHaveBeenCalled());

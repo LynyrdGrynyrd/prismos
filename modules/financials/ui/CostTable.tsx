@@ -7,19 +7,11 @@ import { Label } from '@/shared/ui/label';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { STATUS_TONE } from '@/shared/components/status-tone';
 import { formatCurrency, NO_VALUE } from '@/shared/lib/format-utils';
-import { STAGE_COSTS, costsAhead, type ProjectFinancials } from '@/modules/financials/model';
+import { STAGE_COSTS, costsAhead, enteredCost, withCost, type ProjectFinancials } from '@/modules/financials/model';
 import { AmountField } from './saved-field';
 
 type Stage = (typeof STAGE_COSTS)[number]['stage'];
 type StageRecord = 'plannedCostByStage' | 'actualCostByStage';
-
-/** Each stage's name, with the letter its cost has in the ECV formulas. */
-const STAGE_NAME: Record<Stage, { name: string; letter: string }> = {
-  'business-case': { name: 'Feasibility', letter: 'F' },
-  development: { name: 'Development', letter: 'D' },
-  testing: { name: 'Testing', letter: 'V' },
-  launch: { name: 'Launch', letter: 'C' },
-};
 
 const COLUMNS = ['Plan', 'Estimate', 'Spent', 'Still ahead'] as const;
 
@@ -42,8 +34,8 @@ function withStage(record: Record<string, number> | undefined, stage: Stage, amo
  */
 export const CostTable = memo(function CostTable({ financials, gate, onUpdate }: CostTableProps) {
   const ahead = costsAhead(financials, gate);
-  const total = (amounts: readonly (number | undefined)[]) => {
-    const entered = amounts.filter((amount) => amount !== undefined);
+  const total = (amounts: readonly (number | null | undefined)[]) => {
+    const entered = amounts.filter((amount) => amount != null);
     return entered.length === 0 ? NO_VALUE : formatCurrency(entered.reduce((sum, amount) => sum + amount, 0));
   };
   const save = (key: StageRecord, stage: Stage, amount: number | null) => onUpdate({ [key]: withStage(financials[key], stage, amount) });
@@ -64,12 +56,13 @@ export const CostTable = memo(function CostTable({ financials, gate, onUpdate }:
               ))}
             </tr>
           </thead>
-          {STAGE_COSTS.map(({ stage, field, lastGate }) => {
-            const { name, letter } = STAGE_NAME[stage];
+          {STAGE_COSTS.map(({ stage, name, letter, field, lastGate }) => {
+            const estimate = enteredCost(financials, field);
             const spent = financials.actualCostByStage?.[stage];
             const over = spent !== undefined && spent > financials[field] ? spent - financials[field] : null;
             const overId = `${stage}-over-estimate`;
-            const isAhead = gate <= lastGate;
+            // Blank is not $0: nobody has said what is ahead.
+            const isAhead = gate <= lastGate && estimate !== null;
             return (
               <tbody key={stage} role="rowgroup" className="block border-b @lg:table-row-group">
                 <tr role="row" className="grid grid-cols-2 gap-2 py-3 @lg:table-row">
@@ -87,10 +80,9 @@ export const CostTable = memo(function CostTable({ financials, gate, onUpdate }:
                   </Cell>
                   <Cell label="Estimate">
                     <AmountField
-                      value={financials[field] || null}
-                      onSave={(amount) => onUpdate({ [field]: amount ?? 0 })}
+                      value={estimate}
+                      onSave={(amount) => onUpdate(withCost(financials, field, amount))}
                       min={0}
-                      placeholder="0"
                       aria-label={`${name} estimate (${letter}, $)`}
                       className="h-9 px-2 tabular-nums @lg:text-right"
                     />
@@ -127,7 +119,7 @@ export const CostTable = memo(function CostTable({ financials, gate, onUpdate }:
             <tr role="row" className="grid grid-cols-2 gap-2 py-3 font-semibold @lg:table-row">
               <th role="rowheader" scope="row" className="col-span-2 text-left @lg:py-2">Total</th>
               <TotalCell label="Plan">{total(STAGE_COSTS.map(({ stage }) => financials.plannedCostByStage?.[stage]))}</TotalCell>
-              <TotalCell label="Estimate">{total(STAGE_COSTS.map(({ field }) => financials[field]))}</TotalCell>
+              <TotalCell label="Estimate">{total(STAGE_COSTS.map(({ field }) => enteredCost(financials, field)))}</TotalCell>
               <TotalCell label="Spent">{total(STAGE_COSTS.map(({ stage }) => financials.actualCostByStage?.[stage]))}</TotalCell>
               <td role="cell" className="whitespace-nowrap @lg:py-2 @lg:pl-3 @lg:text-right" data-testid="still-ahead-total">
                 <span className="mb-1 block text-xs font-normal text-muted-foreground @lg:hidden">Still ahead</span>

@@ -208,6 +208,16 @@ describe('PostLaunchReviewForm', () => {
     ]);
   });
 
+  it('refuses the year 27 a date field makes of "27", in each of its dates', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const dates = [screen.getByLabelText('Target'), document.getElementById('actualLaunchDate')!, screen.getByLabelText(/Review Date/)];
+    for (const date of dates) fireEvent.change(date, { target: { value: '0027-01-15' } });
+    await user.click(screen.getByRole('button', { name: /submit review/i }));
+    for (const date of dates) await waitFor(() => expect(date).toHaveAccessibleDescription('Enter a year from 2000 to 2099'));
+    expect(mockAddPostLaunchReview).not.toHaveBeenCalled();
+  });
+
   it('brings the first error into view and focuses it, a radio group too', async () => {
     const user = userEvent.setup();
     renderForm();

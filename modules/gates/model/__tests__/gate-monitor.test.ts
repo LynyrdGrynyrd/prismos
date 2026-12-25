@@ -261,6 +261,14 @@ describe('the agenda of a gate meeting', () => {
     expect(signals(project)).toEqual([{ kind: 'mrl-lag', lag: 2 }]);
   });
 
+  it('names the costs the ECV lacks, where there is an ECV', () => {
+    const blank = makeProject({ financials: { ...makeProject().financials, validationCost: 0 } });
+    expect(agenda(blank)).toEqual([{ kind: 'costs-not-entered', missing: 'Testing cost not entered' }]);
+    expect(signals(blank)).toEqual([]);
+    expect(agenda({ ...blank, financials: { ...blank.financials, cashFlows: [] } })).toEqual([]);
+    expect(agenda({ ...blank, financials: { ...blank.financials, zeroCosts: ['validationCost'] } })).toEqual([]);
+  });
+
   it('carries a budget under plan too, and none within 5% of it', () => {
     expect(agenda(inTesting(100_000, 80_000))).toEqual([{ kind: 'budget', stages: 'Development', percent: -20 }]);
     expect(agenda(inTesting(100_000, 104_000))).toEqual([]);

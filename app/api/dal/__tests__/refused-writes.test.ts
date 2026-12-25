@@ -65,9 +65,9 @@ describe('a write to a record that is not stored', () => {
   const RECORDS = [
     ['projects', project, { ...PROJECT, id: 'gone' }, { [BASE_VERSION_HEADER]: at }],
     ['ideas', idea, { ...IDEA, id: 'gone' }, { [BASE_VERSION_HEADER]: at }],
-    ['gate-reviews', gateReview, { ...REVIEW, id: 'gone' }, {}],
-    ['post-launch-reviews', postLaunchReview, { ...LAUNCH, id: 'gone' }, {}],
-    ['scenarios', scenario, { ...SCENARIO, id: 'gone' }, {}],
+    ['gate-reviews', gateReview, { ...REVIEW, id: 'gone' }, { [BASE_VERSION_HEADER]: at }],
+    ['post-launch-reviews', postLaunchReview, { ...LAUNCH, id: 'gone' }, { [BASE_VERSION_HEADER]: at }],
+    ['scenarios', scenario, { ...SCENARIO, id: 'gone' }, { [BASE_VERSION_HEADER]: at }],
     ['objectives', objective, { ...OBJECTIVE, id: 'gone' }, { [BASE_VERSION_HEADER]: at }],
     ['scorecards', scorecard, { ...SCORECARD, id: 'gone' }, {}],
   ] as const;
@@ -116,18 +116,22 @@ describe("a director's save of a scorecard made from an older copy", () => {
 });
 
 // Two directors overwrote each other's settings, objectives and idea reviews without a word.
-describe('a save made from an older copy of an idea or an objective', () => {
+describe('a save made from an older copy of any other record', () => {
   const idea1 = { ...IDEA, updatedAt: at };
   const [first, second] = ['2026-12-02T00:00:00.000Z', '2026-12-03T00:00:00.000Z'];
   const KINDS = [
     ['ideas', idea, idea1, { reviewNotes: 'Ask legal first' }, { score: 9 }, () => dal.ideas.get('i1')],
     ['objectives', objective, OBJECTIVE, { owner: 'Ann' }, { period: '2027' }, () => dal.objectives.get('o1')],
+    ['post-launch-reviews', postLaunchReview, LAUNCH, { lessonsLearned: 'Sample earlier' }, { actualRevenue12m: 9 }, () => dal.postLaunchReviews.get(LAUNCH.id)],
+    ['scenarios', scenario, SCENARIO, { name: 'Theirs' }, { includedProjectIds: [] }, () => dal.scenarios.get(SCENARIO.id)],
   ] as const;
 
   beforeEach(async () => {
     await db.delete(objectivesTable);
     await dal.ideas.create(idea1);
     await dal.objectives.create(OBJECTIVE);
+    await dal.postLaunchReviews.create(LAUNCH);
+    await dal.scenarios.create(SCENARIO);
   });
 
   it.each(KINDS)('%s: answers 409 with the stored one, and keeps it', async (path, route, record, theirs, mine, stored) => {
@@ -247,7 +251,7 @@ describe('a scenario that names a project that is not stored', () => {
 
   it('keeps its stored name and projects on an update', async () => {
     await dal.scenarios.create(SCENARIO);
-    const response = await call(scenario.PATCH, 'PATCH', 'scenarios/s1', { body: { ...SCENARIO, name: 'Renamed', includedProjectIds: ['ghost'] } });
+    const response = await call(scenario.PATCH, 'PATCH', 'scenarios/s1', { body: { ...SCENARIO, name: 'Renamed', includedProjectIds: ['ghost'] }, headers: { [BASE_VERSION_HEADER]: at } });
     expect(response.status).toBe(400);
     expect(await dal.scenarios.get('s1')).toEqual(SCENARIO);
   });

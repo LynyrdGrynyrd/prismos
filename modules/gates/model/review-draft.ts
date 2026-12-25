@@ -1,22 +1,28 @@
 import {
+  LcaStatusSchema,
   QualificationStageSchema,
+  StageGateStageSchema,
   gatesFor,
   getStageLabel,
   qualificationStepStatus,
 } from '@/modules/projects/model';
-import type { LcaStatus, PrismProject, ProcessVariant, StageGateStage } from '@/modules/projects/model';
-import { labelize } from '@/shared/lib/format-utils';
-import { checklistEntries, type ChecklistDraft } from './checklist';
+import type { PrismProject, ProcessVariant } from '@/modules/projects/model';
+import { YEAR_ERROR, hasLikelyYear, labelize } from '@/shared/lib/format-utils';
+import * as z from '@/shared/lib/zod';
+import { ChecklistDraftSchema, checklistEntries } from './checklist';
 import { ecoCheckItems } from './eco-design';
 import type { HeldCondition } from './gate-conditions';
-import { answeredCriteria, goBlockedBy, mustMeetGaps, type CriteriaAnswers, type GateCriteria } from './gate-criteria';
+import { goBlockedBy, mustMeetGaps, recordedCriteria, type GateCriteria } from './gate-criteria';
 import {
   DEFAULT_GATE_DELIVERABLES,
+  GateConditionSchema,
+  GateDeliverableSchema,
+  GateReviewAttendeeSchema,
+  GateReviewDecisionSchema,
   isGoDecision,
   type GateCondition,
   type GateDeliverable,
   type GateProjectState,
-  type GateReviewAttendee,
   type GateReviewDecision,
 } from './gate-review';
 import type { MeasuredAnswer } from './gate-numbers';
@@ -29,13 +35,8 @@ const RATIONALE_MIN = 20;
 export const MARKED_MET = 'marked-met';
 
 /** The condition being written; restating keeps an earlier condition's id. */
-export interface ConditionDraft {
-  text: string;
-  owner: string;
-  due: string;
-  link: string;
-  restatingId: string | null;
-}
+const ConditionDraftSchema = z.object({ text: z.string(), owner: z.string(), due: z.string(), link: z.string(), restatingId: z.string().nullable() });
+export type ConditionDraft = z.output<typeof ConditionDraftSchema>;
 
 export const EMPTY_CONDITION_DRAFT: ConditionDraft = { text: '', owner: '', due: '', link: MARKED_MET, restatingId: null };
 
@@ -45,7 +46,7 @@ function hasConditionDraft(draft: ConditionDraft): boolean {
 }
 
 export function isConditionTyped(draft: ConditionDraft): boolean {
-  return draft.text.trim() !== '' && draft.owner.trim() !== '' && draft.due !== '';
+  return draft.text.trim() !== '' && draft.owner.trim() !== '' && draft.due !== '' && hasLikelyYear(draft.due);
 }
 
 /** A customer stage a condition can wait on. */
@@ -82,25 +83,32 @@ export function restatedDraft(condition: GateCondition, linkOptions: readonly Co
   };
 }
 
-/** Everything the review form holds until it is recorded. */
-export interface ReviewDraft extends CriteriaAnswers {
-  decision: GateReviewDecision | null;
+/** Everything the review form holds until it is recorded; the browser keeps it, so it is a schema. */
+export const ReviewDraftSchema = z.object({
+  mustMeet: z.partialRecord(z.string(), z.boolean()),
+  shouldMeet: z.partialRecord(z.string(), z.union([z.number(), z.boolean()])),
+  decision: GateReviewDecisionSchema.nullable(),
   /** Recycle only. */
-  returnStage: StageGateStage;
-  rationale: string;
-  conditions: GateCondition[];
-  conditionDraft: ConditionDraft;
-  nextGateDate: string;
-  reviewDate: string;
-  deliverables: GateDeliverable[];
-  deliverableDraft: string;
-  supply: ChecklistDraft;
-  eco: ChecklistDraft;
-  lcaStatus: LcaStatus | null;
-  attendees: GateReviewAttendee[];
-  attendeeDraft: { name: string; role: string };
-  minutes: string;
-}
+  returnStage: StageGateStageSchema,
+  rationale: z.string(),
+  conditions: z.array(GateConditionSchema),
+  conditionDraft: ConditionDraftSchema,
+  nextGateDate: z.string(),
+  reviewDate: z.string(),
+  deliverables: z.array(GateDeliverableSchema),
+  deliverableDraft: z.string(),
+  supply: ChecklistDraftSchema,
+  eco: ChecklistDraftSchema,
+  lcaStatus: LcaStatusSchema.nullable(),
+  attendees: z.array(GateReviewAttendeeSchema),
+  attendeeDraft: z.object({ name: z.string(), role: z.string() }),
+  minutes: z.string(),
+});
+export type ReviewDraft = z.output<typeof ReviewDraftSchema>;
+
+/** The measured answers as the draft holds them: under both lists, as each reads only the criteria it asks. */
+const measuredMet = (measured: Partial<Record<string, MeasuredAnswer>>) =>
+  Object.fromEntries(Object.entries(measured).flatMap(([criterion, answer]) => (answer ? [[criterion, answer.met]] : [])));
 
 /** A review with nothing decided yet: no decision is preselected, and only what the app measures is answered. `today` is YYYY-MM-DD. */
 export function newReviewDraft(
@@ -109,8 +117,7 @@ export function newReviewDraft(
   today: string,
   measured: Partial<Record<string, MeasuredAnswer>> = {},
 ): ReviewDraft {
-  // Under both lists: each reads only the criteria it asks.
-  const met = Object.fromEntries(Object.entries(measured).map(([criterion, answer]) => [criterion, answer?.met]));
+  const met = measuredMet(measured);
   return {
     mustMeet: met,
     shouldMeet: met,
@@ -141,6 +148,16 @@ export function newReviewDraft(
 export function withMustMeets(draft: ReviewDraft, criteria: GateCriteria, mustMeet: ReviewDraft['mustMeet']): ReviewDraft {
   const blocked = draft.decision === 'go' && mustMeetGaps(criteria, mustMeet).notMet.length > 0;
   return { ...draft, mustMeet, decision: blocked ? null : draft.decision };
+}
+
+/**
+ * A draft kept since `keptOn`, opened again: what the app measures is measured anew, which may rule
+ * out a Go chosen then, and a review date nobody changed is today's.
+ */
+export function reopenedDraft(draft: ReviewDraft, keptOn: string, today: string, criteria: GateCriteria, measured: Partial<Record<string, MeasuredAnswer>>): ReviewDraft {
+  const met = measuredMet(measured);
+  const reviewDate = draft.reviewDate === keptOn ? today : draft.reviewDate;
+  return withMustMeets({ ...draft, reviewDate, shouldMeet: { ...draft.shouldMeet, ...met } }, criteria, { ...draft.mustMeet, ...met });
 }
 
 /** Whether closing the form would lose something: an entry undone again leaves nothing to lose. */
@@ -221,6 +238,7 @@ export function reviewErrors(draft: ReviewDraft, { project, gate, criteria, carr
   const need = (field: ReviewField, ok: boolean, message: string) => {
     if (!ok) errors.set(field, message);
   };
+  const needDay = (field: ReviewField, day: string, missing: string) => need(field, day !== '' && hasLikelyYear(day), day === '' ? missing : YEAR_ERROR);
   const { decision, conditions, conditionDraft, attendeeDraft } = withTypedEntries(draft, linkOptions, () => 'typed');
   const passes = decision !== null && isGoDecision(decision);
   const { unanswered, notMet } = mustMeetGaps(criteria, draft.mustMeet);
@@ -244,13 +262,13 @@ export function reviewErrors(draft: ReviewDraft, { project, gate, criteria, carr
     if (hasConditionDraft(conditionDraft)) {
       need('condition-text', conditionDraft.text.trim() !== '', 'Say what has to be met');
       need('condition-owner', conditionDraft.owner.trim() !== '', 'Name an owner');
-      need('condition-due', conditionDraft.due !== '', 'Set a due date');
+      needDay('condition-due', conditionDraft.due, 'Set a due date');
     } else {
       need('condition-text', conditions.length > 0, 'Add at least one condition');
     }
   }
-  need('next-gate-date', !asksNextGateDate(project.processVariant, gate, decision) || draft.nextGateDate !== '', 'Next gate date is required');
-  need('review-date', draft.reviewDate !== '', 'Date is required');
+  if (asksNextGateDate(project.processVariant, gate, decision)) needDay('next-gate-date', draft.nextGateDate, 'Next gate date is required');
+  needDay('review-date', draft.reviewDate, 'Date is required');
   need('attendee-name', attendeeDraft.name.trim() !== '' || attendeeDraft.role.trim() === '', 'Name the attendee');
   need('attendee-role', attendeeDraft.role.trim() !== '' || attendeeDraft.name.trim() === '', 'Give the attendee a role');
   return errors;
@@ -269,7 +287,7 @@ export function reviewDecision(draft: ReviewDraft, decision: GateReviewDecision,
     reviewDate: draft.reviewDate,
     attendees,
     deliverables,
-    ...answeredCriteria(criteria, draft),
+    ...recordedCriteria(criteria, draft),
     decision,
     rationale: draft.rationale.trim(),
     ...(minutes ? { minutesSummary: minutes } : {}),

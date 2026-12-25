@@ -21,6 +21,9 @@ const fill = (field: HTMLElement, value: string) => fireEvent.change(field, { ta
 /** Every must-meet at Yes, as a Go needs. */
 const allMet = () => userEvent.click(screen.getByRole('button', { name: 'All met' }));
 
+// The form keeps a draft in the browser; no test starts from another's.
+beforeEach(() => localStorage.clear());
+
 describe('GateReviewForm — canvas warning surface', () => {
   beforeEach(() => {
     useStore.setState({

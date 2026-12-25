@@ -17,6 +17,7 @@ import {
   isDraftChanged,
   newReviewDraft,
   openRequired,
+  reopenedDraft,
   restatedDraft,
   reviewDecision,
   reviewErrors,
@@ -42,6 +43,7 @@ import { focusFirstError } from './focus-first-error';
 import { GateCriteriaFields } from './GateCriteriaFields';
 import { GateFacts } from './GateFacts';
 import { GATE_REVIEW_DECISION_META, reviewSheetPath } from './gate-review-meta';
+import { keepDraft, keptDraft } from './kept-draft';
 import { OpenConditions } from './OpenConditions';
 import { ReviewLists } from './ReviewLists';
 
@@ -93,7 +95,16 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
   // Measured once, as the form opens: the meeting decides on the numbers it saw.
   const [measured] = useState(() => measuredAnswers(project, gate, criteria));
   const [initial] = useState(() => newReviewDraft(project, gate, today, measured));
-  const [draft, setDraft] = useState(initial);
+  // A second person at the meeting, or another tab, may decide first. Recorded now, this one would
+  // carry this gate's answers to the next.
+  const latest = allReviews.filter((review) => review.projectId === project.id).toSorted(byRecorded).at(-1);
+  const [latestAtOpen] = useState(latest);
+  const after = latestAtOpen?.id ?? null;
+  const member = useStore((s) => s.viewer?.id ?? null);
+  const [draft, setDraft] = useState(() => {
+    const kept = keptDraft({ projectId: project.id, member }, gate, after);
+    return kept ? reopenedDraft(kept.draft, kept.on, today, criteria, measured) : initial;
+  });
   const set = (patch: Partial<ReviewDraft>) => setDraft((previous) => ({ ...previous, ...patch }));
   const form = useRef<HTMLFormElement>(null);
 
@@ -101,6 +112,11 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
   // A layout effect, so the dialog knows before the next key: Escape right after typing still asks.
   useLayoutEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
   useUnloadWarning(dirty);
+  // Kept as it is typed, so a crash, or filling it in before the meeting, loses nothing.
+  useEffect(
+    () => keepDraft({ projectId: project.id, member }, dirty ? { gate, after, on: initial.reviewDate, draft } : null),
+    [project.id, member, gate, after, initial, draft, dirty],
+  );
 
   // The conditions open when the form opened stay listed once met, so no row moves under a double-click.
   const [carriedIds] = useState(
@@ -125,10 +141,6 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
 
   // From the click until the decision is stored or refused: one review per click.
   const [recording, setRecording] = useState(false);
-  // A second person at the meeting, or another tab, may decide first. Recorded now, this one would
-  // carry this gate's answers to the next.
-  const latest = allReviews.filter((review) => review.projectId === project.id).toSorted(byRecorded).at(-1);
-  const [latestAtOpen] = useState(latest);
   const decidedMeanwhile = latest && latest.id !== latestAtOpen?.id && (!latestAtOpen || byRecorded(latest, latestAtOpen) > 0) ? latest : undefined;
   const overtaken = !recording && (decidedMeanwhile !== undefined || reviewGate(project) !== gate);
   const record = (event: FormEvent) => {
@@ -146,6 +158,7 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
         setRecording(false);
         return;
       }
+      keepDraft({ projectId: project.id, member }, null);
       const message = `Gate ${review.gateNumber}: ${GATE_REVIEW_DECISION_META[decision].label}. ${decisionEffect(decision, review.after, processVariant)}`;
       toast.success(message, {
         id: review.id,

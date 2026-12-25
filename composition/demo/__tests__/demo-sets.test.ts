@@ -331,7 +331,7 @@ describe('Cooper demo review text', () => {
 
   it("quotes SynFlow's PRISM score, not a Ps the app never shows", () => {
     const { rationale, shouldMeet } = review('proj-synflow-valve', 1);
-    const text = [rationale, ...shouldMeet.map((c) => c.notes ?? '')].join('\n');
+    const text = [rationale, ...shouldMeet.map((c) => ('notes' in c ? c.notes : ''))].join('\n');
     expect(calculateAllPrism(evaluation('proj-synflow-valve'), DEFAULT_PS_MODEL).totalScore).toBe(44);
     expect(text).toContain('PRISM score 44 confirms poor fit');
     expect(text).not.toMatch(/22%/);

@@ -8,11 +8,11 @@ import { GateReviewDecisionSchema } from '@/modules/gates/model/gate-review';
 import { gateSheet } from '@/modules/gates/model/gate-sheet';
 import { hasLessons, standingReview } from '@/modules/gates/model/post-launch-review';
 import { PS_DISCLAIMER, type CriterionImpact } from '@/modules/prism/model';
-import { END_MARKET_LABELS, LCA_STATUS_LABELS, deriveFinancials, getStageLabel, isProductProject, readinessText } from '@/modules/projects/model';
+import { END_MARKET_LABELS, LCA_STATUS_LABELS, deriveFinancials, getStageLabel, isProductProject, readinessText, remainingText } from '@/modules/projects/model';
 import type { CustomerQualification, PrismProject, ProjectRisk } from '@/modules/projects/model';
 import { RiskBandBadge } from '@/modules/projects/ui/risks/RiskBandBadge';
 import { okrLabels } from '@/modules/strategy/model';
-import { NO_VALUE, formatCurrencyShort, formatDate, formatResources, formatSigned, labelize, todayIso } from '@/shared/lib/format-utils';
+import { NO_VALUE, formatCurrencyShort, formatDate, formatSigned, labelize, todayIso } from '@/shared/lib/format-utils';
 import { ChecklistAnswers } from './recorded-answers';
 import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateConditions';
 import { Lessons } from './Lessons';
@@ -112,15 +112,13 @@ export function GateSheet({ project }: { project: PrismProject }) {
   const ask = gateAsk(project, gate, today);
   const agenda = useGateMonitor(project)?.agenda ?? [];
   const learned = standingReview(launchReviews.filter(hasLessons), project.id);
-  // Display only: resources still to spend, as the gate under review's figures read them (gateNumbers).
-  const { resourcesRemaining, resourcesRemainingUnit } = deriveFinancials(project, gate);
   const okrs = okrLabels(project, objectives);
   const qualifications = project.customerQualifications ?? [];
 
   const numbers = [
     ...gateNumbers(project, gate),
     ...sheet.scorecards,
-    { term: remainingTerm(gate, resourcesRemainingUnit), value: formatResources(resourcesRemaining, resourcesRemainingUnit) },
+    { term: remainingTerm(gate, project.financials.resourcesRemainingUnit), value: remainingText({ ...project, financials: deriveFinancials(project, gate) }, gate) },
     // An AI tool has no readiness levels.
     ...(product
       ? [

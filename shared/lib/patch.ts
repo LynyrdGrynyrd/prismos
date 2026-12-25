@@ -50,7 +50,9 @@ function mergeValue(before: unknown, mine: unknown, theirs: unknown, clash: () =
   }
   if (isRecord(mine) && isRecord(theirs)) {
     const from = isRecord(before) ? before : {};
-    return Object.fromEntries([...new Set([...Object.keys(theirs), ...Object.keys(mine)])].map((key) => [key, mergeValue(from[key], mine[key], theirs[key], clash)]));
+    const fields = [...new Set([...Object.keys(theirs), ...Object.keys(mine)])].map((key) => [key, mergeValue(from[key], mine[key], theirs[key], clash)]);
+    // A field one side cleared is absent, not undefined.
+    return Object.fromEntries(fields.filter(([, value]) => value !== undefined));
   }
   clash();
   return mine;
@@ -64,10 +66,12 @@ function mergeValue(before: unknown, mine: unknown, theirs: unknown, clash: () =
 export function mergeEdits<T extends object>(before: T, mine: T, theirs: T): { merged: T; clashes: (keyof T)[] } {
   const merged = { ...theirs };
   const clashes: (keyof T)[] = [];
-  for (const key of Object.keys(mine) as (keyof T)[]) {
+  for (const key of new Set([...Object.keys(before), ...Object.keys(mine)]) as Set<keyof T>) {
     let clashed = false;
     // Each value comes from the same key of one of the three.
-    merged[key] = mergeValue(before[key], mine[key], theirs[key], () => (clashed = true)) as T[keyof T];
+    const value = mergeValue(before[key], mine[key], theirs[key], () => (clashed = true)) as T[keyof T];
+    if (value === undefined && !(key in mine)) delete merged[key];
+    else merged[key] = value;
     if (clashed) clashes.push(key);
   }
   return { merged, clashes };
