@@ -59,6 +59,8 @@ test('an exported file comes back unchanged, then with one edit and one new proj
   await openDataManagement(page);
   await expect(page.getByText(/^2 projects, changed by projects\.csv on /)).toBeVisible();
   await page.getByRole('button', { name: 'Put Back' }).click();
+  await expect(dialog).toContainText('1 project to put back, 1 to remove');
+  await dialog.getByRole('button', { name: 'Put it back' }).click();
   await expect(page.getByText('The projects are as before projects.csv')).toBeVisible();
   expect(await versions(page)).toEqual(before);
   expect(errors).toEqual([]);
