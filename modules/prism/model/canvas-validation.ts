@@ -2,7 +2,7 @@
  * Stage-gated canvas validation: which brief fields each gate requires. The project brief
  * (ProjectCanvas) and the gate review form and history read it.
  *
- * Source of truth for commercial+full: docs/plans/spec-v2.md §F-06 (verbatim quote below).
+ * Source of truth for commercial+full: the table below, from the Phase 2 specification.
  * Source for variants (lite/xpress/TD): PrismOS-interpreted compression of the Full schema —
  * Cooper has not published exact per-variant requirement tables. See docs/research/03-stage-gate-process.md.
  */
@@ -10,7 +10,7 @@
 import type { PrismProject, ProcessVariant, ProjectCanvas, TrackType } from '@/modules/projects/model';
 
 /**
- * Verbatim quote from docs/plans/spec-v2.md:521-526:
+ * The Phase 2 specification, word for word:
  *
  * | Gate | Required Canvas Fields |
  * |-|-|

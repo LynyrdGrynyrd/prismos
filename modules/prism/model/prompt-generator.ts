@@ -7,7 +7,6 @@
  *
  * @see Cooper, R.G. (2025). "AI-PRISM: Using AI to Score New-Product Projects." PDMA kHUB.
  * @see docs/research/05-ai-in-npd.md — RAPID 4-stage process; 10-run protocol; SPARK scorecard.
- * @see docs/plans/spec.md §4 — AI integration is prompt-only for v1 (no BYOK in this release).
  */
 
 import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from './prism-criteria';

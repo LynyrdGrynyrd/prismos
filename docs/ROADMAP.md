@@ -1,6 +1,6 @@
 # PrismOS roadmap
 
-Updated 2026-12-11. Tier 0 and waves 1 to 5 are built and merged, and every merge to `main` deploys. Backlog items marked (done) are merged. Each item's evidence, change and checks are in its spec under `docs/specs/`; this page sets the order. The specs cite files at their paths before the module move (X-01); `docs/architecture/adr-0001-module-map.tsv` maps each to its new path. It replaces the phase plan for v0.1 to v2.0, kept as history in [docs/plans/roadmap-phases-v0.1-v2.0.md](plans/roadmap-phases-v0.1-v2.0.md).
+Updated 2026-12-11. Tier 0 and waves 1 to 5 are built and merged, and every merge to `main` deploys. Backlog items marked (done) are merged. Each item's evidence, change and checks are in its spec under `docs/specs/`; this page sets the order. The specs cite files at their paths before the module move (X-01); `docs/architecture/adr-0001-module-map.tsv` maps each to its new path. It replaces the phase plan for v0.1 to v2.0 (`git show 80889d4:docs/plans/roadmap-phases-v0.1-v2.0.md`).
 
 | Spec | Ids | Items |
 |-|-|-|
@@ -11,7 +11,7 @@ Updated 2026-12-11. Tier 0 and waves 1 to 5 are built and merged, and every merg
 | [UX and showcase](specs/ux-showcase.md): keyboard, states, print, charts, case study, deploy checklist | U- | 39 |
 | [API](specs/api.md): a read-only public API for DB mode, tokens, rate limit, OpenAPI (design note, not built) | API- | 4 |
 
-Architecture: [ADR 0001](architecture/adr-0001-modular-monolith.md) and its [module map](architecture/adr-0001-module-map.tsv). Findings behind the specs: [the 2026-12-09 review](architecture/review-2026-12-09/README.md).
+Architecture: [ADR 0001](architecture/adr-0001-modular-monolith.md) and its [module map](architecture/adr-0001-module-map.tsv). Findings behind the specs: the 2026-12-09 review (`git show 80889d4:docs/architecture/review-2026-12-09/README.md`).
 
 ## Tiers
 

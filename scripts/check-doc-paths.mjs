@@ -9,8 +9,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 
 const root = resolve(dirname(new URL(import.meta.url).pathname), '..');
 
-// Current docs. docs/plans/ and the dated audits in docs/architecture/ are history:
-// they may name files that have since been deleted.
+// Current docs. The specs, the research and the changelog are left out: they may name files
+// that have since been deleted.
 const CURRENT_DOCS = [
   'AGENTS.md',
   'CLAUDE.md',

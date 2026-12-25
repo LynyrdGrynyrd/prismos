@@ -9,7 +9,7 @@ PrismOS is an open-source (MIT) portfolio tool built on Bob Cooper's published f
 - `docs/reference/prism-formulas.md`: every formula, with the Robo-Picker worked check.
 - `docs/reference/design-system.md`: the tokens, the components to reach for, and the type and spacing rhythm.
 - `docs/research/index.md`: read it first for any research question. Reports are reference material (append cross-references only); the wiki pages in `docs/research/wiki/` are kept current. To ingest new research: save the source to `docs/research/sources/` (PDFs are gitignored: list them in `docs/research/sources/pdfs/INVENTORY.md`), write or update the report, add cross-references, update the wiki pages, update `index.md`, and append to `docs/research/log.md`.
-- History, not instructions: `docs/plans/` and the dated audits in `docs/architecture/`. They may name files that no longer exist.
+- History, not instructions: the plans (docs/plans) and the dated audits (docs/architecture) left the repo on 2026-12-25. Specs and reports still cite them: `git show 80889d4:<path>` reads one.
 
 ## Verify ladder
 
