@@ -24,7 +24,6 @@
     "verify": "npm run verify:fast && npm run build",
     "verify:full": "npm run verify && npm run test:e2e",
     "harness:doctor": "node scripts/harness-doctor.mjs",
-    "harness:workflow": "node scripts/validate-workflow.mjs",
     "setup": "npx tsx scripts/setup.ts",
     "db:migrate": "npx tsx db/migrate-cli.ts",
     "db:seed": "npx tsx db/seed.ts"
@@ -70,12 +69,12 @@
     "zustand": "^5.0.2"
   },
   "devDependencies": {
-    "@playwright/test": "^1.58.2",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.1.0",
-    "@testing-library/user-event": "^14.6.1",
+    "@testing-library/user-event": "^14.6.15",
     "@types/node": "^22.10.2",
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",
@@ -83,7 +82,7 @@
     "@vitejs/plugin-react": "^6.0.1",
     "axe-core": "^4.11.1",
     "drizzle-kit": "^0.31.10",
-    "eslint": "^9.17.0",
+    "eslint": "^10.17.0",
     "eslint-config-next": "^16.5.2",
     "jsdom": "^31.0.1",
     "postcss": "^8.4.49",
