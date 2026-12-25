@@ -32,8 +32,16 @@ export type PreviousUpdate = z.output<typeof PreviousUpdateSchema>;
 let held: PreviousData | PreviousUpdate | null = null;
 const listeners = new Set<() => void>();
 
-/** What Settings shows of the copy; read once, since the copy can be megabytes. */
-let shown: { replacedBy: string; replacedAt: string; projects: number; isUpdate: boolean } | null | undefined;
+/** What Settings shows of the copy. */
+interface PreviousDataInfo {
+  replacedBy: string;
+  replacedAt: string;
+  projects: number;
+  /** A CSV update's copy: only the projects it changed. */
+  isUpdate: boolean;
+}
+/** Read once, since the copy can be megabytes: null when there is no copy, undefined until it is read. */
+let shown: PreviousDataInfo | null | undefined;
 
 function changed(): void {
   shown = undefined;
@@ -56,11 +64,16 @@ export function readPreviousData(): PreviousData | PreviousUpdate | null {
   }
 }
 
-export function getPreviousDataInfo(): NonNullable<typeof shown> | null {
+function infoOf(previous: PreviousData | PreviousUpdate): PreviousDataInfo {
+  const isUpdate = 'writes' in previous;
+  const projects = isUpdate ? previous.writes.length : previous.snapshot.projects.length;
+  return { replacedBy: previous.replacedBy, replacedAt: previous.replacedAt, projects, isUpdate };
+}
+
+export function getPreviousDataInfo(): PreviousDataInfo | null {
   if (shown === undefined) {
     const previous = readPreviousData();
-    const isUpdate = previous !== null && 'writes' in previous;
-    shown = previous && { replacedBy: previous.replacedBy, replacedAt: previous.replacedAt, projects: (isUpdate ? previous.writes : previous.snapshot.projects).length, isUpdate };
+    shown = previous && infoOf(previous);
   }
   return shown;
 }
@@ -78,7 +91,10 @@ export function subscribePreviousData(listener: () => void): () => void {
   };
 }
 
-/** Tells the screens after a replace or an update, which stored `previous` with the data (localStorage) or leaves it to this page (DB mode). */
+/**
+ * Call it after a replace or an update, with the copy that is now the one kept. localStorage mode has
+ * stored it with the data; in DB mode this page holds it from here on. Tells the screens.
+ */
 export function previousDataReplaced(previous: PreviousData | PreviousUpdate | undefined): void {
   if (isAuthEnabled()) held = previous ?? null;
   changed();

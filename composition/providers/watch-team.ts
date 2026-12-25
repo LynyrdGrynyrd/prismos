@@ -18,10 +18,14 @@ const isBusy = (): boolean => document.querySelector(HALF_DONE) !== null || hasQ
 /** A kind's version as the page shows it, in the words of `ServerDAL.versions`. */
 function shownVersion(kind: SharedData): string {
   const records = recordsShown(useStore.getState())[kind];
-  return `${records.length} ${records.reduce((sum, { updatedAt }) => sum + Date.parse(updatedAt), 0)}`;
+  const sumOfUpdates = records.reduce((sum, { updatedAt }) => sum + Date.parse(updatedAt), 0);
+  return `${records.length} ${sumOfUpdates}`;
 }
 
-/** Kinds a read left unequal, with both versions then: the server also counts a record it cannot read. Not read again until one of them moves. */
+/**
+ * Kinds whose two versions differed even right after a read, with the pair they had: the server also
+ * counts a record it cannot read. Such a kind is not read again until one of the two changes.
+ */
 const unequal = new Map<SharedData, string>();
 
 /**
@@ -34,22 +38,21 @@ export async function showTeamChanges(): Promise<void> {
   if (!team || isBusy()) return;
   const before = useStore.getState();
   const { viewer, versions } = await team.versions();
-  const both = (kind: SharedData) => `${versions[kind]} / ${shownVersion(kind)}`;
-  const kinds = loadedKinds().filter((kind) => versions[kind] !== shownVersion(kind) && unequal.get(kind) !== both(kind));
+  const versionPair = (kind: SharedData) => `${versions[kind]} / ${shownVersion(kind)}`;
+  const kinds = loadedKinds().filter((kind) => versions[kind] !== shownVersion(kind) && unequal.get(kind) !== versionPair(kind));
   // A deleted project leaves its scenarios, whose own version stays.
   if (kinds.includes('projects') && before.isScenariosHydrated && !kinds.includes('scenarios')) kinds.push('scenarios');
-  const reads = await Promise.all(kinds.map((kind) => team.read(kind)));
+  const reads = await Promise.all(kinds.map(async (kind) => ({ kind, ...(await team.read(kind)) })));
 
   // Nothing waits from here on, so nothing comes between this line and the store. Whatever was edited,
   // saved, loaded or opened since `before` may be newer than these lists: the next check asks again.
   if (isBusy() || useStore.getState() !== before) return;
-  kinds.forEach((kind, i) => {
-    const { value, shown } = reads[i]!;
+  for (const { kind, value, shown } of reads) {
     showKind(kind, value);
     shown();
-    if (versions[kind] !== shownVersion(kind)) unequal.set(kind, both(kind));
-  });
-  if (kinds.length > 0) rederivePrism();
+    if (versions[kind] !== shownVersion(kind)) unequal.set(kind, versionPair(kind));
+  }
+  if (reads.length > 0) rederivePrism();
   const { id, name, role } = viewer;
   if (id !== before.viewer?.id || role !== before.viewerRole) useStore.setState({ viewer: { id, name }, viewerRole: role });
 }

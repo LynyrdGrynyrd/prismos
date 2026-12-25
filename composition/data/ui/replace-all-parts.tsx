@@ -50,7 +50,7 @@ export function Notes({ notes }: { notes: readonly string[] | undefined }) {
   );
 }
 
-/** Cancel and `confirm`; before them, when what is confirmed cannot be undone for long, why, and a file that lasts. */
+/** Cancel and `confirm`. When there is no copy to put back, or one that goes with the page, it says so and offers an export. */
 export function ConfirmFooter({ hasRoom, confirm }: { hasRoom: boolean; confirm: ReactNode }) {
   const isLimited = !hasRoom || isAuthEnabled();
   return (

@@ -87,7 +87,7 @@ async function undoLastReplace(since: string): Promise<void> {
  * failure, which it has already reported.
  */
 export function applyReplaceAll(request: ReplaceAllRequest, keepCopy = true): Promise<boolean> {
-  const counts = ENTITIES.map(({ key, one, many }) => ({ n: added(request, key), one, many }))
+  const counts = ENTITIES.map(({ key, one, many }) => ({ n: addedCount(request, key), one, many }))
     .filter(({ n }) => n > 0)
     .map(({ n, one, many }) => `${n} ${n === 1 ? one : many}`);
   return storeAndSay({
@@ -95,10 +95,7 @@ export function applyReplaceAll(request: ReplaceAllRequest, keepCopy = true): Pr
     done: counts.length > 0 ? `${request.done}: ${counts.join(', ')}` : request.done,
     failed: request.failed,
     refusal: (error) => refusalOf(error, request.snapshot),
-    undo: () => {
-      const now = versionsShown();
-      return () => void undoLastReplace(now);
-    },
+    undo: (versions) => void undoLastReplace(versions),
   });
 }
 
@@ -111,20 +108,23 @@ function applyCsvUpdate({ file, added, changes }: CsvUpdate, keepCopy: boolean):
   let previous: PreviousUpdate | null = null;
   return storeAndSay({
     write: async () => {
-      previous = await saveProjects(writes, keepCopy ? file : undefined);
+      previous = await saveProjects(writes, keepCopy ? { replacedBy: file } : 'leave');
       return keepCopy;
     },
     done: `${file}: ${countsText([[changes.length, 'updated'], [added.length, 'added']])}`,
     failed: `${file} was not imported.`,
     refusal: (error) => (isChanged(error) ? 'One of its projects has changed since the list was made. Choose the file again.' : refusalOf(error)),
-    undo: () => () => previous && void undoUpdate(previous),
+    undo: () => previous && void undoUpdate(previous),
   });
 }
 
 /** Puts back what a CSV update changed, all or none: nothing once one of its projects has changed since. */
 export async function undoUpdate({ writes, replacedBy }: PreviousUpdate): Promise<void> {
   await storeAndSay({
-    write: async () => (await saveProjects(writes, null)) !== null,
+    write: async () => {
+      await saveProjects(writes, 'drop');
+      return false;
+    },
     done: `The projects are as before ${replacedBy}`,
     failed: 'Nothing was undone.',
     refusal: (error) => (isChanged(error) ? 'One of the projects has changed since.' : refusalOf(error)),
@@ -134,8 +134,21 @@ export async function undoUpdate({ writes, replacedBy }: PreviousUpdate): Promis
 /** The DAL refused a write for what someone else stored, or deleted, since it was made. */
 const isChanged = (error: unknown) => error instanceof DalHttpError && [404, 409].includes(error.status);
 
-/** Runs one write of shared data, reloads the store from the DAL and says what happened, with Undo when `write` kept a copy. */
-async function storeAndSay({ write, done, failed, refusal, undo }: { write: () => Promise<boolean>; done: string; failed: string; refusal: (error: unknown) => string; undo?: () => () => void }): Promise<boolean> {
+/** One write of shared data, and what to say of it. */
+interface SharedWrite {
+  /** Resolves to whether a copy was kept for Undo. */
+  write: () => Promise<boolean>;
+  /** The success toast. */
+  done: string;
+  /** The error toast: this, then why. */
+  failed: string;
+  refusal: (error: unknown) => string;
+  /** The success toast's Undo; it gets the versions the store held when the toast was shown. */
+  undo?: (versions: string) => void;
+}
+
+/** Runs one write of shared data, reloads the store from the DAL and says what happened. Resolves to whether it was stored. */
+async function storeAndSay({ write, done, failed, refusal, undo }: SharedWrite): Promise<boolean> {
   const problem = replaceProblem();
   if (problem) {
     toast.error(`${failed} ${problem}`);
@@ -155,8 +168,12 @@ async function storeAndSay({ write, done, failed, refusal, undo }: { write: () =
     return false;
   }
   await reloadSharedData();
-  if (kept && undo) toast.success(done, { duration: UNDO_TOAST_MS, action: { label: 'Undo', onClick: undo() } });
-  else toast.success(done);
+  if (kept && undo) {
+    const versions = versionsShown();
+    toast.success(done, { duration: UNDO_TOAST_MS, action: { label: 'Undo', onClick: () => undo(versions) } });
+  } else {
+    toast.success(done);
+  }
   return true;
 }
 
@@ -173,7 +190,7 @@ function refusalOf(error: unknown, snapshot?: ReplaceAllRequest['snapshot']): st
 }
 
 /** How many records of a kind the replace writes; a snapshot may leave objectives and scorecards to their default, none. */
-function added(request: ReplaceAllRequest, key: keyof Counts): number {
+function addedCount(request: ReplaceAllRequest, key: keyof Counts): number {
   return (request.snapshot[key] ?? []).length;
 }
 
@@ -317,7 +334,7 @@ function ReplaceAllDialogContent({
                 ...ENTITIES.map(({ key, label }) => ({
                   label,
                   removed: current[key],
-                  brought: added(request, key),
+                  brought: addedCount(request, key),
                 })),
                 ...WITHIN_PROJECTS.map(({ label, count }) => ({ label, removed: inAll(projects, count), brought: inAll(request.snapshot.projects, count) })),
               ].map(({ label, removed, brought }) => (

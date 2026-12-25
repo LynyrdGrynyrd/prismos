@@ -18,8 +18,10 @@ function shown(column: string, value: string): string {
 
 /** "3 projects updated, 1 added, 7 unchanged": the counts that are not 0. */
 export function countsText(counts: readonly (readonly [n: number, verb: string])[]): string {
-  const [first, ...rest] = counts.filter(([n]) => n > 0);
-  return first ? [`${first[0]} ${first[0] === 1 ? 'project' : 'projects'} ${first[1]}`, ...rest.map(([n, verb]) => `${n} ${verb}`)].join(', ') : '';
+  return counts
+    .filter(([n]) => n > 0)
+    .map(([n, verb], i) => (i > 0 ? `${n} ${verb}` : `${n} ${n === 1 ? 'project' : 'projects'} ${verb}`))
+    .join(', ');
 }
 
 const HEAD = 'pt-3 text-left font-semibold wrap-anywhere';

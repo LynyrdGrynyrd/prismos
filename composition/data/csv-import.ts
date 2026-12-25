@@ -1,8 +1,8 @@
 /**
  * CSV import for PrismOS projects.
  * Reads the CSV template, or any spreadsheet with some of its columns, into PrismProject objects,
- * or every cell it cannot read. A blank cell takes the default, or keeps what is stored in an update; a
- * filled one never does either in silence.
+ * or every cell it cannot read. A blank cell takes the default, or keeps what is stored in an update;
+ * a filled one that cannot be read is reported, never skipped in silence.
  * No external dependencies: a hand-rolled RFC 4180 parser.
  */
 
@@ -170,24 +170,36 @@ function parseProbability(text: string): number | null {
 const SLASHED_DATE = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/;
 type DateOrder = 'month' | 'day';
 
+/** A date cell, and in an update what its project has stored there. */
+interface DateCell {
+  text: string;
+  was: string | undefined;
+}
+
+/** Whether a date has no other reading: 1/20/2027 can only be January 20, month first. */
+function readsOnlyAs({ text }: DateCell, first: DateOrder): boolean {
+  const [, a, b] = SLASHED_DATE.exec(text) ?? [];
+  return first === 'month' ? Number(a) <= 12 && Number(b) > 12 : Number(a) > 12 && Number(b) <= 12;
+}
+
+/** Whether a date with two readings, such as 3/4/2027, is the stored one when read this way. */
+function isStoredDateAs({ text, was }: DateCell, first: DateOrder): boolean {
+  return was !== undefined && parseDate(text, undefined) === 'ambiguous' && parseDate(text, first) === was;
+}
+
 /**
- * Which part a file writes first, with the date that shows it: 1/20/2027 can only be January 20. When no
- * date shows it that way, one that is the project's own date (`was`) read one way and not the other does.
- * Null when none does, or two disagree.
+ * Which part a file writes first, with the date that shows it. The stored dates are asked only when
+ * every date has two readings. Null when no date shows it, or two disagree.
  */
-function dateOrder(dates: readonly { text: string; was?: string | undefined }[]): { first: DateOrder; shownBy: string } | null {
-  const shownBy = (shows: (date: (typeof dates)[number], first: DateOrder) => boolean) => {
-    const [month, day] = (['month', 'day'] as const).map((first) => dates.find((date) => shows(date, first))?.text);
-    if (month !== undefined && day !== undefined) return null;
-    if (month !== undefined) return { first: 'month' as const, shownBy: month };
-    return day === undefined ? undefined : { first: 'day' as const, shownBy: day };
-  };
-  const byRange = shownBy(({ text }, first) => {
-    const [, a, b] = SLASHED_DATE.exec(text) ?? [];
-    return first === 'month' ? Number(a) <= 12 && Number(b) > 12 : Number(a) > 12 && Number(b) <= 12;
-  });
-  if (byRange !== undefined) return byRange;
-  return shownBy(({ text, was }, first) => was !== undefined && parseDate(text, undefined) === 'ambiguous' && parseDate(text, first) === was) ?? null;
+function dateOrder(dates: readonly DateCell[]): { first: DateOrder; shownBy: string } | null {
+  for (const shows of [readsOnlyAs, isStoredDateAs]) {
+    const monthFirst = dates.find((date) => shows(date, 'month'));
+    const dayFirst = dates.find((date) => shows(date, 'day'));
+    if (monthFirst && dayFirst) return null;
+    if (monthFirst) return { first: 'month', shownBy: monthFirst.text };
+    if (dayFirst) return { first: 'day', shownBy: dayFirst.text };
+  }
+  return null;
 }
 
 /**
@@ -271,51 +283,65 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
   const named = (column: string) => header[at.get(column as Column) ?? -1] ?? column;
   const holdsPt = bare(named('prob_development')) === TECHNICAL_SUCCESS;
   const cellAt = (row: readonly string[], index: number | undefined) => clean(row[index ?? -1] ?? '');
+  const nameIn = (row: readonly string[]) => cellAt(row, at.get('name'));
 
   const byName = new Map<string, PrismProject[]>();
-  // Derived anew: a stale stored payoff would read as an edit.
-  for (const project of stored ?? []) byName.set(nameKey(project.name), [...(byName.get(nameKey(project.name)) ?? []), { ...project, financials: deriveFinancials(project) }]);
+  for (const project of stored ?? []) {
+    const key = nameKey(project.name);
+    // Derived anew: a stale stored payoff would read as an edit.
+    byName.set(key, [...(byName.get(key) ?? []), { ...project, financials: deriveFinancials(project) }]);
+  }
   /** The stored projects a row can mean. */
-  const storedAs = (row: readonly string[]) => byName.get(nameKey(cellAt(row, at.get('name')))) ?? [];
-  const namedRows = rows.slice(headerIndex + 1).filter((row) => cellAt(row, at.get('name')) !== '');
+  const storedAs = (row: readonly string[]) => byName.get(nameKey(nameIn(row))) ?? [];
+  const namedRows = rows.slice(headerIndex + 1).filter((row) => nameIn(row) !== '');
 
-  const dates = namedRows.flatMap((row) => DATE_COLUMNS.map((column) => ({ text: cellAt(row, at.get(column)), was: storedAs(row)[0]?.[DATE_FIELDS[column]] })));
+  const dates = namedRows.flatMap((row) => {
+    const [project] = storedAs(row);
+    return DATE_COLUMNS.map((column) => ({ text: cellAt(row, at.get(column)), was: project?.[DATE_FIELDS[column]] }));
+  });
   const order = dateOrder(dates);
 
-  /** Whether a row says something in a column the import does not read: anything but what the export wrote there. */
-  const says = (row: readonly string[], index: number) => {
-    const [text, [project]] = [cellAt(row, index), storedAs(row)];
+  /** Whether a cell the import does not read holds anything but what the export wrote there, as is or as a spreadsheet rewrites it. */
+  const isUnreadEdit = (row: readonly string[], index: number): boolean => {
+    const text = cellAt(row, index);
+    if (text === '') return false;
+    const [project] = storedAs(row);
     const exported = project && exportedCell(project, header[index]!);
-    return text !== '' && (exported === undefined || ![text, withDecimalPoint(text), parseDate(text, order?.first)].includes(clean(exported)));
+    if (exported === undefined) return true;
+    return ![text, withDecimalPoint(text), parseDate(text, order?.first)].includes(clean(exported));
   };
-  const notRead = header.filter(
-    (name, index) => name !== '' && !(bare(name) in OLD_NAME_NOTES) && at.get(columnFor(name) ?? 'name') !== index && (!stored || namedRows.some((row) => says(row, index))),
-  );
+  const readIndexes = new Set(at.values());
+  const notRead = header.filter((name, index) => {
+    if (name === '' || readIndexes.has(index) || bare(name) in OLD_NAME_NOTES) return false;
+    return !stored || namedRows.some((row) => isUnreadEdit(row, index));
+  });
   const addsProjects = namedRows.some((row) => storedAs(row).length === 0);
-  const notThere = COLUMNS.filter((column) => addsProjects && !at.has(column) && column !== 'gate_number' && !DATE_COLUMNS.some((date) => date === column));
+  const notThere = COLUMNS.filter((column) => !at.has(column) && column !== 'gate_number' && !DATE_COLUMNS.some((date) => date === column));
 
   const now = new Date().toISOString();
   const projects: PrismProject[] = [];
   const changes: ProjectChange[] = [];
   let unchanged = 0;
-  const notes = [
-    ...(notRead.length > 0 ? [`Not read: ${notRead.join(', ')}.`] : []),
-    ...(notThere.length > 0 ? [`Not in the file, so left blank or at the default${stored ? ' in new projects' : ''}: ${notThere.join(', ')}.`] : []),
-    ...header.flatMap((name) => OLD_NAME_NOTES[bare(name)] ?? []),
-    ...(order && dates.some(({ text }) => parseDate(text, undefined) === 'ambiguous') ? [`Dates are read ${order.first} first, as ${order.shownBy} shows.`] : []),
-  ];
   const problems: CsvProblem[] = [];
+  const notes: string[] = [];
+  if (notRead.length > 0) notes.push(`Not read: ${notRead.join(', ')}.`);
+  if (addsProjects && notThere.length > 0) notes.push(`Not in the file, so left blank or at the default${stored ? ' in new projects' : ''}: ${notThere.join(', ')}.`);
+  notes.push(...header.flatMap((name) => OLD_NAME_NOTES[bare(name)] ?? []));
+  if (order && dates.some(({ text }) => parseDate(text, undefined) === 'ambiguous')) notes.push(`Dates are read ${order.first} first, as ${order.shownBy} shows.`);
 
-  /** A row's cells in `columns` as a new project, or on top of the stored one it names; and the cells that cannot be read. */
-  function read(row: readonly string[], rowNumber: number, before: PrismProject | undefined, columns: readonly Column[] = COLUMNS) {
+  /**
+   * A row's cells in `columns` as a new project, or on top of `before`, the stored one it names. Also the
+   * cells that cannot be read (`found`) and the columns that are not blank (`filled`).
+   */
+  function readRow(row: readonly string[], rowNumber: number, before: PrismProject | undefined, columns: readonly Column[] = COLUMNS) {
     const found: CsvProblem[] = [];
-    /** Blank too where the cell says what the export wrote. */
+    /** A cell's text; blank too when it says what the export wrote, which is no edit. */
     const cell = (column: Column): string => {
       const text = columns.includes(column) ? cellAt(row, at.get(column)) : '';
       const isPt = holdsPt && column === 'prob_development';
       return before && !isPt && text === clean(exportedCell(before, column) ?? '') ? '' : text;
     };
-    const name = capProjectName(cellAt(row, at.get('name')));
+    const name = capProjectName(nameIn(row));
     const report = (column: string, problem: string): void => {
       found.push({ row: rowNumber, project: name, column: named(column), problem });
     };
@@ -366,8 +392,14 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
       else if (value < 0 && !(before && Number(exportedCell(before, column)) === value)) report(column, `“${text}” is below 0.`);
       return value;
     };
+    const base = before?.financials ?? newFinancials(discountRate, EVEN_PROBABILITIES);
     const payoff = amount('payoff_pv');
-    const costs = COST_COLUMNS.map(([field, column]) => [field, amount(column)] as const);
+    let costed = base;
+    for (const [field, column] of COST_COLUMNS) {
+      const cost = amount(column);
+      // A 0 in the file is an estimate; a blank cell is none.
+      if (cost !== null) costed = { ...costed, ...withCost(costed, field, cost) };
+    }
 
     const probability = (column: (typeof PROBABILITY_COLUMNS)[number], fallback: number): number => {
       const text = numberText(column);
@@ -376,7 +408,6 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
       if (value === null) report(column, `“${text}” is not a probability from 0 to 1, or 0% to 100%.`);
       return value ?? fallback;
     };
-    const base = before?.financials ?? newFinancials(discountRate, EVEN_PROBABILITIES);
     const probabilities = {
       probabilityDevelopmentSuccess: probability('prob_development', base.probabilityDevelopmentSuccess),
       probabilityCommercialSuccess: probability('prob_commercial_success', base.probabilityCommercialSuccess),
@@ -400,7 +431,9 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
       else if (!hasLikelyYear(value)) report(column, `“${text}”: ${YEAR_ERROR.toLowerCase()}.`);
       return value ?? undefined;
     };
-    const [startDate, nextGateDate, targetLaunchDate] = [date('start_date'), date('next_gate_date'), date('target_launch_date')];
+    const startDate = date('start_date');
+    const nextGateDate = date('next_gate_date');
+    const targetLaunchDate = date('target_launch_date');
 
     const lead = cell('lead') || (before?.lead ?? '');
     const fields = {
@@ -415,8 +448,7 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
       ...(nextGateDate === undefined ? {} : { nextGateDate }),
       ...(targetLaunchDate === undefined ? {} : { targetLaunchDate }),
       financials: {
-        // A 0 in the file is an estimate; a blank cell is none.
-        ...costs.reduce((all, [field, cost]) => (cost === null ? all : { ...all, ...withCost(all, field, cost) }), base),
+        ...costed,
         ...probabilities,
         // One sum, so it takes the place of whatever the project's yearly cash flows were.
         ...(payoff !== null && { cashFlows: payoff === 0 && !before ? [] : [{ year: 0, amount: payoff }], pv: payoff }),
@@ -445,21 +477,30 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
     return { project, found, filled: COLUMNS.filter((column) => column !== 'name' && cell(column) !== '') };
   }
 
-  /** What a row changes in a stored project: read whole to see which cells the export would write otherwise, then those alone. */
+  /**
+   * What a row changes in a stored project. It is read twice: whole, to find the cells the export would
+   * now write differently, then those cells alone, so a cell a spreadsheet only rewrote ($5.00 for 5) changes nothing.
+   */
   function readChange(row: readonly string[], rowNumber: number, before: PrismProject): { found: CsvProblem[]; change: ProjectChange | null } {
-    const { project, found, filled } = read(row, rowNumber, before);
+    const { project, found, filled } = readRow(row, rowNumber, before);
     const changed = filled.filter((column) => exportedCell(project, column) !== exportedCell(before, column));
     if (changed.length === 0) return { found, change: null };
-    const after = read(row, rowNumber, before, changed).project;
-    const flows = before.financials.cashFlows;
+    const after = readRow(row, rowNumber, before, changed).project;
+
+    const warnings: string[] = [];
+    // The export's own `updatedAt` column; a date a spreadsheet has rewritten no longer ends in Z, and is not compared.
     const exportedAt = cellAt(row, header!.indexOf('Updated'));
-    const onTeam = after.lead !== before.lead && after.teamMembers.find((member) => member.name === before.lead);
-    const warnings = [
-      ...(exportedAt.endsWith('Z') && Date.parse(exportedAt) < Date.parse(before.updatedAt) ? ['Changed in PrismOS since this file was exported'] : []),
-      ...(after.financials.cashFlows !== flows && flows.some(({ year }) => year !== 0) ? [`Replaces ${flows.length} yearly cash ${flows.length === 1 ? 'flow' : 'flows'}`] : []),
-      ...(onTeam ? [`The team still lists ${onTeam.name} as ${onTeam.role}`] : []),
-    ];
+    if (exportedAt.endsWith('Z') && Date.parse(exportedAt) < Date.parse(before.updatedAt)) warnings.push('Changed in PrismOS since this file was exported');
+    const flows = before.financials.cashFlows;
+    if (after.financials.cashFlows !== flows && flows.some(({ year }) => year !== 0)) warnings.push(`Replaces ${flows.length} yearly cash ${flows.length === 1 ? 'flow' : 'flows'}`);
+    const formerLead = after.lead === before.lead ? undefined : after.teamMembers.find((member) => member.name === before.lead);
+    if (formerLead) warnings.push(`The team still lists ${formerLead.name} as ${formerLead.role}`);
     return { found, change: { before, after, warnings } };
+  }
+
+  function changesNothing(row: readonly string[], rowNumber: number, project: PrismProject): boolean {
+    const { found, change } = readChange(row, rowNumber, project);
+    return found.length === 0 && change === null;
   }
 
   /** The first row with each name. */
@@ -469,25 +510,28 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
   for (const [index, row] of rows.entries()) {
     if (index <= headerIndex || isBlank(row)) continue;
     const rowNumber = index + 1;
-    const fullName = cellAt(row, at.get('name'));
+    const fullName = nameIn(row);
     if (!fullName) {
       notes.push(`Row ${rowNumber} has no name, so it is skipped.`);
       continue;
     }
+    const reportName = (problem: string): void => {
+      problems.push({ row: rowNumber, project: capProjectName(fullName), column: named('name'), problem });
+    };
     const key = nameKey(fullName);
     const matches = storedAs(row);
     if (matches.length > 1) {
       // Rows that change none of the projects with their name, one row for each, need not say which one they mean.
-      const same = matches.find((project) => !taken.has(project.id) && (({ found, change }) => found.length === 0 && change === null)(readChange(row, rowNumber, project)));
+      const same = matches.find((project) => !taken.has(project.id) && changesNothing(row, rowNumber, project));
       if (same) {
         taken.add(same.id);
         unchanged++;
-      } else problems.push({ row: rowNumber, project: capProjectName(fullName), column: named('name'), problem: `${matches.length} projects have this name. Rename all but one in PrismOS first.` });
+      } else reportName(`${matches.length} projects have this name. Rename all but one in PrismOS first.`);
       continue;
     }
     const twin = stored && rowOf.get(key);
     if (twin !== undefined) {
-      problems.push({ row: rowNumber, project: capProjectName(fullName), column: named('name'), problem: `Row ${twin} has this name too.` });
+      reportName(`Row ${twin} has this name too.`);
       continue;
     }
     rowOf.set(key, rowNumber);
@@ -499,7 +543,7 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
       else unchanged++;
     } else {
       if (capProjectName(fullName) !== fullName) notes.push(`Row ${rowNumber}: the name is cut to ${PROJECT_NAME_MAX} characters.`);
-      const { project, found } = read(row, rowNumber, undefined);
+      const { project, found } = readRow(row, rowNumber, undefined);
       problems.push(...found);
       projects.push(project);
     }
