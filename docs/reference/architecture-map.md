@@ -25,7 +25,7 @@ Every app page is a thin `page.tsx` that renders one component. The `(app)` layo
 | `/calculators/[calculatorId]` | `modules/methodology/ui/calculators/CalculatorPage.tsx` |
 | `/methodology` | `modules/methodology/ui/MethodologyHub.tsx` |
 | `/methodology/[frameworkId]` | `modules/methodology/ui/FrameworkDetail.tsx` |
-| `/settings` | `composition/settings/SettingsTabs.tsx`; in DB mode a director also gets the Team tab, `platform/auth/ui/TeamTab.tsx` (invites, X-05) |
+| `/settings` | `composition/settings/SettingsTabs.tsx`; in DB mode every member gets the API tab, `platform/auth/ui/ApiTokensTab.tsx`, and a director the Team tab, `platform/auth/ui/TeamTab.tsx` (invites, X-05) |
 | `/sign-in`, `/sign-up` | `platform/auth/ui/SignInForm.tsx`, `platform/auth/ui/SignUpForm.tsx` (DB mode); the sign-up page checks an invite link's token first (`platform/auth/invites.ts`) |
 | `/sign-in/two-factor` | `platform/auth/ui/TwoFactorForm.tsx` (DB mode): the code step of a two-factor sign-in |
 | `/auth/mfa-setup` | `platform/auth/ui/MfaSetupDialog.tsx`, `platform/auth/ui/PasskeyEnrollDialog.tsx` (DB mode) |
@@ -34,7 +34,7 @@ The four `/pipeline/[id]` views each open with `modules/projects/ui/ProjectHeade
 
 The guided tour (`modules/onboarding/ui/GuidedTour.tsx`, in the app shell) walks four steps on the sample flagship's own pages. The address holds the step (`?tour=2`); each step points at the element with its `data-tour` name and is skipped when that isn't on the page. driver.js loads with the first step.
 
-API routes: `app/api/dal/` (the DB-mode DAL over HTTP), `app/api/auth/[...all]/route.ts` (Better Auth), and `app/api/health/route.ts` and `app/api/ready/route.ts` (probes). `proxy.ts` sets the nonce CSP and, in DB mode, gates pages behind sign-in. A page that fails shows `shared/components/ErrorScreen.tsx` (`app/(app)/error.tsx`, inside the shell, and `app/(public)/error.tsx`); `app/global-error.tsx` replaces the root layout when it fails. Both offer "Report this problem", a new GitHub issue with the version, the commit and the error filled in for the user to read and send (`issueUrl` in `shared/lib/error-details.ts` leaves out the ids in addresses, the app's own address and text in double quotes, since issues are public), and "Copy details". The app sends nothing itself. `public/sw.js` is the offline copy (AGENTS.md, "Offline"), `instrumentation.ts` logs each server error as one JSON line, and `app/robots.ts` keeps the site out of search engines.
+API routes: `app/api/dal/` (the DB-mode DAL over HTTP), `app/api/v1/` and `app/api/mcp/route.ts` (the read-only API and MCP address, by token), `app/api/auth/[...all]/route.ts` (Better Auth), and `app/api/health/route.ts` and `app/api/ready/route.ts` (probes). `proxy.ts` sets the nonce CSP and, in DB mode, gates pages behind sign-in. A page that fails shows `shared/components/ErrorScreen.tsx` (`app/(app)/error.tsx`, inside the shell, and `app/(public)/error.tsx`); `app/global-error.tsx` replaces the root layout when it fails. Both offer "Report this problem", a new GitHub issue with the version, the commit and the error filled in for the user to read and send (`issueUrl` in `shared/lib/error-details.ts` leaves out the ids in addresses, the app's own address and text in double quotes, since issues are public), and "Copy details". The app sends nothing itself. `public/sw.js` is the offline copy (AGENTS.md, "Offline"), `instrumentation.ts` logs each server error as one JSON line, and `app/robots.ts` keeps the site out of search engines.
 
 ## The store
 

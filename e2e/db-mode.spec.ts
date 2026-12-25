@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto';
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 
 import { isAuthEnabled } from '../platform/runtime/auth-flag';
+import { formatCurrencyShort } from '@/shared/lib/format-utils';
 
 const OWNER = 'owner@example.test';
 const PASSWORD = 'db-mode-e2e-password-9';
@@ -653,6 +654,49 @@ test.describe('DB mode', () => {
     await expect(memberPage.getByLabel('Annual portfolio revenue ($)')).toHaveValue('75,000,000');
     await expect(memberPage.getByLabel('Gridlock threshold (open projects)')).toHaveValue('14');
     await member.close();
+  });
+
+  test('a token reads the portfolio for a program and an agent, with the numbers on screen, until it is revoked', async ({ browser, playwright, baseURL }) => {
+    if (!evaluatorSession) throw new Error('runs after the invite test, which keeps the session');
+    // Not a director: every member may read, so every member may make a token.
+    const context = await browser.newContext({ storageState: evaluatorSession });
+    const page = await context.newPage();
+    await page.goto('/settings');
+    await page.getByRole('tab', { name: 'API', exact: true }).click();
+    await page.getByLabel('Name', { exact: true }).fill('E2E reports');
+    await page.getByRole('button', { name: 'Create token' }).dblclick();
+    const token = await page.getByLabel(/^Token for E2E reports/).inputValue();
+    const row = page.getByRole('table', { name: 'Your tokens' }).getByRole('row', { name: /E2E reports/ });
+    await expect(row).toHaveCount(1);
+
+    // A program of its own: no cookie, only the token.
+    const program = await playwright.request.newContext({ baseURL: baseURL!, extraHTTPHeaders: { authorization: `Bearer ${token}` } });
+    const answer = await program.get('/api/v1/projects');
+    expect(answer.status()).toBe(200);
+    const { projects } = (await answer.json()) as { projects: { name: string; status: string; ecv: number | null }[] };
+    expect(projects.length).toBeGreaterThan(1);
+    const agent = await program.post('/api/mcp', {
+      headers: { accept: 'application/json, text/event-stream' },
+      data: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'list_projects', arguments: {} } },
+    });
+    for (const { name } of projects) expect(await agent.text()).toContain(name);
+
+    await page.goto('/pipeline');
+    const open = projects.filter(({ status }) => status !== 'killed' && status !== 'completed');
+    await expect(page.locator('tbody tr')).toHaveCount(open.length);
+    for (const { name, ecv } of open) {
+      const cells = page.locator('tbody tr').filter({ has: page.getByRole('link', { name, exact: true }) }).getByRole('cell');
+      await expect(cells.nth(7), name).toContainText(ecv === null ? '—' : formatCurrencyShort(ecv));
+    }
+
+    await page.goto('/settings');
+    await page.getByRole('tab', { name: 'API', exact: true }).click();
+    await row.getByRole('button', { name: 'Revoke E2E reports' }).click();
+    await expect(row).toHaveCount(0);
+    expect((await program.get('/api/v1/projects')).status()).toBe(401);
+    expect((await program.post('/api/mcp', { data: {} })).status()).toBe(401);
+    await program.dispose();
+    await context.close();
   });
 
   test("a director changes a member's role, then removes them, and their session ends", async ({ browser }) => {

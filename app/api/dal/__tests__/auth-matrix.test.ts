@@ -42,6 +42,14 @@ vi.mock('@/platform/auth/invites', async (importOriginal) => ({
   revokeInvite: vi.fn().mockResolvedValue(true),
 }));
 
+// API tokens too.
+vi.mock('@/platform/auth/api-tokens', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/platform/auth/api-tokens')>()),
+  createApiToken: vi.fn().mockResolvedValue({ id: 't1', name: 'Reports', token: 't', expiresAt: 0, createdAt: 0 }),
+  listApiTokens: vi.fn().mockResolvedValue([]),
+  revokeApiToken: vi.fn().mockResolvedValue(true),
+}));
+
 // Members too.
 vi.mock('@/platform/auth/members', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/platform/auth/members')>()),
@@ -177,6 +185,8 @@ import {
   POST as invitesPOST,
 } from '@/app/api/dal/invites/route';
 import { DELETE as inviteByIdDELETE } from '@/app/api/dal/invites/[id]/route';
+import { GET as apiTokensGET, POST as apiTokensPOST } from '@/app/api/dal/api-tokens/route';
+import { DELETE as apiTokenByIdDELETE } from '@/app/api/dal/api-tokens/[id]/route';
 import { GET as membersGET } from '@/app/api/dal/members/route';
 import { DELETE as memberByIdDELETE, PATCH as memberByIdPATCH } from '@/app/api/dal/members/[id]/route';
 import {
@@ -608,6 +618,32 @@ const MATRIX: RouteCase[] = [
     buildReq: () => new Request('http://localhost/api/dal/invites/inv1', { method: 'DELETE' }),
     ctx: makeCtx('inv1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+
+  // ── API tokens: every member has their own ───────────────────────────────
+  {
+    label: 'GET /api-tokens  (all authenticated)',
+    handler: apiTokensGET,
+    buildReq: () => new Request('http://localhost/api/dal/api-tokens'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
+  {
+    label: 'POST /api-tokens  (all authenticated)',
+    handler: apiTokensPOST,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/api-tokens', {
+        method: 'POST',
+        body: json({ name: 'Reports', days: 30 }),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    expected: { director: 201, evaluator: 201, viewer: 201, anon: 401 },
+  },
+  {
+    label: 'DELETE /api-tokens/[id]  (all authenticated)',
+    handler: apiTokenByIdDELETE,
+    buildReq: () => new Request('http://localhost/api/dal/api-tokens/t1', { method: 'DELETE' }),
+    ctx: makeCtx('t1'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
   },
 
   // ── members ────────────────────────────────────────────────────────

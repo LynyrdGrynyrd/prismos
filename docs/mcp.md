@@ -1,10 +1,13 @@
 # Ask an AI agent about your portfolio
 
-PrismOS ships an MCP server: one file that lets Claude, or any other app that speaks the Model Context Protocol, read a portfolio you exported and answer with the numbers PrismOS shows. It runs on your computer and changes nothing.
+Claude, or any other app that speaks the Model Context Protocol (MCP), can read a portfolio and answer with the numbers PrismOS shows. It changes nothing.
+
+- **In browser mode**, the free site included, your data is in your browser. The agent reads a file you export, through a small program on your computer: "Set it up" below.
+- **In team mode** the agent reads the team's data itself, with a token: "Team mode" below.
 
 What the agent reads goes to the company that runs its model, so point it only at a portfolio you may share with them.
 
-## Set it up
+## Set it up, from an exported file
 
 1. Install [Node.js](https://nodejs.org) 22 or later.
 2. Download `prismos-mcp.mjs` from the [latest release](https://github.com/LynyrdGrynyrd/prismos/releases/latest), 0.6.0 or later. Or build it from a clone: `npm install && npm run build:mcp` writes `dist/prismos-mcp.mjs`.
@@ -29,6 +32,35 @@ Claude Desktop, in `claude_desktop_config.json`:
 
 Given a folder, it reads the newest `prismos-export-*.json` in it for every question. To bring the agent up to date, export again into the same folder.
 
+## Team mode
+
+A token lets a program read the portfolio as you see it, and nothing else. Every member makes their own in Settings, API, where it is shown once; each works for 30 days, 90 days or a year, up to 60 calls a minute. Revoke it there at any time. Removing a member ends their tokens.
+
+Claude Code:
+
+```bash
+claude mcp add --transport http prismos https://prismos.example.com/api/mcp --header "Authorization: Bearer prismos_…"
+```
+
+Claude's web, desktop and phone apps add it as a custom connector with the same address and header. They connect from Anthropic's servers, so they reach only a PrismOS on the public internet. Claude Code connects from your own computer, so it also reaches one on your own network.
+
+Scripts, spreadsheets and BI tools read the same answers as JSON:
+
+```bash
+curl -H "Authorization: Bearer prismos_…" https://prismos.example.com/api/v1/projects?status=active
+```
+
+| Address | Answers |
+|-|-|
+| `/api/v1/portfolio` | As `portfolio_summary` |
+| `/api/v1/projects`, `?status=` and `?stage=` | As `list_projects` |
+| `/api/v1/projects/{id or name}` | As `get_project` |
+| `/api/v1/risks` | As `list_risks` |
+| `/api/v1/gate-reviews`, `?project=` | As `list_gate_reviews` |
+| `/api/v1/openapi.json` | The description of all of them, for tools that read OpenAPI 3.1; needs no token |
+
+An error is a JSON problem (RFC 9457): 401 for a token that does not work, 404 for a name nobody has, 429 with `Retry-After` past the limit. Within v1 an answer may gain a field and never loses one.
+
 ## What it can answer
 
 | Tool | Answers |
@@ -43,4 +75,4 @@ A number that does not exist yet is null, with the reason beside it, as on scree
 
 ## For developers
 
-`composition/mcp/portfolio-answers.ts` holds the answers and their schemas, `server.ts` the tools, `read-export.ts` the file and `cli.ts` the start. Every figure comes from the functions the screens use; add no formula here. `e2e/mcp.spec.ts` runs the built file against an export and compares it with the Pipeline page.
+`composition/mcp/portfolio-answers.ts` holds the answers and their schemas, `server.ts` the tools, `read-export.ts` the file and `cli.ts` the start. In team mode `app/api/mcp/route.ts` serves the same tools and `app/api/v1/` the same answers, both from `composition/public-api/read-portfolio.ts`; `platform/auth/api-tokens.ts` keeps the tokens. Every figure comes from the functions the screens use; add no formula here. `e2e/mcp.spec.ts` runs the built file against an export and compares it with the Pipeline page.

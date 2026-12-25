@@ -94,8 +94,8 @@ export default async function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
-    // Exclude: auth API, DAL API (has its own auth), health and readiness probes, and the files in public/,
+    // Exclude: auth API, DAL API (has its own auth), the read-only API and MCP (tokens), health and readiness probes, and the files in public/,
     // which all sit at the root: an extension deeper down is a project id, and that page needs both checks.
-    '/((?!api/auth|api/dal|api/health|api/ready|_next|[^/?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
+    '/((?!api/auth|api/dal|api/v1|api/mcp|api/health|api/ready|_next|[^/?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
   ],
 };

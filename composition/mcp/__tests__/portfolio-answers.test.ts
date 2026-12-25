@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { ImportedData } from '@/composition/data/import-export';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import type { PrismProject } from '@/modules/projects/model';
-import { getProject, listGateReviews, listProjects, listRisks, portfolioSummary, settled } from '../portfolio-answers';
+import { getProject, listGateReviews, listProjects, listRisks, portfolioSummary, settled, type PortfolioData } from '../portfolio-answers';
 
 const cooper = DEMO_SETS.find(({ projects }) => projects.some(({ id }) => id === 'proj-robo-picker'))!;
 const roboPicker = cooper.projects.find(({ id }) => id === 'proj-robo-picker')!;
 
-const withProjects = (projects: PrismProject[], rest: Partial<ImportedData> = {}): ImportedData =>
-  settled({ projects, ideas: [], portfolio: null, gateReviews: [], postLaunchReviews: [], scenarios: [], objectives: [], scorecards: [], ...rest });
+const withProjects = (projects: PrismProject[], rest: Partial<PortfolioData> = {}): PortfolioData =>
+  settled({ projects, ideas: [], portfolio: null, gateReviews: [], ...rest });
 
 describe('what the MCP server answers', () => {
   it("gives Cooper's Robo-Picker its $1,112,500, whatever the file says", () => {

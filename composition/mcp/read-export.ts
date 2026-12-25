@@ -1,16 +1,16 @@
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import * as z from '@/shared/lib/zod';
-import { importFromJson, type ImportedData } from '@/composition/data/import-export';
-import { settled } from './portfolio-answers';
+import { importFromJson } from '@/composition/data/import-export';
+import { settled, type PortfolioData } from './portfolio-answers';
 
 /** Export JSON's file name, with the " (1)" a browser adds to a second one. */
 const EXPORT_NAME = /^prismos-export-.*\.json$/;
 
-export interface PortfolioExport {
-  data: ImportedData;
-  /** ISO 8601, when the file was exported. */
-  exportedAt: string;
+export interface PortfolioReading {
+  data: PortfolioData;
+  /** ISO 8601: when the file was exported, or the database read. */
+  asOf: string;
 }
 
 /** The file itself, or a folder's newest export, so a later download is read without a new setup. */
@@ -24,11 +24,11 @@ async function newestExport(place: string): Promise<string> {
 }
 
 /** Reads the export afresh, checked as the app checks an import. Throws what a person can act on. */
-export async function readExport(place: string): Promise<PortfolioExport> {
+export async function readExport(place: string): Promise<PortfolioReading> {
   const file = await newestExport(place);
   const text = await readFile(file, 'utf8');
   const result = importFromJson(text);
   if ('error' in result) throw new Error(`${path.basename(file)} cannot be read: ${result.error}`);
   const { exportedAt } = z.object({ exportedAt: z.string() }).parse(JSON.parse(text));
-  return { data: settled(result.data), exportedAt };
+  return { data: settled(result.data), asOf: exportedAt };
 }

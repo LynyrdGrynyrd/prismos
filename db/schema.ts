@@ -405,6 +405,23 @@ export const settings = sqliteTable('settings', {
   value: text('value'),
 });
 
+/** A member's tokens for the read-only API. Revoking one deletes its row, and so does removing the member. */
+export const apiTokens = sqliteTable('apiTokens', {
+  id: text('id').primaryKey(),
+  userId: text('userId')
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  /** SHA-256 (hex) of the token; the token itself is shown once and never stored. */
+  tokenHash: text('tokenHash').unique().notNull(),
+  createdAt: integer('createdAt').notNull(),
+  expiresAt: integer('expiresAt').notNull(),
+  lastUsedAt: integer('lastUsedAt'),
+  /** The rate limit's current minute: when it began, and the calls since. */
+  windowStart: integer('windowStart').notNull().default(0),
+  windowCount: integer('windowCount').notNull().default(0),
+});
+
 export const inviteTokens = sqliteTable('inviteTokens', {
   id: text('id').primaryKey(),
   /** SHA-256 (hex) of the invite token; the token itself is shown once and never stored. */

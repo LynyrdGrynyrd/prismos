@@ -9,6 +9,7 @@ import { DataManagementTab } from '@/composition/data/ui/DataManagementTab';
 import { DisplayTab } from './DisplayTab';
 import { PrismRecalibrationTab } from '@/modules/prism/ui/PrismRecalibrationTab';
 import { AboutTab } from './AboutTab';
+import { ApiTokensTab } from '@/platform/auth/ui/ApiTokensTab';
 import { TeamTab } from '@/platform/auth/ui/TeamTab';
 import { allows } from '@/platform/auth/permissions';
 import { useStore } from '@/composition/store';
@@ -17,7 +18,9 @@ export function SettingsTabs() {
   // A signed-in role that manages users gets the Team tab; the API refuses everyone else
   // too. localStorage mode has no role and no team.
   const team = useStore((s) => s.viewerRole !== null && allows(s.viewerRole, 'manage:users'));
-  const labels = team ? [...tabLabels, ['team', 'Team'] as const] : tabLabels;
+  // Every member may read the portfolio, so every member may let a program read it for them.
+  const signedIn = useStore((s) => s.viewerRole !== null);
+  const labels = [...tabLabels, ...(signedIn ? [['api', 'API'] as const] : []), ...(team ? [['team', 'Team'] as const] : [])];
   const [tab, setTab] = useState('portfolio');
   return (
     <div className="space-y-6">
@@ -58,6 +61,12 @@ export function SettingsTabs() {
         <TabsContent value="about" className="mt-6">
           <AboutTab />
         </TabsContent>
+
+        {signedIn && (
+          <TabsContent value="api" className="mt-6">
+            <ApiTokensTab />
+          </TabsContent>
+        )}
 
         {team && (
           <TabsContent value="team" className="mt-6">
