@@ -16,7 +16,7 @@ describe('runtime health routes', () => {
     expect(body).toMatchObject({
       status: 'ok',
       app: 'prismos',
-      version: '0.5.0',
+      version: '0.6.0',
       gitSha: null,
       mode: 'localStorage',
       authEnabled: false,
