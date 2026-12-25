@@ -10,11 +10,15 @@ WORKDIR /app
 # next build inlines NEXT_PUBLIC_* values, so the auth switch is fixed here, not at run time.
 ARG NEXT_PUBLIC_AUTH_ENABLED
 ENV NEXT_PUBLIC_AUTH_ENABLED=$NEXT_PUBLIC_AUTH_ENABLED
+# The commit /api/health names; the build context has no .git to ask.
+ARG GIT_SHA
+ENV GIT_SHA=$GIT_SHA
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
 FROM node:22-slim AS runner
+LABEL org.opencontainers.image.source=https://github.com/LynyrdGrynyrd/prismos org.opencontainers.image.licenses=MIT
 WORKDIR /app
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=builder --chown=node:node /app/.next/standalone ./

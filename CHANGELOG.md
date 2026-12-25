@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.6.0] — 2026-12-25
+
+### Added
+
+- An MCP server, so Claude and other AI agents can answer questions about a portfolio from an exported file: projects, values, ranks, risks and gate decisions, with the numbers the screens show. It runs on your own computer and changes nothing (`docs/mcp.md`).
+- Ready-made Docker images for Intel, AMD and ARM machines, one for each mode.
+- In Safari and on an iPhone, the dashboard warns that the browser deletes a site's data after 7 days of use without a visit, and offers Export JSON.
+- `PRISMOS_HSTS=off`, for a home server whose other pages are on http.
+
+### Fixed
+
+- Text typed in a project's brief or charter is saved 0.15 seconds after the last key, not 0.6. Closing the tab in between could lose the last words in Firefox.
+
+---
+
 ## [0.5.0] — 2026-12-25
 
 ### Numbers that changed

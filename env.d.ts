@@ -13,6 +13,7 @@ declare namespace NodeJS {
     readonly PRISMOS_SITE_URL?: string;
     readonly PRISMOS_OWNER_EMAIL?: string;
     readonly PRISMOS_TRUSTED_IP_HEADER?: string;
+    readonly PRISMOS_HSTS?: string;
     readonly BETTER_AUTH_SECRET?: string;
     readonly BETTER_AUTH_URL?: string;
     readonly GIT_SHA?: string;

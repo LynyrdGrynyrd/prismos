@@ -27,6 +27,27 @@ PrismOS ships in two modes:
 
 ---
 
+## The ready-made image
+
+Each release publishes an image for Intel, AMD and ARM machines, a NAS or a Raspberry Pi 4 among them (`.github/workflows/release.yml`), from 0.6.0 on. Next fixes the mode when the app is built, so each mode has a tag:
+
+| Tag | Mode |
+|-|-|
+| `ghcr.io/lynyrdgrynyrd/prismos:latest`, `:0.6.0` | localStorage mode |
+| `ghcr.io/lynyrdgrynyrd/prismos:team`, `:0.6.0-team` | DB mode, the preview |
+
+localStorage mode needs one command and no settings; open `http://<the machine>:3000`:
+
+```bash
+docker run -d --name prismos --restart unless-stopped -p 3000:3000 -e PRISMOS_HSTS=off ghcr.io/lynyrdgrynyrd/prismos:latest
+```
+
+The data stays in each person's browser, so there is no volume to back up: Export JSON is the backup. For DB mode, use `docker-compose.yml` with `image: ghcr.io/lynyrdgrynyrd/prismos:team` in place of its `build:` block.
+
+`PRISMOS_HSTS=off` matters on a machine that serves other pages. Over https the app asks browsers to use https for its host from then on, and that covers every port, so the machine's own http admin page would stop opening.
+
+---
+
 ## 1. Quick Start (local dev)
 
 ```bash
@@ -59,7 +80,7 @@ DOMAIN=prismos.example.com docker compose up -d --build
 - The server migrates the database before it answers, as in section 1. The health check polls `/api/ready`, and Caddy starts once it passes.
 - The app runs as the image's `node` user (uid 1000), which owns `/data`.
 - `docker-compose.dev.yml` runs the same image on port 3000, without Caddy.
-- CI's `docker-smoke` job builds the image, signs up the owner, creates a project, restarts, and finds it again (`scripts/docker-smoke.mjs`).
+- CI's `docker-smoke` job builds the image on an x86 and an ARM machine, signs up the owner, creates a project, restarts, and finds it again (`scripts/docker-smoke.mjs`).
 
 ### Node
 
@@ -92,6 +113,7 @@ Point an external uptime check at `/api/health` and have it alert unless it answ
 | `BETTER_AUTH_URL` | DB mode | Public URL of your deployment (no trailing slash), `https://` except on localhost. The server will not start without it; passkeys are bound to its host. |
 | `PRISMOS_OWNER_EMAIL` | DB mode, until the first account | The email the first account must use; that account becomes the director. |
 | `PRISMOS_TRUSTED_IP_HEADER` | Behind a proxy | The header your proxy sets to the client's address, such as `cf-connecting-ip` or `x-real-ip`, for sign-in rate limits. Unset, a single-address `x-forwarded-for` is read. |
+| `PRISMOS_HSTS` | A host with other http pages | `off` leaves out the header that tells browsers to use only https for this host. Read at run time. |
 | `PRISMOS_SITE_URL` | Public deploy | Public URL of the deployment, with `https://` and no trailing slash, for share-card links. Read at run time. Unset, it is `http://localhost:3000`; a value that is not an http(s) URL is logged and ignored. |
 | `NEXT_PUBLIC_AUTH_ENABLED` | DB mode | `true` at build time. It switches the UI to sign-in and the API data layer. Any other value, `false` included, leaves auth off and the auth pages answer 404. |
 

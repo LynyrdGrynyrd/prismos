@@ -212,7 +212,7 @@ describe('SettingsTabs', () => {
 
     await user.click(screen.getByText('About'));
 
-    expect(screen.getByText('0.5.0')).toBeInTheDocument();
+    expect(screen.getByText('0.6.0')).toBeInTheDocument();
     expect(screen.getByText('MIT')).toBeInTheDocument();
     expect(screen.getByText('Robert G. Cooper')).toBeInTheDocument();
     expect(screen.getByText('GitHub')).toBeInTheDocument();

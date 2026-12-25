@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { HydrationGate } from '@/composition/providers/HydrationGate';
 import { DemoDataBanner } from '@/composition/data/ui/DemoDataBanner';
+import { ShortLivedStorageNotice } from '@/composition/data/ui/ShortLivedStorageNotice';
 import { PrismDashboard } from '@/modules/portfolio/ui/PrismDashboard';
 import { PageHeader } from '@/shared/components/PageHeader';
 
@@ -14,7 +15,12 @@ export default function DashboardPage() {
       <PageHeader title="Dashboard" />
 
       <HydrationGate>
-        <PrismDashboard banner={<DemoDataBanner />} />
+        <PrismDashboard banner={
+            <>
+              <DemoDataBanner />
+              <ShortLivedStorageNotice />
+            </>
+          } />
       </HydrationGate>
     </div>
   );

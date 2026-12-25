@@ -70,7 +70,7 @@ describe('ProjectCharterCard', () => {
     expect(screen.queryByLabelText('Market Problem')).toBeNull();
   });
 
-  it('debounces edits — single store write after 600ms across multiple keystrokes', () => {
+  it('saves a run of edits once, as soon as typing rests', () => {
     setProject({
       charter: { marketProblem: 'Initial.', targetSegment: '', proposedSolution: '', valueProposition: '', estimatedResources: '', pathToMarket: '', hseNotes: '' },
     });
@@ -82,8 +82,9 @@ describe('ProjectCharterCard', () => {
     const updatePrismProject = useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>;
     expect(updatePrismProject).not.toHaveBeenCalled();
 
+    // In the browser it does not wait longer: Firefox can cut off a save made as the tab closes.
     act(() => {
-      vi.advanceTimersByTime(600);
+      vi.advanceTimersByTime(150);
     });
 
     expect(updatePrismProject).toHaveBeenCalledTimes(1);

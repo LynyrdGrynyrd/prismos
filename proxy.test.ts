@@ -48,6 +48,13 @@ describe('proxy auth protection', () => {
     expect(await policy()).toMatch(/script-src [^;]*'unsafe-eval'/);
   });
 
+  it('asks for https from then on, unless PRISMOS_HSTS is off', async () => {
+    const hsts = async () => (await proxy(new NextRequest('http://localhost/dashboard'))).headers.get('strict-transport-security');
+    expect(await hsts()).toBe('max-age=63072000; includeSubDomains');
+    vi.stubEnv('PRISMOS_HSTS', 'off');
+    expect(await hsts()).toBeNull();
+  });
+
   it('treats any value but "true" as auth off', async () => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'false');
 
