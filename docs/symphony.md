@@ -1,5 +1,7 @@
 # Symphony Workflow For PrismOS
 
+The project's issues are in Kaneo since 2026-12-25 (`AGENTS.md`, Workflow). Symphony reads Linear only, so a run described here finds no new work until someone files it in Linear.
+
 PrismOS has a repository-owned `WORKFLOW.md` for OpenAI Symphony-style orchestration. Symphony polls Linear, creates one isolated workspace per issue, launches `codex app-server`, and gives the worker the issue prompt in that workspace.
 
 ## Required Runtime Setup
