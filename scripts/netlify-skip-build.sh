@@ -7,7 +7,7 @@ set -u
 cached="${CACHED_COMMIT_REF:-}"
 current="${COMMIT_REF:-}"
 if [ -z "$cached" ] || [ -z "$current" ] || [ "$cached" = "$current" ]; then exit 1; fi
-changed=$(git diff --name-only "$cached" "$current") || exit 1
+changed=$(git diff --no-renames --name-only "$cached" "$current") || exit 1
 while IFS= read -r file; do
   case "$file" in
     '' | docs/* | *.md | e2e/* | .github/* | playwright.*config.ts | __tests__/* | */__tests__/* | *.test.ts | *.test.tsx) ;;

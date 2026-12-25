@@ -62,6 +62,13 @@ describe('scripts/netlify-skip-build.sh', () => {
     expect(skips(dir2, base2, commit2({ 'netlify.toml': '[build]' }))).toBe(false);
   });
 
+  it('builds when a deployed file is moved into docs', () => {
+    const { dir, commit } = makeRepo();
+    const deployed = commit({ 'public/template.csv': 'name,stage' });
+    spawnSync('git', ['mv', 'public/template.csv', 'docs/template.csv'], { cwd: dir });
+    expect(skips(dir, deployed, commit({}))).toBe(false);
+  });
+
   it('builds when there is no earlier build to compare with', () => {
     const { dir, base, commit } = makeRepo();
     const head = commit({ 'docs/research/log.md': 'log 2' });

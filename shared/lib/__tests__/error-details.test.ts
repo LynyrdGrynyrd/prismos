@@ -48,6 +48,12 @@ describe('issueUrl', () => {
     expect(body).not.toContain(window.location.origin);
   });
 
+  it('leaves out the id of a record in an API address, on any page', () => {
+    window.history.replaceState(null, '', '/ideas');
+    const { body } = read(issueUrl(new Error('The record was deleted: /api/dal/ideas/idea-secret-film?x=1')));
+    expect(body).toContain('The record was deleted: /api/dal/ideas/[id]?x=1');
+  });
+
   it('stays short enough for GitHub to open, through its sign-in page too, however long the stack', () => {
     const error = new Error('boom');
     error.stack = `Error: boom\n${'    at render (https://example.test/_next/static/chunks/0-abc.js:1:23456)\n'.repeat(400)}`;

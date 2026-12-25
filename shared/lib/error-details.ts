@@ -6,9 +6,9 @@ export const NEW_ISSUE = 'https://github.com/LynyrdGrynyrd/prismos/issues/new';
 const ISSUE_BODY_MAX = 2_500;
 
 /**
- * A new GitHub issue with an error filled in, for the user to read and send. Issues are public, so
- * what the details could say about the user goes: the record a page shows, the address the app runs
- * at, and quoted text, which is where a message repeats a value (JSON.parse quotes what it read).
+ * A new GitHub issue with an error filled in, for the user to read and send. Issues are public, so it
+ * leaves out the ids in addresses, the address the app runs at, and what a message holds in double
+ * quotes, which is where JSON.parse repeats what it read. The user reads the rest before sending it.
  */
 export function issueUrl(error: unknown): string {
   const { origin, pathname } = window.location;
@@ -19,6 +19,7 @@ export function issueUrl(error: unknown): string {
   const unquoted = message.replace(/["“][\s\S]*["”]/, '"…"');
   const details = withoutIds(errorDetails(error).replaceAll(message, () => unquoted))
     .replaceAll(origin, '')
+    .replace(/(\/api\/dal\/[\w-]+\/)[^\s?)]+/g, '$1[id]')
     .slice(0, ISSUE_BODY_MAX);
   const title = `${error instanceof Error ? error.name : 'Error'} on ${withoutIds(pathname)}`;
   return `${NEW_ISSUE}?${new URLSearchParams({ title, body: `\`\`\`\n${details}\n\`\`\`` })}`;

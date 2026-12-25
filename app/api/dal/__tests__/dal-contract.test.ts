@@ -982,6 +982,37 @@ describe.each(adapterFactories.filter(({ name }) => name !== 'Drizzle DAL'))('$n
   });
 });
 
+describe('Drizzle DAL saveTogether', () => {
+  const later = '2026-05-01T00:00:00.000Z';
+
+  it('refuses to remove a project whose only record is one this server cannot read', async () => {
+    const db = await createTestDb();
+    const dal = createDrizzleDAL(db);
+    await dal.projects.create(projectA);
+    await dal.scorecards.create(scorecardA);
+    await db.update(dbSchema.scorecards).set({ kind: 'from a newer version' });
+    expect(await dal.scorecards.list()).toEqual([]);
+
+    await expect(dal.projects.saveTogether([{ id: projectA.id, base: projectA.updatedAt, project: null }])).rejects.toMatchObject({ status: 409 });
+    expect(await dal.projects.list()).toHaveLength(1);
+  });
+
+  it('stores 250 projects, new and changed, and removes them again', async () => {
+    const dal = createDrizzleDAL(await createTestDb());
+    const many = Array.from({ length: 250 }, (_, i) => ({ ...projectA, id: `many-${i}`, name: `Project ${i}` }));
+    await dal.projects.saveTogether(many.map((project) => ({ id: project.id, base: null, project })));
+    // One clears its TRL: absent has to reach the row as empty, not keep the old value.
+    const { trl, ...cleared } = many[249]!;
+    expect(trl).toBeDefined();
+    await dal.projects.saveTogether([...many.slice(0, 249), cleared].map((project) => ({ id: project.id, base: project.updatedAt, project: { ...project, updatedAt: later } })));
+    const stored = await dal.projects.list();
+    expect(stored.map(({ id, updatedAt }) => [id, updatedAt])).toEqual(many.map(({ id }) => [id, later]));
+    expect([stored[0]!.trl, stored[249]!.trl]).toEqual([trl, undefined]);
+    await dal.projects.saveTogether(many.map(({ id }) => ({ id, base: later, project: null })));
+    expect(await dal.projects.list()).toEqual([]);
+  });
+});
+
 describe('contract coverage', () => {
   it('has a case for every DataAccessLayer entity', () => {
     // `team` reads the same routes; composition/providers/__tests__/watch-team.test.ts covers it.

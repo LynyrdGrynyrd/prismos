@@ -313,10 +313,14 @@ export function createApiDAL(): DataAccessLayer {
       ...projects.records,
       // The new versions are noted by the reload that follows: an edit made meanwhile is still on the copies before them.
       saveTogether: async (writes) => {
-        const [sent] = writes.flatMap(({ project }) => project ?? []);
         await apiFetch('/api/dal/projects/batch', jsonRequest('POST', writes)).catch(async (error: unknown) => {
-          // All or none: when one is stored, only the answer was lost.
-          if (!isAnswerLost(error) || !sent || !(await projects.isStored(sent))) throw error;
+          // All or none: when the first is stored, or gone as asked, only the answer was lost.
+          const [first] = writes;
+          if (!first || !isAnswerLost(error)) throw error;
+          const isDone = first.project
+            ? await projects.isStored(first.project)
+            : (await getById(`/api/dal/projects/${first.id}`).catch(() => undefined)) === null;
+          if (!isDone) throw error;
         });
       },
     },

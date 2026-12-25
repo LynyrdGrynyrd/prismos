@@ -83,6 +83,16 @@ describe('DAL write bodies', () => {
     expect(dalCalls.count).toBe(0);
   });
 
+  it.each([
+    ['a version that is not a date', [{ id: 'p1', base: 'garbage', project: makeProject({ id: 'p1' }) }]],
+    ['one project named twice', [{ id: 'p1', base: null, project: makeProject({ id: 'p1' }) }, { id: 'p1', base: null, project: makeProject({ id: 'p1' }) }]],
+    ['a project under another id', [{ id: 'p2', base: null, project: makeProject({ id: 'p1' }) }]],
+    ['nothing to do', [{ id: 'p1', base: null, project: null }]],
+  ])('POST /projects/batch answers 400 to %s', async (_name, writes) => {
+    expect((await send(projectsBatch.POST, 'POST', JSON.stringify(writes))).status).toBe(400);
+    expect(dalCalls.count).toBe(0);
+  });
+
   // A PATCH writes the record onto the row its URL names, so the two ids must agree.
   it.each([
     ['PATCH /projects/:id', project.PATCH, makeProject({ id: 'other' })],
