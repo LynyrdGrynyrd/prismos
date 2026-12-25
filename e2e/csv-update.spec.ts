@@ -45,7 +45,7 @@ test('an exported file comes back unchanged, then with one edit and one new proj
   await choose(`${exported.replace(',1400000,', ',1500000,')}\nGamma,A new one,development`);
   await expect(dialog.getByRole('row', { name: 'development_cost $1,400,000 $1,500,000' })).toBeVisible();
   await expect(dialog.getByRole('rowheader', { name: 'New project: Gamma' })).toBeVisible();
-  for (const box of [dialog, dialog.getByRole('region', { name: 'Changes' })]) expect(await fitsAcross(box)).toBe(true);
+  for (const box of [dialog, dialog.getByRole('region', { name: 'Project changes' })]) expect(await fitsAcross(box)).toBe(true);
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(dialog.getByRole('button', { name: 'Add and update' })).toBeFocused();

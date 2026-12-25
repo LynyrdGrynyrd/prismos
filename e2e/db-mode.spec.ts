@@ -25,6 +25,11 @@ function totp(secret: string) {
   return String((hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
 }
 
+/** Keeps a page out of date, for what happens when its save meets a colleague's change: a slow run could show it first. */
+const keepOutOfDate = (page: Page) => page.route('**/api/dal/versions', (route) => route.abort());
+/** Asks at once for what the team changed, as coming back to the tab does. */
+const look = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
 // docs/specs/platform.md, X-04 and X-05. Runs in CI's db-e2e job, in order, against a DB-mode build on
 // an empty database: the first test's sign-up is the owner, and the later ones sign in as the owner.
 test.describe('DB mode', () => {
@@ -348,6 +353,7 @@ test.describe('DB mode', () => {
     const stored = async () => (await context.request.get('/api/dal/projects/e2e-decision')).json();
 
     const page = await context.newPage();
+    await keepOutOfDate(page);
     const kill = async () => {
       const review = page.getByRole('dialog', { name: 'Gate 1 Review' });
       if (!(await review.isVisible())) {
@@ -421,6 +427,7 @@ test.describe('DB mode', () => {
     const contexts = await Promise.all([ownerSession, ownerSession].map((storageState) => browser.newContext({ storageState })));
     const [ann, bob] = await Promise.all(contexts.map((context) => context.newPage()));
     if (!ann || !bob) throw new Error('no pages');
+    await keepOutOfDate(bob);
     const get = async <T,>(path: string): Promise<T> => (await ann.request.get(`/api/dal/${path}`)).json();
     const [first] = await get<{ killedAt?: string }[]>('projects');
     const { killedAt: _killedAt, ...rest } = first!;
@@ -474,6 +481,7 @@ test.describe('DB mode', () => {
     const contexts = await Promise.all([ownerSession, ownerSession].map((storageState) => browser.newContext({ storageState })));
     const [ann, bob] = await Promise.all(contexts.map((context) => context.newPage()));
     if (!ann || !bob) throw new Error('no pages');
+    await keepOutOfDate(bob);
     const get = async <T,>(path: string): Promise<T> => (await ann.request.get(`/api/dal/${path}`)).json();
     const changed = (page: Page, name: string) => page.getByText(`Someone else changed ${name}, so your change was not saved. Their version is shown.`);
 
@@ -550,6 +558,80 @@ test.describe('DB mode', () => {
     await expect(bob.getByText(/could not be saved|Someone else/)).toHaveCount(0);
 
     expect((await ann.request.delete(`/api/dal/projects/${projects[0]!.id}`)).status()).toBe(200);
+    await Promise.all(contexts.map((context) => context.close()));
+  });
+
+  test("a colleague's change shows without a reload, and never moves what someone is in the middle of", async ({ browser }) => {
+    if (!ownerSession) throw new Error('runs after the invite test, which keeps the session');
+    const contexts = await Promise.all([ownerSession, ownerSession].map((storageState) => browser.newContext({ storageState })));
+    const [ann, bob] = await Promise.all(contexts.map((context) => context.newPage()));
+    if (!ann || !bob) throw new Error('no pages');
+    const url = '/api/dal/projects/e2e-live';
+    interface Stored { name: string; lead: string; updatedAt: string; financials: Record<string, unknown> }
+    const stored = async (): Promise<Stored> => (await ann.request.get(url)).json();
+    /** Ann's change, as her own page would store it. */
+    const annStores = async (change: (project: Stored) => Partial<Stored>) => {
+      const project = await stored();
+      const data = { ...project, ...change(project), updatedAt: new Date().toISOString() };
+      expect((await ann.request.patch(url, { data, headers: { 'x-prismos-base-version': project.updatedAt } })).status()).toBe(200);
+    };
+    const [first] = await (await ann.request.get('/api/dal/projects')).json();
+    const { killedAt: _killedAt, ...rest } = first;
+    const project = { ...rest, id: 'e2e-live', name: 'E2E Live Film', stage: 'business-case', gateNumber: 2, status: 'active', updatedAt: new Date().toISOString() };
+    expect((await ann.request.post('/api/dal/projects', { data: project })).status()).toBe(201);
+    const errors: string[] = [];
+    bob.on('pageerror', (error) => errors.push(error.message));
+
+    // At rest: her number is there.
+    await bob.goto('/pipeline/e2e-live/financials');
+    const launch = bob.getByLabel('Launch estimate (C, $)');
+    await expect(launch).toBeVisible();
+    await annStores(({ financials }) => ({ financials: { ...financials, commercializationCost: 910_000 } }));
+    await expect.poll(async () => (await look(bob), launch.inputValue())).toBe('910,000');
+
+    // Typing in the field she changes: his text stands, no check leaves the page, and his save is refused.
+    const testing = bob.getByLabel('Testing estimate (V, $)');
+    await testing.fill('450,000');
+    await annStores(({ financials }) => ({ financials: { ...financials, validationCost: 440_000 } }));
+    let checks = 0;
+    bob.on('request', (request) => (checks += request.url().endsWith('/api/dal/versions') ? 1 : 0));
+    await look(bob);
+    await bob.waitForTimeout(1_000);
+    expect(checks).toBe(0);
+    await expect(testing).toHaveValue('450,000');
+    await bob.keyboard.press('Tab');
+    await expect(bob.getByText('Someone else changed “E2E Live Film”, so your change was not saved. Their version is shown.')).toBeVisible();
+    await expect(testing).toHaveValue('440,000');
+    expect((await stored()).financials).toMatchObject({ validationCost: 440_000 });
+
+    // In the edit form too: hers is named beside his, and the server keeps hers.
+    await bob.goto('/pipeline/e2e-live');
+    await bob.getByRole('button', { name: 'Edit project' }).click();
+    await bob.getByLabel('Lead').fill('Bob');
+    await annStores(() => ({ lead: 'Ann' }));
+    await look(bob);
+    await bob.waitForTimeout(1_000);
+    await expect(bob.getByLabel('Lead')).toHaveValue('Bob');
+    await bob.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(bob.getByRole('alert').filter({ hasText: 'someone else changed the same fields' })).toContainText('Ann');
+    expect((await stored()).lead).toBe('Ann');
+    await bob.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+    // A read that fails moves nothing; the next one shows it.
+    await bob.route('**/api/dal/projects', (route) => route.fulfill({ status: 500, body: '{}' }));
+    await annStores(() => ({ name: 'E2E Renamed Live Film' }));
+    const failed = bob.waitForResponse((response) => response.url().endsWith('/api/dal/projects') && response.status() === 500);
+    await look(bob);
+    await failed;
+    await expect(bob.getByRole('heading', { level: 1, name: 'E2E Live Film' })).toBeVisible();
+    await expect(bob.getByText(/could not be loaded/)).toHaveCount(0);
+    await bob.unroute('**/api/dal/projects');
+    await expect.poll(async () => (await look(bob), bob.getByRole('heading', { level: 1 }).innerText())).toBe('E2E Renamed Live Film');
+
+    // Deleted: the page says what a reload would.
+    expect((await ann.request.delete(url)).status()).toBe(200);
+    await expect.poll(async () => (await look(bob), bob.getByText('Project not found').count())).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
     await Promise.all(contexts.map((context) => context.close()));
   });
 

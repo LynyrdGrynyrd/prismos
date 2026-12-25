@@ -36,8 +36,8 @@ export function CsvUpdateContent({ update, onConfirm, ...focus }: { update: CsvU
         <AlertDialogDescription>{countsText([[changes.length, 'to update'], [added.length, 'to add'], [unchanged, 'unchanged']])}</AlertDialogDescription>
       </AlertDialogHeader>
       {!isNothing && (
-        <ScrollRegion label="Changes" className="max-h-[45vh]">
-          <table className="w-full table-fixed tabular-nums">
+        <ScrollRegion label="Project changes" className="max-h-[45vh]">
+          <table className="w-full table-fixed text-xs tabular-nums sm:text-sm">
             <thead>
               <tr className="text-left">
                 {['Column', 'Now', 'New'].map((heading) => (

@@ -18,6 +18,7 @@ import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import * as z from '@/shared/lib/zod';
 import { STATUS_TONE } from '@/shared/components/status-tone';
 import { focusPageHeading } from '@/shared/lib/focus';
+import { cn } from '@/shared/lib/utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -233,11 +234,11 @@ function ImportProblemsContent({ title, problems, ...focus }: ImportProblems & F
         </AlertDialogDescription>
       </AlertDialogHeader>
       <ScrollRegion label="Cells to fix" className="max-h-[55vh]">
-        <table className="w-full tabular-nums">
+        <table className="w-full table-fixed text-xs tabular-nums sm:text-sm">
           <thead>
             <tr className="text-left align-top">
-              {['Row', 'Project', 'Column', 'Problem'].map((heading) => (
-                <th key={heading} scope="col" className="pb-1 pr-3 font-medium last:pr-0">{heading}</th>
+              {[['Row', 'w-10'], ['Project', 'w-1/4'], ['Column', 'w-1/4'], ['Problem', '']].map(([heading, width]) => (
+                <th key={heading} scope="col" className={cn('pb-1 pr-3 font-medium last:pr-0', width)}>{heading}</th>
               ))}
             </tr>
           </thead>
@@ -246,7 +247,7 @@ function ImportProblemsContent({ title, problems, ...focus }: ImportProblems & F
               <tr key={i} className="align-top">
                 <td className="py-0.5 pr-3">{row}</td>
                 <td className="py-0.5 pr-3 wrap-anywhere">{project}</td>
-                <td className="py-0.5 pr-3">{column}</td>
+                <td className="py-0.5 pr-3 wrap-anywhere">{column}</td>
                 <td className="py-0.5 wrap-anywhere">{problem}</td>
               </tr>
             ))}
