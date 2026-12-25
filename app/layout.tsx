@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { headers } from 'next/headers';
 import { Inter, Playfair_Display } from 'next/font/google';
-import { Analytics } from '@vercel/analytics/next';
 import { ThemeProvider } from '@/composition/providers/ThemeProvider';
 import { siteUrl } from '@/platform/runtime/site-url';
 import './globals.css';
@@ -57,8 +56,6 @@ export default async function RootLayout({
         <ThemeProvider nonce={nonce}>
           {children}
         </ThemeProvider>
-        {/* Off unless the deployer opts in, and only on Vercel, where its script is served. */}
-        {process.env.VERCEL && process.env.PRISMOS_VERCEL_ANALYTICS === 'true' ? <Analytics /> : null}
       </body>
     </html>
   );

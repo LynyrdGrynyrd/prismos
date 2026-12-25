@@ -11,6 +11,7 @@ const BUTTON: CSSProperties = {
   color: '#ffffff',
   font: 'inherit',
   cursor: 'pointer',
+  textDecoration: 'none',
 };
 
 // Replaces the root layout when it fails, so it renders its own document without the app's CSS or theme.

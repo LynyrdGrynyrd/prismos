@@ -2,16 +2,30 @@
 
 import { useState, type CSSProperties } from 'react';
 import { copyToClipboard } from '@/shared/lib/clipboard';
-import { errorDetails } from '@/shared/lib/error-details';
+import { NEW_ISSUE, errorDetails, issueUrl } from '@/shared/lib/error-details';
 
 /**
- * Copies an error with the app's version and commit, for the user to paste into a report. Nothing is
- * sent. A plain button, since the global error screen has none of the app's CSS.
+ * Opens a GitHub issue with the error filled in, for the user to read and send, or copies the error
+ * with the app's version and commit. The app sends nothing itself. Plain elements, since the global
+ * error screen has none of the app's CSS.
  */
 export function CopyErrorDetails({ error, className, style }: { error: unknown; className?: string; style?: CSSProperties }) {
   const [state, setState] = useState<'idle' | 'copied' | 'refused'>('idle');
   return (
     <>
+      {/* The address is written as the link is followed: the server cannot know the page's path or browser. */}
+      <a
+        href={NEW_ISSUE}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+        style={style}
+        onClick={(event) => {
+          event.currentTarget.href = issueUrl(error);
+        }}
+      >
+        Report this problem
+      </a>
       <button
         type="button"
         className={className}

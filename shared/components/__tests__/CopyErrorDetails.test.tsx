@@ -21,6 +21,15 @@ describe('CopyErrorDetails', () => {
     fetched.mockRestore();
   });
 
+  it('links to a new GitHub issue, filled in as it is followed', async () => {
+    render(<CopyErrorDetails error={new Error('boom')} />);
+    const link = screen.getByRole('link', { name: 'Report this problem' });
+    expect(link).toHaveAttribute('href', 'https://github.com/LynyrdGrynyrd/prismos/issues/new');
+    link.addEventListener('click', (event) => event.preventDefault());
+    await userEvent.click(link);
+    expect(new URL(link.getAttribute('href') ?? '').searchParams.get('body')).toContain('Error: Error: boom');
+  });
+
   it('shows the text to copy by hand when the browser refuses', async () => {
     copyToClipboard.mockResolvedValue(false);
     render(<CopyErrorDetails error={new Error('boom')} />);
