@@ -49,7 +49,7 @@ export function EcvDashboard({ project }: { project: EcvProject }) {
   const missing = missingCosts(project);
   // Why the figures cannot be relied on, or ranked against another project's (`noRank`).
   const warnings = [
-    ...(missing ? [`${missing}, so the ECV counts $0.`] : []),
+    ...(missing ? [`${missing}: counted as $0.`] : []),
     ...(chancesUntouched(financials) ? ['The chances of success are still the 50% a new project starts with.'] : []),
   ];
   const divisor = inDays ? `${resourcesRemaining.toLocaleString()} person-days` : formatCurrency(resourcesRemaining);

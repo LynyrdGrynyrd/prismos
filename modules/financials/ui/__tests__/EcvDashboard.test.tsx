@@ -72,9 +72,9 @@ describe('EcvDashboard', () => {
 
   it('names the costs nobody entered, and does not call them paid', () => {
     const { rerender } = render(<EcvDashboard project={project({ financials: { validationCost: 0 } })} />);
-    expect(screen.getByText('Testing cost not entered, so the ECV counts $0.')).toBeInTheDocument();
+    expect(screen.getByText('Testing cost not entered: counted as $0.')).toBeInTheDocument();
     rerender(<EcvDashboard project={project({ gateNumber: 5, stage: 'launch', financials: { commercializationCost: 0 } })} />);
-    expect(screen.getByText('Launch cost not entered, so the ECV counts $0.')).toBeInTheDocument();
+    expect(screen.getByText('Launch cost not entered: counted as $0.')).toBeInTheDocument();
     expect(figure('Productivity index (PI)')).toHaveTextContent('—Needs the costs still ahead');
     rerender(<EcvDashboard project={project({ gateNumber: 5, stage: 'launch', financials: { commercializationCost: 0, zeroCosts: ['commercializationCost'] } })} />);
     expect(screen.queryByText(/not entered/)).toBeNull();

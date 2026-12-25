@@ -64,7 +64,7 @@ describe('FinancialModelingView', () => {
     // A $0 someone types reaches the store as an answer.
     await user.clear(screen.getByLabelText('Testing estimate (V, $)'));
     await user.tab();
-    expect(screen.getByText('Testing cost not entered, so the ECV counts $0.')).toBeInTheDocument();
+    expect(screen.getByText('Testing cost not entered: counted as $0.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Testing estimate (V, $)'), '0');
     await user.tab();
     expect(screen.queryByText(/not entered/)).toBeNull();
