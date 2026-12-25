@@ -1,6 +1,6 @@
 # API: a read-only public API for DB mode
 
-A design note, not built. The owner asked, on 2026-12-16, to consider API endpoints for the future. This page says what a first version would offer, how it would authenticate and limit callers, and what it must not do, so that the work can be planned when it is wanted. Nothing here changes the app today.
+A design note. The first step, an MCP server that reads an exported file, is built (`docs/mcp.md`): its answer shapes and functions (`composition/mcp/portfolio-answers.ts`) are the ones these endpoints would use. The endpoints themselves are not built. The owner asked, on 2026-12-16, to consider API endpoints for the future. This page says what a first version would offer, how it would authenticate and limit callers, and what it must not do, so that the work can be planned when it is wanted. Nothing here changes the app today.
 
 Item ids: API-. Paths are as of the commit that adds this page.
 

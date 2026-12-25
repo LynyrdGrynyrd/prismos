@@ -1,0 +1,85 @@
+name: Release
+# A published GitHub release ships two images and the MCP server; run by hand, it only tries the builds.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/lynyrdgrynyrd/prismos
+
+jobs:
+  image:
+    strategy:
+      matrix:
+        # Each on its own kind of machine: a build under emulation takes many times longer.
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        # Next fixes the mode when the app is built, so each mode is an image of its own.
+        mode: [browser, team]
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: build-${{ github.sha }}-${{ matrix.mode }}-${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build --build-arg GIT_SHA=${{ github.sha }} --build-arg NEXT_PUBLIC_AUTH_ENABLED=${{ matrix.mode == 'team' }} -t "$IMAGE:$TAG" .
+      - name: Start it and ask how it is
+        run: |
+          if [ "${{ matrix.mode }}" = team ]; then
+            settings="-e PRISMOS_DB=file:/data/prismos.db -e BETTER_AUTH_URL=http://localhost:3000 -e BETTER_AUTH_SECRET=$(openssl rand -base64 32) -e PRISMOS_OWNER_EMAIL=owner@example.test"
+          fi
+          docker run -d --name smoke -p 3000:3000 $settings "$IMAGE:$TAG"
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/api/ready
+          curl -sf http://localhost:3000/api/health | tee health.json
+          grep -q '"mode":"${{ matrix.mode == 'team' && 'db' || 'localStorage' }}"' health.json
+      - name: Container logs
+        if: failure()
+        run: docker logs smoke
+      - name: Push it
+        if: github.event_name == 'release'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:$TAG"
+
+  publish:
+    if: github.event_name == 'release'
+    needs: image
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Name both machines' images with the version
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          version=$(node -p "require('./package.json').version")
+          for mode in browser team; do
+            if [ "$mode" = team ]; then tags="-t $IMAGE:$version-team -t $IMAGE:team"; else tags="-t $IMAGE:$version -t $IMAGE:latest"; fi
+            docker buildx imagetools create $tags "$IMAGE:build-${{ github.sha }}-$mode-ubuntu-24.04" "$IMAGE:build-${{ github.sha }}-$mode-ubuntu-24.04-arm"
+          done
+
+  mcp:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '^22.22.2'
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npm run build:mcp
+      - name: Attach the MCP server to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/prismos-mcp.mjs dist/prismos-mcp-licenses.md --clobber

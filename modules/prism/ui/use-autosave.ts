@@ -3,10 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWatch, type FieldValues, type Path, type PathValue, type UseFormReturn } from 'react-hook-form';
 import { useStore } from '@/composition/store';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { flushQueuedPrismProjectWrites, onProjectSaveRefused } from '@/modules/projects/state';
 
-/** Typing rests this long before it is saved. */
-const DEBOUNCE_MS = 600;
+/**
+ * Typing rests this long before it is saved: for a team, long enough to share a request. In the browser
+ * the last words must not wait for the page to close, since Firefox can cut that save off.
+ */
+const TEAM_REST_MS = 600;
+const BROWSER_REST_MS = 150;
 /** A failed save is tried again after 2 s, then 4, 8 and so on, up to a minute. */
 const RETRY_FIRST_MS = 2_000;
 const RETRY_MAX_MS = 60_000;
@@ -184,7 +189,7 @@ export function useAutosave<T extends FieldValues>({
   useEffect(() => {
     // While a save is failing, the next try takes the newest text along.
     if (retrying || Object.keys(clash).length > 0 || same(draft, saved.current)) return;
-    const timer = window.setTimeout(send, DEBOUNCE_MS);
+    const timer = window.setTimeout(send, isAuthEnabled() ? TEAM_REST_MS : BROWSER_REST_MS);
     return () => window.clearTimeout(timer);
   }, [clash, draft, retrying, same, send]);
 

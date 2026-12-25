@@ -32,6 +32,9 @@ export const DATA_FORMAT_KEY = 'prismos-data-format';
 /** Gate reviews begun and not recorded yet (modules/gates/ui/kept-draft.ts). */
 export const GATE_DRAFTS_KEY = 'prismos-gate-drafts';
 
+/** Set once the warning that this browser may delete the data was answered (composition/data/ui/ShortLivedStorageNotice.tsx). */
+export const STORAGE_NOTICE_KEY = 'prismos-storage-notice-dismissed';
+
 /** Per-browser data that Clear All and Start Fresh also remove. */
 export const BROWSER_DATA_KEYS = [REVIEWER_NAME_KEY, LEGACY_ANALYTICS_KEY, GATE_DRAFTS_KEY] as const;
 
@@ -44,6 +47,7 @@ export const PRISMOS_KEYS = [
   'prismos-app-settings',
   'prismos-ui-settings',
   'prismos-welcome-dismissed',
+  STORAGE_NOTICE_KEY,
 ] as const;
 
 export function clearSharedPrismosData(): void {

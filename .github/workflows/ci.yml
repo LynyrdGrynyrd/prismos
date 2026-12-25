@@ -92,7 +92,12 @@ jobs:
           retention-days: 7
 
   docker-smoke:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # Both kinds of machine the released images are for.
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     env:
       BETTER_AUTH_URL: http://localhost:3000
       PRISMOS_OWNER_EMAIL: owner@example.test

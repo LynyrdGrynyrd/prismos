@@ -32,7 +32,9 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). There is no database and no key to set up. Node 22.22.2 or a later 22, 24.15 or a later 24, or 26 and up.
 
-To deploy your own copy, point Netlify at a fork (`netlify.toml` is ready), or run the Docker image in [docs/self-hosting.md](docs/self-hosting.md).
+To deploy your own copy, point Netlify at a fork (`netlify.toml` is ready), or run the Docker image in [docs/self-hosting.md](docs/self-hosting.md). Releases from 0.6.0 on carry a ready-made image for Intel, AMD and ARM machines.
+
+Claude and other AI agents can answer questions about a portfolio you export: [docs/mcp.md](docs/mcp.md).
 
 **Team mode is an experimental preview.** It adds sign-in, roles and a shared SQLite database. Read [docs/self-hosting.md](docs/self-hosting.md) before you put real data in it.
 
