@@ -11,8 +11,23 @@ import type { Scenario } from '@/modules/scenarios/model/scenario';
 import type { Objective } from '@/modules/strategy/model/objectives';
 import type { ScorecardRecord } from '@/modules/strategy/model/scorecards';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
-import type { PreviousData } from './previous-data';
+import type { UserRole } from '@/platform/auth/permissions';
+import type { PreviousData, PreviousUpdate } from './previous-data';
+import type { ProjectWrite } from './project-write';
 import type { ReplaceAllSnapshot } from './replace-all-snapshot';
+import type { SharedData } from './shared-data';
+
+/** Each kind's version as the server holds it (`ServerDAL.versions`), and who asked. */
+export interface TeamVersions {
+  viewer: { id: string; name: string; role: UserRole };
+  versions: Record<SharedData, string>;
+}
+
+/** A kind's records as the server answered. `shown` notes them as what the page holds; a page that drops them never calls it. */
+export interface TeamRead<T = unknown> {
+  value: T;
+  shown: () => void;
+}
 
 /** An `update` of a record that isn't stored fails (DalHttpError 404); a `delete` of one is done already. */
 export interface DataAccessLayer {
@@ -22,6 +37,12 @@ export interface DataAccessLayer {
     create(project: PrismProject): Promise<PrismProject>;
     update(id: string, project: PrismProject): Promise<void>;
     delete(id: string): Promise<void>;
+    /**
+     * Stores several projects, all or none: a 409 or a 404 when one is no longer the copy its write was
+     * made from, or one to remove has reviews, scorecards or a scenario. The localStorage adapter stores
+     * `previous` for Undo in the same write, or with null drops the copy kept now; without it that copy stays.
+     */
+    saveTogether(writes: readonly ProjectWrite[], previous?: PreviousUpdate | null): Promise<void>;
   };
   ideas: {
     list(): Promise<IdeaModel[]>;
@@ -86,4 +107,9 @@ export interface DataAccessLayer {
    * copy an earlier replace left; in DB mode the page holds it, and the adapters ignore it.
    */
   replaceAll(snapshot: ReplaceAllSnapshot, previous?: PreviousData): Promise<void>;
+  /** DB mode: how an open page finds what colleagues stored. localStorage mode hears its other tabs (`watchSharedData`). */
+  team?: {
+    versions(): Promise<TeamVersions>;
+    read(kind: SharedData): Promise<TeamRead>;
+  };
 }

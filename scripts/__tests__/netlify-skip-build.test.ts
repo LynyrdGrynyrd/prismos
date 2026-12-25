@@ -41,12 +41,14 @@ function skips(dir: string, cached: string | null, current: string): boolean {
 }
 
 describe('scripts/netlify-skip-build.sh', () => {
-  it('skips a change to docs, markdown or tests only', () => {
+  it('skips a change to docs, markdown, tests or CI only', () => {
     const { dir, base, commit } = makeRepo();
     const head = commit({
       'docs/research/log.md': 'log 2',
       'AGENTS.md': 'agents',
       'e2e/reflow.spec.ts': 'spec',
+      'playwright.engines.config.ts': 'config',
+      '.github/workflows/ci.yml': 'ci',
       'modules/prism/model/__tests__/ps-model.test.ts': 'test',
       'shared/lib/format-utils.test.ts': 'test',
     });
@@ -58,6 +60,13 @@ describe('scripts/netlify-skip-build.sh', () => {
     expect(skips(dir, base, commit({ 'docs/research/log.md': 'log 2', 'app/page.tsx': 'page 2' }))).toBe(false);
     const { dir: dir2, base: base2, commit: commit2 } = makeRepo();
     expect(skips(dir2, base2, commit2({ 'netlify.toml': '[build]' }))).toBe(false);
+  });
+
+  it('builds when a deployed file is moved into docs', () => {
+    const { dir, commit } = makeRepo();
+    const deployed = commit({ 'public/template.csv': 'name,stage' });
+    spawnSync('git', ['mv', 'public/template.csv', 'docs/template.csv'], { cwd: dir });
+    expect(skips(dir, deployed, commit({}))).toBe(false);
   });
 
   it('builds when there is no earlier build to compare with', () => {

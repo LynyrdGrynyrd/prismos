@@ -15,7 +15,7 @@ export interface ReplaceAllOptions {
 }
 
 /**
- * The one way to replace all shared data: Import JSON, Import CSV, Load Demo, Start Fresh, Clear All
+ * The one way to replace all shared data: Replace All with JSON or CSV, Load Demo, Start Fresh, Clear All
  * and Undo. The snapshot is parsed first, so a bad one changes nothing; then what is stored now is
  * read, so a failed read stops the replace; the DAL then writes it all or nothing (localStorage
  * restores its copies, DB mode runs one transaction). Resolves to whether a copy was kept.

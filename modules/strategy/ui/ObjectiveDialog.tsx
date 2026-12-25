@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import type { Objective } from '@/modules/strategy/model';
 import { changesBetween } from '@/shared/lib/patch';
+import { newId } from '@/shared/lib/new-id';
 import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog';
@@ -99,7 +100,7 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
       const { objectives, prismPortfolio } = useStore.getState();
       const now = new Date().toISOString();
       saved.current = await addObjective({
-        id: crypto.randomUUID(),
+        id: newId(),
         portfolioId: prismPortfolio?.id ?? 'default',
         ...fields,
         sortOrder: Math.max(-1, ...objectives.map((o) => o.sortOrder)) + 1,

@@ -96,16 +96,18 @@ export function ScenarioPageContent() {
 
   async function handleSave() {
     const name = scenarioName.trim() || 'Untitled Scenario';
+    // One deleted since it was ticked is no longer listed, and the server refuses its link.
+    const included = includedIds.filter((id) => prismProjects.some((p) => p.id === id));
     if (activeScenario && activeScenario.updatedAt !== loadedVersion) {
       // Another tab saved it since it was loaded here, and this draft was made from the older copy.
       show(activeScenario);
       toast.error(`Someone else changed “${activeScenario.name}”, so your change was not saved. Their version is shown.`);
     } else if (activeScenario) {
-      const saving = updateScenario(activeScenario.id, { name, includedProjectIds: includedIds });
+      const saving = updateScenario(activeScenario.id, { name, includedProjectIds: included });
       setLoadedVersion(useStore.getState().scenarios.find((s) => s.id === activeScenario.id)?.updatedAt ?? null);
       if (await saving) toast.success(`Scenario "${name}" updated.`);
     } else {
-      show(createScenario(name, includedIds, (saved) => saved && toast.success(`Scenario "${name}" saved.`)));
+      show(createScenario(name, included, (saved) => saved && toast.success(`Scenario "${name}" saved.`)));
     }
   }
 
@@ -133,7 +135,7 @@ export function ScenarioPageContent() {
   }
 
   return (
-    <div className="space-y-4">
+    <div data-editing={activeScenario !== null} className="space-y-4">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-3">
         {canSave && (

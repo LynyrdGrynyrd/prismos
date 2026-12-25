@@ -5,7 +5,7 @@
  * Use this in DB mode when running in the browser.
  */
 
-import type { DataAccessLayer } from './dal';
+import type { DataAccessLayer, TeamRead } from './dal';
 import * as z from '@/shared/lib/zod';
 import { BASE_VERSION_HEADER, UNREAD_HEADER } from './api/base-version';
 import { DalHttpError } from './dal-http-error';
@@ -29,6 +29,9 @@ const VersionSchema = z.object({ updatedAt: z.string() });
 
 /** How long a save waits for a network that is gone. */
 const OFFLINE_WAIT_MS = 10_000;
+
+/** How long a check in the background waits for an answer. */
+const CHECK_TIMEOUT_MS = 20_000;
 
 /** Resolves once the browser is online, or after a while when it stays offline. */
 function backOnline(): Promise<void> {
@@ -85,29 +88,6 @@ const isAnswerLost = (error: unknown): boolean => !(error instanceof DalHttpErro
 
 function jsonRequest(method: 'POST' | 'PATCH' | 'PUT', body: unknown): RequestInit {
   return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-}
-
-/** List, create, update and delete on a record type's route; `itemUrl` names one record. */
-function recordRequests<T>(kind: SharedData, base: string, itemUrl = (id: string) => `${base}/${id}`) {
-  return {
-    list: async (): Promise<T[]> => {
-      const res = await apiFetch(base);
-      const records: T[] = await res.json();
-      const unread = Number(res.headers.get(UNREAD_HEADER) ?? 0);
-      noteUnreadRecords(kind, unread, records.length + unread);
-      return records;
-    },
-    create: async (record: T): Promise<T> => (await apiFetch(base, jsonRequest('POST', record))).json(),
-    update: async (id: string, record: T): Promise<void> => {
-      await apiFetch(itemUrl(id), jsonRequest('PATCH', record));
-    },
-    delete: async (id: string): Promise<void> => {
-      await apiFetch(itemUrl(id), { method: 'DELETE' }).catch((error: unknown) => {
-        // Someone else deleted it first: it is gone, as asked.
-        if (!isGone(error)) throw error;
-      });
-    },
-  };
 }
 
 interface Versioned {
@@ -193,19 +173,36 @@ function versionedSaves<T extends Versioned>(read: (id: string) => Promise<T | n
   return { save, note, isStored };
 }
 
-/** A record type whose saves are versioned: `read` gets one record without noting its version, `url` names it. */
+/**
+ * A record type's requests, as `records`, whose saves are versioned. `read` gets one record without noting
+ * its version, `url` names it.
+ */
 function versionedRecords<T extends Versioned>(kind: SharedData, base: string, read: (id: string) => Promise<T | null>, url = (id: string) => `${base}/${id}`) {
-  const requests = recordRequests<T>(kind, base, url);
   const { save, note, isStored } = versionedSaves<T>(read);
+  /** The list. Until `shown` is called it notes nothing: neither its versions nor how many records it leaves out. */
+  const readKind = async (init?: RequestInit): Promise<TeamRead<T[]>> => {
+    const res = await apiFetch(base, init);
+    const value: T[] = await res.json();
+    const unread = Number(res.headers.get(UNREAD_HEADER) ?? 0);
+    return {
+      value,
+      shown: () => {
+        noteUnreadRecords(kind, unread, value.length + unread);
+        value.forEach(note);
+      },
+    };
+  };
+  const post = async (record: T): Promise<T> => (await apiFetch(base, jsonRequest('POST', record))).json();
   return {
     save,
     note,
+    readKind,
+    isStored,
     records: {
-      ...requests,
       list: async (): Promise<T[]> => {
-        const records = await requests.list();
-        records.forEach(note);
-        return records;
+        const { value, shown } = await readKind();
+        shown();
+        return value;
       },
       get: async (id: string): Promise<T | null> => {
         const record = await read(id);
@@ -213,7 +210,7 @@ function versionedRecords<T extends Versioned>(kind: SharedData, base: string, r
         return record;
       },
       create: async (record: T): Promise<T> => {
-        const created = await requests.create(record).catch(async (error: unknown) => {
+        const created = await post(record).catch(async (error: unknown) => {
           if (isAnswerLost(error) && (await isStored(record))) return record;
           throw error;
         });
@@ -221,6 +218,12 @@ function versionedRecords<T extends Versioned>(kind: SharedData, base: string, r
         return created;
       },
       update: (id: string, record: T): Promise<void> => save(record, url(id)),
+      delete: async (id: string): Promise<void> => {
+        await apiFetch(url(id), { method: 'DELETE' }).catch((error: unknown) => {
+          // Someone else deleted it first: it is gone, as asked.
+          if (!isGone(error)) throw error;
+        });
+      },
     },
   };
 }
@@ -245,26 +248,32 @@ async function listByProject<T>(base: string, projectId: string): Promise<T[]> {
 }
 
 /** The one portfolio. A save names the copy it was made from; one for a portfolio replaced since is refused. */
-function portfolioRequests(): DataAccessLayer['portfolio'] {
+function portfolioRequests() {
   const url = '/api/dal/portfolio';
-  const read = async (): Promise<Portfolio | null> => {
-    const res = await apiFetch(url);
-    const portfolio: Portfolio | null = await res.json();
-    noteUnreadRecords('portfolio', Number(res.headers.get(UNREAD_HEADER) ?? 0), 1);
-    return portfolio;
+  const readKind = async (init?: RequestInit): Promise<TeamRead<Portfolio | null>> => {
+    const res = await apiFetch(url, init);
+    const value: Portfolio | null = await res.json();
+    return {
+      value,
+      shown: () => {
+        noteUnreadRecords('portfolio', Number(res.headers.get(UNREAD_HEADER) ?? 0), 1);
+        if (value) note(value);
+      },
+    };
   };
   const { save, note } = versionedSaves<Portfolio>(async (id) => {
-    const stored = await read();
-    return stored?.id === id ? stored : null;
+    const { value } = await readKind();
+    return value?.id === id ? value : null;
   });
-  return {
+  const records: DataAccessLayer['portfolio'] = {
     get: async () => {
-      const portfolio = await read();
-      if (portfolio) note(portfolio);
-      return portfolio;
+      const { value, shown } = await readKind();
+      shown();
+      return value;
     },
     upsert: (portfolio) => save(portfolio, url, 'PUT'),
   };
+  return { readKind, records };
 }
 
 /** A record type whose route has no GET /:id. */
@@ -282,8 +291,29 @@ export function createApiDAL(): DataAccessLayer {
   const scorecardUrl = (id: string) => `/api/dal/scorecards/${encodeURIComponent(id)}`;
   const scorecards = versionedRecords<ScorecardRecord>('scorecards', '/api/dal/scorecards', (id) => getById(scorecardUrl(id)), scorecardUrl);
 
+  const portfolio = portfolioRequests();
+  const kinds: Record<SharedData, { readKind: (init: RequestInit) => Promise<TeamRead> }> = {
+    projects, ideas, portfolio, gateReviews, scenarios, postLaunchReviews, objectives, scorecards,
+  };
+
   return {
-    projects: projects.records,
+    projects: {
+      ...projects.records,
+      // The new versions are noted by the reload that follows: an edit made meanwhile is still on the copies before them.
+      saveTogether: async (writes) => {
+        try {
+          await apiFetch('/api/dal/projects/batch', jsonRequest('POST', writes));
+        } catch (error) {
+          const [first] = writes;
+          if (!first || !isAnswerLost(error)) throw error;
+          // All or none: when the first is stored, or gone as asked, all are, and only the answer was lost.
+          const wentThrough = first.project
+            ? await projects.isStored(first.project)
+            : (await getById(`/api/dal/projects/${first.id}`).catch(() => undefined)) === null;
+          if (!wentThrough) throw error;
+        }
+      },
+    },
     ideas: ideas.records,
     objectives: objectives.records,
 
@@ -309,7 +339,7 @@ export function createApiDAL(): DataAccessLayer {
       listByProject: async (projectId) => listByProject('/api/dal/post-launch-reviews', projectId),
     },
 
-    portfolio: portfolioRequests(),
+    portfolio: portfolio.records,
 
     settings: {
       get: async (key) => (await apiFetch(`/api/dal/settings?key=${encodeURIComponent(key)}`)).json(),
@@ -320,6 +350,11 @@ export function createApiDAL(): DataAccessLayer {
 
     replaceAll: async (snapshot) => {
       await apiFetch('/api/dal/replace-all', jsonRequest('POST', snapshot));
+    },
+
+    team: {
+      versions: async () => (await apiFetch('/api/dal/versions', { signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) })).json(),
+      read: (kind) => kinds[kind].readKind({ signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) }),
     },
   };
 }

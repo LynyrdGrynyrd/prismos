@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { useStore } from '@/composition/store';
@@ -53,6 +53,17 @@ describe('ScenarioPageContent', () => {
     await user.click(screen.getByRole('checkbox', { name: /^Alpha/ }));
     await user.click(screen.getByRole('button', { name: 'Update' }));
     expect(stored()?.includedProjectIds).toEqual(['a']);
+  });
+
+  // The database refuses a link to a project that is gone, and nobody could untick one no longer listed.
+  it('saves no project deleted since it was ticked, and holds the page while a saved scenario is loaded', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<ScenarioPageContent />);
+    expect(container.querySelector('[data-editing="true"]')).toBeNull();
+    act(() => useStore.setState((s) => ({ prismProjects: s.prismProjects.filter(({ id }) => id !== 'b') })));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(useStore.getState().scenarios.at(-1)?.includedProjectIds).toEqual(['a']);
+    expect(container.querySelector('[data-editing="true"]')).not.toBeNull();
   });
 
   it('deletes the loaded scenario after asking, and keeps focus on the page', async () => {

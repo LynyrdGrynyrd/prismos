@@ -15,7 +15,7 @@ export function ErrorScreen({ error, reset }: { error: Error & { digest?: string
   return (
     <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-6 text-center">
       <h1 className="text-3xl font-bold tracking-tight">Something went wrong</h1>
-      <p className="max-w-md text-muted-foreground">This page stopped working. To report it, copy the details into your message.</p>
+      <p className="max-w-md text-muted-foreground">This page stopped working.</p>
       <div className="flex flex-wrap justify-center gap-2">
         <button type="button" onClick={() => reset()} className={`${BUTTON} bg-primary text-primary-foreground`}>
           Try again

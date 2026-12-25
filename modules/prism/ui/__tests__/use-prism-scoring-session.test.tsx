@@ -125,6 +125,21 @@ describe('usePrismScoringSession', () => {
     expect(result.current.scores).toMatchObject({ PA1: 7 });
   });
 
+  it('a colleague who removes the open card stops the scoring: the next tap lands on no other card', () => {
+    const lee: PrismRater = { id: 'lee', name: 'Lee', type: 'human' };
+    const evaluation = { ...BASE_EVALUATION, raters: [...BASE_EVALUATION.raters, lee], raterScores: [score('rater-1', 4), score('lee', 8)] };
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [evaluation] }] });
+    const { result } = renderHook(() => usePrismScoringSession('proj-1'));
+    act(() => result.current.openRaterCard('lee'));
+    expect(result.current.mayScore).toBe(true);
+
+    act(() => useStore.setState({ prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [{ ...evaluation, raters: BASE_EVALUATION.raters, raterScores: [score('rater-1', 4)] }] }] }));
+    expect(result.current.mayScore).toBe(false);
+    act(() => result.current.openRaterCard('rater-1'));
+    expect(result.current.mayScore).toBe(true);
+    expect(storedScore('PA1')).toBe(4);
+  });
+
   // UX review 2026-12-15: a tap saved at once, with no way back.
   // Rater-1's evaluation (BASE_PROJECT) starts unscored, so storedScore reads that rater's record.
   it('undoes the last score change: a first score goes back to unscored', () => {
@@ -279,7 +294,7 @@ describe('usePrismScoringSession', () => {
     act(() => {
       session?.handleScoreChange('PA', 'PA1', 8);
     });
-    // Past the 250 ms buffer this hook used to hold, short of the 750 ms DAL save.
+    // Past the 250 ms buffer this hook used to hold, and past the save, which draws nothing.
     act(() => {
       vi.advanceTimersByTime(500);
     });

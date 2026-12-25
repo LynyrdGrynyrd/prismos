@@ -18,6 +18,7 @@ vi.mock('@/composition/data/dal-server', () => ({
 }));
 
 import * as projects from '@/app/api/dal/projects/route';
+import * as projectsBatch from '@/app/api/dal/projects/batch/route';
 import * as project from '@/app/api/dal/projects/[id]/route';
 import * as ideas from '@/app/api/dal/ideas/route';
 import * as idea from '@/app/api/dal/ideas/[id]/route';
@@ -39,6 +40,7 @@ type Handler = (req: Request, context: { params: Promise<{ id: string }> }) => P
 const context = { params: Promise.resolve({ id: 'x1' }) };
 const ROUTES: [string, Handler, string][] = [
   ['POST /projects', projects.POST, 'POST'],
+  ['POST /projects/batch', projectsBatch.POST, 'POST'],
   ['PATCH /projects/:id', project.PATCH, 'PATCH'],
   ['POST /ideas', ideas.POST, 'POST'],
   ['PATCH /ideas/:id', idea.PATCH, 'PATCH'],
@@ -78,6 +80,16 @@ describe('DAL write bodies', () => {
     const body = (await response.json()) as { error: string; paths: string[] };
     expect(body.error).toBe('The request body is not a valid record.');
     expect(body.paths.length).toBeGreaterThan(0);
+    expect(dalCalls.count).toBe(0);
+  });
+
+  it.each([
+    ['a version that is not a date', [{ id: 'p1', base: 'garbage', project: makeProject({ id: 'p1' }) }]],
+    ['one project named twice', [{ id: 'p1', base: null, project: makeProject({ id: 'p1' }) }, { id: 'p1', base: null, project: makeProject({ id: 'p1' }) }]],
+    ['a project under another id', [{ id: 'p2', base: null, project: makeProject({ id: 'p1' }) }]],
+    ['nothing to do', [{ id: 'p1', base: null, project: null }]],
+  ])('POST /projects/batch answers 400 to %s', async (_name, writes) => {
+    expect((await send(projectsBatch.POST, 'POST', JSON.stringify(writes))).status).toBe(400);
     expect(dalCalls.count).toBe(0);
   });
 

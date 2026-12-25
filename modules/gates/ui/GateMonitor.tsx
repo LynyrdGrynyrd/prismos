@@ -39,10 +39,13 @@ function RequestGateReview({ project }: { project: PrismProject }) {
   const updatePrismProject = useStore((s) => s.updatePrismProject);
   const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const status = useRef<HTMLSpanElement>(null);
-  const [requested, setRequested] = useState(false);
+  // Spent once: a colleague's later request must not take the focus from what is being typed.
+  const refocus = useRef(false);
   useEffect(() => {
-    if (requested) status.current?.focus();
-  }, [requested, project.gateReviewRequestedAt]);
+    if (!refocus.current || !status.current) return;
+    refocus.current = false;
+    status.current.focus();
+  }, [project.gateReviewRequestedAt]);
 
   if (project.gateReviewRequestedAt !== undefined) {
     return (
@@ -60,7 +63,7 @@ function RequestGateReview({ project }: { project: PrismProject }) {
       className="shrink-0"
       aria-label={`Request gate review for ${project.name}`}
       onClick={() => {
-        setRequested(true);
+        refocus.current = true;
         updatePrismProject(project.id, { gateReviewRequestedAt: todayIso() });
         void flushQueuedPrismProjectWrites().then((saved) => {
           if (!saved) return;

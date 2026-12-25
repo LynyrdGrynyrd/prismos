@@ -41,6 +41,7 @@ function useSavedField<V>(shown: Typed, read: (typed: Typed) => Read<V>, save: (
 
   return {
     value: typed ?? shown,
+    isTyped: typed !== null,
     edit: (next: Typed) => {
       setTyped(next);
       setError(null);
@@ -82,6 +83,7 @@ export function AmountField({ value, onSave, min = -Infinity, max = Infinity, re
         onKeyDown={field.commitOnEnter}
         {...input}
         value={field.value}
+        data-editing={field.isTyped}
         onChange={field.edit}
         onBlur={field.commit}
         aria-required={required || undefined}
@@ -121,6 +123,7 @@ export function PercentField({ value, onSave, isDefault, min = 0, max = 1, ...in
         max={high}
         step="any"
         value={field.value}
+        data-editing={field.isTyped}
         onChange={(event) => field.edit(event.target.value)}
         onBlur={field.commit}
         aria-invalid={field.error !== null || undefined}

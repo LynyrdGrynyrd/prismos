@@ -44,6 +44,7 @@ import {
   PATCH as projectPatchById,
   DELETE as projectDeleteById,
 } from '@/app/api/dal/projects/[id]/route';
+import { POST as projectsBatchPost } from '@/app/api/dal/projects/batch/route';
 import { GET as ideasGet, POST as ideasPost } from '@/app/api/dal/ideas/route';
 import {
   PATCH as ideaPatchById,
@@ -74,6 +75,7 @@ import {
   DELETE as objectiveDeleteById,
 } from '@/app/api/dal/objectives/[id]/route';
 import { GET as scorecardsGet, POST as scorecardsPost } from '@/app/api/dal/scorecards/route';
+import { newId } from '@/shared/lib/new-id';
 import {
   GET as scorecardGetById,
   PATCH as scorecardPatchById,
@@ -419,7 +421,7 @@ afterAll(() => fs.rmSync(dbDir, { recursive: true, force: true }));
  * transaction and opens a new one afterwards, and a new in-memory connection is empty.
  */
 async function createTestDb(): Promise<Db> {
-  const client = createClient({ url: `file:${path.join(dbDir, `${crypto.randomUUID()}.db`)}` });
+  const client = createClient({ url: `file:${path.join(dbDir, `${newId()}.db`)}` });
   const db = drizzle(client, { schema: dbSchema });
   await migrate(db, { migrationsFolder: path.resolve(process.cwd(), 'drizzle') });
   return db;
@@ -440,6 +442,7 @@ async function dispatchApiRequest(input: RequestInfo | URL, init?: RequestInit) 
 
   if (pathname === '/api/dal/projects' && request.method === 'GET') return projectsGet(request);
   if (pathname === '/api/dal/projects' && request.method === 'POST') return projectsPost(request);
+  if (pathname === '/api/dal/projects/batch' && request.method === 'POST') return projectsBatchPost(request);
   if (pathname.startsWith('/api/dal/projects/') && request.method === 'GET') {
     return projectGetById(request, routeContext(pathname.split('/').pop() ?? ''));
   }
@@ -920,6 +923,44 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.settings.get('prismos-migration-done')).toBe(true);
   });
 
+  contract('projects', 'saveTogether changes, adds and removes several, and the writes the other way round put them back', async () => {
+    const { projects } = harness.dal;
+    const all = async () => (await projects.list()).map(({ id, name, updatedAt }) => [id, name, updatedAt]);
+    await projects.create(projectA);
+    await projects.create(projectB);
+    const before = await all();
+    const later = '2026-05-01T00:00:00.000Z';
+    const changed = { ...projectB, name: 'Changed', updatedAt: later };
+    const added = { ...projectA, id: 'contract-project-c', name: 'Added', updatedAt: later };
+
+    await projects.saveTogether([
+      { id: projectB.id, base: projectB.updatedAt, project: changed },
+      { id: added.id, base: null, project: added },
+    ]);
+    expect(await all()).toEqual([before[0], [projectB.id, 'Changed', later], [added.id, 'Added', later]]);
+
+    await projects.saveTogether([
+      { id: projectB.id, base: later, project: projectB },
+      { id: added.id, base: later, project: null },
+    ]);
+    expect(await all()).toEqual(before);
+  });
+
+  contract('projects', 'saveTogether stores nothing when one project has changed, is gone, or is to go and has records of its own', async () => {
+    const { projects, scorecards } = harness.dal;
+    await projects.create(projectA);
+    await projects.create(projectB);
+    await scorecards.create(scorecardA);
+    const before = await projects.list();
+    const later = '2026-05-01T00:00:00.000Z';
+    const first = { id: projectB.id, base: projectB.updatedAt, project: { ...projectB, name: 'Changed', updatedAt: later } };
+
+    await expect(projects.saveTogether([first, { id: projectA.id, base: '2026-04-09T00:00:00.000Z', project: { ...projectA, updatedAt: later } }])).rejects.toMatchObject({ status: 409 });
+    await expect(projects.saveTogether([first, { id: 'gone', base: later, project: { ...projectA, id: 'gone' } }])).rejects.toMatchObject({ status: expect.toBeOneOf([404, 409]) });
+    await expect(projects.saveTogether([first, { id: projectA.id, base: projectA.updatedAt, project: null }])).rejects.toMatchObject({ status: 409 });
+    expect(await projects.list()).toEqual(before);
+  });
+
   contract('settings', 'round-trips allowed settings values', async () => {
     const { dal } = harness;
 
@@ -928,9 +969,83 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
   });
 });
 
+// An edit made while the write is on its way sits on the copies before it: the page must not send it as made on the new ones.
+describe.each(adapterFactories.filter(({ name }) => name !== 'Drizzle DAL'))('$name saveTogether', ({ create }) => {
+  it('leaves the page on the copies it has read: a save made from them is refused until it reads again', async () => {
+    const { dal, cleanup } = await create();
+    await dal.projects.create(projectA);
+    await dal.projects.list();
+    await dal.projects.saveTogether([{ id: projectA.id, base: projectA.updatedAt, project: { ...projectA, name: 'Changed', updatedAt: '2026-05-01T00:00:00.000Z' } }]);
+
+    await expect(dal.projects.update(projectA.id, { ...projectA, sponsor: 'Typed meanwhile', updatedAt: '2026-05-02T00:00:00.000Z' })).rejects.toMatchObject({ status: 409, current: { name: 'Changed' } });
+    await cleanup?.();
+  });
+});
+
+describe('Drizzle DAL saveTogether', () => {
+  const later = '2026-05-01T00:00:00.000Z';
+
+  it('refuses to remove a project whose only record is one this server cannot read', async () => {
+    const db = await createTestDb();
+    const dal = createDrizzleDAL(db);
+    await dal.projects.create(projectA);
+    await dal.scorecards.create(scorecardA);
+    await db.update(dbSchema.scorecards).set({ kind: 'from a newer version' });
+    expect(await dal.scorecards.list()).toEqual([]);
+
+    await expect(dal.projects.saveTogether([{ id: projectA.id, base: projectA.updatedAt, project: null }])).rejects.toMatchObject({ status: 409 });
+    expect(await dal.projects.list()).toHaveLength(1);
+  });
+
+  it('stores 250 projects, new and changed, and removes them again', async () => {
+    const dal = createDrizzleDAL(await createTestDb());
+    const many = Array.from({ length: 250 }, (_, i) => ({ ...projectA, id: `many-${i}`, name: `Project ${i}` }));
+    await dal.projects.saveTogether(many.map((project) => ({ id: project.id, base: null, project })));
+    // One clears its TRL: absent has to reach the row as empty, not keep the old value.
+    const { trl, ...cleared } = many[249]!;
+    expect(trl).toBeDefined();
+    await dal.projects.saveTogether([...many.slice(0, 249), cleared].map((project) => ({ id: project.id, base: project.updatedAt, project: { ...project, updatedAt: later } })));
+    const stored = await dal.projects.list();
+    expect(stored.map(({ id, updatedAt }) => [id, updatedAt])).toEqual(many.map(({ id }) => [id, later]));
+    expect([stored[0]!.trl, stored[249]!.trl]).toEqual([trl, undefined]);
+    await dal.projects.saveTogether(many.map(({ id }) => ({ id, base: later, project: null })));
+    expect(await dal.projects.list()).toEqual([]);
+  });
+});
+
 describe('contract coverage', () => {
   it('has a case for every DataAccessLayer entity', () => {
-    expect([...covered].sort()).toEqual(Object.keys(createApiDAL()).sort());
+    // `team` reads the same routes; composition/providers/__tests__/watch-team.test.ts covers it.
+    expect([...covered, 'team'].sort()).toEqual(Object.keys(createApiDAL()).sort());
+  });
+});
+
+describe('ServerDAL.versions', () => {
+  it('moves with every kind when a record is added, saved under an earlier date or deleted, and reads as the page counts it', async () => {
+    const dal = createDrizzleDAL(await createTestDb());
+    expect(new Set(Object.values(await dal.versions()))).toEqual(new Set(['0 0']));
+    await dal.portfolio.upsert(clone(portfolioA));
+    await dal.projects.create(clone(projectA));
+    await dal.ideas.create(clone(ideaA));
+    await dal.gateReviews.create(clone(gateReviewA));
+    await dal.scenarios.create(clone(scenarioA));
+    await dal.postLaunchReviews.create(clone(postLaunchReviewA));
+    await dal.objectives.create(clone(objectiveA));
+    await dal.scorecards.create(clone(scorecardA));
+    const added = await dal.versions();
+    const one = ({ updatedAt }: { updatedAt: string }) => `1 ${Date.parse(updatedAt)}`;
+    expect(added).toEqual({
+      projects: one(projectA), ideas: one(ideaA), portfolio: one(portfolioA), gateReviews: one(gateReviewA), scenarios: one(scenarioA),
+      postLaunchReviews: one(postLaunchReviewA), objectives: one(objectiveA), scorecards: one(scorecardA),
+    });
+
+    // A colleague whose clock runs behind: the latest date stays where it was.
+    await dal.ideas.create({ ...clone(ideaA), id: 'later', updatedAt: '2099-01-01T00:00:00.000Z' });
+    const two = await dal.versions();
+    await dal.ideas.update(ideaA.id, { ...clone(ideaA), updatedAt: '2020-01-01T00:00:00.000Z' });
+    expect((await dal.versions()).ideas).not.toBe(two.ideas);
+    await dal.projects.delete(projectA.id);
+    expect(await dal.versions()).toMatchObject({ projects: '0 0', gateReviews: '0 0', postLaunchReviews: '0 0', scorecards: '0 0', scenarios: added.scenarios });
   });
 });
 

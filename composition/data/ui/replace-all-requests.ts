@@ -1,13 +1,16 @@
 import type { DemoSet } from '@/composition/demo/demo-sets';
-import { findDemoSet } from '@/composition/demo/demo-set-index';
-import { importProjectsFromCsv, type CsvProblem } from '@/composition/data/csv-import';
+import { findDemoSet, shownDemoSet } from '@/composition/demo/demo-set-index';
+import { importProjectsFromCsv, type CsvProblem, type ProjectChange } from '@/composition/data/csv-import';
+import { replaceProblem } from '@/composition/data/data-problem';
 import { importFromJson } from '@/composition/data/import-export';
-import type { PreviousData } from '@/composition/data/previous-data';
+import { getPreviousDataInfo, type PreviousData } from '@/composition/data/previous-data';
 import { readImportFile } from '@/composition/data/read-import-file';
 import type { ReplaceAllOptions } from '@/composition/data/replace-all';
 import { csvSnapshot, demoSnapshot, emptySnapshot, jsonSnapshot, type ReplaceAllSnapshotInput } from '@/composition/data/replace-all-snapshot';
 import { useStore } from '@/composition/store';
+import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { DEFAULT_PORTFOLIO_ID, DEFAULT_PORTFOLIO_SETTINGS, type PortfolioSettings } from '@/modules/portfolio/model';
+import type { PrismProject } from '@/modules/projects/model';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 /** One replacement, waiting for the user to confirm it. */
@@ -34,6 +37,18 @@ export interface ReplaceAllRequest {
 export interface ImportProblems {
   title: string;
   problems: readonly CsvProblem[];
+}
+
+/** What a CSV file changes in the stored projects and adds to them, waiting for the user to confirm it. */
+export interface CsvUpdate {
+  file: string;
+  added: readonly PrismProject[];
+  changes: readonly ProjectChange[];
+  /** How many of its rows say what is stored. */
+  unchanged: number;
+  notes: readonly string[];
+  /** What the copy an earlier replace left goes by, when this update's takes its place. */
+  replacesCopyFrom?: string;
 }
 
 /** Whose data a replace rewrites: in DB mode the team's, on the server, not this browser's. */
@@ -145,4 +160,32 @@ export async function importRequest(file: File, kind: 'json' | 'csv'): Promise<R
   if ('error' in result) return result;
   if ('problems' in result) return { title: `${file.name} was not imported`, problems: result.problems };
   return { ...request, snapshot: csvSnapshot(result.projects, portfolioId, settings, kept), notes: [...result.notes, ...notes], done: 'Imported from CSV' };
+}
+
+/** What a CSV file chosen to add and update opens: its changes to what is stored now, the cells to fix first, or why it cannot be read. */
+export async function csvUpdateRequest(file: File): Promise<CsvUpdate | ImportProblems | { error: string }> {
+  const read = await readImportFile(file);
+  if ('error' in read) return read;
+  // The list must be made from what is stored: over a short list, a stored project would look new.
+  await reloadSharedData();
+  const problem = replaceProblem();
+  if (problem) return { error: `${file.name} was not imported. ${problem}` };
+  const { prismPortfolio, prismProjects, portfolioSettings } = useStore.getState();
+  const result = importProjectsFromCsv(read.text, prismPortfolio?.id ?? DEFAULT_PORTFOLIO_ID, portfolioSettings.defaultDiscountRate, prismProjects);
+  if ('error' in result) return result;
+  if ('problems' in result) return { title: `${file.name} was not imported`, problems: result.problems };
+  const { projects: added, changes, unchanged, notes } = result;
+  const sample = added.length > 0 && shownDemoSet(prismPortfolio?.id, prismProjects);
+  const kept = added.length + changes.length > 0 ? getPreviousDataInfo() : null;
+  return {
+    file: file.name,
+    added,
+    changes,
+    unchanged,
+    notes: [
+      ...notes,
+      ...(sample ? [`The sample projects stay beside the new ones: ${sample.label}.`] : []),
+    ],
+    ...(kept && !kept.isUpdate && { replacesCopyFrom: kept.replacedBy }),
+  };
 }

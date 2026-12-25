@@ -95,6 +95,10 @@ const config = defineConfig([
           selector: "MemberExpression[object.object.name='process'][object.property.name='env'][property.name='NEXT_PUBLIC_AUTH_ENABLED']",
           message: 'Call isAuthEnabled() from platform/runtime/auth-flag.ts, so "false" cannot turn auth on.',
         },
+        {
+          selector: "MemberExpression[property.name='randomUUID']",
+          message: 'Call newId() from shared/lib/new-id.ts: browsers leave randomUUID out on plain http, as at a NAS address.',
+        },
       ],
     },
   },

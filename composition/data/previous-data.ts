@@ -3,11 +3,12 @@ import { DEFAULT_PORTFOLIO_SETTINGS, makeEmptyPortfolio } from '@/modules/portfo
 import { getDAL } from '@/composition/store/dal-provider';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { BROWSER_DATA_KEYS, PREVIOUS_DATA_KEY, SHARED_DATA_KEYS } from '@/platform/storage/client-storage';
+import { ProjectWriteSchema } from './project-write';
 import { SnapshotRecordsSchema, withoutOrphans } from './replace-all-snapshot';
 
 /**
  * What the last import, sample data, Start Fresh or Clear All replaced: one copy, until the next
- * replace. In localStorage mode it is stored beside the data, in the same write, so it survives a
+ * replace or CSV update. In localStorage mode it is stored beside the data, in the same write, so it survives a
  * reload; in DB mode this page holds it.
  */
 const PreviousDataSchema = z.object({
@@ -22,12 +23,25 @@ const PreviousDataSchema = z.object({
 
 export type PreviousData = z.output<typeof PreviousDataSchema>;
 
+/** What the last CSV update changed: the writes that put those projects back, and nothing else. */
+const PreviousUpdateSchema = PreviousDataSchema.pick({ replacedBy: true, replacedAt: true }).extend({ writes: z.array(ProjectWriteSchema) });
+
+export type PreviousUpdate = z.output<typeof PreviousUpdateSchema>;
+
 /** DB mode's copy. */
-let held: PreviousData | null = null;
+let held: PreviousData | PreviousUpdate | null = null;
 const listeners = new Set<() => void>();
 
-/** What Settings shows of the copy; read once, since the copy can be megabytes. */
-let shown: { replacedBy: string; replacedAt: string; projects: number } | null | undefined;
+/** What Settings shows of the copy. */
+interface PreviousDataInfo {
+  replacedBy: string;
+  replacedAt: string;
+  projects: number;
+  /** A CSV update's copy: only the projects it changed. */
+  isUpdate: boolean;
+}
+/** Read once, since the copy can be megabytes: null when there is no copy, undefined until it is read. */
+let shown: PreviousDataInfo | null | undefined;
 
 function changed(): void {
   shown = undefined;
@@ -35,12 +49,13 @@ function changed(): void {
 }
 
 /** The copy, or null when there is none (one that no longer reads counts as none). */
-export function readPreviousData(): PreviousData | null {
+export function readPreviousData(): PreviousData | PreviousUpdate | null {
   if (isAuthEnabled()) return held;
   const raw = window.localStorage.getItem(PREVIOUS_DATA_KEY);
   if (raw === null) return null;
   try {
-    const previous = PreviousDataSchema.parse(JSON.parse(raw));
+    const previous = z.union([PreviousDataSchema, PreviousUpdateSchema]).parse(JSON.parse(raw));
+    if ('writes' in previous) return previous;
     // An older version kept what deleted projects left behind, which a replace refuses.
     return { ...previous, snapshot: withoutOrphans(previous.snapshot).data };
   } catch (error) {
@@ -49,10 +64,16 @@ export function readPreviousData(): PreviousData | null {
   }
 }
 
-export function getPreviousDataInfo(): NonNullable<typeof shown> | null {
+function infoOf(previous: PreviousData | PreviousUpdate): PreviousDataInfo {
+  const isUpdate = 'writes' in previous;
+  const projects = isUpdate ? previous.writes.length : previous.snapshot.projects.length;
+  return { replacedBy: previous.replacedBy, replacedAt: previous.replacedAt, projects, isUpdate };
+}
+
+export function getPreviousDataInfo(): PreviousDataInfo | null {
   if (shown === undefined) {
     const previous = readPreviousData();
-    shown = previous && { replacedBy: previous.replacedBy, replacedAt: previous.replacedAt, projects: previous.snapshot.projects.length };
+    shown = previous && infoOf(previous);
   }
   return shown;
 }
@@ -70,8 +91,11 @@ export function subscribePreviousData(listener: () => void): () => void {
   };
 }
 
-/** Tells the screens after a replace, which stored `previous` with the data (localStorage) or leaves it to this page (DB mode). */
-export function previousDataReplaced(previous: PreviousData | undefined): void {
+/**
+ * Call it after a replace or an update, with the copy that is now the one kept. localStorage mode has
+ * stored it with the data; in DB mode this page holds it from here on. Tells the screens.
+ */
+export function previousDataReplaced(previous: PreviousData | PreviousUpdate | undefined): void {
   if (isAuthEnabled()) held = previous ?? null;
   changed();
 }

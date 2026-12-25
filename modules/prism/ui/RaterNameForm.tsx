@@ -34,6 +34,7 @@ export function RaterNameForm({ label, submitLabel, initialName = '', onSubmit, 
   return (
     <form
       onSubmit={submit}
+      data-editing={name.trim() !== ''}
       noValidate
       onKeyDown={(event) => {
         if (event.key === 'Escape') onCancel?.();

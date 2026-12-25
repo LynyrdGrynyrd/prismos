@@ -10,6 +10,7 @@ import type { PrismCalculations, PrismEvaluationModel, PrismRater } from '@/modu
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { allows } from '@/platform/auth/permissions';
 import { REVIEWER_NAME_KEY } from '@/platform/storage/client-storage';
+import { newId } from '@/shared/lib/new-id';
 
 const EMPTY_CALCULATIONS: PrismCalculations = {
   mainScores: {},
@@ -68,7 +69,10 @@ export function usePrismScoringSession(projectId: string) {
   const [chosenId, setChosenId] = useState<string | null>(null);
   const openRater =
     raters.find((rater) => rater.id === chosenId) ?? (canScore ? raters.find((rater) => rater.id === (own?.id ?? NOT_STARTED)) : undefined) ?? raters[0]!;
-  const mayScore = canScore && mayScoreCard(openRater, member);
+  // The chosen card went, taken away by a colleague: the next tap must not land on the one shown instead.
+  const isGone = chosenId !== null && chosenId !== NOT_STARTED && chosenId !== openRater.id;
+  const isOwnToScore = canScore && mayScoreCard(openRater, member);
+  const mayScore = isOwnToScore && !isGone;
   const startedHere = useRef<string | null>(null);
 
   // Each rater's own results: the open card shows these, never the team's, so nobody scores toward a colleague.
@@ -86,7 +90,7 @@ export function usePrismScoringSession(projectId: string) {
   // Nobody scores toward a colleague: a member sees another's card once their own is complete, and an
   // unfinished card shows no team score. A director who only runs the session has no card to finish.
   const ownDone = cards.some((candidate) => candidate.rater.id === own?.id && isDone(candidate));
-  const cardHidden = canScore && !mayScore && !ownDone && !(mayEdit && !own);
+  const cardHidden = canScore && !isOwnToScore && !ownDone && !(mayEdit && !own);
   const openCard = cardHidden ? { ...card, calculations: { ...EMPTY_CALCULATIONS, scoredCriteria: card.calculations.scoredCriteria } } : card;
   const teamHidden =
     !cardHidden &&
@@ -125,10 +129,10 @@ export function usePrismScoringSession(projectId: string) {
     const existing = currentEvaluation(before);
     if (existing) return existing;
     const now = new Date().toISOString();
-    const rater = first ?? newOwnRater(crypto.randomUUID());
+    const rater = first ?? newOwnRater(newId());
     startedHere.current = rater.id;
     createEvaluation(projectId, {
-      id: crypto.randomUUID(),
+      id: newId(),
       projectId,
       name: 'Initial Evaluation',
       mode: 'individual',
@@ -153,7 +157,7 @@ export function usePrismScoringSession(projectId: string) {
     const rater = openId === NOT_STARTED ? ownRater(live.raters, member) : live.raters.find((candidate) => candidate.id === openId);
     if (rater) return { evalId: live.id, rater };
     if (openId !== NOT_STARTED) return null;
-    const started = newOwnRater(crypto.randomUUID());
+    const started = newOwnRater(newId());
     startedHere.current = started.id;
     addPrismRaterWithScores(projectId, live.id, started, { raterId: started.id, criterionScores: [] });
     return { evalId: live.id, rater: started };
@@ -161,21 +165,22 @@ export function usePrismScoringSession(projectId: string) {
 
   // The last score change, whose card it was on, and the score it replaced (null: none), so a tap can be
   // taken back (UX review, 2026-12-15).
-  const [lastChange, setLastChange] = useState<{ raterId: string; criterionId: string; subFactorId: string; previous: number | null } | null>(null);
+  const [lastChange, setLastChange] = useState<{ raterId: string; criterionId: string; subFactorId: string; score: number; previous: number | null } | null>(null);
 
   // The store write is synchronous (it recalculates the evaluation); the DAL queue debounces the save.
   const handleScoreChange = useCallback(
     (criterionId: string, subFactorId: string, score: number) => {
       const target = ensureOpenRater();
       if (!target) return;
-      setLastChange({ raterId: target.rater.id, criterionId, subFactorId, previous: scores[subFactorId] ?? null });
+      setLastChange({ raterId: target.rater.id, criterionId, subFactorId, score, previous: scores[subFactorId] ?? null });
       updatePrismRaterScoresBatch(projectId, target.evalId, target.rater.id, [{ criterionId, subFactorId, score }]);
     },
     [ensureOpenRater, projectId, scores, updatePrismRaterScoresBatch],
   );
 
   // Puts back the score the last change replaced, through the same write, so it saves like any score.
-  const canUndo = lastChange !== null && lastChange.raterId === openRater.id;
+  // A score someone else gave there since is not this change's to take back.
+  const canUndo = lastChange !== null && lastChange.raterId === openRater.id && scores[lastChange.subFactorId] === lastChange.score;
   const undo = useCallback(() => {
     if (!lastChange || !activeEvalId) return;
     const { raterId, criterionId, subFactorId, previous } = lastChange;
@@ -204,7 +209,7 @@ export function usePrismScoringSession(projectId: string) {
     if (isUnnamed(openRater) && Object.keys(scores).length === 0) return renameOpenRater(name);
     // On a shared browser the person already on screen keeps their place on the list.
     if (!member) ensureOpenRater();
-    const rater: PrismRater = { id: crypto.randomUUID(), name: name.trim(), type: 'human' };
+    const rater: PrismRater = { id: newId(), name: name.trim(), type: 'human' };
     const live = ensureEvaluation(rater);
     if (!live) return null;
     if (!live.raters.some(({ id }) => id === rater.id)) addPrismRaterWithScores(projectId, live.id, rater, { raterId: rater.id, criterionScores: [] });

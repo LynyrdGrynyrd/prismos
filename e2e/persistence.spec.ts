@@ -48,7 +48,7 @@ test.describe('Persistence', () => {
     await page.evaluate(() => localStorage.clear());
   });
 
-  test('an added project is saved once and survives a reload', async ({ page }) => {
+  test('an added project is saved once and survives a reload', { tag: '@engines' }, async ({ page }) => {
     await page.goto('/pipeline');
     await page.getByRole('button', { name: 'Add Project' }).click();
     const dialog = page.getByRole('dialog');
@@ -58,9 +58,11 @@ test.describe('Persistence', () => {
     await dialog.getByPlaceholder('Project summary and objectives').fill('Checks that a new project is stored once.');
     await dialog.getByRole('button', { name: 'Add Project' }).click();
     await expect(dialog).toBeHidden();
+    // Reloading while the new project's page is on its way would race two navigations.
+    await expect(page.getByRole('heading', { level: 1, name: PROJECT_NAME })).toBeVisible();
 
     await page.reload();
-    await expect(page.getByText(PROJECT_NAME).first()).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: PROJECT_NAME })).toBeVisible();
     const matches = (await storedProjects(page)).filter((p) => p.name === PROJECT_NAME);
     expect(matches).toHaveLength(1);
   });
@@ -124,7 +126,7 @@ test.describe('Persistence', () => {
     }
   });
 
-  test('Start Fresh asks first, and Load Sample Data brings the demo back', async ({ page }) => {
+  test('Start Fresh asks first, and Load Sample Data brings the demo back', { tag: '@engines' }, async ({ page }) => {
     await page.goto('/dashboard');
     await page.getByRole('button', { name: 'Start Fresh' }).click();
     const dialog = page.getByRole('alertdialog');
@@ -194,7 +196,7 @@ test.describe('Persistence', () => {
     expect(await storedProject(page, 'proj-novabind')).toMatchObject({ stage: 'business-case', gateNumber: 2 });
   });
 
-  test('the LCA status saves, survives a reload and reaches the one-pager', async ({ page }) => {
+  test('the LCA status saves, survives a reload and reaches the one-pager', { tag: '@engines' }, async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6');
     await page.getByRole('button', { name: 'Edit project' }).click();
     await page.getByRole('radiogroup', { name: 'LCA status' }).getByRole('radio', { name: 'Full', exact: true }).click();
@@ -207,7 +209,7 @@ test.describe('Persistence', () => {
     await expect(page.getByText('LCA status', { exact: true }).locator('xpath=following-sibling::dd[1]')).toHaveText('Full');
   });
 
-  test('the stage crosses a gate only through a Go, which moves the gate with it', async ({ page }) => {
+  test('the stage crosses a gate only through a Go, which moves the gate with it', { tag: '@engines' }, async ({ page }) => {
     await loadCooperCaseStudies(page);
     await page.goto('/pipeline/proj-novabind');
     await page.getByRole('button', { name: 'Edit project' }).click();

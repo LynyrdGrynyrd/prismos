@@ -4,6 +4,7 @@ import type { PrismTeamMember } from '@/modules/projects/model/prism-project';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { X, UserPlus } from 'lucide-react';
+import { newId } from '@/shared/lib/new-id';
 
 interface TeamMemberEditorProps {
   members: PrismTeamMember[];
@@ -25,7 +26,7 @@ export function TeamMemberEditor({ members, onChange }: TeamMemberEditorProps) {
 
   const addMember = () => {
     const newMember: PrismTeamMember = {
-      id: crypto.randomUUID(),
+      id: newId(),
       name: '',
       role: '',
       allocationPercent: 0,

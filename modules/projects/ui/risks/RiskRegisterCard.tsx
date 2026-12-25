@@ -20,6 +20,7 @@ import { StatusBadge } from '@/shared/components/StatusBadge';
 import { STATUS_TONE } from '@/shared/components/status-tone';
 import { cn } from '@/shared/lib/utils';
 import { formatDate, labelize, todayIso } from '@/shared/lib/format-utils';
+import { newId } from '@/shared/lib/new-id';
 import { useStore } from '@/composition/store';
 import { allows } from '@/platform/auth/permissions';
 import { newRisk, openRisksBySeverity, type ProjectRisk } from '@/modules/projects/model';
@@ -92,7 +93,7 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
               setAdding(false);
             }}
             onSave={(fields) =>
-              saveForm([...risks, { id: crypto.randomUUID(), ...newRisk(fields, new Date().toISOString()) }], () => {
+              saveForm([...risks, { id: newId(), ...newRisk(fields, new Date().toISOString()) }], () => {
                 focusNext('add-risk');
                 setAdding(false);
               })

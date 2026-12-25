@@ -6,7 +6,7 @@ import { loadCooperCaseStudies } from './demo-data';
 // Charts follow AGENTS.md "Charts": a title that states the finding and a table
 // with the same numbers. Charts lay out only in a browser, so check them here.
 test.describe('Portfolio mix charts', () => {
-  test('the portfolio map titles its finding and opens as a table', async ({ page }) => {
+  test('the portfolio map titles its finding and opens as a table', { tag: '@engines' }, async ({ page }) => {
     await page.goto('/portfolio');
     const map = page.getByRole('figure', { name: /Projects? (Is a|Are) Pearls?$/ });
     await expect(map).toBeVisible();
@@ -69,7 +69,7 @@ test.describe('Portfolio mix charts', () => {
 });
 
 test.describe('Portfolio charts', () => {
-  test('strategic buckets mark each target and name the widest gap', async ({ page }) => {
+  test('strategic buckets mark each target and name the widest gap', { tag: '@engines' }, async ({ page }) => {
     await page.goto('/portfolio');
     const buckets = page.getByRole('figure', { name: /Points (Over|Under) Target$|Within 5 Points of Target$/ });
     await expect(buckets).toBeVisible();
@@ -205,7 +205,7 @@ test.describe('Chart clicks', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name ?? '');
   });
 
-  test('a Portfolio Map bubble opens from the keyboard', async ({ page }) => {
+  test('a Portfolio Map bubble opens from the keyboard', { tag: '@engines' }, async ({ page }) => {
     await page.goto('/portfolio');
     const bubble = portfolioMap(page).locator('svg a').first();
     await bubble.focus();
@@ -214,12 +214,14 @@ test.describe('Chart clicks', () => {
     await expect(page).toHaveURL(/\/pipeline\/[^/?]+$/);
   });
 
-  test('a funnel bar lists the open projects it counted, not the killed one beside them', async ({ page }) => {
+  test('a funnel bar lists the open projects it counted, not the killed one beside them', { tag: '@engines' }, async ({ page }) => {
     await page.goto('/pipeline?stage=business-case&status=all');
     await expect(page.locator('tbody tr').first()).toBeVisible();
     expect(await column(page, 'Status')).toContain('Killed');
 
     await page.goto('/portfolio');
+    // The chart above the funnel loads after the page; until then a click can meet a page still moving.
+    await expect(page.getByRole('figure', { name: / ECV$/ })).toBeVisible();
     const funnel = page.getByRole('figure', { name: /^\d+ Open, / });
     const bar = funnel.getByRole('link', { name: /^Business Case\s*\d+$/ });
     const counted = Number((await bar.textContent())?.match(/\d+$/)?.[0]);

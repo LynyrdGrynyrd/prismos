@@ -8,6 +8,7 @@ import type { StateCreator } from 'zustand';
 import type { ScorecardRater, ScorecardRecord } from '@/modules/strategy/model';
 import type { AppStore } from '@/composition/store/index';
 import { loadShared, recordWriter, withStored } from '@/composition/store/shared-records';
+import { newId } from '@/shared/lib/new-id';
 
 type Kind = ScorecardRecord['kind'];
 
@@ -51,7 +52,7 @@ export const createScorecardSlice: StateCreator<AppStore, [], [], ScorecardSlice
       );
       if (!existing) {
         const created: ScorecardRecord = {
-          id: crypto.randomUUID(),
+          id: newId(),
           projectId,
           kind,
           gateNumber,

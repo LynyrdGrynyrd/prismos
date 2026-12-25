@@ -16,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from '@/shared/ui/alert-dialog';
 import { formatDate, labelize, NO_VALUE } from '@/shared/lib/format-utils';
+import { newId } from '@/shared/lib/new-id';
 import { QualificationStageSchema, qualificationStepStatus } from '@/modules/projects/model';
 import type { CustomerQualification, LabTrialResult, QualificationStage } from '@/modules/projects/model';
 import { TrialForm } from './qualification-forms';
@@ -124,7 +125,7 @@ export function QualificationRow({
           customer={q.customer}
           onCancel={onCloseLog}
           onLog={(trial) => {
-            onChange((prev) => ({ ...prev, trials: [...prev.trials, { id: crypto.randomUUID(), ...trial }] }));
+            onChange((prev) => ({ ...prev, trials: [...prev.trials, { id: newId(), ...trial }] }));
             onCloseLog();
           }}
         />

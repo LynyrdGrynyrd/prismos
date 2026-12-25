@@ -36,7 +36,8 @@ import { DATA_FORMAT_KEY, LEGACY_ANALYTICS_KEY, PREVIOUS_DATA_KEY, SHARED_DATA_K
 import type { DataAccessLayer } from './dal';
 import { DATA_FORMAT, isNewerFormat } from './data-format';
 import { DalHttpError, OutdatedPageError, StorageClearedError, StorageFullError } from './dal-http-error';
-import type { PreviousData } from './previous-data';
+import type { PreviousData, PreviousUpdate } from './previous-data';
+import type { ProjectWrite } from './project-write';
 import type { SharedData } from './shared-data';
 import { ReplaceAllSnapshotSchema, type ReplaceAllSnapshot } from './replace-all-snapshot';
 
@@ -587,6 +588,30 @@ export const localStorageDAL = {
           STORAGE_KEYS.scenarios,
           scenarios.map((s) => ({ ...s, includedProjectIds: s.includedProjectIds.filter((projectId) => projectId !== id) })),
         ],
+      ]);
+    },
+    saveTogether: async (writes: readonly ProjectWrite[], previous?: PreviousUpdate | null) => {
+      assertCurrent();
+      const stored = readProjects();
+      assertRead(STORAGE_KEYS.projects);
+      const versions = new Map(stored.map(({ id, updatedAt }) => [id, updatedAt]));
+      if (writes.some(({ id, base }) => (versions.get(id) ?? null) !== base)) throw new DalHttpError('A project changed since this page read it', 409);
+      const removedIds = new Set(writes.filter(({ project }) => project === null).map(({ id }) => id));
+      if (removedIds.size > 0) {
+        const { scorecards, gateReviews, postLaunchReviews, scenarios } = STORAGE_KEYS;
+        const owners = [...readScorecards(), ...readGateReviews(), ...readPostLaunchReviews()].map(({ projectId }) => projectId);
+        const inScenarios = readScenarios().flatMap(({ includedProjectIds }) => includedProjectIds);
+        assertRead(scorecards, gateReviews, postLaunchReviews, scenarios);
+        if ([...owners, ...inScenarios].some((id) => removedIds.has(id))) throw new DalHttpError('A project to remove has records of its own', 409);
+      }
+      const written = writes.flatMap(({ project }) => project ?? []);
+      const writtenById = new Map(written.map((project) => [project.id, project]));
+      const kept = stored.filter(({ id }) => !removedIds.has(id)).map((project) => writtenById.get(project.id) ?? project);
+      const added = written.filter(({ id }) => !versions.has(id));
+      writeTogether([
+        [STORAGE_KEYS.projects, [...kept, ...added]],
+        // Null drops the kept copy: writeTogether removes the key of an undefined value.
+        ...(previous === undefined ? [] : [[PREVIOUS_DATA_KEY, previous ?? undefined] as const]),
       ]);
     },
   },

@@ -48,6 +48,28 @@ jobs:
           path: test-results/
           retention-days: 7
 
+  engines-e2e:
+    runs-on: ubuntu-24.04  # As the e2e job: Playwright 1.58 has no builds for ubuntu-latest (26.04)
+    needs: quality
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '^22.22.2'  # jsdom 31's floor on Node 22 (package.json engines)
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npx playwright install --with-deps firefox webkit
+      # The tests tagged @engines, the main user jobs, in Firefox and in WebKit, Safari's engine.
+      - run: npm run test:e2e:engines
+        timeout-minutes: 30  # An engine that cannot open a page would wait out every test.
+      - name: Keep what the failed tests did
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: engines-e2e-failures
+          path: test-results/
+          retention-days: 7
+
   db-e2e:
     runs-on: ubuntu-24.04  # Playwright 1.58 has no Chromium build for ubuntu-latest (26.04)
     needs: quality

@@ -53,6 +53,20 @@ describe('BudgetOptimizerCard', () => {
     Element.prototype.scrollIntoView = () => undefined;
   });
 
+  it('drops its answer once a project it was worked out from changes', async () => {
+    const projects = [project('Rich', { ecv: 9, resourcesRemaining: 7 }), project('Small', { ecv: 6, resourcesRemaining: 5 })];
+    const { user, rerender } = setup(projects);
+    const answer = () => screen.queryByText(/^Funds \d of 2 projects/);
+    await user.type(budgetBox(), '20');
+    await user.click(runButton());
+    expect(answer()).toBeInTheDocument();
+    // A new list of the same projects, as after a colleague's new idea, changes nothing.
+    rerender(<Page projects={projects.map((p) => ({ ...p }))} onSelect={vi.fn()} />);
+    expect(answer()).toBeInTheDocument();
+    rerender(<Page projects={projects.map((p, i) => (i === 0 ? { ...p, updatedAt: '2030-01-01T00:00:00.000Z' } : p))} onSelect={vi.fn()} />);
+    expect(answer()).toBeNull();
+  });
+
   it("ranks by PI unless told otherwise, selects what the budget funds, and names what it dropped with the reason", async () => {
     const { user, onSelect } = setup([
       project('Rich', { ecv: 9, resourcesRemaining: 7 }),

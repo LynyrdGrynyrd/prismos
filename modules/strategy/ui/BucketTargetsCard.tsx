@@ -18,14 +18,13 @@ export function BucketTargetsCard() {
   const savedBuckets = useStore((s) => s.portfolioSettings.strategicBuckets);
   const updateBucketTargets = useStore((s) => s.updateBucketTargets);
   const canEdit = useStore((s) => allows(s.viewerRole, 'edit:portfolio-config'));
-  // Raw text per bucket, so a field can be cleared while typing; parsed on Save.
-  const [inputs, setInputs] = useState<Record<string, string>>(() =>
-    Object.fromEntries(savedBuckets.map((b) => [b.id, String(b.targetAllocationPercent)])),
-  );
+  // Raw text per bucket typed in since the last save, so a field can be cleared while typing; parsed on Save. The rest show the stored target.
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const inputs = savedBuckets.map((b) => typed[b.id] ?? String(b.targetAllocationPercent));
   // An empty field is flagged once Save has been tried, not while it is being retyped.
   const [triedSave, setTriedSave] = useState(false);
 
-  const values = savedBuckets.map((b) => parseFloat(inputs[b.id] ?? ''));
+  const values = inputs.map(parseFloat);
   const total = values.reduce((sum, value) => sum + (Number.isNaN(value) ? 0 : value), 0);
   // Each field names its own problem; the total speaks only to the sum.
   const inRange = values.map((value) => value >= 0 && value <= 100);
@@ -47,19 +46,24 @@ export function BucketTargetsCard() {
       toast.error('Bucket targets must sum to 100%');
       return;
     }
+    const done = () => {
+      // What was typed while the save was on its way is still to be saved.
+      setTyped((now) => (now === typed ? {} : now));
+      toast.success('Bucket targets saved');
+    };
     // Write only what changed, so a repeat Save is a no-op. "Saved" only once it is stored: a
     // refused write has reported itself.
     if (savedBuckets.some((b, i) => b.targetAllocationPercent !== values[i])) {
       void updateBucketTargets(savedBuckets.map((b, i) => ({ ...b, targetAllocationPercent: values[i]! }))).then((saved) => {
-        if (saved) toast.success('Bucket targets saved');
+        if (saved) done();
       });
       return;
     }
-    toast.success('Bucket targets saved');
+    done();
   };
 
   return (
-    <form onSubmit={save} noValidate className="max-w-md">
+    <form onSubmit={save} data-editing={Object.keys(typed).length > 0} noValidate className="max-w-md">
       <Card>
         <CardContent className="flex flex-col gap-4 pt-6">
           {/* One label column for every row, so the inputs line up. */}
@@ -78,8 +82,8 @@ export function BucketTargetsCard() {
                     min={0}
                     max={100}
                     step={1}
-                    value={inputs[bucket.id]}
-                    onChange={(e) => setInputs((current) => ({ ...current, [bucket.id]: e.target.value }))}
+                    value={inputs[i]}
+                    onChange={(e) => setTyped((current) => ({ ...current, [bucket.id]: e.target.value }))}
                     aria-invalid={fieldError[i]}
                     aria-describedby={fieldError[i] ? `${id}-error` : undefined}
                     className="w-24"

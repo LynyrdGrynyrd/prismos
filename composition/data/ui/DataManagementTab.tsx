@@ -6,7 +6,7 @@ import { Download, Upload, FileSpreadsheet, Database, Trash2, Undo2 } from 'luci
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import { dataProblem } from '@/composition/data/data-problem';
-import { deletePreviousData, getPreviousDataInfo, readPreviousData, subscribePreviousData } from '@/composition/data/previous-data';
+import { deletePreviousData, getPreviousDataInfo, readPreviousData, subscribePreviousData, type PreviousUpdate } from '@/composition/data/previous-data';
 import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
 import { downloadCsv } from '@/shared/lib/download-csv';
 import { formatDate, todayIso } from '@/shared/lib/format-utils';
@@ -15,9 +15,11 @@ import { exportPortfolio } from '@/composition/data/ui/export-portfolio';
 import { ReplaceAllDialog } from '@/composition/data/ui/ReplaceAllDialog';
 import {
   clearAllRequest,
+  csvUpdateRequest,
   demoRequest,
   importRequest,
   undoRequest,
+  type CsvUpdate,
   type ImportProblems,
   type ReplaceAllRequest,
 } from '@/composition/data/ui/replace-all-requests';
@@ -49,13 +51,13 @@ function exportCsv(): void {
 }
 
 /** The copy the last import, sample data, Start Fresh or Clear All kept: put it back, or delete it. */
-function PreviousDataCard({ onPutBack }: { onPutBack: (request: ReplaceAllRequest) => void }) {
+function PreviousDataCard({ onPutBack }: { onPutBack: (request: ReplaceAllRequest | PreviousUpdate) => void }) {
   const previous = useSyncExternalStore(subscribePreviousData, getPreviousDataInfo, () => null);
   if (!previous) return null;
 
   function putBack(): void {
     const copy = readPreviousData();
-    if (copy) onPutBack(undoRequest(copy));
+    if (copy) onPutBack('writes' in copy ? copy : undoRequest(copy));
   }
 
   return (
@@ -63,7 +65,7 @@ function PreviousDataCard({ onPutBack }: { onPutBack: (request: ReplaceAllReques
       <CardHeader>
         <SectionHeader title="Previous Data" className="mb-0" />
         <CardDescription>
-          {`${previous.projects} ${previous.projects === 1 ? 'project' : 'projects'}, replaced by ${previous.replacedBy} on ${formatDate(previous.replacedAt)}.`}
+          {`${previous.projects} ${previous.projects === 1 ? 'project' : 'projects'}, ${previous.isUpdate ? 'changed' : 'replaced'} by ${previous.replacedBy} on ${formatDate(previous.replacedAt)}.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-3">
@@ -97,12 +99,13 @@ export function DataManagementTab() {
   const canReplace = useStore((s) => allows(s.viewerRole, 'manage:settings'));
   const fileInputRef = useRef<HTMLInputElement>(null);
   const csvFileInputRef = useRef<HTMLInputElement>(null);
-  const [request, setRequest] = useState<ReplaceAllRequest | ImportProblems | null>(null);
+  const updateInputRef = useRef<HTMLInputElement>(null);
+  const [request, setRequest] = useState<ReplaceAllRequest | ImportProblems | CsvUpdate | PreviousUpdate | null>(null);
 
-  function handleFile(event: ChangeEvent<HTMLInputElement>, kind: 'json' | 'csv'): void {
+  function handleFile(event: ChangeEvent<HTMLInputElement>, kind: 'json' | 'csv' | 'update'): void {
     const file = event.target.files?.[0];
     if (!file) return;
-    void importRequest(file, kind).then((next) => {
+    void (kind === 'update' ? csvUpdateRequest(file) : importRequest(file, kind)).then((next) => {
       if ('error' in next) toast.error(next.error);
       else setRequest(next);
     });
@@ -136,11 +139,16 @@ export function DataManagementTab() {
           <Card>
             <CardHeader>
               <SectionHeader title="Import" className="mb-0" />
-              <CardDescription>
-                Replaces all current data.
-              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
+              <input
+                ref={updateInputRef}
+                type="file"
+                accept=".csv"
+                onChange={(event) => handleFile(event, 'update')}
+                className="hidden"
+                data-testid="update-csv-file-input"
+              />
               <input
                 ref={fileInputRef}
                 type="file"
@@ -158,13 +166,17 @@ export function DataManagementTab() {
                 data-testid="import-csv-file-input"
               />
               <div className="flex flex-wrap gap-2">
+                <Button variant="outline" onClick={() => updateInputRef.current?.click()} data-testid="update-csv-btn">
+                  <FileSpreadsheet className="mr-2 h-4 w-4" />
+                  Add and Update from CSV
+                </Button>
                 <Button
                   variant="outline"
                   onClick={() => csvFileInputRef.current?.click()}
                   data-testid="import-csv-btn"
                 >
                   <FileSpreadsheet className="mr-2 h-4 w-4" />
-                  Import CSV
+                  Replace All with CSV
                 </Button>
                 <Button
                   variant="outline"
@@ -172,7 +184,7 @@ export function DataManagementTab() {
                   data-testid="import-json-btn"
                 >
                   <Upload className="mr-2 h-4 w-4" />
-                  Import JSON
+                  Replace All with JSON
                 </Button>
                 <Button variant="ghost" size="sm" asChild>
                   <a href="/prismos-import-template.csv" download="prismos-import-template.csv">

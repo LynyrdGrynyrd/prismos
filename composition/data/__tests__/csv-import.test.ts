@@ -154,7 +154,7 @@ describe('importProjectsFromCsv', () => {
     const exported = 'id,name,stage,gateNumber,ecv\nproj-1,Alpha,development,3,1112500';
 
     expect(importProjectsFromCsv(exported, 'portfolio-1', 0.05)).toEqual({
-      error: 'This is an export file. Use Import JSON to restore.',
+      error: 'This is an export file. Use Replace All with JSON to restore.',
     });
   });
 

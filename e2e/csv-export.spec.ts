@@ -85,7 +85,7 @@ test('the import template comes back out of the pipeline export with its stage, 
   expect(Number(beta['ECV'])).toBeCloseTo(-920_000, 0);
 });
 
-test('an exported file is imported again after an edit in a spreadsheet', async ({ page }, testInfo) => {
+test('an exported file is imported again after an edit in a spreadsheet', { tag: '@engines' }, async ({ page }, testInfo) => {
   const importFile = async (file: string) => {
     await page.goto('/settings');
     await page.getByRole('tab', { name: 'Data Management' }).click();

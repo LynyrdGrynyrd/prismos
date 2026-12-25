@@ -55,6 +55,26 @@ export function noEcvReason(
   return project.financials.cashFlows.length === 0 ? 'Needs a cash flow' : null;
 }
 
+/** From here on a killed project stays killed. */
+const RESTORE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** When the 30 days in which a killed project can be restored ended, once they have (ISO 8601). */
+export function restoreClosedAt(killedAt: string | undefined, now: number): string | null {
+  if (killedAt === undefined) return null;
+  const closesAt = Date.parse(killedAt) + RESTORE_WINDOW_MS;
+  return now > closesAt ? new Date(closesAt).toISOString() : null;
+}
+
+/** Why a project's status cannot become `next`; null when it can. */
+export function statusRefusal({ status, stage, killedAt }: Pick<PrismProject, 'status' | 'stage' | 'killedAt'>, next: PrismProject['status'], now = Date.now()): string | null {
+  if (next === status) return null;
+  if (status === 'killed' && restoreClosedAt(killedAt, now)) return 'The project was killed more than 30 days ago and can no longer be restored.';
+  if (next === 'completed' && !canComplete(stage)) return 'A project can be completed only in launch or post-launch.';
+  return null;
+}
+
+export const canComplete = (stage: StageGateStage): boolean => stage === 'launch' || stage === 'post-launch';
+
 /** Product projects: every track but AI adoption, whose projects the product charts leave out. */
 export function isProductProject(project: Pick<PrismProject, 'trackType'>): boolean {
   return project.trackType !== 'ai-adoption';

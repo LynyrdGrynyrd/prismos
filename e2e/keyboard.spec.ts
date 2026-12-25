@@ -77,7 +77,7 @@ test.describe('Keyboard', () => {
     await expect(stage).toHaveAttribute('aria-sort', 'ascending');
   });
 
-  test('adds a project from the keyboard and lands on it', async ({ page }) => {
+  test('adds a project from the keyboard and lands on it', { tag: '@engines' }, async ({ page }) => {
     await page.goto('/pipeline');
     const open = page.getByRole('button', { name: 'Add Project' });
     await open.focus();
@@ -102,7 +102,7 @@ test.describe('Keyboard', () => {
 
   // A Select inside a dialog: the dialog's focus trap must let the Select's list hold focus. Radix
   // primitives on different versions of their shared internals break this (two focus traps).
-  test('picks a stage in the New Project dialog from the keyboard', async ({ page }) => {
+  test('picks a stage in the New Project dialog from the keyboard', { tag: '@engines' }, async ({ page }) => {
     await page.goto('/pipeline');
     await page.getByRole('button', { name: 'Add Project' }).first().click();
     const dialog = page.getByRole('dialog', { name: 'New Project' });
@@ -132,7 +132,7 @@ test.describe('Keyboard', () => {
     await expect(dialog).toBeVisible();
   });
 
-  test('scores with one tab stop per sub-factor and the arrow keys', async ({ page }) => {
+  test('scores with one tab stop per sub-factor and the arrow keys', { tag: '@engines' }, async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6/prism');
     const total = page.getByText('Total PRISM Score').locator('../..');
     await expect(total).toContainText('/ 100');

@@ -214,6 +214,32 @@ describe('API DAL gate decisions', () => {
   });
 });
 
+describe('API DAL saveTogether whose answer is lost', () => {
+  afterEach(() => void vi.unstubAllGlobals());
+
+  /** The batch gets no answer; looking a project up afterwards gets `lookUp`. */
+  const withLookUp = (lookUp: () => Response) => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.endsWith('/batch')) throw new TypeError('Failed to fetch');
+      return lookUp();
+    }));
+    return createApiDAL().projects;
+  };
+  const removal = [{ id: 'p1', base: STORED.updatedAt, project: null }];
+  const change = [{ id: 'p1', base: STORED.updatedAt, project: { ...STORED, updatedAt: '2026-12-14T10:00:00.000Z' } }];
+
+  it('counts as done once the first project is stored, or gone, as asked', async () => {
+    await expect(withLookUp(() => answer(404)).saveTogether(removal)).resolves.toBeUndefined();
+    await expect(withLookUp(() => answer(200, change[0]!.project)).saveTogether(change)).resolves.toBeUndefined();
+  });
+
+  it('fails while the project is as it was, or cannot be looked up', async () => {
+    await expect(withLookUp(() => answer(200, STORED)).saveTogether(removal)).rejects.toThrow('Failed to fetch');
+    await expect(withLookUp(() => answer(500)).saveTogether(removal)).rejects.toThrow('Failed to fetch');
+    await expect(withLookUp(() => answer(200, STORED)).saveTogether(change)).rejects.toThrow('Failed to fetch');
+  });
+});
+
 // The answer to a save was lost after the server had stored it: "could not be saved", and the next
 // try said that someone else had changed it.
 describe('API DAL saves whose answer is lost', () => {

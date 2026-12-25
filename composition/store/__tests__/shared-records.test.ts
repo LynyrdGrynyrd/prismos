@@ -54,7 +54,7 @@ const inStore = (kind: ListKind) => useStore.getState()[LISTS[kind]] as { id: st
 const inStorage = (key: string): unknown => JSON.parse(window.localStorage.getItem(key) ?? 'null');
 
 /** The localStorage DAL with some of one kind's methods replaced. */
-function dalWith<K extends keyof DataAccessLayer>(kind: K, methods: Partial<DataAccessLayer[K]>): DataAccessLayer {
+function dalWith<K extends Exclude<keyof DataAccessLayer, 'team'>>(kind: K, methods: Partial<DataAccessLayer[K]>): DataAccessLayer {
   return { ...localStorageDAL, [kind]: { ...localStorageDAL[kind], ...methods } };
 }
 const refuse = (status: number) => vi.fn().mockRejectedValue(new DalHttpError(`DAL API error ${status}`, status));

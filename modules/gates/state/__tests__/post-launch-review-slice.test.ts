@@ -58,6 +58,7 @@ function makeMockDal() {
       create: vi.fn(async (project) => project),
       update: projectsUpdate,
       delete: vi.fn(async () => undefined),
+      saveTogether: vi.fn(async () => undefined),
     },
     ideas: {
       list: vi.fn(async () => [DEMO_IDEAS[0]!]),

@@ -8,13 +8,15 @@
  * ./db-codec (JSON text for arrays and objects; Zod validates every row read).
  */
 
-import { and, eq, inArray, type Table } from 'drizzle-orm';
+import { and, eq, getTableColumns, inArray, sql, type Table } from 'drizzle-orm';
 import type { ResultSet } from '@libsql/client';
 import type { BaseSQLiteDatabase, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import * as schema from '@/db/schema';
 import type { DataAccessLayer } from './dal';
+import type { ProjectWrite } from './project-write';
 import { mergeOwnRater, mergeOwnScores, type Scorer } from './api/own-scores';
 import { RefusedWrite } from './api/refused-write';
+import type { SharedData } from './shared-data';
 import { decodeRow, encodeRecord, type EntityCodec } from './db-codec/codec';
 import { projectCodec } from './db-codec/project';
 import { ideaCodec } from './db-codec/idea';
@@ -57,7 +59,22 @@ function isPresent<T>(value: T | null): value is T {
   return value !== null;
 }
 
+/** Each kind's own table. */
+const KIND_TABLES = {
+  projects: schema.projects,
+  ideas: schema.ideas,
+  portfolio: schema.portfolios,
+  gateReviews: schema.gateReviews,
+  scenarios: schema.scenarios,
+  postLaunchReviews: schema.postLaunchReviews,
+  objectives: schema.objectives,
+  scorecards: schema.scorecards,
+} satisfies Record<SharedData, SQLiteTable>;
+
 const CHANGED = 'The record changed since it was loaded';
+
+/** SQLite takes 32,766 values in one statement, and a project has dozens. */
+const ROWS_PER_INSERT = 100;
 
 /** A write that matched no row: the record was never stored, or someone deleted it. */
 function requireRow({ rowsAffected }: ResultSet): void {
@@ -72,6 +89,11 @@ function requireRow({ rowsAffected }: ResultSet): void {
 export interface ServerDAL extends DataAccessLayer {
   /** How many stored records this DAL has left out of its lists because their schema rejects them (decodeRow logs each). */
   unreadRecords(): number;
+  /**
+   * Each kind's number of records and the sum of their `updatedAt`s: another text once one is added, saved
+   * or deleted. The latest `updatedAt` would miss a save from a computer whose clock runs behind.
+   */
+  versions(): Promise<Record<SharedData, string>>;
   projects: DataAccessLayer['projects'] & {
     /** With `base`, writes only while the stored project still carries that `updatedAt`; a 409 with the stored project otherwise. So do the others that take one. */
     update(id: string, project: PrismProject, base?: string): Promise<void>;
@@ -258,6 +280,12 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
   return {
     unreadRecords: () => unread,
 
+    async versions() {
+      const version = ([kind, table]: [string, SQLiteTable]) =>
+        sql`(select count(*) || ' ' || coalesce(sum("updatedAt"), 0) from ${table}) as ${sql.identifier(kind)}`;
+      return db.get<Record<SharedData, string>>(sql`select ${sql.join(Object.entries(KIND_TABLES).map(version), sql`, `)}`);
+    },
+
     // -----------------------------------------------------------------------
     // Projects and Ideas
     // -----------------------------------------------------------------------
@@ -274,6 +302,34 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
           const psModel = (await dal.portfolio.get())?.settings.psModel ?? DEFAULT_PS_MODEL;
           const merged = mergeOwnScores(stored, sent, { scorer, fresh, psModel });
           if (merged !== stored) await dal.projects.update(id, merged, stored.updatedAt);
+        });
+      },
+
+      // A few statements however many projects: Turso ends a transaction after 5 seconds, and each is a round trip.
+      async saveTogether(writes) {
+        const { projects: table, scenarioProjects, scorecards, gateReviews, postLaunchReviews } = schema;
+        await db.transaction(async (tx) => {
+          const stored = await tx.select({ id: table.id, updatedAt: table.updatedAt }).from(table).where(inArray(table.id, writes.map(({ id }) => id)));
+          const versions = new Map(stored.map(({ id, updatedAt }) => [id, updatedAt]));
+          const isCurrent = ({ id, base }: ProjectWrite) => (base === null ? !versions.has(id) : versions.get(id) === Date.parse(base));
+          if (!writes.every(isCurrent)) throw new RefusedWrite(409, CHANGED);
+
+          const removed = writes.filter(({ project }) => project === null).map(({ id }) => id);
+          if (removed.length > 0) {
+            for (const records of [scenarioProjects, scorecards, gateReviews, postLaunchReviews]) {
+              // Not decoded: a record this server cannot read counts too.
+              const [record] = await tx.select({ projectId: records.projectId }).from(records).where(inArray(records.projectId, removed)).limit(1);
+              if (record) throw new RefusedWrite(409, CHANGED);
+            }
+            await tx.delete(table).where(inArray(table.id, removed));
+          }
+
+          const rows = writes.flatMap(({ project }) => (project ? [encodeRecord(projectCodec, project)] : []));
+          const written = Object.entries(getTableColumns(table)).filter(([key]) => key in (rows[0] ?? {}));
+          const set = Object.fromEntries(written.map(([key, column]) => [key, sql`excluded.${sql.identifier(column.name)}`]));
+          for (let at = 0; at < rows.length; at += ROWS_PER_INSERT) {
+            await tx.insert(table).values(rows.slice(at, at + ROWS_PER_INSERT)).onConflictDoUpdate({ target: table.id, set });
+          }
         });
       },
     },

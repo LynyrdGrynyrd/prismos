@@ -40,7 +40,7 @@ test.describe('First-visit strip', () => {
     });
   }
 
-  test('Dismiss hides the strip for good and hands focus to the heading', async ({ page }) => {
+  test('Dismiss hides the strip for good and hands focus to the heading', { tag: '@engines' }, async ({ page }) => {
     await page.goto('/dashboard');
     const strip = page.getByRole('status').filter({ hasText: 'Sample data: Specialty Materials.' });
     await strip.getByRole('button', { name: 'Dismiss' }).click();
