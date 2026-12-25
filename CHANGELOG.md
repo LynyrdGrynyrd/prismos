@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [0.5.0] — 2026-12-25
 
 ### Numbers that changed
 
@@ -28,6 +28,9 @@ Stored projects are re-derived on load, so these figures can differ from what an
 
 ### Added
 
+- Add and update projects from a CSV. Rows match by name, only edited cells change, every change is listed old beside new before it is saved, and Undo puts them back. A stage move across a gate still takes a gate decision.
+- In team mode an open page shows what colleagues change within about 30 seconds, without a reload and never under an open edit.
+- Report this problem, on the crash screens: a GitHub issue filled in with the error, for the user to read and send.
 - The gate meeting on one screen: numbers, open risks, criteria, decision, conditions and next date, with a sheet to hand out and a page to sign. A criterion such as "PRISM score ≥ 65" is answered from the project's own number, and attendees can sign off after the meeting. The recorded page shows who signed off and when, and which criteria nobody answered.
 - A gate review begun before the meeting is kept in the browser until it is recorded or discarded.
 - PRISM scored as a team, each person on their own card, with the spread between them and a table of who scored what.
@@ -45,6 +48,8 @@ Stored projects are re-derived on load, so these figures can differ from what an
 
 ### Fixed
 
+- A copy opened over plain http on your own network, such as `http://nas:3000`, can add projects, risks and scores. Add Project did nothing there.
+- Members of a team who use the app every day stay signed in. They were signed out after a week.
 - Two tabs, or two people, stay in step, and neither overwrites the other's changes. When they change different parts of one project, both changes are kept. An older tab asks for a reload instead of saving over newer data.
 - A form keeps what was typed when its save is refused, and says why.
 - When the browser's saved data is cleared while the app is open, the page keeps its copy and offers to save or export it.

@@ -7,7 +7,7 @@ describe('errorDetails', () => {
     const error = Object.assign(new TypeError('boom'), { digest: '123', stack: 'TypeError: boom\n    at x.js:1' });
     const text = errorDetails(error, new Date('2026-12-24T10:00:00Z'));
     expect(text.split('\n')).toEqual([
-      'PrismOS 0.4.0',
+      'PrismOS 0.5.0',
       'Page: /pipeline/proj-1',
       'Time: 2026-12-24T10:00:00.000Z',
       `Browser: ${navigator.userAgent}`,

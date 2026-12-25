@@ -1,6 +1,6 @@
 {
   "name": "prismos",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Open-source innovation portfolio management platform based on Cooper's PRISM scoring, ECV and stage-gate process",
   "author": "John Swanson",
   "license": "MIT",
