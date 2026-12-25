@@ -119,10 +119,16 @@ export const ProjectAnswerSchema = z.object({
 export const RisksAnswerSchema = z.object({ risks: z.array(RiskSchema) });
 export const ReviewsAnswerSchema = z.object({ gateReviews: z.array(ReviewSchema) });
 
+/** The parts of a portfolio the answers read, from an export or from the database. */
+export type PortfolioData = Pick<ImportedData, 'projects' | 'ideas' | 'portfolio' | 'gateReviews'>;
+
+/** No single project answers to the name or id a caller gave. */
+export class NoSuchProject extends Error {}
+
 const NOTES = [VALUES_ASSUME_NOW, PS_DISCLAIMER];
 
 /** The data as a page shows it once loaded: every derived number worked out again. */
-export function settled(data: ImportedData): ImportedData {
+export function settled(data: PortfolioData): PortfolioData {
   const psModel = data.portfolio?.settings.psModel ?? DEFAULT_PORTFOLIO_SETTINGS.psModel;
   const projects = data.projects.map((project) => ({ ...project, financials: deriveFinancials(project) }));
   return { ...data, projects: rederivePrismResults(projects, psModel) };
@@ -134,7 +140,7 @@ const countBy = (values: readonly string[]): Record<string, number> => {
   return counts;
 };
 
-function summaries(data: ImportedData): Map<string, ProjectSummary> {
+function summaries(data: PortfolioData): Map<string, ProjectSummary> {
   const ranks = new Map(rankByProductivityIndex(data.projects).map((row) => [row.projectId, row]));
   return new Map(
     data.projects.map((project) => {
@@ -186,16 +192,16 @@ const riskAnswer = (project: PrismProject, risk: ProjectRisk): z.output<typeof R
 });
 
 /** The project a caller means, by id or by name in any case. Throws, naming the choices, for none or for two of one name. */
-function findProject(data: ImportedData, asked: string): PrismProject {
+function findProject(data: PortfolioData, asked: string): PrismProject {
   const name = asked.trim().toLowerCase();
   const matches = data.projects.filter((project) => project.id === asked || project.name.toLowerCase() === name);
   const [match] = matches;
   if (match && matches.length === 1) return match;
-  if (matches.length > 1) throw new Error(`${matches.length} projects are called “${asked}”. Ask by id: ${matches.map(({ id }) => id).join(', ')}.`);
-  throw new Error(`No project is called “${asked}”. list_projects gives the names.`);
+  if (matches.length > 1) throw new NoSuchProject(`${matches.length} projects are called “${asked}”. Ask by id: ${matches.map(({ id }) => id).join(', ')}.`);
+  throw new NoSuchProject(`No project is called “${asked}”. list_projects gives the names.`);
 }
 
-export function portfolioSummary(data: ImportedData): z.output<typeof SummaryAnswerSchema> {
+export function portfolioSummary(data: PortfolioData): z.output<typeof SummaryAnswerSchema> {
   const open = data.projects.filter(isActiveProject);
   const kpis = generatePortfolioKpis(data.projects, data.ideas);
   return {
@@ -216,7 +222,7 @@ export function portfolioSummary(data: ImportedData): z.output<typeof SummaryAns
 
 /** The projects, ranked ones first in order of rank. */
 export function listProjects(
-  data: ImportedData,
+  data: PortfolioData,
   { status, stage }: { status?: PrismProject['status'] | undefined; stage?: PrismProject['stage'] | undefined },
 ): z.output<typeof ProjectsAnswerSchema> {
   const projects = [...summaries(data).values()]
@@ -225,7 +231,7 @@ export function listProjects(
   return { projects, notes: NOTES };
 }
 
-export function getProject(data: ImportedData, asked: string): z.output<typeof ProjectAnswerSchema> {
+export function getProject(data: PortfolioData, asked: string): z.output<typeof ProjectAnswerSchema> {
   const project = findProject(data, asked);
   const { financials } = project;
   const scores = currentEvaluation(project)?.calculations.mainScores ?? {};
@@ -254,12 +260,12 @@ export function getProject(data: ImportedData, asked: string): z.output<typeof P
 }
 
 /** The open risks of the open projects, most severe first. */
-export function listRisks(data: ImportedData): z.output<typeof RisksAnswerSchema> {
+export function listRisks(data: PortfolioData): z.output<typeof RisksAnswerSchema> {
   return { risks: openRisksAcross(data.projects.filter(isActiveProject)).map(({ project, risk }) => riskAnswer(project, risk)) };
 }
 
 /** Recorded gate decisions, the latest first. */
-export function listGateReviews(data: ImportedData, asked?: string): z.output<typeof ReviewsAnswerSchema> {
+export function listGateReviews(data: PortfolioData, asked?: string): z.output<typeof ReviewsAnswerSchema> {
   const only = asked === undefined ? null : findProject(data, asked).id;
   const names = new Map(data.projects.map(({ id, name }) => [id, name]));
   const gateReviews = data.gateReviews

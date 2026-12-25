@@ -23,9 +23,9 @@ describe('reading an export for the MCP server', () => {
     await save('prismos-export-2026-01-01.json', exportToJson(largePortfolio(1)), 100);
     await save('prismos-export-2026-01-01 (1).json', exportToJson(largePortfolio(2)), 50);
     await save('notes.json', '{}', 0);
-    const { data, exportedAt } = await readExport(folder);
+    const { data, asOf } = await readExport(folder);
     expect(data.projects).toHaveLength(2);
-    expect(Date.parse(exportedAt)).not.toBeNaN();
+    expect(Date.parse(asOf)).not.toBeNaN();
   });
 
   it('says what to do about a folder without one, and a file that is not one', async () => {

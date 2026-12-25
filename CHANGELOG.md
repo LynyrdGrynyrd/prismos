@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.7.0] — 2026-12-25
+
+### Added
+
+- In team mode, a read-only API and an MCP address, so scripts, BI tools and AI agents such as Claude read the team's portfolio with the numbers the screens show (`docs/mcp.md`).
+- Settings, API: each member makes and revokes their own tokens. A token only reads, expires, and ends when its maker leaves the team.
+
+---
+
 ## [0.6.0] — 2026-12-25
 
 ### Added
