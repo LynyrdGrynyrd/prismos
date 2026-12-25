@@ -220,6 +220,8 @@ test.describe('Chart clicks', () => {
     expect(await column(page, 'Status')).toContain('Killed');
 
     await page.goto('/portfolio');
+    // The chart above the funnel loads after the page; until then a click can meet a page still moving.
+    await expect(page.getByRole('figure', { name: / ECV$/ })).toBeVisible();
     const funnel = page.getByRole('figure', { name: /^\d+ Open, / });
     const bar = funnel.getByRole('link', { name: /^Business Case\s*\d+$/ });
     const counted = Number((await bar.textContent())?.match(/\d+$/)?.[0]);
