@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
+import { collectErrors } from './page-errors';
 
 declare global {
   interface Window {
@@ -62,7 +63,7 @@ test.describe('Production smoke', () => {
   // A server and browser that format a number differently fail hydration (React #418), as Fuzzy Pay-Off once did.
   test('every methodology page hydrates without a page error', { tag: '@engines' }, async ({ page }) => {
     const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(`${page.url()}: ${error.message}`));
+    collectErrors(page, errors);
 
     await page.goto('/methodology');
     const hrefs = await page.locator('main a[href^="/methodology/"]').evaluateAll((links) =>
@@ -73,8 +74,8 @@ test.describe('Production smoke', () => {
     for (const href of hrefs) {
       await page.goto(href);
       await page.waitForLoadState('networkidle');
+      expect(errors, href).toEqual([]);
     }
-    expect(errors).toEqual([]);
   });
 
   test('dashboard renders interactive content', async ({ page }) => {

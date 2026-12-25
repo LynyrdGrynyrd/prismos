@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { PRISM_CRITERIA } from '../modules/prism/model/prism-criteria';
+import { collectErrors } from './page-errors';
 
 // All-6 scorecard: the criterion weights sum to 10, so the total is 60.0 and
 // the default lookup model gives Ps 48.9%, shown as 49%.
@@ -83,7 +84,7 @@ test.describe('PRISM scoring', () => {
 
   test.beforeEach(async ({ page }) => {
     pageErrors = [];
-    page.on('pageerror', (error) => pageErrors.push(error.message));
+    collectErrors(page, pageErrors);
     await page.goto('/');
     await page.evaluate(() => localStorage.clear());
     // Let the first-visit seed finish before reading the dashboard.
