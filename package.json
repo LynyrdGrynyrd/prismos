@@ -83,7 +83,7 @@
     "axe-core": "^4.11.1",
     "drizzle-kit": "^0.31.10",
     "eslint": "^10.17.0",
-    "eslint-config-next": "^16.5.2",
+    "eslint-config-next": "^16.5.3",
     "jsdom": "^31.0.1",
     "postcss": "^8.4.49",
     "tailwindcss": "^4.3.5",
