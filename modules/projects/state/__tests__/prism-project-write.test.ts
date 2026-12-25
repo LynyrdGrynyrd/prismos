@@ -96,20 +96,18 @@ describe('prism-project-write', () => {
     flushQueuedPrismProjectWrites();
     resetDALForTests();
     resetPrismProjectWriteQueueForTests();
+    vi.unstubAllEnvs();
     vi.useRealTimers();
   });
 
-  it('writes the latest queued update through the localStorage DAL after the debounce', async () => {
+  it('saves in the browser at once, the edits of one moment in one write, without waiting for the page to close', async () => {
     localStorage._store['prismos-prism-projects'] = JSON.stringify([makeProject('proj-1', 'First Draft')]);
     setDAL(localStorageDAL);
 
     persistPrismProjectUpdate(makeProject('proj-1', 'Draft A'));
     persistPrismProjectUpdate(makeProject('proj-1', 'Draft B'));
 
-    vi.advanceTimersByTime(749);
-    expect(localStorage.setItem).not.toHaveBeenCalled();
-
-    vi.advanceTimersByTime(1);
+    vi.advanceTimersByTime(0);
     await Promise.resolve();
 
     expect(localStorage.setItem.mock.calls.filter(([key]) => key === 'prismos-prism-projects')).toHaveLength(1);
@@ -118,7 +116,7 @@ describe('prism-project-write', () => {
     ]);
   });
 
-  it('settles an edit in the store at once and saves it after the debounce', async () => {
+  it('settles an edit in the store at once, and then saves it', async () => {
     localStorage._store['prismos-prism-projects'] = JSON.stringify([makeProject('proj-1')]);
     setDAL(localStorageDAL);
     useStore.setState({ prismProjects: [makeProject('proj-1')] });
@@ -285,13 +283,15 @@ describe('prism-project-write', () => {
     };
     setDAL(dal);
 
+    vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
     persistPrismProjectUpdate(makeProject('proj-1', 'Draft A'));
     persistPrismProjectUpdate(makeProject('proj-1', 'Draft B'));
     persistPrismProjectUpdate(makeProject('proj-2', 'Draft C'));
 
+    vi.advanceTimersByTime(749);
     expect(update).not.toHaveBeenCalled();
 
-    vi.advanceTimersByTime(750);
+    vi.advanceTimersByTime(1);
     await Promise.resolve();
 
     expect(update).toHaveBeenCalledTimes(2);

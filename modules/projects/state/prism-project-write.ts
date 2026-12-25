@@ -11,7 +11,8 @@ import { reportRefusedSave, savesInFlight, trackSave } from '@/composition/store
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { mergeEdits } from '@/shared/lib/patch';
 
-const PRISM_PERSIST_DEBOUNCE_MS = 750;
+/** A team's edits wait this long, so a run of them is one request. */
+const TEAM_SAVE_DELAY_MS = 750;
 
 let flushListenersRegistered = false;
 
@@ -283,7 +284,9 @@ export function persistPrismProjectUpdate(updated: PrismProject | undefined): vo
     clearTimeout(dalWriteTimer);
   }
 
-  dalWriteTimer = setTimeout(flushQueuedPrismProjectWrites, PRISM_PERSIST_DEBOUNCE_MS);
+  // In the browser there is no request to spare, and Firefox can cut off the script of a page that is
+  // closing, which loses an edit still waiting: so it is saved at once.
+  dalWriteTimer = setTimeout(flushQueuedPrismProjectWrites, isAuthEnabled() ? TEAM_SAVE_DELAY_MS : 0);
 }
 
 /** Whether an edit still waits to be saved. */

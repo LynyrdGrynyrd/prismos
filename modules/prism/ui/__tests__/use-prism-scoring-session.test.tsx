@@ -294,7 +294,7 @@ describe('usePrismScoringSession', () => {
     act(() => {
       session?.handleScoreChange('PA', 'PA1', 8);
     });
-    // Past the 250 ms buffer this hook used to hold, short of the 750 ms DAL save.
+    // Past the 250 ms buffer this hook used to hold, and past the save, which draws nothing.
     act(() => {
       vi.advanceTimersByTime(500);
     });

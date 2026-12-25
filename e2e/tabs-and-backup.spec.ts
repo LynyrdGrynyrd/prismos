@@ -141,6 +141,9 @@ test('a backup of many fully documented projects imports again, and Clear All ca
     await dialog.getByRole('button', { name: 'Replace all data' }).click();
     await expect(page.getByText(new RegExp(`^Imported: ${many} projects`))).toBeVisible();
   };
+  // Engines differ in the last bits of a power, so results worked out in another one match to 12 digits.
+  const projects = async () =>
+    JSON.parse(JSON.stringify(await stored(page, 'prismos-prism-projects'), (_, value) => (typeof value === 'number' ? Number(value.toPrecision(12)) : value)));
   const count = async () => (await stored<unknown[]>(page, 'prismos-prism-projects')).length;
 
   await importFile('large.json', Buffer.from(exportToJson(portfolio)));
@@ -161,9 +164,9 @@ test('a backup of many fully documented projects imports again, and Clear All ca
   await page.getByRole('button', { name: 'Put Back' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Put it back' }).click();
   await expect(page.getByText(new RegExp(`^Previous data is back: ${many} projects`))).toBeVisible();
-  const before = await stored(page, 'prismos-prism-projects');
+  const before = await projects();
 
   await importFile('backup.json', backup);
-  expect(await stored(page, 'prismos-prism-projects')).toEqual(before);
+  expect(await projects()).toEqual(before);
   expect(errors).toEqual([]);
 });

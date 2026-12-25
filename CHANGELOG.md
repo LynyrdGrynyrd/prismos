@@ -48,6 +48,7 @@ Stored projects are re-derived on load, so these figures can differ from what an
 
 ### Fixed
 
+- An edit is saved in the browser at once. Closing the tab within a second of one could lose it in Firefox.
 - A copy opened over plain http on your own network, such as `http://nas:3000`, can add projects, risks and scores. Add Project did nothing there.
 - Members of a team who use the app every day stay signed in. They were signed out after a week.
 - Two tabs, or two people, stay in step, and neither overwrites the other's changes. When they change different parts of one project, both changes are kept. An older tab asks for a reload instead of saving over newer data.

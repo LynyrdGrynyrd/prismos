@@ -7,8 +7,8 @@ import type { Page } from '@playwright/test';
 const LEFT_BEHIND = [
   // Firefox stops the page's requests before `pagehide`, and Next logs the one a link had started.
   /^Failed to fetch RSC payload for /,
-  // WebKit refuses a request started as the next page loads.
-  /^Fetch API cannot load .* due to access control checks\.$/,
+  // WebKit refuses the pages Next was still fetching ahead as the next one loads.
+  /^Fetch API cannot load .*[?&]_rsc=.* due to access control checks\.$/,
   // Firefox, for a font stopped halfway: NS_BINDING_ABORTED.
   /downloadable font: download failed .*status=2152398850/,
 ];
@@ -20,5 +20,6 @@ export function collectErrors(page: Page, errors: string[]): void {
     if (chromium || !LEFT_BEHIND.some((line) => line.test(text))) errors.push(text);
   };
   page.on('console', (message) => message.type() === 'error' && add(message.text()));
-  page.on('pageerror', (error) => add(error.message));
+  // Playwright cuts WebKit's text at its first colon, and calls the first half the error's name.
+  page.on('pageerror', (error) => add(`${error.name}: ${error.message}`));
 }
