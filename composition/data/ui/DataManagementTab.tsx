@@ -6,13 +6,13 @@ import { Download, Upload, FileSpreadsheet, Database, Trash2, Undo2 } from 'luci
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import { dataProblem } from '@/composition/data/data-problem';
-import { deletePreviousData, getPreviousDataInfo, readPreviousData, subscribePreviousData } from '@/composition/data/previous-data';
+import { deletePreviousData, getPreviousDataInfo, readPreviousData, subscribePreviousData, type PreviousUpdate } from '@/composition/data/previous-data';
 import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
 import { downloadCsv } from '@/shared/lib/download-csv';
 import { formatDate, todayIso } from '@/shared/lib/format-utils';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { exportPortfolio } from '@/composition/data/ui/export-portfolio';
-import { ReplaceAllDialog, undoUpdate } from '@/composition/data/ui/ReplaceAllDialog';
+import { ReplaceAllDialog } from '@/composition/data/ui/ReplaceAllDialog';
 import {
   clearAllRequest,
   csvUpdateRequest,
@@ -51,14 +51,13 @@ function exportCsv(): void {
 }
 
 /** The copy the last import, sample data, Start Fresh or Clear All kept: put it back, or delete it. */
-function PreviousDataCard({ onPutBack }: { onPutBack: (request: ReplaceAllRequest) => void }) {
+function PreviousDataCard({ onPutBack }: { onPutBack: (request: ReplaceAllRequest | PreviousUpdate) => void }) {
   const previous = useSyncExternalStore(subscribePreviousData, getPreviousDataInfo, () => null);
   if (!previous) return null;
 
   function putBack(): void {
     const copy = readPreviousData();
-    if (copy && 'writes' in copy) void undoUpdate(copy);
-    else if (copy) onPutBack(undoRequest(copy));
+    if (copy) onPutBack('writes' in copy ? copy : undoRequest(copy));
   }
 
   return (
@@ -101,7 +100,7 @@ export function DataManagementTab() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const csvFileInputRef = useRef<HTMLInputElement>(null);
   const updateInputRef = useRef<HTMLInputElement>(null);
-  const [request, setRequest] = useState<ReplaceAllRequest | ImportProblems | CsvUpdate | null>(null);
+  const [request, setRequest] = useState<ReplaceAllRequest | ImportProblems | CsvUpdate | PreviousUpdate | null>(null);
 
   function handleFile(event: ChangeEvent<HTMLInputElement>, kind: 'json' | 'csv' | 'update'): void {
     const file = event.target.files?.[0];

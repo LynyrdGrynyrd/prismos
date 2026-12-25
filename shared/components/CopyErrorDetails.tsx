@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type SyntheticEvent } from 'react';
 import { copyToClipboard } from '@/shared/lib/clipboard';
 import { NEW_ISSUE, errorDetails, issueUrl } from '@/shared/lib/error-details';
 
@@ -11,18 +11,22 @@ import { NEW_ISSUE, errorDetails, issueUrl } from '@/shared/lib/error-details';
  */
 export function CopyErrorDetails({ error, className, style }: { error: unknown; className?: string; style?: CSSProperties }) {
   const [state, setState] = useState<'idle' | 'copied' | 'refused'>('idle');
+  /** A middle click and "Open in new tab" follow the link without a click event. */
+  const fillIn = (event: SyntheticEvent<HTMLAnchorElement>) => {
+    event.currentTarget.href = issueUrl(error);
+  };
   return (
     <>
-      {/* The address is written as the link is followed: the server cannot know the page's path or browser. */}
+      {/* The address is written as the link is reached: the server cannot know the page's path or browser. */}
       <a
         href={NEW_ISSUE}
         target="_blank"
         rel="noopener noreferrer"
         className={className}
         style={style}
-        onClick={(event) => {
-          event.currentTarget.href = issueUrl(error);
-        }}
+        onPointerDown={fillIn}
+        onFocus={fillIn}
+        onClick={fillIn}
       >
         Report this problem
       </a>

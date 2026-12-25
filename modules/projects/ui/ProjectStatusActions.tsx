@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { canComplete, restoreClosedAt } from '@/modules/projects/model/project-lifecycle';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,8 +16,6 @@ import {
 } from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
 import { formatDate } from '@/shared/lib/format-utils';
-
-const RESTORE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
 interface ProjectStatusActionsProps {
   status: PrismProject['status'];
@@ -78,12 +77,7 @@ export function ProjectStatusActions({
     onStatusChange(next);
   };
 
-  // When the 30-day restore window closed, once it has.
-  const restoreClosedAt =
-    killedAt && mountedAt - new Date(killedAt).getTime() > RESTORE_WINDOW_MS
-      ? new Date(new Date(killedAt).getTime() + RESTORE_WINDOW_MS).toISOString()
-      : null;
-  const launched = stage === 'launch' || stage === 'post-launch';
+  const closedAt = restoreClosedAt(killedAt, mountedAt);
 
   const kill = (
     <ConfirmStatusChange
@@ -94,7 +88,7 @@ export function ProjectStatusActions({
       onConfirm={() => change('killed')}
     />
   );
-  const markComplete = launched && (
+  const markComplete = canComplete(stage) && (
     <ConfirmStatusChange
       label="Mark Complete"
       variant="outline"
@@ -140,12 +134,12 @@ export function ProjectStatusActions({
 
       {status === 'killed' && (
         <>
-          <Button variant="outline" size="sm" disabled={restoreClosedAt !== null} onClick={() => change('active')}>
+          <Button variant="outline" size="sm" disabled={closedAt !== null} onClick={() => change('active')}>
             Restore
           </Button>
           {/* On screen, not in a title: a disabled button takes no focus and touch shows no title. */}
-          {restoreClosedAt !== null && (
-            <p className="basis-full text-xs text-muted-foreground">Restore window closed {formatDate(restoreClosedAt)}</p>
+          {closedAt !== null && (
+            <p className="basis-full text-xs text-muted-foreground">Restore window closed {formatDate(closedAt)}</p>
           )}
         </>
       )}

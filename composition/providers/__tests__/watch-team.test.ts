@@ -6,7 +6,7 @@ vi.mock('@/platform/runtime/auth-flag', () => ({ isAuthEnabled: () => true }));
 import { createApiDAL } from '@/composition/data/dal-api';
 import { BASE_VERSION_HEADER, UNREAD_HEADER } from '@/composition/data/api/base-version';
 import { getUnreadRecords } from '@/composition/data/unread-records';
-import { DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
+import { DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
 import { useStore } from '@/composition/store';
 import { setDAL } from '@/composition/store/dal-provider';
 import { reloadSharedData } from '@/composition/store/reload-shared-data';
@@ -234,7 +234,49 @@ describe('showTeamChanges', () => {
   });
 });
 
+describe('what a take-in carries along', () => {
+  it('a new Ps model reaches every project shown', async () => {
+    const evaluation = { ...DEMO_PROJECTS.find(({ prismEvaluations }) => prismEvaluations.length > 0)!.prismEvaluations[0]! };
+    s.kinds.projects = [makeProject({ id: 'p1', updatedAt: T1, prismEvaluations: [{ ...evaluation, projectId: 'p1' }] })] as unknown as Row[];
+    await reloadSharedData();
+    expect(project()!.prismEvaluations[0]!.calculations.psModel).toBe('lookup');
+    s.portfolio = { ...s.portfolio, settings: { ...(s.portfolio['settings'] as object), psModel: { type: 'linear', linear: { slope: 1.2255, intercept: -22.56 } } }, updatedAt: T2 };
+    await showTeamChanges();
+    expect(project()!.prismEvaluations[0]!.calculations.psModel).toBe('linear');
+  });
+
+  it('another account on the same browser', async () => {
+    useStore.setState({ viewer: { id: 'someone-else', name: 'Ann' } });
+    await showTeamChanges();
+    expect(state().viewer).toEqual({ id: 'u1', name: 'Bob' });
+  });
+
+  it('waits for a load on its way: no request', async () => {
+    const list = gate(); s.hold.set('projects', list.until);
+    const loading = reloadSharedData(['projects']); await settle();
+    s.asked = [];
+    await showTeamChanges();
+    expect(s.asked).toEqual([]);
+    list.open(); await loading;
+  });
+});
+
 describe('watchTeam', () => {
+  it('rests while offline, asks at once when the network is back, and never waits longer than 10 minutes', async () => {
+    vi.useFakeTimers();
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const count = () => s.asked.filter((a) => a === 'GET versions').length;
+    const stop = watchTeam();
+    await vi.advanceTimersByTimeAsync(300_000); expect(count()).toBe(0);
+    online.mockReturnValue(true); s.fail.set('versions', 500);
+    window.dispatchEvent(new Event('online'));
+    await vi.advanceTimersByTimeAsync(0); expect(count()).toBe(1);
+    await vi.advanceTimersByTimeAsync(6 * 3_600_000);
+    const asked = count();
+    await vi.advanceTimersByTimeAsync(600_000); expect(count()).toBe(asked + 1);
+    stop();
+  });
+
   it('30 s, doubling while it fails, resting while hidden', async () => {
     vi.useFakeTimers();
     let visibility = 'visible';

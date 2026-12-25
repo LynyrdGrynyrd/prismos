@@ -124,11 +124,12 @@ describe('Add and Update from CSV', () => {
     const before = stored();
 
     await undo(success);
-    await waitFor(() => expect(error).toHaveBeenCalledWith('Nothing was undone. One of the projects has changed since.'));
+    await waitFor(() => expect(error).toHaveBeenCalledWith('Nothing was undone. One of the projects has records of its own now.'));
     expect(stored()).toEqual(before);
   });
 
   it('is put back from Settings too, once, and leaves what was edited since in other projects', async () => {
+    render(<h1 tabIndex={-1}>Settings</h1>);
     const { user, dialog } = await choose(EDITED());
     await user.click(confirm(dialog));
     const card = await screen.findByText(/^2 projects, changed by projects\.csv on /);
@@ -136,11 +137,49 @@ describe('Add and Update from CSV', () => {
     act(() => useStore.getState().updatePrismProject('proj-bio-tpe', { sponsor: 'Edited later' }));
 
     await user.click(screen.getByRole('button', { name: 'Put Back' }));
+    const question = await screen.findByRole('alertdialog', { name: 'Put back the projects from before projects.csv?' });
+    expect(question).toHaveAccessibleDescription('1 project to put back, 1 to remove');
+    expect(project(HFFR)?.financials.devCost).toBe(1_500_000);
+    await user.click(within(question).getByRole('button', { name: 'Put it back' }));
     await waitFor(() => expect(project(HFFR)?.financials.devCost).toBe(1_400_000));
     expect(project('proj-bio-tpe')?.sponsor).toBe('Edited later');
-    // A second click of a double click must find nothing to put back again.
     expect(screen.queryByRole('button', { name: 'Put Back' })).toBeNull();
+    // Its card went with the copy: the page heading takes the focus.
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
     expect(window.localStorage.getItem(PREVIOUS_DATA_KEY)).toBeNull();
+  });
+
+  it('names the project that changed when an update can no longer be put back', async () => {
+    const { user, dialog } = await choose(EDITED());
+    await user.click(confirm(dialog));
+    await waitFor(() => expect(success).toHaveBeenCalled());
+    savedElsewhere(HFFR, { name: 'Renamed by a colleague' });
+    await undo(success);
+    await waitFor(() => expect(error).toHaveBeenCalledWith('Nothing was undone. “Renamed by a colleague” has changed since.'));
+  });
+
+  it('Undo on the first of two updates takes back that one, and keeps the copy of the second', async () => {
+    const { user, dialog } = await choose(EDITED());
+    await user.click(confirm(dialog));
+    await waitFor(() => expect(success).toHaveBeenCalledTimes(1));
+    const first = { mock: { calls: [success.mock.calls[0]!] } };
+    await user.upload(screen.getByTestId('update-csv-file-input'), new File(['name,sponsor\nBio-Based TPE,Dana'], 'second.csv', { type: 'text/csv' }));
+    const second = useStore.getState().prismProjects.find(({ name }) => name === 'Bio-Based TPE');
+    await user.click(confirm(await screen.findByRole('alertdialog')));
+    await waitFor(() => expect(success).toHaveBeenCalledTimes(2));
+
+    await undo(first);
+    await waitFor(() => expect(project(HFFR)?.financials.devCost).toBe(1_400_000));
+    expect(useStore.getState().prismProjects.find(({ name }) => name === (second?.name ?? 'Bio-Based TPE'))?.sponsor).toBe('Dana');
+    expect(getPreviousDataInfo()).toMatchObject({ replacedBy: 'second.csv', isUpdate: true });
+  });
+
+  it('shows what the cells do not say, dates as dates and a blank as a dash', async () => {
+    const { dialog } = await choose('name,payoff_pv,target_launch_date,validation_cost\nHalogen-Free Flame-Retardant PA6,20000000,2029-02-03,0');
+    expect(within(dialog).getByRole('rowheader', { name: 'Halogen-Free Flame-Retardant PA6' })).toBeInTheDocument();
+    expect(within(dialog).getByText('Replaces 6 yearly cash flows')).toBeInTheDocument();
+    expect(within(dialog).getByRole('row', { name: /^target_launch_date .* Feb 3, 2029$/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole('row', { name: /^validation_cost \S+ \$0$/ })).toBeInTheDocument();
   });
 
   it('says that the copy an earlier replace kept goes', async () => {
@@ -169,13 +208,27 @@ describe('Add and Update from CSV', () => {
     await reloadSharedData();
   });
 
+  it('counts what the projects grow by as well as the copy: it says there is no room, and the update still goes in', async () => {
+    const text = `name,description\n${useStore.getState().prismProjects.map(({ name }) => `"${name}",${'long '.repeat(600)}`).join('\n')}`;
+    window.localStorage.setItem('filler', 'x'.repeat(5_000_000 - Object.values(stored()).join('').length - 62_000));
+    const { user, dialog } = await choose(text);
+    expect(within(dialog).getByText(/no room to keep a copy/)).toBeInTheDocument();
+    await user.click(confirm(dialog));
+    await waitFor(() => expect(success).toHaveBeenCalledWith('projects.csv: 11 projects updated'));
+  });
+
   it('without room for a copy, says it cannot be undone, stores the list and leaves the older copy', async () => {
+    await replaceAll(emptySnapshot(materials.portfolio.settings));
+    await replaceAll(demoSnapshot(materials), { replacedBy: 'portfolio.json' });
+    await reloadSharedData();
+    const older = window.localStorage.getItem(PREVIOUS_DATA_KEY);
+    expect(older).toContain('portfolio.json');
     window.localStorage.setItem('filler', 'x'.repeat(5_000_000 - Object.values(stored()).join('').length - 5_000));
     const { user, dialog } = await choose(EDITED());
     expect(within(dialog).getByText(/no room to keep a copy/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/The copy from before/)).toBeNull();
     await user.click(confirm(dialog));
     await waitFor(() => expect(success).toHaveBeenCalledWith('projects.csv: 1 project updated, 1 added'));
-    expect(window.localStorage.getItem(PREVIOUS_DATA_KEY)).toBeNull();
-    expect(getPreviousDataInfo()).toBeNull();
+    expect(window.localStorage.getItem(PREVIOUS_DATA_KEY)).toBe(older);
   });
 });

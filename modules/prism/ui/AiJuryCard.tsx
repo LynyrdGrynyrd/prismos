@@ -545,7 +545,7 @@ function SetModelForm({ raterName, listId, onSet }: { raterName: string; listId:
     if (model.trim() !== '') onSet(model.trim());
   };
   return (
-    <form onSubmit={submit} className="flex items-center gap-1.5">
+    <form onSubmit={submit} data-editing={model.trim() !== ''} className="flex items-center gap-1.5">
       <Input
         aria-label={`Model for ${raterName}`}
         list={listId}

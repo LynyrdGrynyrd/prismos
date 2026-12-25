@@ -37,6 +37,8 @@ const SAVED_BY: Record<string, (csv: string) => string> = {
         return /^payoff_pv$|_cost$/.test(header) ? `$${Number(cell).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : cell;
       }),
     ),
+  'Excel for Mac in the US, with two-digit years': (csv) =>
+    write(eachCell(parse(csv), (cell, header) => (header.endsWith('_date') ? cell.replace(/^\d\d(\d\d)-0?(\d+)-0?(\d+)$/, '$2/$3/$1') : cell))),
   'Excel in Germany': (csv) =>
     write(
       eachCell(parse(csv), (cell, header) => (header.endsWith('_date') ? cell.replace(/^(\d+)-(\d+)-(\d+)$/, '$3.$2.$1') : /^\d+\.\d+$/.test(cell) ? cell.replace('.', ',') : cell)),
@@ -78,7 +80,7 @@ describe('a file that was exported and saved again', () => {
   }
 
   it('changes nothing the second time an edited file is imported', () => {
-    const csv = `${edited(HFFR, { development_cost: '1234567.5', payoff_pv: '20000000' })}\r\nBrand new,x,development,3`;
+    const csv = `${edited(HFFR, { development_cost: '1234567.5', payoff_pv: '20000000' })}\r\nBrand new,x,development,3,,,,,,0`;
     const { changes, projects } = update(csv);
     const after = [...materials.map((project) => changes.find(({ before }) => before.id === project.id)?.after ?? project), ...projects];
     expect(update(csv, after)).toMatchObject({ changes: [], projects: [], unchanged: materials.length + 1 });
@@ -163,6 +165,62 @@ describe('what an edited cell changes', () => {
     const stored = [dated('a', '2027-03-10'), dated('b', '2027-06-25'), dated('c', '2027-06-05')];
     expect(only('name,next_gate_date\na,03.10.2027\nb,25.06.2027', stored).after.nextGateDate).toBe('2027-10-03');
     expect(problemsOf('name,next_gate_date\na,03.10.2027\nc,05.06.2027', stored)).toHaveLength(2);
+  });
+});
+
+describe('dates and cells that would be read wrongly in silence', () => {
+  const dated = (id: string, nextGateDate: string) => derived(makeProject({ id, name: id, nextGateDate }));
+
+  it('one date typed in the order of another country moves no other date', () => {
+    const stored = [dated('a', '2027-03-04'), dated('b', '2027-05-06'), dated('c', '2027-01-20'), dated('d', '2027-02-15')];
+    // Month first, as c still shows; 25/12 was typed day first over d.
+    const { before, after } = only('name,next_gate_date\na,3/4/2027\nb,5/6/2027\nc,1/20/2027\nd,25/12/2027', stored);
+    expect([before.name, after.nextGateDate]).toEqual(['d', '2027-12-25']);
+    // With nothing untouched to go by, it asks.
+    expect(problemsOf('name,next_gate_date\na,3/4/2027\nd,25/12/2027', stored)).toEqual(['next_gate_date: “3/4/2027” could be two dates. Write it as YYYY-MM-DD.']);
+  });
+
+  it('a two-digit year is read only where it is the year of the stored date', () => {
+    const stored = [dated('a', '2027-03-20')];
+    expect(only('name,next_gate_date\na,3/21/27', stored).after.nextGateDate).toBe('2027-03-21');
+    expect(problemsOf('name,next_gate_date\na,3/20/28', stored)).toEqual(['next_gate_date: “3/20/28” is not a date. Write it as YYYY-MM-DD.']);
+  });
+
+  it('a cell past the last column stops the file: 600,000 without quotes would be stored as $600', () => {
+    expect(problemsOf(`name,development_cost\n${HFFR},600,000`)).toEqual(['column 3: “000” is past the last column. An amount such as 600,000 needs quotes, or no comma.']);
+    expect(update(`name,development_cost,,\n${HFFR},1400000,,`).changes).toEqual([]);
+  });
+
+  it('names a column without a name when a cell in it says something', () => {
+    expect(update(`name,trl,\n${HFFR},,ask Dana`).notes).toEqual(['Not read: column 3.']);
+  });
+});
+
+describe('what the project page refuses, a file cannot do', () => {
+  const at = (change: Partial<PrismProject>) => derived(makeProject({ name: 'A', ...change }));
+
+  it('completes a project only in launch or post-launch', () => {
+    expect(problemsOf('name,status\nA,completed', [at({ stage: 'development', gateNumber: 3 })])).toEqual(['status: A project can be completed only in launch or post-launch.']);
+    expect(only('name,status\nA,completed', [at({ stage: 'launch', gateNumber: 5 })]).after.status).toBe('completed');
+  });
+
+  it('restores a killed project for 30 days, and moves no stage while it is killed', () => {
+    const killed = (days: number) => at({ status: 'killed', stage: 'launch', gateNumber: 5, killedAt: new Date(Date.now() - days * 86_400_000).toISOString() });
+    expect(only('name,status\nA,active', [killed(29)]).after.status).toBe('active');
+    expect(problemsOf('name,status\nA,active', [killed(31)])).toEqual(['status: The project was killed more than 30 days ago and can no longer be restored.']);
+    expect(problemsOf('name,stage\nA,post-launch', [killed(1)])).toEqual(['stage: The project is killed. Make it active before you move its stage.']);
+  });
+
+  it('puts no launch before the start', () => {
+    const stored = [at({ startDate: '2027-01-10', targetLaunchDate: '2027-06-01' })];
+    expect(problemsOf('name,target_launch_date\nA,2027-01-09', stored)).toEqual(['target_launch_date: The launch is before the start date.']);
+    expect(problemsOf('name,start_date\nA,2027-06-02', stored)).toEqual(['target_launch_date: The launch is before the start date.']);
+  });
+
+  it('edits no project in a stage its process lacks, but lets its untouched row pass', () => {
+    const stored = [at({ processVariant: 'td', trackType: 'technology-development', stage: 'testing', gateNumber: 4 })];
+    expect(update(exportProjectsToCsv(stored), stored)).toMatchObject({ changes: [], unchanged: 1 });
+    expect(problemsOf('name,sponsor\nA,Dana', stored)).toHaveLength(1);
   });
 });
 

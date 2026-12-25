@@ -110,6 +110,8 @@ describe('AiJuryCard', () => {
     const row = screen.getByRole('row', { name: /^legacy run/ });
     expect(row).toHaveTextContent('Not in jury: model not recorded');
     fireEvent.change(within(row).getByRole('combobox', { name: 'Model for legacy run' }), { target: { value: 'Gemini' } });
+    // Typed and not saved: a colleague's change must not take the form away (composition/providers/watch-team.ts).
+    expect(row.querySelector('[data-editing="true"]')).not.toBeNull();
     fireEvent.click(within(row).getByRole('button', { name: 'Set model' }));
     expect(store.setPrismRaterModel).toHaveBeenCalledWith('p1', 'e1', 'legacy', 'Gemini');
   });

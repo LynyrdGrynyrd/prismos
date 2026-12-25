@@ -8,7 +8,7 @@ Five people, 45 minutes each, one at a time. Pick people who sit in gate meeting
 
 ## Before they start
 
-Open https://prism-os.netlify.app in a private window on their computer, not yours. Ask if you can record the screen. Then say this, and mean it:
+Open https://prism-os.netlify.app in a private window on their computer, not yours. Ask if you can record the screen. Send them a spreadsheet of ten made-up projects with column names of its own, and have it on their desktop for task 6. Then say this, and mean it:
 
 > I'm testing the tool, not you. Think out loud. If you get stuck I'll wait a while before I help, because where you get stuck is what I came for.
 

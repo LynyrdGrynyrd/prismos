@@ -47,6 +47,8 @@ export interface CsvUpdate {
   /** How many of its rows say what is stored. */
   unchanged: number;
   notes: readonly string[];
+  /** What the copy an earlier replace left goes by, when this update's takes its place. */
+  replacesCopyFrom?: string;
 }
 
 /** Whose data a replace rewrites: in DB mode the team's, on the server, not this browser's. */
@@ -183,7 +185,7 @@ export async function csvUpdateRequest(file: File): Promise<CsvUpdate | ImportPr
     notes: [
       ...notes,
       ...(sample ? [`The sample projects stay beside the new ones: ${sample.label}.`] : []),
-      ...(kept && !kept.isUpdate ? [`The copy from before ${kept.replacedBy} goes: only the last one is kept.`] : []),
     ],
+    ...(kept && !kept.isUpdate && { replacesCopyFrom: kept.replacedBy }),
   };
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -162,9 +162,17 @@ describe('GateMonitorPanel', () => {
     expect(message).toBe('Gate review requested for Chemically Recycled PE.');
     const action = (options as { action: { label: string; onClick: () => void } }).action;
     expect(action.label).toBe('Undo');
-    action.onClick();
+    act(() => action.onClick());
     expect(updatePrismProject).toHaveBeenLastCalledWith('cpe', { gateReviewRequestedAt: undefined });
     updatePrismProject.mockReset();
+
+    // A colleague's request, later, while this person types elsewhere on the page.
+    const elsewhere = document.body.appendChild(document.createElement('textarea'));
+    onTestFinished(() => elsewhere.remove());
+    elsewhere.focus();
+    act(() => useStore.setState((state) => ({ prismProjects: state.prismProjects.map((p) => ({ ...p, gateReviewRequestedAt: '2026-12-11' })) })));
+    expect(screen.getByText('Review requested Dec 11, 2026')).toBeInTheDocument();
+    expect(elsewhere).toHaveFocus();
   });
 
   it('offers no request to a role that may not change the project', () => {

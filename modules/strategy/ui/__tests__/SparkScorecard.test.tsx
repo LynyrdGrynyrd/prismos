@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
@@ -51,6 +51,24 @@ describe('SparkScorecard', () => {
     const [stored] = await localStorageDAL.scorecards.list();
     expect(stored).toMatchObject({ projectId: 'ai', kind: 'spark-2025', gateNumber: 3 });
     expect(stored?.raters[0]?.scores).toEqual(Object.fromEntries(SPARK_ITEM_IDS.map((id, i) => [id, values[i]])));
+  });
+
+  it('a colleague who removes the open rater leaves nobody open: the next tap lands in no other row', async () => {
+    const user = userEvent.setup();
+    const [item] = SPARK_ITEM_IDS;
+    const rater = (id: string, name: string, scores: Record<string, number>) => ({ id, name, role: 'gatekeeper' as const, scores, scoredAt: '2026-12-01T00:00:00.000Z' });
+    const record = (raters: ScorecardRecord['raters']): ScorecardRecord => ({ id: 'sc', projectId: 'ai', kind: 'spark-2025', gateNumber: 3, raters, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' });
+    const [ann, lee] = [rater('ann', 'Ann', { [item!]: 3 }), rater('lee', 'Lee', {})];
+    useStore.setState({ scorecards: [record([lee, ann])] });
+    render(<SparkScorecard project={TOOL} />);
+    // Lee's row is the one open; nobody chose it by hand. The first tap makes it this page's.
+    const tap = (score: number) => user.click(within(screen.getByRole('toolbar', { name: SPARK_CRITERIA[0]!.name })).getByRole('button', { name: `Score ${score} of 10` }));
+    await tap(8);
+    act(() => useStore.setState({ scorecards: [record([ann])] }));
+
+    if (screen.queryByRole('toolbar', { name: SPARK_CRITERIA[0]!.name })) await tap(9);
+    expect(useStore.getState().scorecards[0]!.raters).toEqual([ann]);
+    expect(screen.queryByText('No raters yet.')).toBeNull();
   });
 
   it('says Below 65, with an icon, and shows no total until all seven are scored', () => {

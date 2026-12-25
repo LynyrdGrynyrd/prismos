@@ -8,7 +8,13 @@ import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { DEFAULT_PORTFOLIO_SETTINGS } from '@/modules/portfolio/model';
 import { BucketTargetsCard } from '@/modules/strategy/ui/BucketTargetsCard';
 import { RaterNameForm } from '@/modules/prism/ui/RaterNameForm';
-import { AmountField } from '@/modules/financials/ui/saved-field';
+import { AmountField, PercentField } from '@/modules/financials/ui/saved-field';
+import { GateCriteriaSettings } from '@/modules/gates/ui/GateCriteriaSettings';
+import { PortfolioSettingsTab } from '@/modules/portfolio/ui/PortfolioSettingsTab';
+import { RiskForm } from '@/modules/projects/ui/risks/RiskForm';
+import { AddCustomerForm, TrialForm } from '@/modules/qualification/ui/qualification-forms';
+import { AlertDialog, AlertDialogContent, AlertDialogTitle } from '@/shared/ui/alert-dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
 import { usePrismScoringSession } from '@/modules/prism/ui/use-prism-scoring-session';
 
 const half = () => document.querySelector(HALF_DONE) !== null;
@@ -50,6 +56,30 @@ describe('the page holds still while', () => {
     fireEvent.change(screen.getByLabelText('Cost'), { target: { value: '30' } });
     expect(half()).toBe(true);
     fireEvent.blur(screen.getByLabelText('Cost'));
+    expect(half()).toBe(false);
+  });
+
+  it.each([
+    ['a percent', () => <PercentField aria-label="Field" value={0.5} onSave={() => {}} />],
+    ['portfolio settings', () => <PortfolioSettingsTab />],
+    ['gate criteria', () => <GateCriteriaSettings />],
+  ])('%s holds from the first key, not before', (_name, form) => {
+    const { container } = render(form());
+    expect(half()).toBe(false);
+    fireEvent.change(container.querySelector('input, textarea')!, { target: { value: '7' } });
+    expect(half()).toBe(true);
+  });
+
+  it.each([
+    ['a risk', () => <RiskForm onSave={async () => {}} onCancel={() => {}} />],
+    ['a new customer', () => <AddCustomerForm onAdd={() => {}} onCancel={() => {}} />],
+    ['a trial', () => <TrialForm customer="Acme" onLog={() => {}} onCancel={() => {}} />],
+    ['a question', () => <AlertDialog open><AlertDialogContent aria-describedby={undefined}><AlertDialogTitle>Sure?</AlertDialogTitle></AlertDialogContent></AlertDialog>],
+    ['a dialog', () => <Dialog open><DialogContent aria-describedby={undefined}><DialogTitle>Edit</DialogTitle></DialogContent></Dialog>],
+  ])('%s holds for as long as it is open', (_name, form) => {
+    const { unmount } = render(form());
+    expect(half()).toBe(true);
+    unmount();
     expect(half()).toBe(false);
   });
 

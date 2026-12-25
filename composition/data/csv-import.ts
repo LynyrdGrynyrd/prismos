@@ -7,7 +7,7 @@
  */
 
 import { withCost } from '@/modules/financials/model';
-import { EVEN_PROBABILITIES, PROJECT_NAME_MAX, PROCESS_VARIANT_LABELS, capProjectName, chancesUntouched, deriveFinancials, isActiveProject, isProductProject, missingCosts, newFinancials, newProject, noEcvReason, type PrismProject } from '@/modules/projects/model';
+import { EVEN_PROBABILITIES, PROJECT_NAME_MAX, PROCESS_VARIANT_LABELS, capProjectName, chancesUntouched, deriveFinancials, isActiveProject, isProductProject, missingCosts, newFinancials, newProject, noEcvReason, statusRefusal, type PrismProject } from '@/modules/projects/model';
 import {
   StageGateStageSchema,
   PrismProjectSchema,
@@ -111,6 +111,7 @@ const COST_COLUMNS = [
   ['feasibilityCost', 'feasibility_cost'],
 ] as const;
 const DATE_FIELDS = { start_date: 'startDate', next_gate_date: 'nextGateDate', target_launch_date: 'targetLaunchDate' } as const;
+const isDateColumn = (column: string): column is keyof typeof DATE_FIELDS => column in DATE_FIELDS;
 const AMOUNT_COLUMNS = ['payoff_pv', 'development_cost', 'validation_cost', 'commercialization_cost', 'feasibility_cost'] as const;
 
 /** "On Hold", "on_hold" and "ON-HOLD" are all on-hold, and "Payoff PV" is payoff_pv. */
@@ -182,17 +183,20 @@ function readsOnlyAs({ text }: DateCell, first: DateOrder): boolean {
   return first === 'month' ? Number(a) <= 12 && Number(b) > 12 : Number(a) > 12 && Number(b) <= 12;
 }
 
+/** Whether a date is the stored one when read this way, so nobody has typed over it. */
+const isStoredAs = ({ text, was }: DateCell, first: DateOrder): boolean => was !== undefined && parseDate(text, first) === was;
+
 /** Whether a date with two readings, such as 3/4/2027, is the stored one when read this way. */
-function isStoredDateAs({ text, was }: DateCell, first: DateOrder): boolean {
-  return was !== undefined && parseDate(text, undefined) === 'ambiguous' && parseDate(text, first) === was;
-}
+const isStoredOnlyAs = (date: DateCell, first: DateOrder): boolean => parseDate(date.text, undefined) === 'ambiguous' && isStoredAs(date, first);
 
 /**
- * Which part a file writes first, with the date that shows it. The stored dates are asked only when
- * every date has two readings. Null when no date shows it, or two disagree.
+ * Which part a file writes first, with the date that shows it. A date nobody has touched settles it, over
+ * one typed in the order of another country. Null when no date shows it, or two disagree.
  */
 function dateOrder(dates: readonly DateCell[]): { first: DateOrder; shownBy: string } | null {
-  for (const shows of [readsOnlyAs, isStoredDateAs]) {
+  const untouched = (date: DateCell, first: DateOrder) => readsOnlyAs(date, first) && isStoredAs(date, first);
+  const any = (date: DateCell, first: DateOrder) => readsOnlyAs(date, first) || isStoredOnlyAs(date, first);
+  for (const shows of [untouched, any]) {
     const monthFirst = dates.find((date) => shows(date, 'month'));
     const dayFirst = dates.find((date) => shows(date, 'day'));
     if (monthFirst && dayFirst) return null;
@@ -214,6 +218,12 @@ function parseDate(text: string, order: DateOrder | undefined): string | 'ambigu
   const [a, b, y] = [Number(first), Number(second), Number(last)];
   if (a <= 12 && b <= 12 && a !== b && order === undefined) return 'ambiguous';
   return a > 12 || (order === 'day' && b <= 12) ? isoDate(y, b, a) : isoDate(y, a, b);
+}
+
+/** 3/4/27 with the year of the stored date, when that ends in 27 too: some spreadsheets write two digits. Any other is left, to be refused. */
+function withStoredYear(text: string, was: string | undefined): string {
+  const [, dayAndMonth, year] = /^(\d{1,2}[-/.]\d{1,2}[-/.])(\d{2})$/.exec(text) ?? [];
+  return dayAndMonth !== undefined && was?.slice(2, 4) === year ? dayAndMonth + was!.slice(0, 4) : text;
 }
 
 function isoDate(year: number, month: number, day: number): string | null {
@@ -297,7 +307,10 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
 
   const dates = namedRows.flatMap((row) => {
     const [project] = storedAs(row);
-    return DATE_COLUMNS.map((column) => ({ text: cellAt(row, at.get(column)), was: project?.[DATE_FIELDS[column]] }));
+    return DATE_COLUMNS.map((column) => {
+      const was = project?.[DATE_FIELDS[column]];
+      return { text: withStoredYear(cellAt(row, at.get(column)), was), was };
+    });
   });
   const order = dateOrder(dates);
 
@@ -324,10 +337,14 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
   let unchanged = 0;
   const problems: CsvProblem[] = [];
   const notes: string[] = [];
-  if (notRead.length > 0) notes.push(`Not read: ${notRead.join(', ')}.`);
+  // A comment typed beside the table: the spreadsheet widens every row for it, the header with a blank.
+  const unnamed = stored ? header.flatMap((name, index) => (name === '' && namedRows.some((row) => cellAt(row, index) !== '') ? [`column ${index + 1}`] : [])) : [];
+  if (notRead.length + unnamed.length > 0) notes.push(`Not read: ${[...notRead, ...unnamed].join(', ')}.`);
   if (addsProjects && notThere.length > 0) notes.push(`Not in the file, so left blank or at the default${stored ? ' in new projects' : ''}: ${notThere.join(', ')}.`);
   notes.push(...header.flatMap((name) => OLD_NAME_NOTES[bare(name)] ?? []));
   if (order && dates.some(({ text }) => parseDate(text, undefined) === 'ambiguous')) notes.push(`Dates are read ${order.first} first, as ${order.shownBy} shows.`);
+
+  const noStage = ({ processVariant }: PrismProject, stage: string) => `The ${PROCESS_VARIANT_LABELS[processVariant]} process has no ${stage} stage.`;
 
   /**
    * A row's cells in `columns` as a new project, or on top of `before`, the stored one it names. Also the
@@ -337,7 +354,8 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
     const found: CsvProblem[] = [];
     /** A cell's text; blank too when it says what the export wrote, which is no edit. */
     const cell = (column: Column): string => {
-      const text = columns.includes(column) ? cellAt(row, at.get(column)) : '';
+      const written = columns.includes(column) ? cellAt(row, at.get(column)) : '';
+      const text = isDateColumn(column) ? withStoredYear(written, before?.[DATE_FIELDS[column]]) : written;
       const isPt = holdsPt && column === 'prob_development';
       return before && !isPt && text === clean(exportedCell(before, column) ?? '') ? '' : text;
     };
@@ -359,13 +377,18 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
     const gateNumber = openingGate('full', stage);
     const gate = cell('gate_number');
     if (before) {
-      if (!stagesFor(before.processVariant).includes(stage)) report('stage', `The ${PROCESS_VARIANT_LABELS[before.processVariant]} process has no ${stage} stage.`);
-      else if (!allowedStageMoves(before).includes(stage)) report('stage', `The project is in ${before.stage}. Moving it to ${stage} takes a gate decision.`);
+      if (stage !== before.stage) {
+        if (!stagesFor(before.processVariant).includes(stage)) report('stage', noStage(before, stage));
+        else if (!isActiveProject(before)) report('stage', `The project is ${before.status}. Make it active before you move its stage.`);
+        else if (!allowedStageMoves(before).includes(stage)) report('stage', `The project is in ${before.stage}. Moving it to ${stage} takes a gate decision.`);
+      }
       if (gate !== '' && Number(gate) !== before.gateNumber) report('gate_number', `The project is at Gate ${before.gateNumber}. A gate decision moves it.`);
     } else if (gate !== '' && found.length === 0 && Number(gate) !== gateNumber) {
       report('gate_number', `Gate “${gate}” does not open the ${stage} stage; Gate ${gateNumber} does.`);
     }
     const status = choice('status', PrismProjectStatusSchema.options, before?.status ?? 'active');
+    const refusedStatus = before && statusRefusal({ ...before, stage }, status);
+    if (refusedStatus) report('status', refusedStatus);
     const innovationType = choice('innovation_type', InnovationTypeSchema.options, before?.innovationType ?? 'incremental');
     if (before && !isProductProject(before)) {
       if (cell('innovation_type') !== '') report('innovation_type', 'An AI-adoption project has no innovation type.');
@@ -434,6 +457,8 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
     const startDate = date('start_date');
     const nextGateDate = date('next_gate_date');
     const targetLaunchDate = date('target_launch_date');
+    const [starts, launches] = [startDate ?? before?.startDate, targetLaunchDate ?? before?.targetLaunchDate];
+    if (before && (startDate || targetLaunchDate) && starts && launches && launches < starts) report('target_launch_date', 'The launch is before the start date.');
 
     const lead = cell('lead') || (before?.lead ?? '');
     const fields = {
@@ -451,7 +476,7 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
         ...costed,
         ...probabilities,
         // One sum, so it takes the place of whatever the project's yearly cash flows were.
-        ...(payoff !== null && { cashFlows: payoff === 0 && !before ? [] : [{ year: 0, amount: payoff }], pv: payoff }),
+        ...(payoff !== null && { cashFlows: payoff === 0 && !stored ? [] : [{ year: 0, amount: payoff }], pv: payoff }),
         // Probabilities the file gives are entered estimates; blank ones are the defaults.
         ...(PROBABILITY_COLUMNS.some((column) => cell(column)) ? { probabilitiesSetAt: now } : {}),
       },
@@ -486,6 +511,10 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
     const changed = filled.filter((column) => exportedCell(project, column) !== exportedCell(before, column));
     if (changed.length === 0) return { found, change: null };
     const after = readRow(row, rowNumber, before, changed).project;
+    // Its page takes no edit either while it stands there; a row that changes nothing passes.
+    if (after.stage === before.stage && !stagesFor(before.processVariant).includes(before.stage)) {
+      found.push({ row: rowNumber, project: before.name, column: named('stage'), problem: noStage(before, before.stage) });
+    }
 
     const warnings: string[] = [];
     // The export's own `updatedAt` column; a date a spreadsheet has rewritten no longer ends in Z, and is not compared.
@@ -518,6 +547,12 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
     const reportName = (problem: string): void => {
       problems.push({ row: rowNumber, project: capProjectName(fullName), column: named('name'), problem });
     };
+    const extra = stored ? row.findIndex((cell, i) => i >= header.length && cell.trim() !== '') : -1;
+    if (extra !== -1) {
+      const problem = `“${row[extra]!.trim()}” is past the last column. An amount such as 600,000 needs quotes, or no comma.`;
+      problems.push({ row: rowNumber, project: capProjectName(fullName), column: `column ${extra + 1}`, problem });
+      continue;
+    }
     const key = nameKey(fullName);
     const matches = storedAs(row);
     if (matches.length > 1) {

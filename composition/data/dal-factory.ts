@@ -13,13 +13,16 @@ import { createApiDAL } from './dal-api';
 import { localStorageDAL } from './dal-client';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
+/** One for the page: it holds the version of every record read, which Try again must not forget. */
+let apiDAL: DataAccessLayer | undefined;
+
 export function createDAL(): DataAccessLayer {
   if (typeof window === 'undefined') {
     throw new Error('createDAL() is client-only. Use createDrizzleDAL() on the server.');
   }
 
   if (isAuthEnabled()) {
-    return createApiDAL();
+    return (apiDAL ??= createApiDAL());
   }
 
   return localStorageDAL;

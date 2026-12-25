@@ -28,8 +28,13 @@ const HEAD = 'pt-3 text-left font-semibold wrap-anywhere';
 
 /** What a CSV file changes, each old value beside the new one, before any of it is stored. The list does not change while it is open: storing it is refused once one of its projects has. */
 export function CsvUpdateContent({ update, onConfirm, ...focus }: { update: CsvUpdate; onConfirm: (keepCopy: boolean) => void } & FocusHandlers) {
-  const { file, added, changes, unchanged, notes } = update;
-  const [hasRoom] = useState(() => hasRoomForCopy([changes.map(({ before }) => before), added]));
+  const { file, added, changes, unchanged, notes, replacesCopyFrom } = update;
+  const [hasRoom] = useState(() => {
+    const size = (value: unknown) => JSON.stringify(value).length;
+    const growth = size(changes.map(({ after }) => after)) - size(changes.map(({ before }) => before));
+    const copy = [...changes.map(({ before }) => ({ id: before.id, base: before.updatedAt, project: before })), ...added.map(({ id, updatedAt }) => ({ id, base: updatedAt, project: null }))];
+    return hasRoomForCopy([copy, added, ' '.repeat(Math.max(0, growth))]);
+  });
   const isNothing = changes.length + added.length === 0;
   return (
     <AlertDialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto" {...focus}>
@@ -86,7 +91,7 @@ export function CsvUpdateContent({ update, onConfirm, ...focus }: { update: CsvU
           </table>
         </ScrollRegion>
       )}
-      <Notes notes={notes} />
+      <Notes notes={hasRoom && replacesCopyFrom !== undefined ? [...notes, `The copy from before ${replacesCopyFrom} goes: only the last one is kept.`] : notes} />
       {isNothing ? (
         <AlertDialogFooter>
           <AlertDialogCancel>Close</AlertDialogCancel>

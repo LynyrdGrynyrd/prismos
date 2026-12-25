@@ -165,7 +165,8 @@ export function ScorecardPanel({
   const raters = scorecard?.raters ?? [];
   const canChange = (rater: ScorecardRater) => canScore && (self === null || rater.userId === self.id);
   const [chosenId, setChosenId] = useState<string | null>(null);
-  const selected = raters.find((rater) => rater.id === chosenId) ?? raters.find(canChange) ?? raters[0];
+  // A rater a colleague removed leaves nobody selected: the next tap must not land in another's row.
+  const selected = chosenId === null ? (raters.find(canChange) ?? raters[0]) : raters.find((rater) => rater.id === chosenId);
 
   const means = gatekeeperMeans(raters, itemIds);
   const total = totalOf(means);
@@ -178,6 +179,7 @@ export function ScorecardPanel({
 
   const score = (itemId: string, value: number) => {
     if (!selected) return;
+    setChosenId(selected.id);
     saveScorecardRater(project.id, kind, gate, {
       ...selected,
       scores: { ...selected.scores, [itemId]: value },
@@ -312,7 +314,7 @@ export function ScorecardPanel({
               </CardContent>
             </Card>
           ) : (
-            <p className="text-sm text-muted-foreground">No raters yet.</p>
+            raters.length === 0 && <p className="text-sm text-muted-foreground">No raters yet.</p>
           )}
         </div>
 

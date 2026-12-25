@@ -69,7 +69,10 @@ export function usePrismScoringSession(projectId: string) {
   const [chosenId, setChosenId] = useState<string | null>(null);
   const openRater =
     raters.find((rater) => rater.id === chosenId) ?? (canScore ? raters.find((rater) => rater.id === (own?.id ?? NOT_STARTED)) : undefined) ?? raters[0]!;
-  const mayScore = canScore && mayScoreCard(openRater, member);
+  // The chosen card went, taken away by a colleague: the next tap must not land on the one shown instead.
+  const isGone = chosenId !== null && chosenId !== NOT_STARTED && chosenId !== openRater.id;
+  const isOwnToScore = canScore && mayScoreCard(openRater, member);
+  const mayScore = isOwnToScore && !isGone;
   const startedHere = useRef<string | null>(null);
 
   // Each rater's own results: the open card shows these, never the team's, so nobody scores toward a colleague.
@@ -87,7 +90,7 @@ export function usePrismScoringSession(projectId: string) {
   // Nobody scores toward a colleague: a member sees another's card once their own is complete, and an
   // unfinished card shows no team score. A director who only runs the session has no card to finish.
   const ownDone = cards.some((candidate) => candidate.rater.id === own?.id && isDone(candidate));
-  const cardHidden = canScore && !mayScore && !ownDone && !(mayEdit && !own);
+  const cardHidden = canScore && !isOwnToScore && !ownDone && !(mayEdit && !own);
   const openCard = cardHidden ? { ...card, calculations: { ...EMPTY_CALCULATIONS, scoredCriteria: card.calculations.scoredCriteria } } : card;
   const teamHidden =
     !cardHidden &&

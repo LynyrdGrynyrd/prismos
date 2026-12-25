@@ -9,7 +9,7 @@ import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { DalHttpError, StorageFullError } from '@/composition/store/dal-provider';
 import { replaceProblem } from '@/composition/data/data-problem';
 import { placeOf } from '@/composition/data/import-export';
-import { hasRoomForCopy, readPreviousData, type PreviousUpdate } from '@/composition/data/previous-data';
+import { getPreviousDataInfo, hasRoomForCopy, readPreviousData, type PreviousUpdate } from '@/composition/data/previous-data';
 import { replaceAll } from '@/composition/data/replace-all';
 import { saveProjects } from '@/composition/data/save-projects';
 import { savesSettled } from '@/composition/store/shared-records';
@@ -60,7 +60,7 @@ const inAll = (projects: readonly SnapshotProject[], count: (project: SnapshotPr
 
 type Counts = Record<(typeof ENTITIES)[number]['key'], number>;
 
-/** How long the toast that offers Undo stays; Settings, Data Management offers it until the next replace. */
+/** How long the toast that offers Undo stays; Settings, Data Management offers it until the next replace or CSV update. */
 const UNDO_TOAST_MS = 10_000;
 
 /** The version of everything the store holds: a record added, changed or deleted gives another text. */
@@ -119,16 +119,27 @@ function applyCsvUpdate({ file, added, changes }: CsvUpdate, keepCopy: boolean):
 }
 
 /** Puts back what a CSV update changed, all or none: nothing once one of its projects has changed since. */
-export async function undoUpdate({ writes, replacedBy }: PreviousUpdate): Promise<void> {
+async function undoUpdate({ writes, replacedBy, replacedAt }: PreviousUpdate): Promise<void> {
   await storeAndSay({
     write: async () => {
-      await saveProjects(writes, 'drop');
+      // The kept copy is a later update's when two were made in a row: that one stays.
+      await saveProjects(writes, getPreviousDataInfo()?.replacedAt === replacedAt ? 'drop' : 'leave');
       return false;
     },
     done: `The projects are as before ${replacedBy}`,
     failed: 'Nothing was undone.',
-    refusal: (error) => (isChanged(error) ? 'One of the projects has changed since.' : refusalOf(error)),
+    refusal: (error) => (isChanged(error) ? changedSince(writes) : refusalOf(error)),
   });
+}
+
+/** Names the projects that are no longer the copy a write was made from, as the store has them. */
+function changedSince(writes: PreviousUpdate['writes']): string {
+  const shown = new Map(useStore.getState().prismProjects.map((project) => [project.id, project]));
+  const changed = writes.filter(({ id, base }) => (shown.get(id)?.updatedAt ?? null) !== base);
+  const names = changed.map(({ id, project }) => `“${shown.get(id)?.name ?? project?.name ?? 'A deleted project'}”`);
+  // None differs when a project it would remove has gained a review, a scorecard or a scenario.
+  if (names.length === 0) return 'One of the projects has records of its own now.';
+  return `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''} ${names.length === 1 ? 'has' : 'have'} changed since.`;
 }
 
 /** The DAL refused a write for what someone else stored, or deleted, since it was made. */
@@ -162,9 +173,10 @@ async function storeAndSay({ write, done, failed, refusal, undo }: SharedWrite):
     kept = await write();
   } catch (error) {
     console.error(failed, error);
-    toast.error(`${failed} ${refusal(error)}`);
-    // The write read what is stored first: what the page saves next must be made from the same copy.
+    // The write read what is stored first: what the page saves next must be made from the same copy, and the
+    // reason names what is stored now.
     await reloadSharedData();
+    toast.error(`${failed} ${refusal(error)}`);
     return false;
   }
   await reloadSharedData();
@@ -199,7 +211,7 @@ function addedCount(request: ReplaceAllRequest, key: keyof Counts): number {
  * so it hands focus back to the control that opened it, or to the page heading once a replace has
  * removed that control.
  */
-export function ReplaceAllDialog({ request, onClose }: { request: ReplaceAllRequest | ImportProblems | CsvUpdate | null; onClose: () => void }) {
+export function ReplaceAllDialog({ request, onClose }: { request: ReplaceAllRequest | ImportProblems | CsvUpdate | PreviousUpdate | null; onClose: () => void }) {
   const opener = useRef<HTMLElement | null>(null);
 
   function restoreFocus(): void {
@@ -236,7 +248,25 @@ export function ReplaceAllDialog({ request, onClose }: { request: ReplaceAllRequ
       {request && 'changes' in request && (
         <CsvUpdateContent update={request} {...focus} onConfirm={(keepCopy) => void applyCsvUpdate(request, keepCopy).then(refocus)} />
       )}
+      {request && 'writes' in request && <PutBackContent update={request} {...focus} onConfirm={() => void undoUpdate(request).then(refocus)} />}
     </AlertDialog>
+  );
+}
+
+/** Asks before a CSV update is taken back. */
+function PutBackContent({ update: { replacedBy, writes }, onConfirm, ...focus }: { update: PreviousUpdate; onConfirm: () => void } & FocusHandlers) {
+  const toPutBack = writes.filter(({ project }) => project !== null).length;
+  return (
+    <AlertDialogContent {...focus}>
+      <AlertDialogHeader>
+        <AlertDialogTitle className="wrap-anywhere">{`Put back the projects from before ${replacedBy}?`}</AlertDialogTitle>
+        <AlertDialogDescription>{countsText([[toPutBack, 'to put back'], [writes.length - toPutBack, 'to remove']])}</AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>Cancel</AlertDialogCancel>
+        <AlertDialogAction onClick={onConfirm}>Put it back</AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
   );
 }
 

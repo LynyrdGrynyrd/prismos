@@ -45,12 +45,14 @@ interface Funding {
   before: string[];
   /** With the exact method: how much more ECV its set holds than ranking by PI funds. */
   gain: number | null;
+  /** The projects' versions it was worked out from (`versionsOf`): once one moves, the answer goes. */
+  madeFrom: string;
 }
 
 type Run =
   | { kind: 'running' }
   | { kind: 'failed'; message: string }
-  | { kind: 'nothing'; message: string }
+  | { kind: 'nothing'; message: string; madeFrom: string }
   | ({ kind: 'funded' } & Funding);
 
 interface BudgetOptimizerCardProps {
@@ -68,6 +70,8 @@ export function parseBudget(budget: string): number | null {
   const amount = budget.trim() === '' ? NaN : Number(budget);
   return Number.isFinite(amount) && amount > 0 ? amount : null;
 }
+
+const versionsOf = (projects: PrismProject[]) => projects.map(({ id, updatedAt }) => `${id} ${updatedAt}`).join();
 
 /** Why no project can be funded at `budget`, or null when one can. */
 function nothingToFund(projects: PrismProject[], budget: number): string | null {
@@ -99,9 +103,10 @@ export function BudgetOptimizerCard({ projects, includedIds, budget, onBudgetCha
       return;
     }
     if (running) return;
+    const madeFrom = versionsOf(projects);
     const nothing = nothingToFund(projects, amount);
     if (nothing !== null) {
-      setRun({ kind: 'nothing', message: nothing });
+      setRun({ kind: 'nothing', message: nothing, madeFrom });
       return;
     }
     const byPi = optimizePortfolio(projects, amount);
@@ -109,7 +114,7 @@ export function BudgetOptimizerCard({ projects, includedIds, budget, onBudgetCha
     const before = run?.kind === 'funded' && run.funded === includedIds ? run.before : includedIds;
     const fund = (funded: string[], gain: number | null) => {
       onSelect(funded);
-      setRun({ kind: 'funded', budget: amount, funded, before, gain });
+      setRun({ kind: 'funded', budget: amount, funded, before, gain, madeFrom });
     };
     if (method === 'pi') {
       fund(byPi, null);
@@ -197,7 +202,7 @@ export function BudgetOptimizerCard({ projects, includedIds, budget, onBudgetCha
 
         {/* Always on the page, so a screen reader hears each result as it lands. */}
         <div role="status">
-          {(run?.kind === 'failed' || run?.kind === 'nothing') && (
+          {(run?.kind === 'failed' || (run?.kind === 'nothing' && run.madeFrom === versionsOf(projects))) && (
             <div className="mt-4 flex flex-col gap-2 rounded-md border border-warning/40 bg-warning/5 p-3 text-sm">
               <p className="flex items-start gap-1.5">
                 <AlertCircle aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
@@ -206,7 +211,7 @@ export function BudgetOptimizerCard({ projects, includedIds, budget, onBudgetCha
               {run.kind === 'nothing' && <LeftOut projects={projects} funded={[]} />}
             </div>
           )}
-          {run?.kind === 'funded' && run.funded === includedIds && (
+          {run?.kind === 'funded' && run.funded === includedIds && run.madeFrom === versionsOf(projects) && (
             <div className="mt-4 flex flex-col gap-2 rounded-md border p-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-medium">{fundedText(projects, run)}</p>
