@@ -11,7 +11,6 @@ import type { StateCreator } from 'zustand';
 import { DEFAULT_PORTFOLIO_SETTINGS, makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 import type { StrategicBucket } from '@/modules/strategy/model';
-import type { PsModelConfig } from '@/modules/prism/model';
 import { rederivePrismResults } from '@/modules/prism/model';
 import type { AppStore } from '@/composition/store/index';
 import { loadShared, recordWriter } from '@/composition/store/shared-records';
@@ -48,11 +47,6 @@ export interface PrismPortfolioSlice {
    */
   updateDiscountRate: (rate: number) => Promise<boolean>;
   /**
-   * Update the Ps conversion model config.
-   * Stored in portfolioSettings.psModel; every PRISM result in the store is re-derived with it.
-   */
-  updatePsModel: (config: PsModelConfig) => Promise<boolean>;
-  /**
    * Update the NPVI lookback period in years (1-20).
    * Stored in portfolioSettings.npviLookbackYears.
    */
@@ -69,12 +63,12 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
   const show = (portfolio: Portfolio | null) => ({ prismPortfolio: portfolio, portfolioSettings: portfolio?.settings ?? DEFAULT_PORTFOLIO_SETTINGS });
   const portfolios = recordWriter<Portfolio>({
     name: () => 'the portfolio settings',
-    putBack: (_id, stored) => {
-      // Stored Ps came from the stored model; a refused one must not stay in the results.
-      const shown = show(stored ?? null);
-      set({ ...shown, prismProjects: rederivePrismResults(get().prismProjects, shown.portfolioSettings.psModel) });
+    putBack: (_id, stored) => set(show(stored ?? null)),
+    reload: async () => {
+      await get().loadPortfolio();
+      // Their settings may hold another Ps model.
+      set({ prismProjects: rederivePrismResults(get().prismProjects, get().portfolioSettings.psModel) });
     },
-    reload: () => get().loadPortfolio(),
   });
 
   /** Apply a settings change, mirror it onto the portfolio record, and save that record. */
@@ -129,15 +123,6 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
       saveSettings((settings) => {
         settings.defaultDiscountRate = rate;
       }),
-
-    updatePsModel: (config) => {
-      const saved = saveSettings((settings) => {
-        settings.psModel = config;
-      });
-      // Stored Ps came from the old model; the next edit of each project saves the new results.
-      set({ prismProjects: rederivePrismResults(get().prismProjects, config) });
-      return saved;
-    },
 
     updateNpviLookbackYears: (years) =>
       saveSettings((settings) => {

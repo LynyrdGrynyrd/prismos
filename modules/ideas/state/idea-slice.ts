@@ -13,10 +13,9 @@ import { applyPatch, type Patch } from '@/shared/lib/patch';
 export interface IdeaSlice {
   prismIdeas: IdeaModel[];
   loadIdeas: () => Promise<void>;
-  /** Resolves to whether it was saved; so do the actions below. */
+  /** Resolves to whether it was saved; so does the update. */
   addPrismIdea: (idea: IdeaModel) => Promise<boolean>;
   updatePrismIdea: (id: string, patch: Patch<IdeaModel>) => Promise<boolean>;
-  deletePrismIdea: (id: string) => Promise<boolean>;
 }
 
 export const createIdeaSlice: StateCreator<AppStore, [], [], IdeaSlice> = (set, get) => {
@@ -54,13 +53,6 @@ export const createIdeaSlice: StateCreator<AppStore, [], [], IdeaSlice> = (set, 
       const idea = applyPatch({ ...existing, updatedAt: new Date().toISOString() }, patch);
       set((state) => ({ prismIdeas: withStored(state.prismIdeas, id, idea) }));
       return writer.save(idea, (dal) => dal.ideas.update(id, idea));
-    },
-
-    deletePrismIdea: async (id) => {
-      const idea = get().prismIdeas.find((i) => i.id === id);
-      if (!idea) return false;
-      set((state) => ({ prismIdeas: state.prismIdeas.filter((i) => i.id !== id) }));
-      return writer.remove(idea, (dal) => dal.ideas.delete(id));
     },
   };
 };

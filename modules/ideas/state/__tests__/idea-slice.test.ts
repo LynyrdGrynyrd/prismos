@@ -28,23 +28,18 @@ describe('idea-slice', () => {
     await store().loadIdeas();
   });
 
-  it('adds, changes and deletes an idea, on screen and in storage', async () => {
+  it('adds and changes an idea, on screen and in storage', async () => {
     const second = { ...IDEA, id: 'idea-2', title: 'Refillable drum' };
     expect(await store().addPrismIdea(second)).toBe(true);
     expect(await store().updatePrismIdea('idea-1', { status: 'declined', declineReason: 'Out of scope' })).toBe(true);
     expect(store().prismIdeas).toEqual([{ ...IDEA, status: 'declined', declineReason: 'Out of scope', updatedAt: expect.any(String) }, second]);
     expect(store().prismIdeas[0]!.updatedAt).not.toBe(IDEA.updatedAt);
     expect(await localStorageDAL.ideas.list()).toEqual(store().prismIdeas);
-
-    expect(await store().deletePrismIdea('idea-1')).toBe(true);
-    expect(store().prismIdeas).toEqual([second]);
-    expect(await localStorageDAL.ideas.list()).toEqual([second]);
   });
 
   it('changes nothing for an idea that is not there', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await store().updatePrismIdea('gone', { title: 'X' })).toBe(false);
-    expect(await store().deletePrismIdea('gone')).toBe(false);
     expect(store().prismIdeas).toEqual([IDEA]);
     vi.restoreAllMocks();
   });

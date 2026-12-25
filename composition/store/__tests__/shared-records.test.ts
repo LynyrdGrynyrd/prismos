@@ -144,7 +144,6 @@ describe('a failed save', () => {
   it.each<[string, ListKind, 'create' | 'update' | 'delete', () => unknown]>([
     ['a new idea', 'ideas', 'create', () => store().addPrismIdea(idea)],
     ['an idea edit', 'ideas', 'update', () => store().updatePrismIdea(demo.ideas[0]!.id, { title: 'Renamed' })],
-    ['an idea delete', 'ideas', 'delete', () => store().deletePrismIdea(demo.ideas[0]!.id)],
     ['a new scenario', 'scenarios', 'create', () => store().createScenario('New')],
     ['a scenario edit', 'scenarios', 'update', () => store().updateScenario('s1', { name: 'Renamed' })],
     ['a scenario delete', 'scenarios', 'delete', () => store().deleteScenario('s1')],
@@ -221,6 +220,17 @@ describe('a record another tab changed or deleted', () => {
     expect(toast.error).toHaveBeenCalledWith(
       'Someone else changed the portfolio settings, so your change was not saved. Their version is shown.',
     );
+  });
+
+  it('settings changed elsewhere with another Ps model: every Ps on screen follows it', async () => {
+    const psModel = { type: 'linear' as const, linear: { slope: 1.2255, intercept: -22.56 } };
+    const theirs = { ...demo.portfolio, settings: { ...demo.portfolio.settings, psModel }, updatedAt: '2026-12-20T00:00:00.000Z' };
+    window.localStorage.setItem(STORAGE_KEYS.portfolio, JSON.stringify(theirs));
+
+    expect(await store().updateDiscountRate(0.2)).toBe(false);
+
+    const models = store().prismProjects.flatMap((p) => p.prismEvaluations.map((e) => e.calculations.psModel));
+    expect(new Set(models)).toEqual(new Set(['linear']));
   });
 
   it('a deleted project: the edit says it was deleted, and it leaves the screen', async () => {
