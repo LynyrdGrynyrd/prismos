@@ -137,7 +137,7 @@ Bundled code must be MIT-compatible: MIT, ISC, BSD, Apache-2.0, Unlicense or CC0
 - When a change alters behavior, ownership or a rule here, update this file or the linked doc in the same change. `npm run lint:docs` fails when a current doc names a path that doesn't exist.
 - `git config blame.ignoreRevsFile .git-blame-ignore-revs` keeps the module move's import rewrite out of `git blame`.
 - Open work, bugs and ideas are issues in Kaneo, project `PRISMOS` (private; an agent reaches it through the owner's Kaneo MCP server). Move an issue to In Progress when you start and to In Review with its pull request, and file what you find but don't fix. The issues other people open on GitHub stay there.
-- Runs started by Symphony, which polls Linear and not Kaneo: `WORKFLOW.md`, `docs/agent-harness.md`, `docs/symphony.md`. Run `npm run harness:workflow` after editing them, and `npm run harness:doctor` to check the local tools.
+- `npm run harness:doctor` checks the local tools: Node, git, gh and Playwright's Chromium.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

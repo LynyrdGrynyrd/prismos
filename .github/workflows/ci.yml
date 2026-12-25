@@ -24,12 +24,11 @@ jobs:
           node-version: '^22.22.2'  # jsdom 31's floor on Node 22 (package.json engines)
           cache: npm
       - run: npm ci --legacy-peer-deps
-      - run: npm run harness:workflow
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run verify
 
   e2e:
-    runs-on: ubuntu-24.04  # Playwright 1.58 has no Chromium build for ubuntu-latest (26.04)
+    runs-on: ubuntu-24.04  # Pinned: the browsers are tested on this one
     needs: quality
     steps:
       - uses: actions/checkout@v7
@@ -49,7 +48,7 @@ jobs:
           retention-days: 7
 
   engines-e2e:
-    runs-on: ubuntu-24.04  # As the e2e job: Playwright 1.58 has no builds for ubuntu-latest (26.04)
+    runs-on: ubuntu-24.04  # Pinned: the browsers are tested on this one
     needs: quality
     steps:
       - uses: actions/checkout@v7
@@ -71,7 +70,7 @@ jobs:
           retention-days: 7
 
   db-e2e:
-    runs-on: ubuntu-24.04  # Playwright 1.58 has no Chromium build for ubuntu-latest (26.04)
+    runs-on: ubuntu-24.04  # Pinned: the browsers are tested on this one
     needs: quality
     steps:
       - uses: actions/checkout@v7
