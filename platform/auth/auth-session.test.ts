@@ -59,4 +59,11 @@ describe('getAuthenticatedUser', () => {
       role: 'director',
     });
   });
+
+  // Its answer would carry the day's new cookie, which no route passes on.
+  it('does not renew the session', async () => {
+    mockGetSession.mockResolvedValue(null);
+    await getAuthenticatedUser(new Headers());
+    expect(mockGetSession).toHaveBeenCalledWith(expect.objectContaining({ query: { disableRefresh: true } }));
+  });
 });

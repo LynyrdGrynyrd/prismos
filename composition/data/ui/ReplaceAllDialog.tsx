@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useShallow } from 'zustand/shallow';
-import { useStore, type AppStore } from '@/composition/store';
+import { useStore } from '@/composition/store';
+import { recordsShown } from '@/composition/store/records-shown';
 import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { DalHttpError, StorageFullError } from '@/composition/store/dal-provider';
 import { replaceProblem } from '@/composition/data/data-problem';
@@ -62,20 +63,9 @@ type Counts = Record<(typeof ENTITIES)[number]['key'], number>;
 /** How long the toast that offers Undo stays; Settings, Data Management offers it until the next replace. */
 const UNDO_TOAST_MS = 10_000;
 
-const recordsShown = (s: AppStore): Record<keyof Counts, readonly { id: string; updatedAt: string }[]> => ({
-  projects: s.prismProjects,
-  ideas: s.prismIdeas,
-  gateReviews: s.gateReviews,
-  postLaunchReviews: s.postLaunchReviews,
-  scenarios: s.scenarios,
-  objectives: s.objectives,
-  scorecards: s.scorecards,
-});
-
 /** The version of everything the store holds: a record added, changed or deleted gives another text. */
 function versionsShown(): string {
-  const s = useStore.getState();
-  return JSON.stringify([Object.values(recordsShown(s)).map((records) => records.map(({ id, updatedAt }) => `${id} ${updatedAt}`)), s.prismPortfolio?.updatedAt]);
+  return JSON.stringify(Object.values(recordsShown(useStore.getState())).map((records) => records.map(({ id, updatedAt }) => `${id} ${updatedAt}`)));
 }
 
 /** Puts back what the last replace took away, unless someone has changed the data `since`: Undo would take that away unseen. */

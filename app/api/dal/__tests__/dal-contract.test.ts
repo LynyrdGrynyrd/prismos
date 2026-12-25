@@ -930,7 +930,37 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
 
 describe('contract coverage', () => {
   it('has a case for every DataAccessLayer entity', () => {
-    expect([...covered].sort()).toEqual(Object.keys(createApiDAL()).sort());
+    // `team` reads the same routes; composition/providers/__tests__/watch-team.test.ts covers it.
+    expect([...covered, 'team'].sort()).toEqual(Object.keys(createApiDAL()).sort());
+  });
+});
+
+describe('ServerDAL.versions', () => {
+  it('moves with every kind when a record is added, saved under an earlier date or deleted, and reads as the page counts it', async () => {
+    const dal = createDrizzleDAL(await createTestDb());
+    expect(new Set(Object.values(await dal.versions()))).toEqual(new Set(['0 0']));
+    await dal.portfolio.upsert(clone(portfolioA));
+    await dal.projects.create(clone(projectA));
+    await dal.ideas.create(clone(ideaA));
+    await dal.gateReviews.create(clone(gateReviewA));
+    await dal.scenarios.create(clone(scenarioA));
+    await dal.postLaunchReviews.create(clone(postLaunchReviewA));
+    await dal.objectives.create(clone(objectiveA));
+    await dal.scorecards.create(clone(scorecardA));
+    const added = await dal.versions();
+    const one = ({ updatedAt }: { updatedAt: string }) => `1 ${Date.parse(updatedAt)}`;
+    expect(added).toEqual({
+      projects: one(projectA), ideas: one(ideaA), portfolio: one(portfolioA), gateReviews: one(gateReviewA), scenarios: one(scenarioA),
+      postLaunchReviews: one(postLaunchReviewA), objectives: one(objectiveA), scorecards: one(scorecardA),
+    });
+
+    // A colleague whose clock runs behind: the latest date stays where it was.
+    await dal.ideas.create({ ...clone(ideaA), id: 'later', updatedAt: '2099-01-01T00:00:00.000Z' });
+    const two = await dal.versions();
+    await dal.ideas.update(ideaA.id, { ...clone(ideaA), updatedAt: '2020-01-01T00:00:00.000Z' });
+    expect((await dal.versions()).ideas).not.toBe(two.ideas);
+    await dal.projects.delete(projectA.id);
+    expect(await dal.versions()).toMatchObject({ projects: '0 0', gateReviews: '0 0', postLaunchReviews: '0 0', scorecards: '0 0', scenarios: added.scenarios });
   });
 });
 

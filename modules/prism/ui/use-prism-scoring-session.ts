@@ -161,21 +161,22 @@ export function usePrismScoringSession(projectId: string) {
 
   // The last score change, whose card it was on, and the score it replaced (null: none), so a tap can be
   // taken back (UX review, 2026-12-15).
-  const [lastChange, setLastChange] = useState<{ raterId: string; criterionId: string; subFactorId: string; previous: number | null } | null>(null);
+  const [lastChange, setLastChange] = useState<{ raterId: string; criterionId: string; subFactorId: string; score: number; previous: number | null } | null>(null);
 
   // The store write is synchronous (it recalculates the evaluation); the DAL queue debounces the save.
   const handleScoreChange = useCallback(
     (criterionId: string, subFactorId: string, score: number) => {
       const target = ensureOpenRater();
       if (!target) return;
-      setLastChange({ raterId: target.rater.id, criterionId, subFactorId, previous: scores[subFactorId] ?? null });
+      setLastChange({ raterId: target.rater.id, criterionId, subFactorId, score, previous: scores[subFactorId] ?? null });
       updatePrismRaterScoresBatch(projectId, target.evalId, target.rater.id, [{ criterionId, subFactorId, score }]);
     },
     [ensureOpenRater, projectId, scores, updatePrismRaterScoresBatch],
   );
 
   // Puts back the score the last change replaced, through the same write, so it saves like any score.
-  const canUndo = lastChange !== null && lastChange.raterId === openRater.id;
+  // A score someone else gave there since is not this change's to take back.
+  const canUndo = lastChange !== null && lastChange.raterId === openRater.id && scores[lastChange.subFactorId] === lastChange.score;
   const undo = useCallback(() => {
     if (!lastChange || !activeEvalId) return;
     const { raterId, criterionId, subFactorId, previous } = lastChange;

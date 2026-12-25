@@ -172,7 +172,7 @@ export function ProjectEditForm({
   const kept = (stored: string, message: string) => ({ validate: (value: string) => value.trim() !== '' || stored === '' || message });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div data-editing className="flex flex-col gap-4">
       <Section title="Project">
         <div className="flex flex-col gap-4">
           <Field id="edit-name" label="Project Name" error={errors.name?.message}>

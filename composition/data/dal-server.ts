@@ -8,13 +8,14 @@
  * ./db-codec (JSON text for arrays and objects; Zod validates every row read).
  */
 
-import { and, eq, inArray, type Table } from 'drizzle-orm';
+import { and, eq, inArray, sql, type Table } from 'drizzle-orm';
 import type { ResultSet } from '@libsql/client';
 import type { BaseSQLiteDatabase, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import * as schema from '@/db/schema';
 import type { DataAccessLayer } from './dal';
 import { mergeOwnRater, mergeOwnScores, type Scorer } from './api/own-scores';
 import { RefusedWrite } from './api/refused-write';
+import type { SharedData } from './shared-data';
 import { decodeRow, encodeRecord, type EntityCodec } from './db-codec/codec';
 import { projectCodec } from './db-codec/project';
 import { ideaCodec } from './db-codec/idea';
@@ -57,6 +58,18 @@ function isPresent<T>(value: T | null): value is T {
   return value !== null;
 }
 
+/** Each kind's own table. */
+const KIND_TABLES = {
+  projects: schema.projects,
+  ideas: schema.ideas,
+  portfolio: schema.portfolios,
+  gateReviews: schema.gateReviews,
+  scenarios: schema.scenarios,
+  postLaunchReviews: schema.postLaunchReviews,
+  objectives: schema.objectives,
+  scorecards: schema.scorecards,
+} satisfies Record<SharedData, SQLiteTable>;
+
 const CHANGED = 'The record changed since it was loaded';
 
 /** A write that matched no row: the record was never stored, or someone deleted it. */
@@ -72,6 +85,11 @@ function requireRow({ rowsAffected }: ResultSet): void {
 export interface ServerDAL extends DataAccessLayer {
   /** How many stored records this DAL has left out of its lists because their schema rejects them (decodeRow logs each). */
   unreadRecords(): number;
+  /**
+   * Each kind's number of records and the sum of their `updatedAt`s: another text once one is added, saved
+   * or deleted. The latest `updatedAt` would miss a save from a computer whose clock runs behind.
+   */
+  versions(): Promise<Record<SharedData, string>>;
   projects: DataAccessLayer['projects'] & {
     /** With `base`, writes only while the stored project still carries that `updatedAt`; a 409 with the stored project otherwise. So do the others that take one. */
     update(id: string, project: PrismProject, base?: string): Promise<void>;
@@ -257,6 +275,12 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
 
   return {
     unreadRecords: () => unread,
+
+    async versions() {
+      const version = ([kind, table]: [string, SQLiteTable]) =>
+        sql`(select count(*) || ' ' || coalesce(sum("updatedAt"), 0) from ${table}) as ${sql.identifier(kind)}`;
+      return db.get<Record<SharedData, string>>(sql`select ${sql.join(Object.entries(KIND_TABLES).map(version), sql`, `)}`);
+    },
 
     // -----------------------------------------------------------------------
     // Projects and Ideas

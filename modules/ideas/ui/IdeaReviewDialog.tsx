@@ -57,9 +57,13 @@ interface IdeaReviewDialogProps {
   onCloseAutoFocus: (event: Event) => void;
 }
 
-/** Takes a promotion back: the project goes, and the idea is as it was before its review. */
-async function undoPromotion(idea: IdeaModel, projectId: string): Promise<void> {
-  const { prismProjects, deletePrismProject, updatePrismIdea } = useStore.getState();
+/** Takes a promotion back: the project goes, and the idea is as it was before its review. `promotedAt` is the idea's version then: someone's change since would go with it. */
+async function undoPromotion(idea: IdeaModel, projectId: string, promotedAt: string | undefined): Promise<void> {
+  const { prismIdeas, prismProjects, deletePrismProject, updatePrismIdea } = useStore.getState();
+  if (prismIdeas.find((i) => i.id === idea.id)?.updatedAt !== promotedAt) {
+    toast.error('Nothing was undone: the idea has changed since.');
+    return;
+  }
   const project = prismProjects.find((p) => p.id === projectId);
   if (project && project.updatedAt !== project.createdAt) {
     toast.error('The project has changed since. Delete it on its own page.');
@@ -182,11 +186,13 @@ function ReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus, signedInName
       if (await addPrismProject(project)) return true;
       await updatePrismIdea(idea.id, { status: idea.status, promotedToProjectId: undefined, reviewedAt: idea.reviewedAt });
       return false;
-    }, () =>
+    }, () => {
+      const promotedAt = useStore.getState().prismIdeas.find((i) => i.id === idea.id)?.updatedAt;
       toast.success('Idea promoted to pipeline', {
         action: { label: 'Open', onClick: () => router.push(`/pipeline/${projectId}`) },
-        cancel: { label: 'Undo', onClick: () => void undoPromotion(idea, projectId) },
-      }));
+        cancel: { label: 'Undo', onClick: () => void undoPromotion(idea, projectId, promotedAt) },
+      });
+    });
   }
 
   function handleDeclineConfirm() {

@@ -107,6 +107,19 @@ describe('IdeaReviewDialog', () => {
     expect(restored).toEqual(before);
   });
 
+  it('takes nothing back once someone has changed the idea since, and says why', async () => {
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);
+    await user.click(screen.getByRole('button', { name: 'Promote to Project' }));
+    useStore.setState((s) => ({ prismIdeas: s.prismIdeas.map((idea) => ({ ...idea, title: 'Theirs', updatedAt: '2099-01-01T00:00:00.000Z' })) }));
+
+    const [, { cancel }] = toastSuccess.mock.calls.at(-1)! as [string, { cancel: { onClick: () => void } }];
+    act(() => cancel.onClick());
+    expect(useStore.getState().prismProjects).toHaveLength(1);
+    expect(useStore.getState().prismIdeas[0]).toMatchObject({ title: 'Theirs', status: 'promoted' });
+    expect(toastError).toHaveBeenCalledWith('Nothing was undone: the idea has changed since.');
+  });
+
   it('keeps a promoted project someone has worked on since, and says why', async () => {
     const user = userEvent.setup();
     render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);

@@ -71,7 +71,7 @@ export function GateCriteriaSettings() {
   };
 
   return (
-    <form onSubmit={save} noValidate className="flex flex-col gap-6">
+    <form onSubmit={save} data-editing={Object.keys(edits).length > 0} noValidate className="flex flex-col gap-6">
       <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-6">
         {GATES.map((gate) => {
           const text = shown(gate);

@@ -140,7 +140,7 @@ function MonteCarloRuns({ project }: { project: PrismProject }) {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div data-editing className="flex flex-col gap-6">
       {stale && !run && <StaleRun savedAt={stale.computedAt} onRunAgain={handleRun} onClear={handleClear} />}
 
       <Card>

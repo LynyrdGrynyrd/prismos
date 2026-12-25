@@ -112,6 +112,7 @@ vi.mock('@/composition/data/dal-server', () => ({
       set: vi.fn().mockResolvedValue(undefined),
     },
     replaceAll: vi.fn().mockResolvedValue(undefined),
+    versions: vi.fn().mockResolvedValue({}),
   })),
 }));
 
@@ -181,6 +182,7 @@ import {
   PUT as settingsPUT,
 } from '@/app/api/dal/settings/route';
 import { POST as replaceAllPOST } from '@/app/api/dal/replace-all/route';
+import { GET as versionsGET } from '@/app/api/dal/versions/route';
 import { DEMO_GATE_REVIEWS, DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
 
 // ---------------------------------------------------------------------------
@@ -651,6 +653,14 @@ const MATRIX: RouteCase[] = [
         headers: { 'Content-Type': 'application/json' },
       }),
     expected: { director: 400, evaluator: 403, viewer: 403, anon: 401 },
+  },
+
+  // ── versions ──────────────────────────────────────────────────────────────
+  {
+    label: 'GET /versions',
+    handler: versionsGET,
+    buildReq: () => new Request('http://localhost/api/dal/versions'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
   },
 
   // ── settings ──────────────────────────────────────────────────────────────

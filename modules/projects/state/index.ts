@@ -1,6 +1,7 @@
 export {
   editProject,
   flushQueuedPrismProjectWrites,
+  hasQueuedProjectEdits,
   onProjectSaveRefused,
   persistPrismProjectUpdate,
   resetPrismProjectWriteQueueForTests,

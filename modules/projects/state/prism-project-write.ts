@@ -286,6 +286,9 @@ export function persistPrismProjectUpdate(updated: PrismProject | undefined): vo
   dalWriteTimer = setTimeout(flushQueuedPrismProjectWrites, PRISM_PERSIST_DEBOUNCE_MS);
 }
 
+/** Whether an edit still waits to be saved. */
+export const hasQueuedProjectEdits = (): boolean => pendingProjectUpdates.size > 0;
+
 /** Save the queued projects now. Resolves true when every save went through. */
 export async function flushQueuedPrismProjectWrites(): Promise<boolean> {
   if (dalWriteTimer) {

@@ -89,6 +89,7 @@ export function RiskForm({
   return (
     <Form {...form}>
       <form
+        data-editing
         aria-label={risk ? `Edit ${risk.title}` : 'Add risk'}
         className="flex flex-col gap-3 rounded-md border p-3"
         onSubmit={form.handleSubmit(({ owner, mitigation, reviewDate, ...rest }) =>

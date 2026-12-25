@@ -32,6 +32,7 @@ export function AddCustomerForm({ onAdd, onCancel }: { onAdd: (customer: string)
   return (
     <Form {...form}>
       <form
+        data-editing
         aria-label="Add customer"
         className="flex flex-wrap items-start gap-2"
         onSubmit={form.handleSubmit((values) => onAdd(values.customer))}
@@ -73,6 +74,7 @@ export function TrialForm({
   return (
     <Form {...form}>
       <form
+        data-editing
         aria-label={`Log trial for ${customer}`}
         className="flex flex-wrap items-end gap-3 rounded-md border p-3"
         onSubmit={form.handleSubmit(({ note, ...trial }) => onLog(note ? { ...trial, note } : trial))}

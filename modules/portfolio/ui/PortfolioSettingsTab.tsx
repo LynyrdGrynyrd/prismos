@@ -89,7 +89,7 @@ export function PortfolioSettingsTab() {
   };
 
   return (
-    <form onSubmit={save} className="space-y-6" noValidate>
+    <form onSubmit={save} data-editing={Object.keys(typed).length > 0} className="space-y-6" noValidate>
       {/* Read-only to a role without edit:portfolio-config; the Ps sources stay open. */}
       <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-6">
         <Card>

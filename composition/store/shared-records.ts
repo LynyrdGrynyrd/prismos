@@ -12,6 +12,13 @@ import type { AppStore } from './index';
 // ---------------------------------------------------------------------------
 
 const loading = new Map<SharedData, Promise<void>>();
+/** How each kind loaded so far goes into the store. */
+const shows = new Map<SharedData, (value: unknown) => void>();
+
+/** The kinds this page has loaded: in DB mode each screen loads what it shows. */
+export const loadedKinds = (): SharedData[] => [...shows.keys()];
+/** Puts a kind read outside `loadShared` in the store, as its load did. */
+export const showKind = (kind: SharedData, value: unknown): void => shows.get(kind)?.(value);
 
 /**
  * The one way slices load shared data. A read that fails leaves the store as it was and puts its
@@ -26,10 +33,12 @@ export function loadShared<T>(
 ): Promise<void> {
   const running = loading.get(kind);
   if (running) return running;
+  const show = (value: T) => set((state) => ({ ...keep(value), loadFailures: state.loadFailures.filter((failed) => failed !== kind) }));
   const load = (async () => {
     try {
-      const value = await read(getDAL());
-      set((state) => ({ ...keep(value), loadFailures: state.loadFailures.filter((failed) => failed !== kind) }));
+      show(await read(getDAL()));
+      // The DAL reads a kind as one type, whoever asks.
+      shows.set(kind, (value) => show(value as T));
     } catch (error) {
       console.error(`Loading ${kind} failed.`, error);
       set((state) => ({ loadFailures: [...state.loadFailures.filter((failed) => failed !== kind), kind] }));
@@ -99,6 +108,9 @@ export function trackSave<T>(save: Promise<T>): Promise<T> {
 export function savesInFlight(): boolean {
   return inFlight.size > 0;
 }
+
+/** Whether a save or a load has no answer yet. */
+export const isSettling = (): boolean => inFlight.size > 0 || loading.size > 0;
 
 /** Resolves once every save has its answer, so a read that follows cannot bring back an older copy than the screen's. */
 export async function savesSettled(): Promise<void> {

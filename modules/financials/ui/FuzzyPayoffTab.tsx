@@ -59,7 +59,7 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
   const highUncertainty = result && result.positiveAreaFraction < 0.5;
 
   return (
-    <div className="space-y-6">
+    <div data-editing className="space-y-6">
       {/* Input form */}
       <Card>
         <CardHeader>
