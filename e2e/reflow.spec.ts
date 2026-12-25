@@ -23,12 +23,13 @@ async function sidewaysScroll(page: Page) {
 }
 
 for (const { route, width } of CASES) {
-  test(`${route} does not scroll sideways at ${width}px`, async ({ page }) => {
+  test(`${route} does not scroll sideways at ${width}px`, { tag: width === 375 ? '@engines' : [] }, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(route);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.waitForLoadState('networkidle');
-    expect(await sidewaysScroll(page)).toBe(0);
+    // Below 0 where the engine draws a scrollbar beside the page.
+    expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
   });
 }
 
@@ -228,7 +229,7 @@ test('the financials show the gate ECV and no ECV Two-Factor', async ({ page }) 
 });
 
 // On a phone the pipeline lists each project's stage, ECV and PI with nothing to scroll sideways to.
-test('the Pipeline shows stage, ECV and PI for each project at 375px', async ({ page }) => {
+test('the Pipeline shows stage, ECV and PI for each project at 375px', { tag: '@engines' }, async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/pipeline');
   const row = page.getByRole('row').filter({ hasText: 'Halogen-Free Flame-Retardant PA6' });

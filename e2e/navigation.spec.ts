@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 const FLAGSHIP = '/pipeline/proj-hffr-pa6';
 
-test('every screen has one name: in the sidebar, in its heading and in the browser tab', async ({ page }) => {
+test('every screen has one name: in the sidebar, in its heading and in the browser tab', { tag: '@engines' }, async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/dashboard');
   const sidebar = page.getByRole('navigation', { name: 'Main navigation' });

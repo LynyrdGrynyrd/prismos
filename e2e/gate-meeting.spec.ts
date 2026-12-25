@@ -1,5 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
+import { collectErrors } from './page-errors';
+
 // The gate meeting, start to finish: prepare the sheet, decide on one screen, hand out the page to sign.
 const PROJECT = '/pipeline/proj-chem-recycled-pe';
 const CHEM_PE = 'Chemically Recycled PE Film Grade';
@@ -18,10 +20,7 @@ test.describe('Gate meeting', () => {
   let errors: string[];
   test.beforeEach(async ({ page }) => {
     errors = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-      if (message.type() === 'error') errors.push(message.text());
-    });
+    collectErrors(page, errors);
     await page.goto('/');
     await page.evaluate(() => localStorage.clear());
     // Let the first-visit seed finish before using its projects.
@@ -91,7 +90,7 @@ test.describe('Gate meeting', () => {
     await expect(page.getByText(/^Gate 5 Review · Testing · /)).toBeVisible();
   });
 
-  test('recording with errors brings the first one into view, whatever is on screen', async ({ page }) => {
+  test('recording with errors brings the first one into view, whatever is on screen', { tag: '@engines' }, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 600 });
     await page.goto(PROJECT);
     await page.getByRole('button', { name: 'New Review' }).click();
@@ -116,7 +115,7 @@ test.describe('Gate meeting', () => {
     await expect(dialog).toBeVisible();
   });
 
-  test('a simple Go takes four clicks and two fields from the dashboard', async ({ page }) => {
+  test('a simple Go takes four clicks and two fields from the dashboard', { tag: '@engines' }, async ({ page }) => {
     // Meets the Gate 3 condition, so a plain Go carries nothing open.
     await page.goto(PROJECT);
     await page.getByRole('list', { name: 'Flexible-packaging converter qualification stage' }).getByRole('button', { name: 'Plant Trial' }).click();
@@ -188,7 +187,7 @@ test.describe('Gate meeting', () => {
     await expect(mustMeet).toHaveValue(/^Beta testing complete\n/);
   });
 
-  test('a second tab with the same review open records nothing once the first has decided', async ({ page, context }) => {
+  test('a second tab with the same review open records nothing once the first has decided', { tag: '@engines' }, async ({ page, context }) => {
     const antimicrobial = '/pipeline/proj-antimicrobial-mb';
     const fillIn = async (tab: Page) => {
       await tab.goto(antimicrobial);

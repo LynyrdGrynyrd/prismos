@@ -3,6 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 import { exportToJson } from '@/composition/data/import-export';
 import { largePortfolio } from '@/composition/testing/fixtures/large-portfolio';
+import { collectErrors } from './page-errors';
 
 const PROJECT = 'proj-hffr-pa6';
 
@@ -12,14 +13,6 @@ const storedProject = async (page: Page) =>
   (await stored<{ id: string; status: string; financials: { devCost: number; validationCost: number } }[]>(page, 'prismos-prism-projects')).find(
     ({ id }) => id === PROJECT,
   );
-
-/** Fails the test on any console error or uncaught exception. */
-function expectNoErrors(page: Page, errors: string[]): void {
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
-}
 
 async function setCost(page: Page, label: string, amount: string): Promise<void> {
   const input = page.getByLabel(label);
@@ -38,11 +31,11 @@ test.describe('Two tabs on one browser', () => {
     await first.goto('/dashboard');
     await expect(first.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
     second = await context.newPage();
-    for (const tab of [first, second]) expectNoErrors(tab, errors);
+    for (const tab of [first, second]) collectErrors(tab, errors);
   });
   test.afterEach(() => expect(errors).toEqual([]));
 
-  test('edits to one project from both tabs are both kept, and each tab shows them', async () => {
+  test('edits to one project from both tabs are both kept, and each tab shows them', { tag: '@engines' }, async () => {
     for (const tab of [first, second]) {
       await tab.goto(`/pipeline/${PROJECT}/financials`);
       await expect(tab.getByLabel('Development estimate (D, $)')).toBeVisible();
@@ -75,7 +68,7 @@ test.describe('Two tabs on one browser', () => {
     expect(settings).toMatchObject({ portfolioRevenue: 50_000_000, defaultDiscountRate: 0.08 });
   });
 
-  test('a page whose saved data is cleared says so, writes nothing short, and can save its copy again', async ({ context }) => {
+  test('a page whose saved data is cleared says so, writes nothing short, and can save its copy again', { tag: '@engines' }, async ({ context }) => {
     await second.goto(`/pipeline/${PROJECT}`);
     await second.getByRole('button', { name: 'Edit project' }).click();
     await second.getByLabel('Project Name').fill('Renamed before the clear');
@@ -131,10 +124,12 @@ test.describe('Two tabs on one browser', () => {
   });
 });
 
-test('a backup of 100 fully documented projects imports again, and Clear All can be undone', async ({ page }) => {
+test('a backup of many fully documented projects imports again, and Clear All can be undone', { tag: '@engines' }, async ({ page, browserName }) => {
+  // Safari's 5 MB hold half of Chrome's: a text with one character outside Latin-1 (the Δ of ΔE) takes two bytes for each.
+  const many = browserName === 'webkit' ? 30 : 100;
   const errors: string[] = [];
-  expectNoErrors(page, errors);
-  const portfolio = largePortfolio(100);
+  collectErrors(page, errors);
+  const portfolio = largePortfolio(many);
   await page.goto('/dashboard');
   await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
   await page.goto('/settings');
@@ -142,9 +137,9 @@ test('a backup of 100 fully documented projects imports again, and Clear All can
   const importFile = async (name: string, buffer: Buffer) => {
     await page.getByTestId('import-file-input').setInputFiles({ name, mimeType: 'application/json', buffer });
     const dialog = page.getByRole('alertdialog', { name: `Replace all data with ${name}?` });
-    await expect(dialog.getByRole('row', { name: /^Projects/ })).toHaveText(/100$/);
+    await expect(dialog.getByRole('row', { name: /^Projects/ })).toHaveText(new RegExp(`${many}$`));
     await dialog.getByRole('button', { name: 'Replace all data' }).click();
-    await expect(page.getByText(/^Imported: 100 projects/)).toBeVisible();
+    await expect(page.getByText(new RegExp(`^Imported: ${many} projects`))).toBeVisible();
   };
   const count = async () => (await stored<unknown[]>(page, 'prismos-prism-projects')).length;
 
@@ -152,7 +147,7 @@ test('a backup of 100 fully documented projects imports again, and Clear All can
   const download = page.waitForEvent('download');
   await page.getByTestId('export-json-btn').click();
   const backup = await readFile(await (await download).path());
-  expect(backup.length).toBeGreaterThan(3_000_000);
+  expect(backup.length).toBeGreaterThan(many * 30_000);
 
   await page.getByTestId('clear-all-btn').click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Yes, clear everything' }).click();
@@ -162,10 +157,10 @@ test('a backup of 100 fully documented projects imports again, and Clear All can
   // The copy outlives a reload.
   await page.reload();
   await page.getByRole('tab', { name: 'Data Management' }).click();
-  await expect(page.getByText(/^100 projects, replaced by Clear All Data on /)).toBeVisible();
+  await expect(page.getByText(new RegExp(`^${many} projects, replaced by Clear All Data on `))).toBeVisible();
   await page.getByRole('button', { name: 'Put Back' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Put it back' }).click();
-  await expect(page.getByText(/^Previous data is back: 100 projects/)).toBeVisible();
+  await expect(page.getByText(new RegExp(`^Previous data is back: ${many} projects`))).toBeVisible();
   const before = await stored(page, 'prismos-prism-projects');
 
   await importFile('backup.json', backup);

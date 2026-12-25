@@ -24,6 +24,8 @@ async function addProject(page: Page, name: string): Promise<string> {
   await dialog.getByPlaceholder('Project summary and objectives').fill('Scored by the PRISM e2e.');
   await dialog.getByRole('button', { name: 'Add Project' }).click();
   await expect(dialog).toBeHidden();
+  // The new project's page opens; a test that goes elsewhere before it has would race two navigations.
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   const project = (await storedProjects(page)).find((p) => p.name === name);
   expect(project).toBeDefined();
   return project!.id;
@@ -113,7 +115,7 @@ test.describe('PRISM scoring', () => {
     expect(await averagePs(page)).toBe(before);
   });
 
-  test('scoring all 7 criteria shows a total and Ps that survive a reload', async ({ page }) => {
+  test('scoring all 7 criteria shows a total and Ps that survive a reload', { tag: '@engines' }, async ({ page }) => {
     const id = await addProject(page, 'E2E Full PRISM');
 
     await page.goto(`/pipeline/${id}/prism`);
@@ -208,7 +210,7 @@ test.describe('PRISM scoring', () => {
   });
 
   // UX review 2026-12-15: a tap saved at once, with no way back.
-  test('Undo last score takes a tap back, and the undo survives a reload', async ({ page }) => {
+  test('Undo last score takes a tap back, and the undo survives a reload', { tag: '@engines' }, async ({ page }) => {
     const id = await addProject(page, 'E2E Undo PRISM');
     await page.goto(`/pipeline/${id}/prism`);
     const first = page.getByRole('toolbar', { name: / score$/ }).first();

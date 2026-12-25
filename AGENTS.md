@@ -18,7 +18,7 @@ Climb only as far as the change needs, and read the output yourself.
 1. `npx vitest run <path>`: the tests next to your change.
 2. `npm run verify:fast`: lint (with the house rules below), the docs path check, typecheck, all unit tests.
 3. `npm run verify`: adds the production build.
-4. `npm run test:e2e`: Playwright against a production build. Required when routes, UI flows, persistence or auth change. `npm run test:e2e:db` runs the auth and DB-mode specs as CI does: a build with auth on, an empty database. In a container whose Chromium doesn't match Playwright (`npm run harness:doctor` says so), set `PLAYWRIGHT_CHROMIUM_PATH` to it.
+4. `npm run test:e2e`: Playwright against a production build. Required when routes, UI flows, persistence or auth change. `npm run test:e2e:db` runs the auth and DB-mode specs as CI does: a build with auth on, an empty database. `npm run test:e2e:engines` runs the tests tagged `@engines` in Firefox and WebKit, as the engines-e2e job does; it needs both (`npx playwright install firefox webkit`). WebKit on Linux focuses a clicked button and tabs to links, and Safari does neither, so check focus by hand. In a container whose Chromium doesn't match Playwright (`npm run harness:doctor` says so), set `PLAYWRIGHT_CHROMIUM_PATH` to it.
 5. UI work: open the page in a production build and try to break it (empty input, double submit, refresh). A console error is a failure.
 
 A new test must fail without your change: break the code once and watch it go red.

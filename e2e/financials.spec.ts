@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 import { loadCooperCaseStudies } from './demo-data';
+import { collectErrors } from './page-errors';
 
 const FINANCIALS = '/pipeline/proj-robo-picker/financials';
 
@@ -10,22 +11,23 @@ async function enter(page: Page, label: string, value: string) {
   await page.keyboard.press('Tab');
 }
 
-/** Pastes as a spreadsheet does: the text on a real clipboard event. */
+/** Pastes as a spreadsheet does: the text on a clipboard event. Firefox's constructor takes no `clipboardData`, so it is set afterwards. */
 async function paste(page: Page, label: string, text: string) {
   await page.getByLabel(label, { exact: true }).focus();
   await page.getByLabel(label, { exact: true }).evaluate((field, copied) => {
     const clipboardData = new DataTransfer();
     clipboardData.setData('text/plain', copied);
-    field.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'clipboardData', { value: clipboardData });
+    field.dispatchEvent(event);
   }, text);
 }
 
-test.describe('Financials', () => {
+test.describe('Financials', { tag: '@engines' }, () => {
   let errors: string[];
   test.beforeEach(async ({ page }) => {
     errors = [];
-    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
-    page.on('pageerror', (error) => errors.push(error.message));
+    collectErrors(page, errors);
     await loadCooperCaseStudies(page);
     await page.goto(FINANCIALS);
   });
