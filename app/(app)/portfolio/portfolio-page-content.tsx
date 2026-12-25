@@ -70,7 +70,7 @@ const EndMarketEcvChart = dynamic(
       (mod) => mod.EndMarketEcvChart,
     ),
   {
-    loading: () => <PortfolioPanelSkeleton heightClass="h-[384px]" />,
+    loading: () => <PortfolioPanelSkeleton heightClass="h-[400px]" />,
   },
 );
 
