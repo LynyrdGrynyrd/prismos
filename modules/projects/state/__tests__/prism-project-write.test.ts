@@ -405,6 +405,15 @@ describe('prism-project-write', () => {
         expect(toast.error).not.toHaveBeenCalled();
       });
 
+      it('is no clash of scores when only their results were worked out again', async () => {
+        await save((project) => { project.prismEvaluations = [evaluation('e1')]; });
+        const derived = { ...evaluation('e1'), calculations: { ...evaluation('e1').calculations, scoredCriteria: 1 } };
+        changedBy(theirVersion({ lead: 'Theirs', prismEvaluations: [derived] }));
+        useStore.setState({ prismProjects: [{ ...stored(), prismEvaluations: [derived] }] });
+        expect(await save((project) => { project.sponsor = 'Mine'; })).toBe(true);
+        expect(stored()).toMatchObject({ lead: 'Theirs', sponsor: 'Mine', prismEvaluations: [derived] });
+      });
+
       it('takes along the edits made meanwhile, and what was cleared stays cleared', async () => {
         await save((project) => { project.targetLaunchDate = '2027-05-01'; });
         const update = changedBy(theirVersion({ lead: 'Theirs' }));
@@ -428,6 +437,13 @@ describe('prism-project-write', () => {
         expect(update).toHaveBeenCalledOnce();
         expect(stored()).toMatchObject(theirs);
         expect(toast.error).toHaveBeenCalledWith(`Someone else changed “${version.name}”, so your change was not saved. Their version is shown.`);
+      });
+
+      it('is refused when both corrected one year of the cash flows, and keeps theirs once', async () => {
+        const update = changedBy(theirVersion({}, { cashFlows: [{ year: 1, amount: 2 }] }));
+        expect(await save((project) => { project.financials.cashFlows = [{ year: 1, amount: 3 }]; })).toBe(false);
+        expect(update).toHaveBeenCalledOnce();
+        expect(stored().financials.cashFlows).toEqual([{ year: 1, amount: 2 }]);
       });
 
       it('gives up when every try meets another change', async () => {

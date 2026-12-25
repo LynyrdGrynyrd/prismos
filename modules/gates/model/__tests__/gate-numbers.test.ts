@@ -59,6 +59,14 @@ describe('measuredAnswers', () => {
     });
   });
 
+  it('leaves the ECV and PI to a person while a cost they count is blank, and until then only', () => {
+    const blank = { ...project, financials: { ...project.financials, validationCost: 0 } };
+    expect(asked(['ECV > $0', 'PI ≥ 1'], blank)).toEqual({});
+    expect(asked(['ECV > $0'], { ...blank, financials: { ...blank.financials, zeroCosts: ['validationCost'] } })).toHaveProperty(['ECV > $0']);
+    // At Gate 5 the Testing cost is behind.
+    expect(asked(['ECV > $0'], blank, 5)).toHaveProperty(['ECV > $0']);
+  });
+
   it('leaves to a person what it has no number for, and words it does not know', () => {
     expect(asked(['PRISM score ≥ 65', 'MRL ≥ 4', 'ECV > $1M', 'ECV comfortably above $0', 'VoC research conducted (≥10 customers)'])).toEqual({});
   });

@@ -74,6 +74,23 @@ describe('mergeEdits', () => {
     expect(mergeEdits(before, { ...before, team: [row('1', 'Ann'), row('2', 'Bob')] }, { ...before, team: [row('1', 'Ann')] }).merged.team).toEqual([row('1', 'Ann'), row('2', 'Bob')]);
   });
 
+  // Two corrections of one year were both kept, and the project's value counted it twice.
+  it('knows a cash flow by its year and a stakeholder by name, and asks when two rows share one', () => {
+    const flows = (...rows: [number, number][]) => ({ flows: rows.map(([year, amount]) => ({ year, amount })) });
+    const was = flows([1, 100], [2, 200]);
+    expect(mergeEdits(was, flows([1, 250], [2, 200]), flows([1, 100], [2, 900]))).toEqual({ merged: flows([1, 250], [2, 900]), clashes: [] });
+    expect(mergeEdits(was, flows([1, 250], [2, 200]), flows([1, 300], [2, 200]))).toEqual({ merged: flows([1, 250], [2, 200]), clashes: ['flows'] });
+    expect(mergeEdits(was, flows([1, 100], [1, 50], [2, 200]), flows([1, 300], [2, 200])).clashes).toEqual(['flows']);
+    const people = (...rows: [string, string][]) => ({ people: rows.map(([name, influence]) => ({ name, influence })) });
+    expect(mergeEdits(people(['Ann', 'low']), people(['Ann', 'high']), people(['Ann', 'medium'])).clashes).toEqual(['people']);
+  });
+
+  it('leaves out a field one side cleared', () => {
+    const { merged } = mergeEdits<{ a?: string; b: string; costs: Record<string, number> }>({ a: 'x', b: '', costs: { dev: 1 } }, { b: '', costs: {} }, { a: 'x', b: 'theirs', costs: { dev: 1, test: 2 } });
+    expect(Object.entries(merged)).toEqual([['b', 'theirs'], ['costs', { test: 2 }]]);
+    expect(Object.keys(merged.costs)).toEqual(['test']);
+  });
+
   it('merges a record key by key', () => {
     const { merged, clashes } = mergeEdits(before, { ...before, dates: { gate3: '2026-12-31', gate4: '2027-01-01' } }, { ...before, dates: { gate3: '', gate4: '2027-02-02' } });
     expect([merged.dates, clashes]).toEqual([{ gate3: '2026-12-31', gate4: '2027-02-02' }, []]);

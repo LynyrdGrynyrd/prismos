@@ -33,8 +33,8 @@ export function changesBetween<T extends object>(before: T, after: T): Partial<T
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-/** A list's row by its id; a plain value is its own. */
-const rowKey = (row: unknown): string => (isRecord(row) && typeof row['id'] === 'string' ? row['id'] : JSON.stringify(row));
+/** A list's row by its id, or by what stands for one: a cash flow's year, a stakeholder's name. A plain value is its own. */
+const rowKey = (row: unknown): string => String(isRecord(row) ? (row['id'] ?? row['year'] ?? row['name'] ?? JSON.stringify(row)) : JSON.stringify(row));
 
 function mergeValue(before: unknown, mine: unknown, theirs: unknown, clash: () => void): unknown {
   if (same(before, mine) || same(mine, theirs)) return theirs;
@@ -42,6 +42,11 @@ function mergeValue(before: unknown, mine: unknown, theirs: unknown, clash: () =
   if (Array.isArray(mine) && Array.isArray(theirs)) {
     const rowsOf = (rows: readonly unknown[]) => new Map(rows.map((row) => [rowKey(row), row]));
     const [was, my, their] = [rowsOf(Array.isArray(before) ? before : []), rowsOf(mine), rowsOf(theirs)];
+    // Two rows with one key cannot be told apart, and merging would drop one.
+    if (my.size < mine.length || their.size < theirs.length) {
+      clash();
+      return mine;
+    }
     /** Added since `before`, or changed: the other side's removal must not take it. */
     const edited = (key: string, row: unknown) => !was.has(key) || !same(was.get(key), row);
     const kept = [...their].filter(([key, row]) => my.has(key) || edited(key, row));

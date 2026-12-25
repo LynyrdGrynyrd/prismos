@@ -6,8 +6,8 @@ const KeptDraftSchema = z.object({
   gate: z.number(),
   /** The project's latest decision when the review was begun, null for none: a later one makes the draft out of date. */
   after: z.string().nullable(),
-  /** The day the form opened, YYYY-MM-DD. */
-  on: z.string(),
+  /** The form as it opened: what still reads so, the app filled in. */
+  opened: ReviewDraftSchema,
   draft: ReviewDraftSchema,
 });
 export type KeptDraft = z.output<typeof KeptDraftSchema>;

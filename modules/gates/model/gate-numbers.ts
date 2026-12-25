@@ -10,6 +10,7 @@ import {
   isActiveProject,
   isPrismComplete,
   isProductProject,
+  missingCosts,
   noEcvReason,
   stagesFor,
 } from '@/modules/projects/model';
@@ -79,19 +80,20 @@ const MEASURABLE = /^(PRISM score|PRISM Ps|ECV|PI|MRL|TRL) ?(≥|>=|>|≤|<=|<) 
 /**
  * The gate's criteria that the project's own numbers answer, such as "PRISM score ≥ 65" or "ECV > $0",
  * by the criterion's text: asked of a person, the page to sign could say Yes under a score of 64. Each
- * is judged on the figure as shown. One whose number is missing is left for a person.
+ * is judged on the figure as shown. One whose number is missing is left for a person, and so is an
+ * ECV or PI that counts a cost nobody entered as $0.
  */
 export function measuredAnswers(project: PrismProject, gate: number, { mustMeet, shouldMeet }: GateCriteria): Partial<Record<string, MeasuredAnswer>> {
   const prism = currentEvaluation(project)?.calculations;
   const complete = prism && isPrismComplete(prism) ? prism : null;
-  const { ecv, productivityIndex } = deriveFinancials(project, gate);
+  const valued = missingCosts(project, gate) === null ? deriveFinancials(project, gate) : null;
   const shown = (value: number | null | undefined, text: (value: number) => string, digits: number) =>
     value == null ? null : { number: Number(value.toFixed(digits)), text: text(value) };
   const measures: Record<string, { number: number; text: string } | null> = {
     'prism score': shown(complete?.totalScore, (score) => score.toFixed(1), 1),
     'prism ps': shown(complete?.ps, formatPs, 0),
-    ecv: shown(ecv, formatCurrencyShort, 0),
-    pi: shown(productivityIndex, (pi) => pi.toFixed(2), 2),
+    ecv: shown(valued?.ecv, formatCurrencyShort, 0),
+    pi: shown(valued?.productivityIndex, (pi) => pi.toFixed(2), 2),
     mrl: shown(project.mrl, String, 0),
     trl: shown(project.trl, String, 0),
   };

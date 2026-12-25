@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MATERIALS_GATE_REVIEWS } from '@/composition/demo/demo-materials';
 import { BASE_VERSION_HEADER } from '@/composition/data/api/base-version';
 import type { ServerDAL } from '@/composition/data/dal-server';
@@ -120,22 +120,29 @@ describe('sign-offs after the meeting', () => {
   });
   const signed = async () => (await stored())!.attendees.map(({ signedOff, signedAt, signedBy }) => (signedOff ? [signedAt, signedBy] : null));
 
+  /** The server's clock as each of them signs: its date is the one kept. */
+  const [firstDay, secondDay] = ['2026-04-02T09:00:03.000Z', '2026-04-02T09:05:03.000Z'];
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(firstDay) });
     await dal.gateReviews.create(unsigned);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('are kept: one made from an older copy is refused with the stored review', async () => {
     expect((await patch(signing(unsigned, 'Ana', first))).status).toBe(200);
 
     session.name = 'Devon Director';
+    vi.setSystemTime(new Date(secondDay));
     const response = await patch(signing(unsigned, 'Ben', second));
 
     expect(response.status).toBe(409);
     const { current } = await response.json();
-    expect(await signed()).toEqual([[first, 'Dana Director'], null]);
+    expect(await signed()).toEqual([[firstDay, 'Dana Director'], null]);
     // Made from the stored copy, it goes in beside the first.
     expect((await patch(signing(current, 'Ben', second), first)).status).toBe(200);
-    expect(await signed()).toEqual([[first, 'Dana Director'], [second, 'Devon Director']]);
+    expect(await signed()).toEqual([[firstDay, 'Dana Director'], [secondDay, 'Devon Director']]);
   });
 
   it('so is a condition marked met', async () => {
@@ -145,17 +152,17 @@ describe('sign-offs after the meeting', () => {
     expect((await stored())!.conditions).toMatchObject([{ metAt: first }]);
   });
 
-  it('carry the account that ticked them, whatever the browser says', async () => {
+  it('carry the account that ticked them and the day, whatever the browser says', async () => {
     const claimed = signing(unsigned, 'Ana', first);
-    claimed.attendees[0] = { ...claimed.attendees[0]!, signedBy: 'Someone else' };
+    claimed.attendees[0] = { ...claimed.attendees[0]!, signedBy: 'Someone else', signedAt: '2020-01-01T00:00:00.000Z' };
     await patch(claimed);
-    expect(await signed()).toEqual([[first, 'Dana Director'], null]);
+    expect(await signed()).toEqual([[firstDay, 'Dana Director'], null]);
 
     // A later save leaves a stored one as it is, and one taken back is gone.
     session.name = 'Devon Director';
     const later = signing(claimed, 'Ana', second);
     await patch(later, first);
-    expect(await signed()).toEqual([[first, 'Dana Director'], null]);
+    expect(await signed()).toEqual([[firstDay, 'Dana Director'], null]);
     await patch({ ...later, attendees: unsigned.attendees, updatedAt: '2026-04-02T09:06:00.000Z' }, second);
     expect(await signed()).toEqual([null, null]);
   });

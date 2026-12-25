@@ -8,6 +8,7 @@ import {
 } from '@/modules/projects/model';
 import type { PrismProject, ProcessVariant } from '@/modules/projects/model';
 import { YEAR_ERROR, hasLikelyYear, labelize } from '@/shared/lib/format-utils';
+import { mergeEdits } from '@/shared/lib/patch';
 import * as z from '@/shared/lib/zod';
 import { ChecklistDraftSchema, checklistEntries } from './checklist';
 import { ecoCheckItems } from './eco-design';
@@ -151,13 +152,14 @@ export function withMustMeets(draft: ReviewDraft, criteria: GateCriteria, mustMe
 }
 
 /**
- * A draft kept since `keptOn`, opened again: what the app measures is measured anew, which may rule
- * out a Go chosen then, and a review date nobody changed is today's.
+ * A kept draft, opened again: what someone entered, on the form as it would open now (`fresh`). What
+ * the app had filled in, as `opened` shows, is filled in anew: today's date, the project's LCA status
+ * and the measured answers, which may rule out a Go chosen then.
  */
-export function reopenedDraft(draft: ReviewDraft, keptOn: string, today: string, criteria: GateCriteria, measured: Partial<Record<string, MeasuredAnswer>>): ReviewDraft {
+export function reopenedDraft(draft: ReviewDraft, opened: ReviewDraft, fresh: ReviewDraft, criteria: GateCriteria, measured: Partial<Record<string, MeasuredAnswer>>): ReviewDraft {
+  const { merged } = mergeEdits(opened, draft, fresh);
   const met = measuredMet(measured);
-  const reviewDate = draft.reviewDate === keptOn ? today : draft.reviewDate;
-  return withMustMeets({ ...draft, reviewDate, shouldMeet: { ...draft.shouldMeet, ...met } }, criteria, { ...draft.mustMeet, ...met });
+  return withMustMeets({ ...merged, shouldMeet: { ...merged.shouldMeet, ...met } }, criteria, { ...merged.mustMeet, ...met });
 }
 
 /** Whether closing the form would lose something: an entry undone again leaves nothing to lose. */

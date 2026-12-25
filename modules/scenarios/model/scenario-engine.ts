@@ -1,4 +1,4 @@
-import { isActiveProject, noRank } from '@/modules/projects/model';
+import { isActiveProject, missingCosts, noRank } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
 import type { ScenarioDecision, ScenarioResult, ScenarioDelta } from './scenario';
 
@@ -7,7 +7,7 @@ import type { ScenarioDecision, ScenarioResult, ScenarioDelta } from './scenario
  * completed since a scenario was saved counts for nothing in it.
  *
  * Portfolio PI = total ECV / total resourcesRemaining, both over the included projects that have an
- * ECV and count their resources in dollars. A Gate 1 or AI-adoption project has no ECV, so no PI: it
+ * ECV and all its costs entered, and count their resources in dollars. A Gate 1 or AI-adoption project has no ECV, so no PI: it
  * is left out of the PI, not counted as worth $0. It still counts in totalResources, which it will
  * spend. A project counted in person-days is left out of both: dollars and days don't add.
  * If fuzzy pay-offs are stored, sums their option values and takes the mean of their success factors,
@@ -27,7 +27,8 @@ export function calculateScenarioResult(
   const totalResources = inDollars.reduce((sum, p) => sum + p.financials.resourcesRemaining, 0);
   const withEcv = included.filter((p) => p.financials.ecv !== null);
   // Both sides over the same projects: an ECV whose cost is in person-days has no dollars to divide by.
-  const comparable = inDollars.filter((p) => p.financials.ecv !== null);
+  // A cost nobody entered counts as $0 in both, so the PI would look better than it is.
+  const comparable = inDollars.filter((p) => p.financials.ecv !== null && missingCosts(p) === null);
   const comparableEcv = comparable.reduce((sum, p) => sum + (p.financials.ecv ?? 0), 0);
   const comparableResources = comparable.reduce((sum, p) => sum + p.financials.resourcesRemaining, 0);
   const portfolioPi = comparableResources === 0 ? null : comparableEcv / comparableResources;

@@ -9,7 +9,7 @@ import type { DataAccessLayer } from '@/composition/data/dal';
 import { DalHttpError, StorageClearedError, tryGetDAL } from '@/composition/store/dal-provider';
 import { reportRefusedSave, savesInFlight, trackSave } from '@/composition/store/shared-records';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
-import { changesBetween, mergeEdits } from '@/shared/lib/patch';
+import { mergeEdits } from '@/shared/lib/patch';
 
 const PRISM_PERSIST_DEBOUNCE_MS = 750;
 
@@ -67,13 +67,14 @@ export function onProjectSaveRefused(projectId: string, keeper: TextKeeper): () 
   return () => keepers.delete(keeper);
 }
 
+/** A value as text to compare, without the PRISM results: derived on load, they can differ from the stored ones without an edit. */
+const withoutResults = (value: unknown) => JSON.stringify(value, (key, inner: unknown) => (key === 'calculations' ? undefined : inner));
+
 /** Whether cards kept everything the refused save changed, so nothing was undone and no toast says so. */
 function keptByCards(attempted: PrismProject, refused: RefusedProjectSave): boolean {
   const kept = new Set([...(textKeepers.get(attempted.id) ?? [])].flatMap((keeper) => keeper(refused)));
-  // Results derived on load can differ from the stored ones without an edit.
-  const text = (value: unknown) => JSON.stringify(value, (key, inner: unknown) => (key === 'calculations' ? undefined : inner));
   const changed = (Object.keys(attempted) as (keyof PrismProject)[]).filter(
-    (field) => field !== 'updatedAt' && text(attempted[field]) !== text(refused.before[field]),
+    (field) => field !== 'updatedAt' && withoutResults(attempted[field]) !== withoutResults(refused.before[field]),
   );
   return changed.length > 0 && changed.every((field) => kept.has(field));
 }
@@ -112,17 +113,19 @@ const STANDING = ['stage', 'gateNumber', 'status', 'processVariant', 'trackType'
  * when we both changed one field, its PRISM scores or where it stands: then theirs is shown, and mine is refused.
  */
 function onTopOfTheirs(before: PrismProject, mine: PrismProject, theirs: PrismProject): PrismProject | null {
-  const differs = (a: PrismProject, b: PrismProject, keys: readonly (keyof PrismProject)[]) => keys.some((key) => key in changesBetween(a, b));
-  if (differs(before, mine, STANDING) && differs(before, theirs, STANDING)) return null;
-  if (differs(before, mine, ['prismEvaluations']) && differs(before, theirs, ['prismEvaluations'])) return null;
+  const moved = (project: PrismProject) => STANDING.some((key) => project[key] !== before[key]);
+  const scored = (project: PrismProject) => withoutResults(project.prismEvaluations) !== withoutResults(before.prismEvaluations);
+  if ((moved(mine) && moved(theirs)) || (scored(mine) && scored(theirs))) return null;
   // Results differ on both sides without a clash: left out here, and worked out again as the project settles.
   const inputsOf = ({ financials, ...project }: PrismProject): PrismProject => {
     const { riskReturnRatio: _rrr, productivityIndex: _pi, probabilityTechnicalSuccess: _pt, probabilityOverallSuccess: _ps, ...inputs } = financials;
     const ahead = inputs.resourcesRemainingUnit === 'dollars' ? { resourcesRemaining: 0 } : {};
-    return { ...project, updatedAt: '', financials: { ...inputs, pv: 0, ecv: null, ...ahead } };
+    return { ...project, updatedAt: '', prismEvaluations: [], financials: { ...inputs, pv: 0, ecv: null, ...ahead } };
   };
   const { merged, clashes } = mergeEdits(inputsOf(before), inputsOf(mine), inputsOf(theirs));
-  return clashes.length > 0 ? null : settleProject(merged, theirs, new Date().toISOString(), { gateEdited: true });
+  if (clashes.length > 0) return null;
+  const { prismEvaluations } = scored(mine) ? mine : theirs;
+  return settleProject({ ...merged, prismEvaluations }, theirs, new Date().toISOString(), { gateEdited: true });
 }
 
 /** How often a project's saves were refused, so that one made on top of a refused one is not made again. */

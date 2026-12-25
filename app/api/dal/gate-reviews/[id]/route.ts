@@ -24,7 +24,7 @@ export const PATCH = answer(async (req: Request, { params }: { params: Promise<{
   if (!stored) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   // The browser that recorded the decision does not know the name the server gave it.
   const { recordedBy } = stored;
-  const attendees = withSigners(body.data.attendees, stored.attendees, user.name);
+  const attendees = withSigners(body.data.attendees, stored.attendees, user.name, new Date().toISOString());
   const sent = { ...(recordedBy === undefined ? {} : { recordedBy }), ...body.data, attendees };
   if (RECORDED.some((key) => !isDeepStrictEqual(stored[key], sent[key]))) {
     return NextResponse.json({ error: 'A recorded decision stays as recorded', current: stored }, { status: 409 });

@@ -390,6 +390,25 @@ describe('a review begun before the meeting', () => {
     expect(screen.getByRole('radio', { name: 'Go' })).toHaveAttribute('aria-checked', 'false');
   });
 
+  it('says nothing for a person: what the app had filled in is filled in anew', async () => {
+    const { portfolioSettings } = useStore.getState();
+    useStore.setState({
+      prismProjects: [{ ...project, mrl: 4, lcaStatus: 'preliminary' }],
+      portfolioSettings: { ...portfolioSettings, gateTemplates: { '4': { mustMeet: ['Pilot in spec'], shouldMeet: ['MRL ≥ 4'] } } },
+    });
+    const first = show();
+    await decide('Hold');
+    await explain();
+    first.unmount();
+    // A colleague updates the LCA status and clears the MRL, so nothing measures that one now.
+    const { mrl: _mrl, ...unmeasured } = project;
+    useStore.setState({ prismProjects: [{ ...unmeasured, lcaStatus: 'full' }] });
+    show();
+    await record();
+    expect(recorded()).toMatchObject([{ rationale: RATIONALE, shouldMeet: [{ criterion: 'MRL ≥ 4', unanswered: true }] }]);
+    expect(useStore.getState().prismProjects[0]!.lcaStatus).toBe('full');
+  });
+
   it('is not offered once the gate was decided, nor to another member of this browser', async () => {
     useStore.setState({ viewer: { id: 'ann', name: 'Ann' } });
     onTestFinished(() => useStore.setState({ viewer: null }));

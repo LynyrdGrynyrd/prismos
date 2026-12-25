@@ -96,7 +96,8 @@ function mergeEvaluation(
     // Another member's entry in an older copy is only out of date; a fresh copy's must be as stored.
     const compared = (rater: PrismRater) => !isOwn(rater) && (fresh || storedRater.get(rater.id)?.userId === undefined);
     const sentIds = new Set(sent.raters.map((rater) => rater.id));
-    // An older copy also lacks the entries other members have made since.
+    // An older copy also lacks the entries other members have made since. One its sender took out in
+    // the same save cannot be told from those, so it stays: keeping scores is the safer mistake.
     const mayLack = (rater: PrismRater) => !fresh && rater.userId !== undefined && rater.userId !== scorer.userId;
     if (target.raters.some((rater) => !sentIds.has(rater.id) && !mayLack(rater))) refuse();
     if (!isDeepStrictEqual(withRaters(target, compared), withRaters(sent, compared))) refuse();

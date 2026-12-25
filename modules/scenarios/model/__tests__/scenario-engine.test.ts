@@ -92,6 +92,12 @@ describe('calculateScenarioResult', () => {
     expect(result.projectCount).toBe(0);
   });
 
+  it('leaves a project with a blank cost out of the PI: the ECV counts that cost as free', () => {
+    const blank = makeProject('blank', { ecv: 900_000, resourcesRemaining: 10_000 });
+    const projects = [makeProject('a', { ecv: 300_000, resourcesRemaining: 100_000 }), { ...blank, financials: { ...blank.financials, validationCost: 0 } }];
+    expect(calculateScenarioResult(projects, ['a', 'blank']).portfolioPi).toBe(3);
+  });
+
   it('leaves projects without an ECV out of the portfolio PI, on both sides, but not out of resources', () => {
     // A Gate 1 project and an AI-adoption project have no ECV, so no PI (AGENTS.md).
     const noEcv = (id: string, extra: Partial<PrismProject>): PrismProject => {

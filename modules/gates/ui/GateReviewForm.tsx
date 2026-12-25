@@ -103,7 +103,7 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
   const member = useStore((s) => s.viewer?.id ?? null);
   const [draft, setDraft] = useState(() => {
     const kept = keptDraft({ projectId: project.id, member }, gate, after);
-    return kept ? reopenedDraft(kept.draft, kept.on, today, criteria, measured) : initial;
+    return kept ? reopenedDraft(kept.draft, kept.opened, initial, criteria, measured) : initial;
   });
   const set = (patch: Partial<ReviewDraft>) => setDraft((previous) => ({ ...previous, ...patch }));
   const form = useRef<HTMLFormElement>(null);
@@ -114,7 +114,7 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
   useUnloadWarning(dirty);
   // Kept as it is typed, so a crash, or filling it in before the meeting, loses nothing.
   useEffect(
-    () => keepDraft({ projectId: project.id, member }, dirty ? { gate, after, on: initial.reviewDate, draft } : null),
+    () => keepDraft({ projectId: project.id, member }, dirty ? { gate, after, opened: initial, draft } : null),
     [project.id, member, gate, after, initial, draft, dirty],
   );
 

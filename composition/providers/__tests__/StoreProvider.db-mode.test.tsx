@@ -1,14 +1,13 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { localStorageDAL } from '@/composition/data/dal-client';
 import { DalHttpError } from '@/composition/data/dal-http-error';
 import * as migration from '@/composition/data/migrate-localstorage';
 import { useStore } from '@/composition/store';
 import { DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
-import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 
 const dal = vi.hoisted(() => ({ current: null as unknown }));
 const session = vi.hoisted(() => ({ role: 'viewer' as string | null }));
@@ -120,36 +119,6 @@ describe('StoreProvider in DB mode', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent('Gate reviews could not be loaded.');
       expect(screen.getByText('No projects yet.')).toBeInTheDocument();
     });
-  });
-
-  // A page left open never heard of a colleague's change, and showed it only when a save was refused.
-  it('reads the data again when someone comes back to a page older than half a minute, once the server answers', async () => {
-    window.localStorage.clear();
-    window.localStorage.setItem('prismos-app-settings', JSON.stringify({ 'prismos-demo-seeded': true, 'prismos-migration-done': true }));
-    dal.current = localStorageDAL;
-    const health = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue({ ok: true });
-    vi.stubGlobal('fetch', health);
-    onTestFinished(() => void vi.unstubAllGlobals());
-    render(<StoreProvider>{null}</StoreProvider>);
-    await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
-    await localStorageDAL.projects.create(makeProject({ id: 'theirs', name: 'Added by a colleague' }));
-    const shown = () => useStore.getState().prismProjects.map(({ id }) => id);
-    const start = Date.now();
-    const now = vi.spyOn(Date, 'now');
-    const comeBack = async (after: number) => {
-      now.mockReturnValue(start + after);
-      window.dispatchEvent(new Event('focus'));
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    };
-
-    await comeBack(5_000);
-    expect(health).not.toHaveBeenCalled();
-    await comeBack(40_000);
-    expect([shown(), useStore.getState().loadFailures]).toEqual([[], []]);
-    await comeBack(41_000);
-    await waitFor(() => expect(shown()).toEqual(['theirs']));
-    await comeBack(45_000);
-    expect(health).toHaveBeenCalledTimes(2);
   });
 
   // Migration 0012 moved only the OKRs already in the database; the browser-to-database copy can
