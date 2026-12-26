@@ -188,6 +188,20 @@ describe('register', () => {
     expect(tables?.rows).toHaveLength(1);
   });
 
+  it('exits on a database that a newer version has migrated', async () => {
+    (await import('@/db/client')).getDbClient()?.close();
+    vi.resetModules();
+    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'newer.db')}`);
+    vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
+    vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
+    vi.stubEnv('PRISMOS_OWNER_EMAIL', 'owner@example.test');
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    await register();
+    const { getDbClient } = await import('@/db/client');
+    await getDbClient()?.execute("INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('later', 9999999999999)");
+    await expectExit('This database was last used by a newer PrismOS.');
+  });
+
   it('exits on a database with no account and no owner email, after migrating it', async () => {
     (await import('@/db/client')).getDbClient()?.close();
     vi.resetModules();
