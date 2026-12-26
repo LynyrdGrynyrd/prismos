@@ -48,7 +48,7 @@ export const UpdateProjectSchema = z.strictObject({
   nextGateDate: optionalDay,
   targetLaunchDate: optionalDay,
   costs: byStage.exactOptional().describe('What each stage is estimated to cost in all, in dollars. 0 says it costs nothing, null that nobody knows'),
-  spent: byStage.exactOptional().describe('What each stage has spent so far, in dollars, in place of the stored amount and not on top of it. null says nobody knows'),
+  spent: byStage.exactOptional().describe('What each stage has spent so far, in dollars, in place of the stored amount, which get_project shows, and not on top of it. null says nobody knows'),
   cashFlows: z
     .array(z.strictObject({ year: z.number().int(YEAR).min(0, YEAR).max(LAST_CASH_FLOW_YEAR, YEAR), amount: z.number().min(-AMOUNT_MAX).max(AMOUNT_MAX) }))
     .max(LAST_CASH_FLOW_YEAR + 1)

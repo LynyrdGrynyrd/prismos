@@ -79,7 +79,9 @@ export const status = async (response: Promise<Response>) => {
   return [answer.status, ((await answer.json()) as { title?: string }).title];
 };
 
-export const changes = async (query = '') => (await (await call(getChanges, 'GET', `agent-changes${query}`)).json()) as AgentChange[];
+/** One page of what agents changed, and its changes alone. */
+export const page = async (query = '') => (await (await call(getChanges, 'GET', `agent-changes${query}`)).json()) as { changes: AgentChange[]; older: boolean };
+export const changes = async (query = '') => (await page(query)).changes;
 /** What Undo answers: its status, why it refused, and what it left. */
 export const undo = async (id: string) => {
   const response = await postUndo(new Request(`http://localhost/api/dal/agent-changes/${id}/undo`, { method: 'POST' }), { params: Promise.resolve({ id }) });

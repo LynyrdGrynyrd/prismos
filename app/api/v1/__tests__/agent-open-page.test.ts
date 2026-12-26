@@ -14,7 +14,7 @@ vi.mock('@/platform/auth/auth-session', () => ({ getAuthenticatedUser: async () 
 import { GET as getProjects } from '@/app/api/dal/projects/route';
 import { PATCH as patchProject } from '@/app/api/dal/projects/[id]/route';
 import { GET as getPortfolio } from '@/app/api/dal/portfolio/route';
-import { ROBO, callTool, openForAgents, reset, type AgentWorld } from './agent-harness';
+import { ROBO, callTool, changes, openForAgents, reset, undo, type AgentWorld } from './agent-harness';
 
 // A director has the project open, on the real store and routes, while an agent changes it.
 let world: AgentWorld;
@@ -64,8 +64,8 @@ it('an edit of the same field is refused, and the page says so and shows the age
 
 /** Every sub-factor given one score. */
 const all = (score: number) => Object.fromEntries(PRISM_CRITERIA.flatMap(({ subFactors }) => subFactors.map(({ id }) => [id, score])));
-const agentScores = async () =>
-  expect((await callTool(await world.token('director'), 'add_ai_scores', { project: ROBO, model: 'Claude', promptVersion: PRISM_PROMPT_VERSION, scores: all(9) })).isError).toBeFalsy();
+const agentScores = async (member: 'director' | 'evaluator' = 'director') =>
+  expect((await callTool(await world.token(member), 'add_ai_scores', { project: ROBO, model: 'Claude', promptVersion: PRISM_PROMPT_VERSION, scores: all(9) })).isError).toBeFalsy();
 const card = (more: Partial<PrismRater>): PrismRater => ({ id: 'card', name: 'Dana', type: 'human', ...more });
 /** Opens the page on a project where this card, if any, has scored every sub-factor 4. */
 async function openWith(rater?: PrismRater) {
@@ -109,6 +109,49 @@ it('so is one saved together with a cost', async () => {
   // The page shows both, and the team's result is the director's alone.
   expect(page().prismEvaluations[0]!.raters.map(({ name }) => name)).toEqual(['Dana', 'Claude run 1']);
   expect((await world.robo()).prismEvaluations[0]!.calculations).toEqual(calculateAllPrism((await world.robo()).prismEvaluations[0]!, DEFAULT_PS_MODEL));
+});
+
+it.each([
+  ['their own agent’s, with a score', 'director', () => scoreByHand(8), 8],
+  ['their own agent’s, with a score and a cost', 'director', () => { scoreByHand(8); useStore.getState().updateFinancials(ROBO, { devCost: 650_000 }); }, 8],
+  ['their own agent’s, with a cost', 'director', () => useStore.getState().updateFinancials(ROBO, { devCost: 650_000 }), 4],
+  ['a colleague’s agent’s, with a score', 'evaluator', () => scoreByHand(8), 8],
+  ['a colleague’s agent’s, with a score and a cost', 'evaluator', () => { scoreByHand(8); useStore.getState().updateFinancials(ROBO, { devCost: 650_000 }); }, 8],
+] as const)('a run that Undo took out stays out when a director’s page that still shows it saves: %s', async (_what, member, act, score) => {
+  await openWith(card({ userId: 'director' }));
+  await agentScores(member);
+  await useStore.getState().loadPrismData();
+  expect(page().prismEvaluations[0]!.raters).toHaveLength(2);
+  const [made] = await changes();
+  expect(await undo(made!.id)).toEqual([200, []]);
+
+  act();
+  expect(await flushQueuedPrismProjectWrites()).toBe(true);
+  expect([await given('card'), await runs()]).toEqual([score, []]);
+  expect(toast.error).not.toHaveBeenCalled();
+});
+
+it('and so when the evaluation went with the run that made it', async () => {
+  await openWith();
+  await agentScores('evaluator');
+  await useStore.getState().loadPrismData();
+  await undo((await changes())[0]!.id);
+  const [shown] = page().prismEvaluations;
+  useStore.getState().addPrismRaterWithScores(ROBO, shown!.id, card({ userId: 'director' }), { raterId: 'card', criterionScores: toCriterionScores(all(6)) });
+  useStore.getState().updateFinancials(ROBO, { devCost: 650_000 });
+  expect(await flushQueuedPrismProjectWrites()).toBe(true);
+  expect([await given('card'), await runs(), (await world.robo()).financials.devCost]).toEqual([6, [], 650_000]);
+});
+
+it('a first score saved with a cost keeps the run that made an evaluation of its own meanwhile', async () => {
+  await openWith();
+  await agentScores('evaluator');
+  const own = { ...(await world.robo()).prismEvaluations[0]!, id: 'e1', raters: [card({ userId: 'director' })], raterScores: [] };
+  useStore.getState().createEvaluation(ROBO, own);
+  scoreByHand(6);
+  useStore.getState().updateFinancials(ROBO, { devCost: 650_000 });
+  expect(await flushQueuedPrismProjectWrites()).toBe(true);
+  expect([await given('card'), await runs(), (await world.robo()).prismEvaluations.length]).toEqual([6, ['Claude run 1'], 1]);
 });
 
 it('two people’s scores on one card still clash', async () => {

@@ -16,10 +16,11 @@ vi.mock('@/platform/auth/auth-session', () => ({ getAuthenticatedUser: async () 
 
 import { POST as postToken } from '@/app/api/dal/api-tokens/route';
 import { POST as postDalIdea } from '@/app/api/dal/ideas/route';
+import { POST as postMcp } from '@/app/api/mcp/route';
 import { POST as postIdea } from '../ideas/route';
 import { GET as openapi } from '../openapi.json/route';
 import { POST as postRisk } from '../projects/[id]/risks/route';
-import { ROBO, ask, callTool, changes, cooper, openForAgents, reset, said, send, status, undo, type AgentWorld } from './agent-harness';
+import { ROBO, ask, callTool, changes, cooper, openForAgents, page, reset, said, send, status, undo, type AgentWorld } from './agent-harness';
 
 const RISK = { title: 'The gripper supplier closes', category: 'supply', likelihood: 'medium', impact: 'high' };
 const IDEA = { title: 'A quieter motor', description: 'Hospitals ask for one.' };
@@ -227,7 +228,70 @@ describe('the most there may be', () => {
   });
 });
 
+describe('an address that is called too often', () => {
+  const seconds = async (response: Promise<Response>) => [(await response).status, Number((await response).headers.get('retry-after'))];
+  const hour = 3_600_000;
+
+  it('says how long to wait past a day’s changes, and past a day’s ideas', async () => {
+    const now = Date.now();
+    // The first of today's hundred was 20 hours ago: in 4 hours there is room for one more. A 101st is older still.
+    const at = (n: number) => (n === 0 ? now - 21 * hour : n === 1 ? now - 20 * hour : now - hour);
+    await db.insert(schema.agentChanges).values(
+      Array.from({ length: AGENT_CHANGES_A_DAY + 1 }, (_, n) => ({ id: `c${n}`, requestKey: `k${n}`, at: at(n), userId: 'director', memberName: 'Dana', tokenName: 'Old', tool: 'add_risk', recordId: ROBO, recordName: 'R', changes: '[]' })),
+    );
+    const [limited, wait] = await seconds(send(postRisk, await token('director'), RISK));
+    expect(limited).toBe(429);
+    expect(Math.abs(wait! - 4 * 3600)).toBeLessThan(5);
+
+    // A member of their own: the server counts ideas for as long as it runs.
+    await db.insert(schema.user).values({ id: 'busy', name: 'Bea', email: 'busy@example.test', role: 'viewer', createdAt: new Date(), updatedAt: new Date() });
+    const bearer = (await createApiToken(db, 'busy', { name: 'Claude', days: 30, mayWrite: true }))!.token;
+    const day = new Date().toISOString();
+    session.user = { userId: 'busy', name: 'Bea', role: 'viewer' };
+    for (let n = 0; n < 50; n += 1) {
+      await call(postDalIdea, 'POST', 'ideas', { body: { id: `v-${n}`, title: `By hand ${n}`, description: '', submittedBy: '', submittedAt: day, status: 'submitted', createdAt: day, updatedAt: day } });
+    }
+    const [ideas, ideasWait] = await seconds(send(postIdea, bearer, IDEA));
+    expect(ideas).toBe(429);
+    expect(Math.abs(ideasWait! - 24 * 3600)).toBeLessThan(5);
+  });
+
+  it('takes one MCP message in a request: a list of them would count as one call', async () => {
+    const message = (id: number) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'add_risk', arguments: { project: ROBO, ...RISK, title: `Risk ${id}` } } });
+    const bearer = await token('director');
+    const ask = (body: string) =>
+      postMcp(new Request('http://localhost/api/mcp', { method: 'POST', headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body }));
+    for (const body of [JSON.stringify([message(1), message(2)]), ` \n\uFEFF[${JSON.stringify(message(3))}]`, '[]']) {
+      expect(await status(ask(body))).toEqual([400, 'Send one message in each request.']);
+    }
+    expect(await changes()).toEqual([]);
+    expect((await ask(JSON.stringify(message(4)))).status).toBe(200);
+    expect(await changes()).toHaveLength(1);
+  });
+});
+
 describe('the list and Undo', () => {
+  it('gives the latest 50, and from any change on the 50 before it, each once, whatever has come in since', async () => {
+    const rows = Array.from({ length: 120 }, (_, n) => ({
+      // Several at one moment, as two agents can: none is skipped or shown twice where a page ends.
+      id: `c${String(n).padStart(3, '0')}`, requestKey: `k${n}`, at: 1_000 + Math.floor(n / 7), userId: 'director', memberName: 'Dana', tokenName: 'Claude', tool: 'add_risk', recordId: n % 2 ? ROBO : 'other', recordName: 'R', changes: '[]',
+    }));
+    await db.insert(schema.agentChanges).values(rows);
+    const first = await page();
+    expect([first.changes.length, first.older]).toEqual([50, true]);
+    await addRisk(await token('director'));
+    const second = await page(`?before=${first.changes.at(-1)!.id}`);
+    const third = await page(`?before=${second.changes.at(-1)!.id}`);
+    expect([second.changes.length, second.older, third.changes.length, third.older]).toEqual([50, true, 20, false]);
+    expect([first, second, third].flatMap((one) => one.changes.map(({ id }) => id))).toEqual(rows.map(({ id }) => id).reverse());
+    // In one project alone.
+    const own = await page(`?record=${ROBO}&before=${first.changes[0]!.id}`);
+    expect([own.changes.length, own.older]).toEqual([50, true]);
+    expect((await page(`?record=${ROBO}&before=${own.changes.at(-1)!.id}`)).older).toBe(false);
+    // Since emptied by an import.
+    expect(await page('?before=gone')).toEqual({ changes: [], older: false });
+  });
+
   it('names who, by which agent and what, in one record or in all', async () => {
     await addRisk(await token('director', true, 'Nightly check'));
     await callTool(await token('viewer'), 'add_idea', IDEA);

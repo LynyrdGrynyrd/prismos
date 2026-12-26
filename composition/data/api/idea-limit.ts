@@ -1,4 +1,4 @@
-import { RefusedWrite } from './refused-write';
+import { TooManyToday } from './refused-write';
 
 /** How many ideas a member who may only submit them can send in a day, by hand and by agent, so no account can fill the disk. */
 const IDEAS_A_DAY = 50;
@@ -10,6 +10,7 @@ const submitted = new Map<string, number[]>();
 export function countIdea(userId: string): void {
   const now = Date.now();
   const today = (submitted.get(userId) ?? []).filter((at) => now - at < DAY_MS);
-  if (today.length >= IDEAS_A_DAY) throw new RefusedWrite(429, `No more than ${IDEAS_A_DAY} ideas a day`);
+  const [earliest] = today.slice(-IDEAS_A_DAY);
+  if (today.length >= IDEAS_A_DAY && earliest !== undefined) throw new TooManyToday(`No more than ${IDEAS_A_DAY} ideas a day`, earliest);
   submitted.set(userId, [...today, now]);
 }

@@ -86,6 +86,16 @@ describe('the API', () => {
     expect(review.properties['decision']!.enum).toEqual(['go', 'conditional-go', 'kill', 'hold', 'recycle']);
   });
 
+  it('adds what an agent reads before it changes a project as optional too', async () => {
+    type Shape = { properties: Record<string, Shape>; items?: Shape; required: string[] };
+    const { paths } = (await openapi().json()) as { paths: Record<string, { get: { responses: { 200: { content: { 'application/json': { schema: Shape } } } } } }> };
+    const one = paths['/projects/{id}']!.get.responses[200].content['application/json'].schema.properties['project']!;
+    const added = ['version', 'startDate', 'targetLaunchDate', 'chancesEntered'];
+    expect(Object.keys(one.properties)).toEqual(expect.arrayContaining(added));
+    expect(one.required.filter((field) => added.includes(field))).toEqual([]);
+    expect(one.properties['costs']!.items!.required).toEqual(['name', 'estimate']);
+  });
+
   it("gives Cooper's Robo-Picker its $1,112,500", async () => {
     expect(await (await one('proj-robo-picker')).json()).toMatchObject({ project: { ecv: 1_112_500 } });
   });
