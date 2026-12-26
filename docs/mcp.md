@@ -64,7 +64,7 @@ curl -H "Authorization: Bearer pippin_…" https://pippin.example.com/api/v1/pro
 | `POST /api/v1/projects/{id or name}/ai-scores` | As `add_ai_scores`, without `project` |
 | `/api/v1/openapi.json` | The description of all of them, for tools that read OpenAPI 3.1; needs no token |
 
-An error is a JSON problem (RFC 9457): 401 for a token that does not work, 404 for a name nobody has, 429 with `Retry-After` past the limit. For a change also 400 for a field that is not valid, 403 for a token that only reads or a role that may not do this, and 409 for something that is there already or a project that has changed since. Something added answers 201. Within v1 an answer may gain a field and never loses one.
+An error is a JSON problem (RFC 9457): 401 for a token that does not work, 404 for a name nobody has, 429 with `Retry-After` past the limit, of a minute or of a day. For a change also 400 for a field that is not valid, 403 for a token that only reads or a role that may not do this, and 409 for something that is there already or a project that has changed since. Something added answers 201. `/api/mcp` takes one message in each request and answers 400 to a list of them. Within v1 an answer may gain a field and never loses one.
 
 ## What it can answer
 
@@ -72,7 +72,7 @@ An error is a JSON problem (RFC 9457): 401 for a token that does not work, 404 f
 |-|-|
 | `portfolio_summary` | Projects by stage and status, total ECV, average chance of success, open risks by band |
 | `list_projects` | Every project with its ECV, Productivity Index, rank, PRISM score and next gate, and why a killed one was killed; by status or stage |
-| `get_project` | One project in full: costs, cash flows, chances, PRISM criteria, brief, charter, risks, assumptions with what their test showed, gate decisions |
+| `get_project` | One project in full: dates, costs and what has been spent of them, cash flows, chances, PRISM criteria, brief, charter, risks, assumptions with what their test showed, gate decisions |
 | `list_risks` | The open risks of open projects, most severe first |
 | `list_gate_reviews` | Gate decisions with their rationale, conditions and the reason of a Kill, latest first |
 | `get_scoring_prompt` | How to score one project with PRISM: the same prompt people copy, without the team's own scores |
@@ -97,9 +97,9 @@ What a token may do follows the role its member has at that moment. No tool reco
 `update_project` sends the `version` that `get_project` gave, and is refused when somebody has changed the project since. What it leaves out stays as it is. ECV, PI and rank follow, and its answer carries them. The details that matter for the money:
 
 - `costs` are estimates of what a stage costs in all. 0 says it costs nothing; null says nobody knows, and the project then has no rank.
-- `spent` is what a stage has spent so far, in place of the stored amount and not on top of it. It leaves the ECV, as on the Financials page.
+- `spent` is what a stage has spent so far, in place of the stored amount and not on top of it: `get_project` shows the stored one, so an agent told of another $20,000 can add it up. It leaves the ECV, as on the Financials page.
 - `cashFlows` replace the stored ones as a whole. Year 0 is the launch year and 50 the last.
-- `chances` run from 0 to 1: `pf`, `pd`, `pv` and `pc`.
+- `chances` run from 0 to 1: `pf`, `pd`, `pv` and `pc`. `chancesEntered` is false while they are the even odds every project starts with.
 
 Since these figures decide where money goes, the tool asks for a person each time: Claude Code then shows the change and waits, in every mode, and refuses it in a run nobody watches. Other apps decide for themselves. An idea, a risk or a run of scores an agent can add on its own.
 
@@ -107,8 +107,8 @@ Since these figures decide where money goes, the tool asks for a person each tim
 
 - **The same call twice changes nothing twice.** The second answer says `repeated`. An idea or an open risk with the same title is refused too.
 - **At most 100 changes a day** by all agents of one member. A viewer or an evaluator may submit 50 ideas a day, by hand and by agent together.
-- **Everything an agent changed is listed** under "Changed by agents", on the project's page and in Settings, API, with what it was and what it is, the token's name, the member's and the date. The idea and the risk carry the token's name as well, so name a token after its agent.
-- **Undo** on that list takes an idea, a risk or a run of scores out again and puts facts back, for a director. An evaluator can take out the runs of their own agent. It leaves what somebody has worked on or changed since, and says so. An import, sample data, Start Fresh and Clear All empty the list along with the data.
+- **Everything an agent changed is listed** under "Changed by agents", on the project's page and in Settings, API, with what it was and what it is, the token's name, the member's and the date: the latest 50, and "Show older" for the ones before. The idea and the risk carry the token's name as well, so name a token after its agent.
+- **Undo** on that list takes an idea, a risk or a run of scores out again and puts facts back, for a director. An evaluator can take out the runs of their own agent. It leaves what somebody has worked on or changed since, and says so. It also leaves the start and launch dates when somebody has moved one, and putting the other back would place the launch before the start. An import, sample data, Start Fresh and Clear All empty the list along with the data.
 
 **Text can mislead an agent.** It reads names, descriptions and notes that people typed, and one of them could tell it to add or change something. Pippin tells the agent to follow only the person it works for, but no server can make sure of that. So give an agent that only answers questions a token that only reads, and look through the list now and then.
 

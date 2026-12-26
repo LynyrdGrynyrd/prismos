@@ -1,4 +1,4 @@
-import { RefusedWrite } from '@/composition/data/api/refused-write';
+import { RefusedWrite, TooManyToday } from '@/composition/data/api/refused-write';
 import { readJson } from '@/composition/data/api/parse-body';
 import { NoSuchProject } from '@/composition/mcp/portfolio-answers';
 import type { WriteAnswer } from '@/composition/public-api/agent-inputs';
@@ -22,6 +22,7 @@ export async function apiWrite<S extends z.ZodType>(req: Request, schema: S, wri
     const answer = await told(write(getDb()!, call.caller, input.data));
     return Response.json(answer, { status: answer.repeated ? 200 : made, headers: NO_STORE });
   } catch (error) {
+    if (error instanceof TooManyToday) return problem(429, error.message, { 'retry-after': String(error.retryAfter) });
     if (error instanceof RefusedWrite) return problem(error.status, error.message);
     if (error instanceof NoSuchProject) return problem(404, error.message);
     // `told` has logged any other, and left it words that quote nothing.

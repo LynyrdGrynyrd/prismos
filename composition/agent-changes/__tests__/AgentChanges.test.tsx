@@ -27,8 +27,14 @@ const IDEA: AgentChange = {
 
 let stored: AgentChange[] = [];
 let undoAnswer = () => Response.json({ ok: true });
+/** How many changes the server gives at once. */
+let pageSize = 50;
 const fetched = vi.fn(async (url: string, init?: RequestInit) => {
-  if (init?.method !== 'POST') return Response.json(stored);
+  if (init?.method !== 'POST') {
+    const before = new URL(url, 'http://localhost').searchParams.get('before');
+    const from = before === null ? 0 : stored.findIndex(({ id }) => id === before) + 1;
+    return Response.json({ changes: stored.slice(from, from + pageSize), older: stored.length > from + pageSize });
+  }
   const answer = undoAnswer();
   if (answer.ok) stored = stored.map((change) => (url.includes(`/${change.id}/`) ? { ...change, undoneBy: 'Dana Reyes', mayUndo: false } : change));
   return answer;
@@ -39,6 +45,7 @@ describe('Changed by agents', () => {
   beforeEach(() => {
     stored = [IDEA, RISK];
     undoAnswer = () => Response.json({ ok: true });
+    pageSize = 50;
     vi.stubGlobal('fetch', fetched);
     useStore.setState({ viewerRole: 'director', prismProjects: [makeProject({ id: 'p1' })] });
   });
@@ -96,6 +103,31 @@ describe('Changed by agents', () => {
     ]);
     await userEvent.click(screen.getByRole('button', { name: /^Undo: Development estimate/ }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Undone, except what somebody has changed since: Development estimate, Pc.'));
+  });
+
+  it.each([undefined, 'p1'])('shows the older ones page by page, and keeps them on show through an Undo (project: %s)', async (projectId) => {
+    pageSize = 2;
+    stored = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ ...RISK, id, changes: [{ ...RISK.changes[0]!, after: { ...(RISK.changes[0]!.after as object), title: `Risk ${id}` } }] as AgentChange['changes'] }));
+    const { container } = render(<main><AgentChanges {...(projectId !== undefined && { projectId })} /></main>);
+    const titles = () => screen.getAllByRole('listitem').map((item) => /Risk ./.exec(item.textContent!)![0]);
+    const button = await screen.findByRole('button', { name: 'Show older' });
+    expect(titles()).toEqual(['Risk a', 'Risk b']);
+    expect(await axe(container)).toHaveNoViolations();
+
+    await userEvent.click(button);
+    await waitFor(() => expect(titles()).toEqual(['Risk a', 'Risk b', 'Risk c', 'Risk d']));
+    expect(button).toHaveFocus();
+    await userEvent.click(button);
+    await waitFor(() => expect(titles()).toHaveLength(5));
+    // The button went with the last page, and focus stays in the list.
+    expect(screen.queryByRole('button', { name: 'Show older' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Changed by agents' })).toHaveFocus();
+    const record = projectId === undefined ? '' : 'record=p1&';
+    expect(reads().at(-1)).toBe(`/api/dal/agent-changes?${record}before=d`);
+
+    await userEvent.click(screen.getByRole('button', { name: /^Undo.*Risk e/ }));
+    expect(await screen.findByText(/Undone by Dana Reyes/)).toBeInTheDocument();
+    expect(titles()).toHaveLength(5);
   });
 
   it('names an AI run', async () => {

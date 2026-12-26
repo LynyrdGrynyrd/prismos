@@ -1,7 +1,10 @@
 // @vitest-environment node
+import { eq } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectBodySchema } from '@/composition/public-api/agent-inputs';
+import type { FieldChange } from '@/composition/public-api/agent-writes';
 import { CHANCES_SET, FACTS } from '@/composition/public-api/project-facts';
+import { agentChanges } from '@/db/schema';
 import { enteredCost } from '@/modules/financials/model';
 import { EVEN_PROBABILITIES, chancesUntouched, noRank, type PrismProject } from '@/modules/projects/model';
 
@@ -22,6 +25,12 @@ const edit = async (change: (project: PrismProject) => PrismProject) => {
   await world.dal.projects.update(ROBO, { ...change(project), updatedAt: new Date(Date.parse(project.updatedAt) + 1).toISOString() });
 };
 const editFinancials = (patchOf: Partial<PrismProject['financials']>) => edit((project) => ({ ...project, financials: { ...project.financials, ...patchOf } }));
+
+/** When a change of the agent entered the chances, which only its record tells. */
+const enteredBy = async (changeId: string) => {
+  const [row] = await world.db.select().from(agentChanges).where(eq(agentChanges.id, changeId));
+  return (JSON.parse(row!.changes) as FieldChange[]).find(({ field }) => field === CHANCES_SET)!.after;
+};
 
 beforeAll(async () => {
   world = await openForAgents();
@@ -201,6 +210,32 @@ describe('a change of facts', () => {
     expect(asks.map(({ name, _meta }) => [name, _meta])).toEqual([['update_project', { 'anthropic/requiresUserInteraction': true }]]);
   });
 
+  it('can be made from what get_project shows: each fact it takes is in there as it is stored', async () => {
+    const sample: Record<string, unknown> = { name: 'Zeta', startDate: '2031-02-03', nextGateDate: '2031-03-04', targetLaunchDate: '2031-04-05', cashFlows: [{ year: 7, amount: 123_457 }] };
+    const shownLeaves = async () => {
+      const { project } = (await callTool(bearer, 'get_project', { project: ROBO })).structuredContent as unknown as { project: object };
+      const leaves = (value: unknown): unknown[] => (typeof value === 'object' && value !== null ? Object.values(value).flatMap(leaves) : [value]);
+      return leaves(project);
+    };
+    const facts = Object.entries(FACTS).filter(([field]) => field !== CHANCES_SET);
+    for (const [index, [field, fact]] of facts.entries()) {
+      const value = sample[field] ?? (field.startsWith('chances.') ? 0.4321 + index / 10_000 : 123_000 + index);
+      await edit((project) => fact.write(project, value));
+      const wanted = field === 'cashFlows' ? 123_457 : value;
+      expect(await shownLeaves(), field).toContain(wanted);
+    }
+  });
+
+  it('knows from get_project what a stage has spent, what nobody has entered, and which chances are only the starting ones', async () => {
+    await edit(({ financials: { probabilitiesSetAt: _set, ...financials }, ...project }) => ({ ...project, financials: { ...financials, ...EVEN_PROBABILITIES, actualCostByStage: { development: 50_000, testing: 0 } } }));
+    const read = async () => (await callTool(bearer, 'get_project', { project: ROBO })).structuredContent.project as unknown as { costs: object[]; chancesEntered: boolean; startDate: null; targetLaunchDate: null };
+    const { costs, chancesEntered, startDate } = await read();
+    expect(costs).toMatchObject([{ name: 'Feasibility', spent: null }, { name: 'Development', estimate: 600_000, spent: 50_000 }, { name: 'Testing', spent: 0 }, { name: 'Launch', spent: null }]);
+    expect([chancesEntered, startDate]).toEqual([false, null]);
+    await changed({ chances: { pc: 0.5 } });
+    expect((await read()).chancesEntered).toBe(true);
+  });
+
   it('can name every fact the input takes, and no other', () => {
     const { version: _version, ...inputs } = ProjectBodySchema.shape;
     const names = Object.entries(inputs).flatMap(([key, schema]) => {
@@ -229,6 +264,50 @@ describe('Undo of a change of facts', () => {
     expect(await undo(answer.changeId)).toEqual([409, 'Someone has changed all of this since, so it stays.']);
     expect(await robo()).toEqual(before);
     expect(await changes()).toMatchObject([{ undoneBy: null, mayUndo: true }]);
+  });
+
+  it('takes two changes of chances back in either order: with both gone nobody has entered any, and the project has no rank', async () => {
+    for (const oldestFirst of [true, false]) {
+      await edit(({ financials: { probabilitiesSetAt: _set, ...financials }, ...project }) => ({ ...project, financials: { ...financials, ...EVEN_PROBABILITIES } }));
+      const ids = [(await changed({ chances: { pc: 0.8 } })).changeId, (await changed({ chances: { pd: 0.7 } })).changeId, (await changed({ chances: { pv: 0.6 } })).changeId];
+      for (const id of oldestFirst ? ids : ids.reverse()) expect(await undo(id)).toEqual([200, []]);
+      expect((await robo()).financials.probabilitiesSetAt).toBeUndefined();
+      expect(noRank(await robo())?.kind).toBe('chances-not-entered');
+    }
+  });
+
+  it('puts back when a person entered the chances, past the agent’s calls that are undone by now', async () => {
+    const entered = '2026-11-01T00:00:00.000Z';
+    await editFinancials({ probabilitiesSetAt: entered });
+    const first = (await changed({ chances: { pc: 0.8 } })).changeId;
+    const second = (await changed({ chances: { pd: 0.7 } })).changeId;
+    const third = (await changed({ chances: { pv: 0.6 } })).changeId;
+    const at = (await robo()).financials.probabilitiesSetAt;
+    await undo(second);
+    // The third is the latest and stands, so when it was made stands too.
+    expect((await robo()).financials.probabilitiesSetAt).toBe(at);
+    await undo(third);
+    expect((await robo()).financials.probabilitiesSetAt).toBe(await enteredBy(first));
+    await undo(first);
+    expect((await robo()).financials.probabilitiesSetAt).toBe(entered);
+  });
+
+  it('leaves the dates, and undoes the rest, when a person has moved one so that the launch would come first', async () => {
+    await edit((project) => ({ ...project, startDate: '2026-02-01', targetLaunchDate: '2027-06-01' }));
+    const { devCost } = (await robo()).financials;
+    const answer = await changed({ startDate: '2026-01-01', nextGateDate: '2026-12-01', costs: { development: 1 } });
+    await edit((project) => ({ ...project, targetLaunchDate: '2026-01-15' }));
+    expect(await undo(answer.changeId)).toEqual([200, ['Start date']]);
+    const after = await robo();
+    expect(after).toMatchObject({ startDate: '2026-01-01', targetLaunchDate: '2026-01-15', financials: { devCost } });
+    expect(after.nextGateDate).not.toBe('2026-12-01');
+
+    // With nothing but that date in it, there is nothing to undo.
+    await edit((project) => ({ ...project, startDate: '2026-02-01', targetLaunchDate: '2027-06-01' }));
+    const date = await changed({ startDate: '2025-12-01' });
+    await edit((project) => ({ ...project, targetLaunchDate: '2026-01-15' }));
+    expect(await undo(date.changeId)).toEqual([409, 'The launch would come before the start date, so it stays.']);
+    expect((await robo()).startDate).toBe('2025-12-01');
   });
 
   it('keeps a chance a person entered since, and that somebody has', async () => {

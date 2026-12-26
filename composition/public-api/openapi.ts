@@ -87,7 +87,7 @@ export function openApi(version: string) {
           404: problem('Nothing by that name'),
           409: problem(method === 'patch' ? 'The project has changed since that version' : 'It is there already'),
           413: problem('The body is over 64 KB'),
-          429: problem('Too many calls this minute, or changes this day'),
+          429: problem('Too many calls this minute, or changes this day: Retry-After says how long to wait'),
           500: problem('The server could not save the change: the same call again changes nothing twice'),
         },
       },

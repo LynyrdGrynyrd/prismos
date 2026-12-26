@@ -53,7 +53,7 @@ vi.mock('@/platform/auth/api-tokens', async (importOriginal) => ({
 
 // So is what agents changed: which role may undo what is in app/api/v1/__tests__/agent-writes.test.ts.
 vi.mock('@/composition/public-api/undo-change', () => ({
-  listChanges: vi.fn().mockResolvedValue([]),
+  listChanges: vi.fn().mockResolvedValue({ changes: [], older: false }),
   undoChange: vi.fn().mockResolvedValue({ kept: [] }),
 }));
 

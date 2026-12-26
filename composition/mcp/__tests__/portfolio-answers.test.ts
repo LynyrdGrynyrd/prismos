@@ -27,7 +27,7 @@ describe('what the MCP server answers', () => {
     expect(byId['adoption']).toMatchObject({ ecv: null, noEcvReason: 'Not computed for AI-adoption projects', productivityIndex: null, prismScore: null });
     expect(byId['uncosted']).toMatchObject({ rank: null, noRankReason: 'Testing cost not entered' });
     expect(byId['killed']).toMatchObject({ rank: null, noRankReason: 'Not an open project' });
-    expect(getProject(withProjects([uncosted]), 'uncosted').project.costs).toContainEqual({ name: 'Testing', estimate: null });
+    expect(getProject(withProjects([uncosted]), 'uncosted').project.costs).toContainEqual({ name: 'Testing', estimate: null, spent: null });
   });
 
   it('says why a project was killed, or where it went, and still calls it killed', () => {

@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { and, count, eq, gt } from 'drizzle-orm';
+import { and, desc, eq, gt } from 'drizzle-orm';
 import { countIdea } from '@/composition/data/api/idea-limit';
-import { RefusedWrite } from '@/composition/data/api/refused-write';
+import { RefusedWrite, TooManyToday } from '@/composition/data/api/refused-write';
 import { createDrizzleDAL, type ServerDAL } from '@/composition/data/dal-server';
 import { findProject, notPrism, summaries } from '@/composition/mcp/portfolio-answers';
 import type { Db } from '@/db/client';
@@ -91,10 +91,9 @@ async function change(
 
     const memberName = member.name.trim() || member.email;
     const now = Date.now();
-    const [today] = await tx.select({ made: count() }).from(agentChanges).where(and(eq(agentChanges.userId, caller.userId), gt(agentChanges.at, now - DAY_MS)));
-    if ((today?.made ?? 0) >= AGENT_CHANGES_A_DAY) {
-      throw new RefusedWrite(429, `The agents of ${memberName} have made ${AGENT_CHANGES_A_DAY} changes in a day, the most there may be. Go on tomorrow.`);
-    }
+    const today = and(eq(agentChanges.userId, caller.userId), gt(agentChanges.at, now - DAY_MS));
+    const [hundredth] = await tx.select({ at: agentChanges.at }).from(agentChanges).where(today).orderBy(desc(agentChanges.at)).limit(1).offset(AGENT_CHANGES_A_DAY - 1);
+    if (hundredth) throw new TooManyToday(`The agents of ${memberName} have made ${AGENT_CHANGES_A_DAY} changes in a day, the most there may be. Go on tomorrow.`, hundredth.at);
     const { record, changes } = await make(createDrizzleDAL(tx), { name: memberName, may });
     const [made] = await tx
       .insert(agentChanges)
@@ -141,14 +140,13 @@ export async function saveEdit(dal: ServerDAL, before: PrismProject, edited: Pri
   await dal.projects.update(before.id, settleProject(edited, before, versionAfter(before)), before.updatedAt);
 }
 
-/** Stores facts of a project, each as `FACTS` writes it, and refuses a launch before the start as the app's own form does. */
-export async function saveFacts(dal: ServerDAL, project: PrismProject, facts: { field: FactField; value: unknown }[]): Promise<void> {
-  const edited = facts.reduce((next, { field, value }) => FACTS[field].write(next, value), project);
-  const { startDate, targetLaunchDate } = edited;
-  const dated = facts.some(({ field }) => field === 'startDate' || field === 'targetLaunchDate');
-  if (dated && startDate !== undefined && targetLaunchDate !== undefined && targetLaunchDate < startDate) throw new RefusedWrite(400, 'The launch is before the start date.');
-  await saveEdit(dal, project, edited);
-}
+/** The project with these facts, each as `FACTS` writes it. */
+export const withFacts = (project: PrismProject, facts: { field: FactField; value: unknown }[]): PrismProject =>
+  facts.reduce((next, { field, value }) => FACTS[field].write(next, value), project);
+
+/** The dates the app's own form holds to an order: a project does not launch before it starts. */
+export const isOrdered = (field: FactField): boolean => field === 'startDate' || field === 'targetLaunchDate';
+export const launchesTooEarly = ({ startDate, targetLaunchDate }: PrismProject): boolean => startDate !== undefined && targetLaunchDate !== undefined && targetLaunchDate < startDate;
 
 const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -204,7 +202,9 @@ export const updateProject = (db: Db, caller: ApiCaller, input: z.output<typeof 
     if (changes.some(({ field }) => field.startsWith('chances.'))) {
       changes.push({ field: CHANCES_SET, before: FACTS[CHANCES_SET].read(project), after: new Date().toISOString() });
     }
-    await saveFacts(dal, project, changes.map(({ field, after }) => ({ field, value: after })));
+    const edited = withFacts(project, changes.map(({ field, after }) => ({ field, value: after })));
+    if (changes.some(({ field }) => isOrdered(field)) && launchesTooEarly(edited)) throw new RefusedWrite(400, 'The launch is before the start date.');
+    await saveEdit(dal, project, edited);
     return { record: project, changes };
   });
 

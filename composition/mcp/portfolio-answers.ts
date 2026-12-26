@@ -12,6 +12,7 @@ import {
   RiskStatusSchema,
   StageGateStageSchema,
   VALUES_ASSUME_NOW,
+  chancesUntouched,
   compareNullLast,
   currentEvaluation,
   deriveFinancials,
@@ -128,9 +129,15 @@ export const ProjectAnswerSchema = z.object({
     description: z.string(),
     sponsor: z.string(),
     presentValue: z.number(),
-    costs: z.array(z.object({ name: z.string(), estimate: z.number().nullable() })).describe('null: nobody has entered it'),
+    // Optional from here on, where marked, as fields that joined v1 later.
+    startDate: z.string().nullable().optional(),
+    targetLaunchDate: z.string().nullable().optional(),
+    costs: z
+      .array(z.object({ name: z.string(), estimate: z.number().nullable(), spent: z.number().nullable().optional().describe('So far, of the estimate') }))
+      .describe('What each stage costs, in dollars. null: nobody has entered it'),
     cashFlows: z.array(z.object({ year: z.number(), amount: z.number() })),
     chances: z.object({ pf: z.number(), pd: z.number(), pv: z.number(), pc: z.number() }).describe('Success of feasibility, development, validation and the market, 0 to 1'),
+    chancesEntered: z.boolean().optional().describe('False: the chances are the even odds every project starts with, and nobody has entered any'),
     prismCriteria: z.array(z.object({ name: z.string(), score: z.number().nullable() })),
     brief: z.record(z.string(), z.string()),
     charter: z.record(z.string(), z.string()),
@@ -285,7 +292,9 @@ export function getProject(data: PortfolioData, asked: string): z.output<typeof 
       description: project.description,
       sponsor: project.sponsor,
       presentValue: Math.round(financials.pv),
-      costs: STAGE_COSTS.map(({ name, field }) => ({ name, estimate: enteredCost(financials, field) })),
+      startDate: project.startDate ?? null,
+      targetLaunchDate: project.targetLaunchDate ?? null,
+      costs: STAGE_COSTS.map(({ name, field, stage }) => ({ name, estimate: enteredCost(financials, field), spent: financials.actualCostByStage?.[stage] ?? null })),
       cashFlows: financials.cashFlows,
       chances: {
         pf: financials.probabilityFeasibilitySuccess,
@@ -293,6 +302,7 @@ export function getProject(data: PortfolioData, asked: string): z.output<typeof 
         pv: financials.probabilityValidationSuccess,
         pc: financials.probabilityCommercialSuccess,
       },
+      chancesEntered: !chancesUntouched(financials),
       prismCriteria: PRISM_CRITERIA.map(({ id, name }) => ({ name, score: scores[id] ?? null })),
       brief: project.canvas ?? {},
       charter: project.charter ?? {},

@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
 import { FACTS } from '@/composition/public-api/project-facts';
-import type { AgentChange } from '@/composition/public-api/undo-change';
+import type { AgentChange, AgentChanges as Page } from '@/composition/public-api/undo-change';
 import { useStore } from '@/composition/store';
 import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { PENDING_CLASS, usePending } from '@/platform/auth/ui/use-pending';
@@ -21,11 +21,21 @@ function lineOf(change: AgentChange['changes'][number]): string {
   return `${label} ${text(change.before)} → ${text(change.after)}`;
 }
 
-async function fetchChanges(projectId: string | undefined): Promise<AgentChange[] | null> {
-  const response = await fetch(`/api/dal/agent-changes${projectId === undefined ? '' : `?record=${encodeURIComponent(projectId)}`}`).catch(() => null);
-  if (response?.ok) return (await response.json()) as AgentChange[];
-  toast.error('Could not load what agents changed.', { id: 'agent-changes' });
-  return null;
+/** The latest changes, page by page until there are `count` or no more. Null, and said, when they cannot be read. */
+async function fetchChanges(projectId: string | undefined, count: number): Promise<Page | null> {
+  const changes: AgentChange[] = [];
+  for (;;) {
+    const last = changes.at(-1);
+    const query = new URLSearchParams({ ...(projectId !== undefined && { record: projectId }), ...(last && { before: last.id }) });
+    const response = await fetch(`/api/dal/agent-changes${query.size > 0 ? `?${query}` : ''}`).catch(() => null);
+    if (!response?.ok) {
+      toast.error('Could not load what agents changed.', { id: 'agent-changes' });
+      return null;
+    }
+    const page = (await response.json()) as Page;
+    changes.push(...page.changes);
+    if (!page.older || changes.length >= count) return { changes, older: page.older };
+  }
 }
 
 /**
@@ -36,18 +46,23 @@ export function AgentChanges({ projectId }: { projectId?: string }) {
   const signedIn = useStore((s) => s.viewerRole !== null);
   // A new version of the project may be an agent's change, or a person's that rules out an Undo.
   const version = useStore((s) => s.prismProjects.find((p) => p.id === projectId)?.updatedAt);
-  const [changes, setChanges] = useState<AgentChange[]>([]);
+  const [{ changes, older }, setList] = useState<Page>({ changes: [], older: false });
   const { pending: busy, run } = usePending();
   const section = useRef<HTMLElement>(null);
 
+  // How many have been asked for, which every later read keeps on show, and the latest read: an earlier one that ends after it counts for nothing.
+  const wanted = useRef(1);
+  const reads = useRef(0);
+  const read = useCallback(async () => {
+    const turn = (reads.current += 1);
+    const next = await fetchChanges(projectId, wanted.current);
+    if (next && turn === reads.current) flushSync(() => setList(next));
+    return next;
+  }, [projectId]);
+
   useEffect(() => {
-    if (!signedIn) return;
-    let current = true;
-    void fetchChanges(projectId).then((next) => current && next && setChanges(next));
-    return () => {
-      current = false;
-    };
-  }, [signedIn, projectId, version]);
+    if (signedIn) void read();
+  }, [signedIn, read, version]);
 
   if (!signedIn || changes.length === 0) return null;
 
@@ -58,11 +73,19 @@ export function AgentChanges({ projectId }: { projectId?: string }) {
       if (!response?.ok) toast.error(answer?.error ?? 'Could not undo the change.');
       else if (answer?.kept?.length) toast.success(`Undone, except what somebody has changed since: ${answer.kept.join(', ')}.`);
       else toast.success('Undone');
-      const next = await fetchChanges(projectId);
-      if (next) flushSync(() => setChanges(next));
+      await read();
       // The button that was pressed is gone.
-      section.current?.focus();
+      section.current?.focus({ preventScroll: true });
       if (response?.ok) await reloadSharedData(['projects', 'ideas']);
+    });
+  }
+
+  function showOlder() {
+    return run(async () => {
+      wanted.current = changes.length + 1;
+      const next = await read();
+      // The button goes with the last of them.
+      if (next && !next.older) section.current?.focus({ preventScroll: true });
     });
   }
 
@@ -105,6 +128,11 @@ export function AgentChanges({ projectId }: { projectId?: string }) {
           );
         })}
       </ul>
+      {older && (
+        <Button size="sm" variant="outline" className={`self-start print:hidden ${PENDING_CLASS}`} aria-disabled={busy} onClick={() => void showOlder()}>
+          Show older
+        </Button>
+      )}
     </section>
   );
   // On a project's page it is one card among others.

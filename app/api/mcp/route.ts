@@ -1,6 +1,6 @@
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import { routeDal } from '@/app/api/dal/_route-dal';
-import { admit } from '@/app/api/v1/_answer';
+import { admit, problem } from '@/app/api/v1/_answer';
 import { readBody } from '@/composition/data/api/read-body';
 import { portfolioServer } from '@/composition/mcp/server';
 import { readPortfolio } from '@/composition/public-api/read-portfolio';
@@ -21,6 +21,8 @@ export async function POST(req: Request) {
   const { caller } = call;
   const body = await readBody(req, BODY_LIMIT);
   if ('error' in body) return body.error;
+  // MCP has had no lists of messages since 2025-06-18, and one of a hundred calls would count as one against the limit.
+  if (/^\s*\[/.test(body.bytes.toString())) return problem(400, 'Send one message in each request.');
   const mcp = createMcpHandler(() => {
     const read = () => readPortfolio(routeDal()!);
     if (!caller.mayWrite) return portfolioServer(read, version);
