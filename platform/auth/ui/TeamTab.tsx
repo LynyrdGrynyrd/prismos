@@ -7,11 +7,10 @@ import type { UserRole } from '@/platform/auth/permissions';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { formatDate } from '@/shared/lib/format-utils';
 import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
-import { copyToClipboard } from '@/shared/lib/clipboard';
+import { OneTimeLink } from './OneTimeLink';
 import { ROLES, roleLabel } from './role-labels';
 import { TeamMembers } from './TeamMembers';
 import { PENDING_CLASS, usePending } from './use-pending';
@@ -41,7 +40,6 @@ export function TeamTab() {
   const { pending: busy, run } = usePending();
   const createButton = useRef<HTMLButtonElement>(null);
   const openList = useRef<HTMLElement>(null);
-  const linkField = useRef<HTMLInputElement>(null);
 
   /** Reloads the list; `focusRow` then focuses that row's Revoke, or Create invite when none is left. */
   async function load(focusRow?: number) {
@@ -56,11 +54,6 @@ export function TeamTab() {
   useEffect(() => {
     void fetchOpenInvites().then((list) => list && setInvites(list));
   }, []);
-
-  // A new link takes focus, so it is read out and selected for copying.
-  useEffect(() => {
-    if (created) linkField.current?.focus();
-  }, [created]);
 
   function create() {
     return run(async () => {
@@ -95,11 +88,6 @@ export function TeamTab() {
     });
   }
 
-  async function copyLink(value: string) {
-    if (await copyToClipboard(value)) toast.success('Invite link copied');
-    else toast.error('Could not copy the link.');
-  }
-
   return (
     <div className="flex flex-col gap-8">
       <TeamMembers />
@@ -116,18 +104,8 @@ export function TeamTab() {
         <Button ref={createButton} className={`self-start ${PENDING_CLASS}`} onClick={() => void create()} aria-disabled={busy}>
           Create invite
         </Button>
-        {created && (
-          <div className="flex flex-col gap-2">
-            {/* Named for the role it grants: the radio above may have moved on since. */}
-            <Label htmlFor="invite-link">{roleLabel(created.role)} invite link</Label>
-            <div className="flex gap-2">
-              <Input ref={linkField} id="invite-link" readOnly value={created.link} onFocus={(event) => event.target.select()} />
-              <Button variant="outline" onClick={() => void copyLink(created.link)}>
-                Copy
-              </Button>
-            </div>
-          </div>
-        )}
+        {/* Named for the role it grants: the radio above may have moved on since. */}
+        {created && <OneTimeLink id="invite-link" label={`${roleLabel(created.role)} invite link`} name="Invite link" link={created.link} />}
       </section>
 
       <section ref={openList} aria-labelledby="team-open" className="flex flex-col gap-2">
