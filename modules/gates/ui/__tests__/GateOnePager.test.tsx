@@ -337,6 +337,13 @@ describe('GateOnePager', () => {
     expect(screen.getByText('Kill · Recorded Nov 20, 2026')).toBeInTheDocument();
   });
 
+  it('prints the reason of a Kill beside the decision', () => {
+    const after = { stage: 'business-case', gateNumber: 2, status: 'killed', killReason: 'market' } as const;
+    setStore(project({ status: 'killed', killReason: 'market' }), [review({ decision: 'kill', gateNumber: 3, after })]);
+    render(<GateOnePager projectId="proj-1" />);
+    expect(screen.getByText('Kill: market · Recorded Nov 20, 2026')).toBeInTheDocument();
+  });
+
   it('holds the decision back until the gate reviews have loaded', () => {
     setStore(project(), [review({ decision: 'hold', gateNumber: 3 })]);
     useStore.setState({ isGateReviewsHydrated: false, loadGateReviews: async () => {} });

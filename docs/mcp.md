@@ -66,10 +66,12 @@ An error is a JSON problem (RFC 9457): 401 for a token that does not work, 404 f
 | Tool | Answers |
 |-|-|
 | `portfolio_summary` | Projects by stage and status, total ECV, average chance of success, open risks by band |
-| `list_projects` | Every project with its ECV, Productivity Index, rank, PRISM score and next gate; by status or stage |
+| `list_projects` | Every project with its ECV, Productivity Index, rank, PRISM score and next gate, and why a killed one was killed; by status or stage |
 | `get_project` | One project in full: costs, cash flows, chances, PRISM criteria, brief, charter, risks, gate decisions |
 | `list_risks` | The open risks of open projects, most severe first |
-| `list_gate_reviews` | Gate decisions with their rationale and conditions, latest first |
+| `list_gate_reviews` | Gate decisions with their rationale, conditions and the reason of a Kill, latest first |
+
+`killReason` is `technical`, `market`, `priorities`, `licensed-out` or `spun-out`, and null for a project killed before PrismOS asked. A licensed-out or spun-out project keeps the status `killed`.
 
 A number that does not exist yet is null, with the reason beside it, as on screen. Every answer says when its data was exported.
 

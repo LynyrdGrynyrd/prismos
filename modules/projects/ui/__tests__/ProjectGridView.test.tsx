@@ -5,7 +5,7 @@ import { describe, expect, it, vi, beforeEach, onTestFinished } from 'vitest';
 import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
-import type { PrismProject } from '@/modules/projects/model/prism-project';
+import type { KillReason, PrismProject } from '@/modules/projects/model/prism-project';
 import type { GateReviewRecord } from '@/modules/gates/model';
 import { calculateAllFinancials } from '@/modules/financials/model';
 import { TERMS } from '@/shared/lib/terms';
@@ -163,16 +163,17 @@ describe('ProjectGridView', () => {
     }
   });
 
-  it('tells the five statuses apart by icon and word, not by color alone', () => {
-    const statuses = ['active', 'on-hold', 'red-flag', 'killed', 'completed'] as const;
-    render(<Grid projects={statuses.map((status) => ({ ...mockProjects[0]!, id: status, name: `A ${status} one`, status }))} />);
+  it('tells the five statuses, and the two kills that go on elsewhere, apart by icon and word, not by color alone', () => {
+    const at = (status: PrismProject['status'], killReason?: KillReason) => ({ status, ...(killReason && { killReason }) });
+    const states = [at('active'), at('on-hold'), at('red-flag'), at('killed'), at('completed'), at('killed', 'licensed-out'), at('killed', 'spun-out'), at('killed', 'market')];
+    render(<Grid projects={states.map((state, i) => ({ ...mockProjects[0]!, id: `p-${i}`, name: `Number ${i}`, ...state }))} />);
 
-    const badges = statuses.map((status) => {
-      const badge = within(rowOf(`A ${status} one`)).getAllByRole('cell')[3]!.firstElementChild!;
+    const badges = states.map((_state, i) => {
+      const badge = within(rowOf(`Number ${i}`)).getAllByRole('cell')[3]!.firstElementChild!;
       return { word: badge.textContent, icon: badge.querySelector('svg')!.innerHTML };
     });
-    expect(badges.map(({ word }) => word)).toEqual(['Active', 'On Hold', 'Red Flag', 'Killed', 'Completed']);
-    expect(new Set(badges.map(({ icon }) => icon)).size).toBe(5);
+    expect(badges.map(({ word }) => word)).toEqual(['Active', 'On Hold', 'Red Flag', 'Killed', 'Completed', 'Licensed out', 'Spun out', 'Killed']);
+    expect(new Set(badges.map(({ icon }) => icon)).size).toBe(7);
   });
 
   it('makes the name a link, and a click elsewhere on the row a shortcut to it', async () => {

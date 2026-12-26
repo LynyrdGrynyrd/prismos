@@ -15,6 +15,7 @@ import { okrLabels } from '@/modules/strategy/model';
 import { NO_VALUE, formatCurrencyShort, formatDate, formatSigned, labelize, todayIso } from '@/shared/lib/format-utils';
 import { ChecklistAnswers } from './recorded-answers';
 import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateConditions';
+import { decisionText } from './gate-review-meta';
 import { Lessons } from './Lessons';
 import { Box, Sheet, SheetFacts, SheetNumbers, SheetSection } from './sheet-parts';
 import { SignalList } from './SignalList';
@@ -220,7 +221,7 @@ export function GateSheet({ project }: { project: PrismProject }) {
               return (
                 <li key={decision} className="flex gap-2 font-medium">
                   <Box checked={checked} />
-                  {labelize(decision)}
+                  {checked ? decisionText(decided) : labelize(decision)}
                   {checked && ` · Recorded ${formatDate(decided.reviewDate)}`}
                 </li>
               );

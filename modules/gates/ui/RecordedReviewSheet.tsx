@@ -7,7 +7,7 @@ import type { PrismProject } from '@/modules/projects/model';
 import { formatDate } from '@/shared/lib/format-utils';
 import { ChecklistAnswers, CriteriaAnswers } from './recorded-answers';
 import { ConditionText } from './GateConditions';
-import { GATE_REVIEW_DECISION_META } from './gate-review-meta';
+import { GATE_REVIEW_DECISION_META, decisionText } from './gate-review-meta';
 import { Sheet, SheetFacts, SheetNumbers, SheetSection } from './sheet-parts';
 
 /** Lines to sign on: one for each attendee, or three blank ones when nobody was entered. */
@@ -43,7 +43,7 @@ function SignOff({ attendees }: Pick<GateReviewRecord, 'attendees'>) {
  * conditions, the next gate date and the sign-off lines.
  */
 export function RecordedReviewSheet({ project, review }: { project: PrismProject; review: GateReviewRecord }) {
-  const { icon, label } = GATE_REVIEW_DECISION_META[review.decision];
+  const { icon } = GATE_REVIEW_DECISION_META[review.decision];
   const numbers = recordedNumbers(review, project);
   const open = review.deliverables.filter((d) => !d.complete).map((d) => d.label);
   const done = review.deliverables.length - open.length;
@@ -104,7 +104,7 @@ export function RecordedReviewSheet({ project, review }: { project: PrismProject
       <SheetSection id="recorded-decision" title="Decision">
         <p className="mb-2 flex items-center gap-2 text-lg font-bold">
           {icon({ className: 'h-5 w-5' })}
-          {label}
+          {decisionText(review)}
         </p>
         <SheetFacts facts={facts} />
       </SheetSection>

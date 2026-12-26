@@ -40,7 +40,7 @@ test.describe('DB mode', () => {
   let evaluatorSession: Awaited<ReturnType<BrowserContext['storageState']>> | undefined;
   let ownerSession: Awaited<ReturnType<BrowserContext['storageState']>> | undefined;
 
-  test('a project keeps its sponsor, lead, end market and Kill after a reload', async ({ page }) => {
+  test('a project keeps its sponsor, lead, end market and Kill, with its reason, after a reload', async ({ page }) => {
     await page.goto('/sign-up');
     await page.getByLabel('Name').fill('E2E Owner');
     await page.getByLabel('Email').fill(OWNER);
@@ -132,7 +132,9 @@ test.describe('DB mode', () => {
     await page.getByRole('button', { name: 'Edit project' }).click();
     await page.getByRole('group', { name: 'End markets' }).getByRole('button', { name: 'Packaging' }).click();
     await page.getByRole('button', { name: 'Kill' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Kill' }).click();
+    const confirm = page.getByRole('alertdialog');
+    await confirm.getByRole('radio', { name: 'Market', exact: true }).click();
+    await confirm.getByRole('button', { name: 'Kill' }).click();
     const saved = page.waitForResponse((response) => response.url().includes('/api/dal/projects/') && response.request().method() === 'PATCH');
     await page.getByRole('button', { name: 'Save' }).click();
     expect((await saved).ok()).toBe(true);
@@ -144,6 +146,8 @@ test.describe('DB mode', () => {
     await expect(fact('Sponsor')).toHaveText('E2E Sponsor');
     await expect(fact('Lead')).toHaveText('E2E Lead');
     await expect(main.getByText('Packaging', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Edit project' }).click();
+    await expect(page.getByRole('radiogroup', { name: 'Reason' }).getByRole('radio', { name: 'Market', exact: true })).toBeChecked();
   });
 
   test('a director invites an evaluator by link, which works once; a revoked link does not', async ({ page, browser }) => {
@@ -349,6 +353,7 @@ test.describe('DB mode', () => {
     const [first] = await (await context.request.get('/api/dal/projects')).json();
     const project = { ...first, id: 'e2e-decision', name: 'E2E Decision Film', stage: 'discovery', gateNumber: 1, status: 'active' };
     delete project.killedAt;
+    delete project.killReason;
     expect((await context.request.post('/api/dal/projects', { data: project })).status()).toBe(201);
     const reviews = async () => (await (await context.request.get('/api/dal/gate-reviews?projectId=e2e-decision')).json()).length;
     const stored = async () => (await context.request.get('/api/dal/projects/e2e-decision')).json();
@@ -360,6 +365,7 @@ test.describe('DB mode', () => {
       if (!(await review.isVisible())) {
         await page.getByRole('button', { name: 'New Review' }).click();
         await review.getByRole('radio', { name: 'Kill' }).click();
+        await review.getByRole('radio', { name: 'Market', exact: true }).click();
         await review.getByLabel(/^Rationale/).fill('No customer asked for it twice.');
       }
       await review.getByRole('button', { name: 'Record Review' }).click();
@@ -430,8 +436,8 @@ test.describe('DB mode', () => {
     if (!ann || !bob) throw new Error('no pages');
     await keepOutOfDate(bob);
     const get = async <T,>(path: string): Promise<T> => (await ann.request.get(`/api/dal/${path}`)).json();
-    const [first] = await get<{ killedAt?: string }[]>('projects');
-    const { killedAt: _killedAt, ...rest } = first!;
+    const [first] = await get<{ killedAt?: string; killReason?: string }[]>('projects');
+    const { killedAt: _killedAt, killReason: _killReason, ...rest } = first!;
     const project = { ...rest, id: 'e2e-signed', name: 'E2E Signed Film', stage: 'business-case', gateNumber: 2, status: 'active' };
     expect((await ann.request.post('/api/dal/projects', { data: project })).status()).toBe(201);
     const at = '2026-12-20T09:00:00.000Z';
@@ -577,7 +583,7 @@ test.describe('DB mode', () => {
       expect((await ann.request.patch(url, { data, headers: { 'x-prismos-base-version': project.updatedAt } })).status()).toBe(200);
     };
     const [first] = await (await ann.request.get('/api/dal/projects')).json();
-    const { killedAt: _killedAt, ...rest } = first;
+    const { killedAt: _killedAt, killReason: _killReason, ...rest } = first;
     const project = { ...rest, id: 'e2e-live', name: 'E2E Live Film', stage: 'business-case', gateNumber: 2, status: 'active', updatedAt: new Date().toISOString() };
     expect((await ann.request.post('/api/dal/projects', { data: project })).status()).toBe(201);
     const errors: string[] = [];

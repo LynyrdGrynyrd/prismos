@@ -27,7 +27,7 @@ import { byRecorded, withSignOff, type GateProjectState, type GateReviewRecord }
 import { getStageLabel, type PrismProject, type ProcessVariant } from '@/modules/projects/model';
 import { allows } from '@/platform/auth/permissions';
 import { CriteriaAnswers } from './recorded-answers';
-import { GATE_REVIEW_DECISION_META, reviewSheetPath } from './gate-review-meta';
+import { GATE_REVIEW_DECISION_META, decisionText, reviewSheetPath } from './gate-review-meta';
 import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateConditions';
 
 interface Props {
@@ -195,7 +195,7 @@ function ReviewCard({
                   className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold border ${meta.badgeClass}`}
                 >
                   {meta.icon({ className: 'h-3.5 w-3.5' })}
-                  {meta.label}
+                  {decisionText(review)}
                 </Badge>
                 {totalDeliverables > 0 && (
                   <Badge

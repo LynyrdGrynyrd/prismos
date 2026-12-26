@@ -429,6 +429,22 @@ describe('exportToJson / importFromJson', () => {
     expect(imported(json)!.projects[0]?.gateReviewRequestedAt).toBe('2026-12-10');
   });
 
+  it('keeps why a project was killed, and reads an older file that says nothing of it', () => {
+    const projects = [makeProject({ id: 'sold', status: 'killed', killReason: 'licensed-out' }), makeProject({ id: 'old', status: 'killed' })];
+    const after = { stage: 'development', gateNumber: 3, status: 'killed', killReason: 'market' } as const;
+    const file = JSON.parse(exportToJson({ projects, ideas: [], portfolio: null, ...NOTHING_ELSE, gateReviews: [{ ...gateReview, projectId: 'sold', decision: 'kill', after }] }));
+
+    const read = imported(JSON.stringify(file))!;
+    expect(read.projects[0]?.killReason).toBe('licensed-out');
+    // The project's reason was changed since: the review keeps what the meeting decided.
+    expect(read.gateReviews[0]?.after).toEqual(after);
+
+    delete file.projects[0].killReason;
+    const older = imported(JSON.stringify({ ...file, _version: '1.5.0' }))!.projects;
+    expect(older.map(({ status }) => status)).toEqual(['killed', 'killed']);
+    for (const project of older) expect(project).not.toHaveProperty('killReason');
+  });
+
   it('takes a killed project\'s kill date from archivedAt (in an older version), and drops archivedAt', () => {
     const projects = [
       makeProject({ id: 'killed-legacy', status: 'killed' }),
@@ -548,12 +564,12 @@ describe('importFromJson: why a file is refused', () => {
   });
 
   it('refuses a file from a newer version, whose new parts this one would drop', () => {
-    for (const version of ['99.0.0', '1.10.0', '1.6.0']) {
+    for (const version of ['99.0.0', '1.10.0', '1.7.0']) {
       expect(refusal(file((envelope) => { envelope._version = version; }))).toBe(
         `it comes from a newer version of PrismOS (export format ${version}). Reload this page to update, then try again.`,
       );
     }
-    for (const version of [DATA_FORMAT, '1.5.9', '1.4.0', '1.0.0']) {
+    for (const version of [DATA_FORMAT, '1.6.9', '1.5.0', '1.0.0']) {
       expect(refusal(file((envelope) => { envelope._version = version; }))).toBeNull();
     }
   });

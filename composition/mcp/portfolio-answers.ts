@@ -31,6 +31,12 @@ import {
  * Every figure comes from the functions the screens use, rounded as the screens round it.
  */
 
+/**
+ * Text and not a list, so that a sixth reason breaks no client; optional, as a field that joined v1 later.
+ * `status` and `decision` stay as they were: a licensed-out project is still killed.
+ */
+const KillReasonAnswer = z.string().nullable().optional();
+
 const ProjectSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -38,6 +44,7 @@ const ProjectSummarySchema = z.object({
   stageLabel: z.string(),
   gateNumber: z.number().describe('The last gate passed'),
   status: PrismProjectStatusSchema,
+  killReason: KillReasonAnswer.describe('Why it was killed, or where it went: technical, market, priorities, licensed-out or spun-out. Null when it is not killed or nobody said'),
   processVariant: z.string(),
   trackType: z.string(),
   innovationType: z.string(),
@@ -76,6 +83,7 @@ const ReviewSchema = z.object({
   gateNumber: z.number(),
   reviewDate: z.string(),
   decision: GateReviewDecisionSchema,
+  killReason: KillReasonAnswer.describe('The reason of a kill, as the meeting decided it. Null for another decision or when nobody said'),
   rationale: z.string(),
   decidedBy: z.string().nullable(),
   conditions: z.array(z.object({ text: z.string(), owner: z.string(), dueDate: z.string(), metAt: z.string().nullable() })),
@@ -156,6 +164,7 @@ function summaries(data: PortfolioData): Map<string, ProjectSummary> {
           stageLabel: getStageLabel(project.stage, project.processVariant),
           gateNumber: project.gateNumber,
           status: project.status,
+          killReason: project.killReason ?? null,
           processVariant: project.processVariant,
           trackType: project.trackType,
           innovationType: project.innovationType,
@@ -278,6 +287,7 @@ export function listGateReviews(data: PortfolioData, asked?: string): z.output<t
       gateNumber: review.gateNumber,
       reviewDate: review.reviewDate,
       decision: review.decision,
+      killReason: review.after?.killReason ?? null,
       rationale: review.rationale,
       decidedBy: review.decidedBy ?? null,
       conditions: (review.conditions ?? []).map(({ text, owner, dueDate, metAt }) => ({ text, owner, dueDate, metAt: metAt ?? null })),

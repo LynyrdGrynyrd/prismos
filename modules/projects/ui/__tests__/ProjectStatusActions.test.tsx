@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { axe } from 'vitest-axe';
+import 'vitest-axe/extend-expect';
+import { describe, expect, it, vi } from 'vitest';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { ProjectStatusActions } from '../ProjectStatusActions';
 
@@ -39,6 +41,47 @@ it('says Kill, the word the gate review uses', async () => {
   render(<Harness initial="active" stage="development" />);
   await userEvent.click(screen.getByRole('button', { name: 'Kill' }));
   expect(await screen.findByRole('alertdialog', { name: 'Kill this project?' })).toHaveTextContent('You can restore it within 30 days.');
+});
+
+describe('the reason of a Kill', () => {
+  const open = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Kill' }));
+    const dialog = within(await screen.findByRole('alertdialog'));
+    return { kill: () => userEvent.click(dialog.getByRole('button', { name: 'Kill' })), radios: () => dialog.getAllByRole('radio'), dialog };
+  };
+
+  it('is asked for before the Kill goes through, and the arrows move it', async () => {
+    const onStatusChange = vi.fn();
+    const { baseElement } = render(<ProjectStatusActions status="active" stage="development" onStatusChange={onStatusChange} />);
+    const { kill, radios, dialog } = await open();
+    expect(radios().map((radio) => [radio.textContent, radio.getAttribute('aria-checked')])).toEqual([
+      ['Technical', 'false'], ['Market', 'false'], ['Priorities', 'false'], ['Licensed out', 'false'], ['Spun out', 'false'],
+    ]);
+
+    await kill();
+    expect(dialog.getByRole('alert')).toHaveTextContent('Choose a reason');
+    expect(dialog.getByRole('radiogroup', { name: 'Reason' })).toHaveAccessibleDescription('Choose a reason');
+    expect(radios()[0]).toHaveFocus();
+    expect(onStatusChange).not.toHaveBeenCalled();
+    expect(await axe(baseElement)).toHaveNoViolations();
+
+    await userEvent.keyboard('{ArrowRight}');
+    expect(radios()[1]).toHaveFocus();
+    expect(dialog.queryByRole('alert')).toBeNull();
+    await kill();
+    expect(onStatusChange).toHaveBeenCalledExactlyOnceWith('killed', 'market');
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
+
+  it('is asked for anew once the dialog was closed', async () => {
+    render(<Harness initial="active" />);
+    const first = await open();
+    await userEvent.click(first.dialog.getByRole('radio', { name: 'Market' }));
+    await userEvent.click(first.dialog.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+
+    for (const radio of (await open()).radios()) expect(radio).toHaveAttribute('aria-checked', 'false');
+  });
 });
 
 describe('ProjectStatusActions restore window', () => {

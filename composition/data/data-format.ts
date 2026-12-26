@@ -6,9 +6,10 @@
  *
  * 1.2.0 added objectives, 1.3.0 the projects' key-result links, 1.4.0 the scorecards, 1.5.0 the
  * projects' risks and start date, the raters' accounts, the Yes or No of a threshold criterion, the
- * criteria a review left open, when and by whom each attendee was signed off, and the costs entered as $0.
+ * criteria a review left open, when and by whom each attendee was signed off, and the costs entered as $0,
+ * 1.6.0 why a project was killed.
  */
-export const DATA_FORMAT = '1.5.0';
+export const DATA_FORMAT = '1.6.0';
 
 /** Whether a version has parts this build does not know: a later major or minor number. */
 export function isNewerFormat(version: string): boolean {

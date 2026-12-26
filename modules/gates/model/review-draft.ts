@@ -1,10 +1,12 @@
 import {
+  KillReasonSchema,
   LcaStatusSchema,
   QualificationStageSchema,
   StageGateStageSchema,
   gatesFor,
   getStageLabel,
   qualificationStepStatus,
+  statusText,
 } from '@/modules/projects/model';
 import type { PrismProject, ProcessVariant } from '@/modules/projects/model';
 import { YEAR_ERROR, hasLikelyYear, labelize } from '@/shared/lib/format-utils';
@@ -91,6 +93,8 @@ export const ReviewDraftSchema = z.object({
   decision: GateReviewDecisionSchema.nullable(),
   /** Recycle only. */
   returnStage: StageGateStageSchema,
+  /** Kill only. A draft kept before it was asked has none. */
+  killReason: KillReasonSchema.nullable().default(null),
   rationale: z.string(),
   conditions: z.array(GateConditionSchema),
   conditionDraft: ConditionDraftSchema,
@@ -124,6 +128,7 @@ export function newReviewDraft(
     shouldMeet: met,
     decision: null,
     returnStage: project.stage,
+    killReason: null,
     rationale: '',
     conditions: [],
     conditionDraft: EMPTY_CONDITION_DRAFT,
@@ -220,6 +225,7 @@ export interface ReviewContext {
 export type ReviewField =
   | 'must-meet'
   | 'decision'
+  | 'kill-reason'
   | 'rationale'
   | 'carried'
   | 'condition-text'
@@ -249,6 +255,7 @@ export function reviewErrors(draft: ReviewDraft, { project, gate, criteria, carr
 
   need('must-meet', !passes || unanswered.length === 0, 'Answer Yes or No to each must-meet');
   need('decision', decision !== null && (decision !== 'go' || !blocked), blocked ?? 'Choose a decision');
+  need('kill-reason', decision !== 'kill' || draft.killReason !== null, 'Choose a reason');
   need(
     'rationale',
     rationale.length >= RATIONALE_MIN,
@@ -295,6 +302,7 @@ export function reviewDecision(draft: ReviewDraft, decision: GateReviewDecision,
     ...(minutes ? { minutesSummary: minutes } : {}),
     ...(asksNextGateDate(project.processVariant, gate, decision) ? { nextGateDate: draft.nextGateDate } : {}),
     ...(decision === 'recycle' ? { returnStage: draft.returnStage } : {}),
+    ...(decision === 'kill' && draft.killReason !== null ? { killReason: draft.killReason } : {}),
     ...(decision === 'conditional-go' ? { conditions } : {}),
     ...(supplyCheck.length > 0 ? { supplyCheck } : {}),
     ...(ecoCheck.length > 0 ? { ecoCheck } : {}),
@@ -307,9 +315,10 @@ export function openRequired(deliverables: readonly GateDeliverable[]): string[]
   return deliverables.filter((d) => d.required && !d.complete).map((d) => d.label);
 }
 
-/** Where a recorded decision left the project: "Project killed.", "Now in Development." */
-export function decisionEffect(decision: GateReviewDecision, { status, stage }: GateProjectState, variant: ProcessVariant): string {
-  if (status === 'killed') return 'Project killed.';
+/** Where a recorded decision left the project: "Project killed.", "Project licensed out.", "Now in Development." */
+export function decisionEffect(decision: GateReviewDecision, after: GateProjectState, variant: ProcessVariant): string {
+  const { status, stage } = after;
+  if (status === 'killed') return `Project ${statusText(after).toLowerCase()}.`;
   if (status === 'on-hold') return 'Project on hold.';
   if (status === 'completed') return 'Project complete.';
   return `${decision === 'recycle' ? 'Back to' : 'Now in'} ${getStageLabel(stage, variant)}.`;

@@ -5,7 +5,7 @@
 
 import type { PrismProject } from '@/modules/projects/model';
 import type { GateReviewRecord } from '@/modules/gates/model';
-import { STAGES, isActiveProject, openingGate } from '@/modules/projects/model';
+import { STAGES, isActiveProject, openingGate, wentElsewhere } from '@/modules/projects/model';
 
 const DEVELOPMENT = STAGES.indexOf('development');
 
@@ -32,14 +32,17 @@ export function sharePercent({ count, of }: Share): number | null {
  *   (in Development or a later stage, or launched).
  * Read from the stage: a kill keeps the stage, so a kill at the gate into Development counts as
  * early. A stored gate number can predate the per-variant map.
+ * A project licensed out or spun out (`wentElsewhere`) is no kill: the work goes on. It still counts among
+ * the projects, and those that reached Development, so a good deal raises neither rate (PrismOS convention).
  *
  * @see Edgett, S.J. (2011). New Product Development: Process Benchmarks and Performance Metrics. PDI / APQC. (The average business kills 20.3% of the projects that enter Development; the top quartile 5.0%.)
  * @see docs/research/03-stage-gate-process.md §"Kill Rates and Portfolio Health"
  */
 export function calculateKillRates(projects: readonly PrismProject[]): { beforeDevelopment: Share; inDevelopment: Share } {
   const reached = projects.filter((p) => p.status === 'completed' || STAGES.indexOf(p.stage) >= DEVELOPMENT);
-  const killedLate = reached.filter((p) => p.status === 'killed').length;
-  const killedEarly = projects.filter((p) => p.status === 'killed').length - killedLate;
+  const isKill = (p: PrismProject) => p.status === 'killed' && !wentElsewhere(p);
+  const killedLate = reached.filter(isKill).length;
+  const killedEarly = projects.filter(isKill).length - killedLate;
   return {
     beforeDevelopment: { count: killedEarly, of: projects.length },
     inDevelopment: { count: killedLate, of: reached.length },

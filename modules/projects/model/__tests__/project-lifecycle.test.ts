@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
 import { calculateAllFinancials, currentMonteCarlo } from '@/modules/financials/model';
-import { deriveFinancials, ecvGate, isActiveProject, noEcvReason, isProductProject, nextGateNumber, reviewedGate, settleProject } from '../project-lifecycle';
-import { PROJECT_NAME_MAX, PrismProjectSchema, type PrismProject } from '../prism-project';
+import { deriveFinancials, ecvGate, isActiveProject, noEcvReason, isProductProject, nextGateNumber, reviewedGate, settleProject, wentElsewhere } from '../project-lifecycle';
+import { KillReasonSchema, PROJECT_NAME_MAX, PrismProjectSchema, type PrismProject } from '../prism-project';
 
 const NOW = '2026-12-09T12:00:00.000Z';
 
@@ -21,6 +21,14 @@ describe('isActiveProject', () => {
       'on-hold',
       'red-flag',
     ]);
+  });
+});
+
+describe('wentElsewhere', () => {
+  it('is a killed project licensed out or spun out, and no other', () => {
+    const reasons = [undefined, ...KillReasonSchema.options];
+    expect(reasons.filter((killReason) => wentElsewhere({ status: 'killed', ...(killReason && { killReason }) }))).toEqual(['licensed-out', 'spun-out']);
+    expect(wentElsewhere({ status: 'active', killReason: 'licensed-out' })).toBe(false);
   });
 });
 
@@ -175,6 +183,16 @@ describe('settleProject', () => {
 
     const restored = settleProject({ ...killed, status: 'active' }, killed, '2026-12-10T00:00:00.000Z');
     expect(restored.killedAt).toBeUndefined();
+  });
+
+  it('keeps the reason of a Kill while the project is killed, and only then', () => {
+    const killed = settleProject({ ...before, status: 'killed', killReason: 'licensed-out' }, before, NOW);
+    expect(settleProject({ ...killed, name: 'Renamed' }, killed, NOW).killReason).toBe('licensed-out');
+
+    const restored = settleProject({ ...killed, status: 'active' }, killed, NOW);
+    expect(restored).not.toHaveProperty('killReason');
+    // Killed again with no reason given: the old one does not come back.
+    expect(settleProject({ ...restored, status: 'killed' }, restored, NOW)).not.toHaveProperty('killReason');
   });
 
   it('records when a project is completed, and clears it on reopen', () => {

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
+import { axe } from 'vitest-axe';
+import 'vitest-axe/extend-expect';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from '@/composition/store';
 import { resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
@@ -177,6 +179,27 @@ describe('GateReviewForm decision', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Recycle' }));
 
     expect(screen.getByRole('combobox', { name: 'Return to stage' })).toHaveTextContent('Business Case');
+  });
+
+  it('a Kill asks for its reason, then says where the project went', async () => {
+    const { container } = render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    const reasons = () => screen.queryByRole('radiogroup', { name: 'Reason' });
+    expect(reasons()).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: 'Kill' }));
+    for (const radio of within(reasons()!).getAllByRole('radio')) expect(radio).toHaveAttribute('aria-checked', 'false');
+    await fillRationale();
+    await submit();
+
+    expect(reasons()).toHaveAccessibleDescription('Choose a reason');
+    expect(within(reasons()!).getByRole('radio', { name: 'Technical' })).toHaveFocus();
+    expect(await axe(container)).toHaveNoViolations();
+    expect(useStore.getState().gateReviews).toEqual([]);
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Licensed out' }));
+    await submit();
+    expect(useStore.getState().gateReviews).toMatchObject([{ decision: 'kill', after: { status: 'killed', killReason: 'licensed-out' } }]);
+    expect(useStore.getState().prismProjects[0]).toMatchObject({ status: 'killed', killReason: 'licensed-out' });
+    expect(toast.success).toHaveBeenCalledWith('Gate 3: Kill. Project licensed out.', expect.anything());
   });
 
   it('lists Conditional Go among the decisions', () => {

@@ -252,6 +252,7 @@ const fullProject: PrismProject = {
   technologyNewness: 'familiar',
   marketNewness: 'new',
   killedAt: '2026-05-02T14:30:00.000Z',
+  killReason: 'licensed-out',
   completedAt: '2026-05-03T09:15:00.000Z',
   startDate: '2025-11-03',
   stageChangedAt: '2026-04-20T09:00:00.000Z',
@@ -607,7 +608,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     await dal.projects.create(clone(fullProject));
     expect(await dal.projects.get(fullProject.id)).toStrictEqual(fullProject);
 
-    const { killedAt: _killedAt, completedAt: _completedAt, ...revived } = { ...clone(fullProject), status: 'active' as const };
+    const { killedAt: _killedAt, killReason: _killReason, completedAt: _completedAt, ...revived } = { ...clone(fullProject), status: 'active' as const };
     await dal.projects.update(fullProject.id, revived);
     expect(await dal.projects.get(fullProject.id)).toStrictEqual(revived);
   });

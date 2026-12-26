@@ -48,6 +48,14 @@ export const PrismProjectStatusSchema = z.enum([
 export type PrismProjectStatus = z.infer<typeof PrismProjectStatusSchema>;
 
 /**
+ * Why a project was killed. The last two say it goes on elsewhere: another firm takes it on for a
+ * fee, or it becomes a firm of its own. They are reasons and not statuses because the project has
+ * left the portfolio like any killed one, so every rule that leaves a killed project out holds.
+ */
+export const KillReasonSchema = z.enum(['technical', 'market', 'priorities', 'licensed-out', 'spun-out']);
+export type KillReason = z.output<typeof KillReasonSchema>;
+
+/**
  * Innovation type for strategic bucket allocation.
  * Basis for 70/20/10 or similar allocation targets.
  * @see Cooper, R.G. (2024). Strategic Buckets method. PDMA.
@@ -329,6 +337,8 @@ export const PrismProjectSchema = z.object({
   updatedAt: z.string(),
   /** ISO 8601 timestamp when project was killed. Only set when status === 'killed'. */
   killedAt: z.string().exactOptional(),
+  /** Why it was killed, as known now: a buyer can turn up after the Kill. Absent on one killed before it was asked, or by a CSV. */
+  killReason: KillReasonSchema.exactOptional(),
   /** ISO 8601 timestamp when project was completed. Only set when status === 'completed'. */
   completedAt: z.string().exactOptional(),
   /** YYYY-MM-DD, the day work on the project began; absent counts from `createdAt` (`projectStart`). */

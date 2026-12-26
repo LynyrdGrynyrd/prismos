@@ -13,7 +13,8 @@ import {
 } from '@/shared/ui/table';
 import { StageGateStageSchema } from '@/modules/projects/model';
 import type { StageGateStage, PrismProject } from '@/modules/projects/model';
-import { getStageLabel, stagesFor } from '@/modules/projects/model';
+import { getStageLabel, stagesFor, wentElsewhere } from '@/modules/projects/model';
+import { ProjectStatusBadge } from '@/modules/projects/ui/ProjectStatusBadge';
 import { cn } from '@/shared/lib/utils';
 
 const STAGE_ORDER: StageGateStage[] = StageGateStageSchema.options;
@@ -86,10 +87,16 @@ function KilledProjectRow({ project }: { readonly project: PrismProject }) {
     // Dimmed with the muted text token: opacity took the name under AA contrast.
     <TableRow className="relative cursor-pointer hover:bg-muted/50 transition-colors">
       <ProjectHeader project={project}>
-        <span className="inline-flex items-center gap-1">
-          <XCircle className="h-3 w-3 text-destructive shrink-0" aria-label="killed" />
-          {project.name}
-        </span>
+        {wentElsewhere(project) ? (
+          <>
+            {project.name} <ProjectStatusBadge status={project.status} killReason={project.killReason} />
+          </>
+        ) : (
+          <span className="inline-flex items-center gap-1">
+            <XCircle className="h-3 w-3 text-destructive shrink-0" aria-label="killed" />
+            {project.name}
+          </span>
+        )}
       </ProjectHeader>
       {STAGE_ORDER.map((stage) => (
         <TableCell key={stage} />
