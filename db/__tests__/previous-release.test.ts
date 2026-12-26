@@ -62,7 +62,7 @@ describe.each(releases)('a database written by %s', (release) => {
     expect(read.projects.length).toBeGreaterThan(0);
     expect(dal.unreadRecords()).toBe(0);
 
-    const { deriveFinancials } = await import('@/modules/projects/model/project-lifecycle');
+    const { deriveFinancials } = await import('@/modules/projects/model');
     for (const project of read.projects) {
       const { pv, ecv, productivityIndex } = deriveFinancials(project);
       expect([project.id, pv, ecv, productivityIndex]).toEqual([project.id, project.financials.pv, project.financials.ecv, project.financials.productivityIndex]);
