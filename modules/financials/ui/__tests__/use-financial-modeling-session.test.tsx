@@ -1,6 +1,7 @@
 import { renderHook, act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from '@/composition/store';
+import type { GroupEstimate } from '@/modules/financials/model';
 import type { PrismProject } from '@/modules/projects/model';
 
 import { useFinancialModelingSession } from '../use-financial-modeling-session';
@@ -96,6 +97,20 @@ describe('useFinancialModelingSession', () => {
       probabilityCommercialSuccess: 0.72,
       probabilitiesSetAt: '2026-12-15T20:00:00.000Z',
     });
+  });
+
+  // Any key missing from the session's list is dropped without a word.
+  it("puts a group estimate's record in the project with its average", async () => {
+    useStore.setState({ updateFinancials: useStore.getInitialState().updateFinancials });
+    const { result } = renderHook(() => useFinancialModelingSession('proj-fin-1'));
+    const usedAt = '2026-12-25T20:00:00.000Z';
+    const record: GroupEstimate = { id: 'g1', probability: 'pc', people: ['Ana', 'Ben'], rounds: [[0.4, 0.5]], before: 0.5, usedAt };
+
+    await act(async () => {
+      expect(await result.current.handleUpdateStored({ probabilityCommercialSuccess: 0.45, probabilitiesSetAt: usedAt, groupEstimates: [record] })).toBe(true);
+    });
+
+    expect(useStore.getState().prismProjects[0]!.financials).toMatchObject({ probabilityCommercialSuccess: 0.45, probabilitiesSetAt: usedAt, groupEstimates: [record] });
   });
 
   it('passes on only the fields a user edits, never the derived ones', () => {

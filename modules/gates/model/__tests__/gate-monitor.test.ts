@@ -261,6 +261,25 @@ describe('the agenda of a gate meeting', () => {
     expect(signals(project)).toEqual([{ kind: 'mrl-lag', lag: 2 }]);
   });
 
+  describe('assumptions', () => {
+    const assumption = (id: string, gate: number, result?: { held: boolean; at: string }) => ({ id, text: id, gate, createdAt: '2026-01-01T00:00:00.000Z', ...(result && { result }) });
+    const wrong = assumption('wrong', 4, { held: false, at: '2026-06-01T00:00:00.000Z' });
+
+    it('proved wrong since the latest decision call for a review, until a decision has seen them', () => {
+      const project = makeProject({ assumptions: [wrong, assumption('held', 4, { held: true, at: '2026-06-01T00:00:00.000Z' })] });
+      expect(signals(project)).toEqual([{ kind: 'assumptions-wrong', count: 1 }]);
+      expect(signals(project, [review('before', 'go')])).toEqual([{ kind: 'assumptions-wrong', count: 1 }]);
+      expect(signals(project, [review('before', 'go'), review('after', 'hold', { createdAt: '2026-06-02' })])).toEqual([]);
+    });
+
+    it('due by the coming gate and untested are a fact for its meeting, not a call for one', () => {
+      // In Development, so the next review is Gate 4.
+      const project = makeProject({ assumptions: [assumption('late', 3), assumption('due', 4), assumption('later', 5)] });
+      expect(agenda(project)).toEqual([{ kind: 'assumptions-untested', count: 2 }]);
+      expect(signals(project)).toEqual([]);
+    });
+  });
+
   it('names the costs the ECV lacks, where there is an ECV', () => {
     const blank = makeProject({ financials: { ...makeProject().financials, validationCost: 0 } });
     expect(agenda(blank)).toEqual([{ kind: 'costs-not-entered', missing: 'Testing cost not entered' }]);

@@ -286,6 +286,17 @@ const fullProject: PrismProject = {
       ],
     },
   ],
+  assumptions: [
+    {
+      id: 'assumption-1',
+      text: 'Converters pay the premium',
+      test: 'Price interviews with 5 converters',
+      owner: 'Sales lead',
+      gate: 4,
+      result: { held: false, note: '1 of 5 would', at: '2026-04-20T00:00:00.000Z' },
+      createdAt: '2026-02-01T00:00:00.000Z',
+    },
+  ],
   risks: [
     {
       id: 'risk-1',

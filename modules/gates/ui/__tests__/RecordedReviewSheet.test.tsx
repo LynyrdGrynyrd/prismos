@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import { describe, expect, it } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+import { gateSnapshot } from '@/modules/gates/model/decision-outcome';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { RecordedReviewSheet } from '../RecordedReviewSheet';
 
@@ -50,6 +51,16 @@ describe('RecordedReviewSheet', () => {
     }
     const cells = screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').slice(2).map((cell) => cell.textContent));
     expect(cells).toEqual([['Signed off, recorded by Dana Cho', 'Dec 2, 2026'], ['Signed off', ''], ['', '']]);
+  });
+
+  it('prints what was known of the assumptions, naming the ones that did not hold up', () => {
+    const snapshot = (assumptions?: { text: string; held?: boolean }[]) => ({ ...gateSnapshot(makeProject(), '2026-11-20T00:00:00Z'), ...(assumptions && { assumptions }) });
+    const { unmount } = render(<RecordedReviewSheet project={makeProject()} review={{ ...REVIEW, snapshot: snapshot() }} />);
+    expect(line('Assumptions')).toBeUndefined();
+    unmount();
+    const known = [{ text: 'A', held: true }, { text: 'B', held: true }, { text: 'Converters pay the premium', held: false }, { text: 'No new air permit' }, { text: 'Two shifts are enough' }];
+    render(<RecordedReviewSheet project={makeProject()} review={{ ...REVIEW, snapshot: snapshot(known) }} />);
+    expect(line('Assumptions')).toBe('2 held up. 1 proved wrong: Converters pay the premium. 2 untested: No new air permit; Two shifts are enough');
   });
 
   it('names who decided and, in team mode, the member who recorded it', () => {

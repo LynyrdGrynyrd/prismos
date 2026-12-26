@@ -22,7 +22,10 @@ import {
   noRank,
   openRisksAcross,
   riskBand,
+  settledAssumptions,
+  untestedAssumptions,
   type PrismProject,
+  type ProjectAssumption,
   type ProjectRisk,
 } from '@/modules/projects/model';
 
@@ -77,6 +80,16 @@ const RiskSchema = z.object({
   reviewDate: z.string().nullable(),
 });
 
+const AssumptionSchema = z.object({
+  text: z.string().describe('What must be true'),
+  gate: z.number().describe('It is tested by this gate'),
+  test: z.string().nullable().describe('How the team finds out. Null when nobody said'),
+  owner: z.string().nullable(),
+  result: z.string().describe('untested, held-up or proved-wrong'),
+  note: z.string().nullable().describe('What the test showed. Null while it is untested or when nobody said'),
+  answeredAt: z.string().nullable().describe('When the answer was given. Null while it is untested'),
+});
+
 const ReviewSchema = z.object({
   projectId: z.string(),
   project: z.string(),
@@ -120,6 +133,8 @@ export const ProjectAnswerSchema = z.object({
     charter: z.record(z.string(), z.string()),
   }),
   risks: z.array(RiskSchema),
+  // Optional, as a field that joined v1 later.
+  assumptions: z.array(AssumptionSchema).optional().describe('What must be true for the project to work, the untested first. They count in no risk figure'),
   gateReviews: z.array(ReviewSchema),
   notes: z.array(z.string()),
 });
@@ -200,6 +215,16 @@ const riskAnswer = (project: PrismProject, risk: ProjectRisk): z.output<typeof R
   reviewDate: risk.reviewDate ?? null,
 });
 
+const assumptionAnswer = ({ text, gate, test, owner, result }: ProjectAssumption): z.output<typeof AssumptionSchema> => ({
+  text,
+  gate,
+  test: test ?? null,
+  owner: owner ?? null,
+  result: result === undefined ? 'untested' : result.held ? 'held-up' : 'proved-wrong',
+  note: result?.note ?? null,
+  answeredAt: result?.at ?? null,
+});
+
 /** The project a caller means, by id or by name in any case. Throws, naming the choices, for none or for two of one name. */
 function findProject(data: PortfolioData, asked: string): PrismProject {
   const name = asked.trim().toLowerCase();
@@ -263,6 +288,7 @@ export function getProject(data: PortfolioData, asked: string): z.output<typeof 
       charter: project.charter ?? {},
     },
     risks: (project.risks ?? []).map((risk) => riskAnswer(project, risk)),
+    assumptions: [...untestedAssumptions(project.assumptions ?? []), ...settledAssumptions(project.assumptions ?? [])].map(assumptionAnswer),
     gateReviews: listGateReviews(data, project.id).gateReviews,
     notes: NOTES,
   };

@@ -113,6 +113,11 @@ The builder checked this pass and its follow-ups, and the owner's research agent
   Dickinson et al. (2001) is DOI 10.1109/17.969428, pp. 518-527.
 - **The app's citation notes** print the CPAS and PDI/APQC figures without saying they were read from summaries (section 3). Left for the owner.
 
+## Correction (appended 2026-12-26)
+
+- **Section 5 still prints "about 30% more reasons" for the premortem.** Read that row without the figure: the 1989 abstract, read again, holds no percentage. The app has a premortem now (the Risks card of a project page, and a method page), and no screen gives a number for what it achieves.
+- **Three of section 5's candidates are built**: the premortem, the Delphi helper on one shared screen (Group estimate, on the Financials page) and the assumptions register bound to gates.
+
 ## Cross-references
 
 - [03 — Stage-Gate Process](03-stage-gate-process.md): per-gate kill rates, the source of the 10% mark

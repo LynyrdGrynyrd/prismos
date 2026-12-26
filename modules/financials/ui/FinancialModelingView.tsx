@@ -71,7 +71,7 @@ export interface FinancialModelingViewProps {
  * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
 export function FinancialModelingView({ projectId }: FinancialModelingViewProps) {
-  const { financials, handleEditCashFlows, handleUpdate, project } = useFinancialModelingSession(projectId);
+  const { financials, handleEditCashFlows, handleUpdate, handleUpdateStored, project } = useFinancialModelingSession(projectId);
   const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
 
   if (!project) return <ProjectNotFound />;
@@ -100,7 +100,7 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] print:block print:space-y-6">
             {/* Read-only to a role the API refuses project changes from. */}
             <fieldset disabled={!canEdit} className="min-w-0">
-              <FinancialsForm financials={financials} gate={costGate} onUpdate={handleUpdate} onEditCashFlows={handleEditCashFlows} />
+              <FinancialsForm project={project} gate={costGate} onUpdate={handleUpdate} onUpdateStored={handleUpdateStored} onEditCashFlows={handleEditCashFlows} />
             </fieldset>
             {isProductProject(project) && (
               <div className="flex min-w-0 flex-col gap-6">

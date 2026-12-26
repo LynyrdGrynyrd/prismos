@@ -100,6 +100,37 @@ test.describe('Financials', { tag: '@engines' }, () => {
     await expect(headline).toHaveText(before!);
   });
 
+  test("a group estimate goes in as the average, with what it rests on and the ECV it gives", async ({ page }) => {
+    await page.getByRole('button', { name: 'Group estimate' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Group Estimate' });
+    for (const [name, estimate] of [['Ana', '40'], ['Ben', '50']] as const) {
+      await dialog.getByLabel('Name').fill(name);
+      await dialog.getByLabel('Estimate (%)').fill(estimate);
+      await page.keyboard.press('Enter');
+      await expect(dialog.getByLabel('Name')).toBeFocused();
+    }
+    await dialog.getByRole('button', { name: 'Show estimates' }).click();
+    await expect(dialog.getByRole('list', { name: 'Estimates, low to high' }).getByRole('listitem')).toHaveText(['40%', '50%']);
+    // Cooper's Robo-Picker at Gate 3, by hand: 8M x 0.225 - 500K x 0.5 - 700K x 0.625 - 600K.
+    await expect(dialog.getByText('$1.1M → $513K')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Use 45.0%' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Group estimate' })).toBeFocused();
+
+    const holds = async () => {
+      await expect(page.getByLabel('Pc (commercial success, not Ps, %)')).toHaveValue('45');
+      await expect(page.getByText(/^Group estimate of 2, .* · 40% to 50% · was 60%$/)).toBeVisible();
+      await expect(page.getByText('$512,500', { exact: true })).toBeVisible();
+    };
+    await holds();
+    await page.reload();
+    await holds();
+
+    // A value typed since is not the group's.
+    await enter(page, 'Pc (commercial success, not Ps, %)', '55');
+    await expect(page.getByText(/^Group estimate of/)).toHaveCount(0);
+  });
+
   test('an edit puts a saved Monte Carlo run out of date, and it can run again', async ({ page }) => {
     const tab = page.getByRole('tab', { name: 'Monte Carlo' });
     await tab.click();

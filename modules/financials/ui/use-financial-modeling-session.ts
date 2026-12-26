@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
+import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import type { CashFlow } from './cash-flow-grid';
 
 const EDITABLE_FINANCIAL_KEYS = [
@@ -20,6 +21,7 @@ const EDITABLE_FINANCIAL_KEYS = [
   'probabilityFeasibilitySuccess',
   // When the probabilities were entered: the form stamps a save that changes one.
   'probabilitiesSetAt',
+  'groupEstimates',
   'plannedCostByStage',
   'actualCostByStage',
   // Typed in person-days only: in dollars it is derived from the costs.
@@ -51,6 +53,21 @@ export function useFinancialModelingSession(projectId: string) {
     [projectId, updateFinancials],
   );
 
+  /**
+   * The same, for a dialog that cannot be filled in again: resolves to whether the project holds the edit
+   * once the save has its answer. A refused one has said why, and put the stored copy back.
+   */
+  const handleUpdateStored = useCallback(
+    async (patch: Partial<ProjectFinancials>): Promise<boolean> => {
+      const editable = pickFinancialModelingPatch(patch);
+      handleUpdate(editable);
+      if (await flushQueuedPrismProjectWrites()) return true;
+      const shown = useStore.getState().prismProjects.find((candidate) => candidate.id === projectId)?.financials;
+      return shown !== undefined && (Object.keys(editable) as EditableFinancialKey[]).every((key) => shown[key] === editable[key]);
+    },
+    [handleUpdate, projectId],
+  );
+
   const handleEditCashFlows = useCallback(
     (edit: (current: readonly CashFlow[]) => CashFlow[]) => {
       // Read now, not when the screen last drew: an Undo runs long after its removal.
@@ -64,6 +81,7 @@ export function useFinancialModelingSession(projectId: string) {
     financials: project?.financials ?? null,
     handleEditCashFlows,
     handleUpdate,
+    handleUpdateStored,
     project,
   };
 }

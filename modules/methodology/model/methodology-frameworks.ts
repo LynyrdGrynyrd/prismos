@@ -238,6 +238,8 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
 
 **Pv, Pf, and any probability the tables do not fit: the modified Delphi.** The project's technical people and invited experts discuss the risks and how they might be overcome, about an hour. Each writes a private estimate, the estimates are posted, and where they differ the group discusses why and votes again, no more than three times. The average is the probability used.
 
+**The group estimate on a Financials page.** Each person's estimate stays hidden until everyone's is in. The numbers then show without names, with what their average does to the ECV, and the average goes into the project only when someone uses it. An average cancels mistakes that differ, not one that everyone shares. In a test of a similar protocol, a group's average came closer to the truth than its typical member did (Hemming et al., 2018); no study found here tests the method on new-product probabilities. Pd × Pv from two averages is close to the average of each person's product, not equal to it: people who say 90% and 90%, 50% and 50%, and 70% and 70% give 49% one way and 51.7% the other.
+
 The calculator below gives both tables in Cooper's printed wording, read at 300 dpi, with three printing slips corrected ("probably Insufficient", "distributions system" and "market salesforce knowledge") and the level scores (0, 5 and 10 out of 10) left off the labels. Above Table 1 it lists published success rates of launched products, the outside view that matches Pc: 61% across industries, 56% in chemicals and 61% in other materials (PDMA, 2012; the sector rows' denominator is assumed from the study's headline measure), with this portfolio's own count from Final post-launch reviews. They set no Pc.`,
     formula: {
       main: 'P_t = 9.0 \\times \\bar{s} + 5.5 \\qquad P_d = \\frac{P_t}{P_v}',
@@ -254,6 +256,10 @@ The calculator below gives both tables in Cooper's printed wording, read at 300 
       {
         text: 'Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87. Tables 1 and 2, sec. 5.',
         doi: '10.1109/EMR.2023.3267328',
+      },
+      {
+        text: 'Hemming, V., Walshe, T.V., Hanea, A.M., Fidler, F. & Burgman, M.A. (2018). "Eliciting Improved Quantitative Judgements Using the IDEA Protocol: A Case Study in Natural Resource Management." PLOS ONE, 13(6), e0198468.',
+        doi: '10.1371/journal.pone.0198468',
       },
       {
         text: 'Castellion, G. & Markham, S.K. (2013). "Perspective: New Product Failure Rates: Influence of Argumentum ad Populum and Self-Interest." Journal of Product Innovation Management, 30(5), 976–979.',
@@ -489,7 +495,7 @@ Cooper and colleagues (2024) call 25-32% typical for a five-year window, and the
 ];
 
 // ---------------------------------------------------------------------------
-// 4 Complementary Frameworks
+// Complementary frameworks
 // ---------------------------------------------------------------------------
 
 const complementaryFrameworks: MethodologyFramework[] = [
@@ -659,6 +665,81 @@ The matrix identifies three zones — core (incremental), adjacent, and transfor
     year: 2012,
     tryItHref: '/pipeline',
     tryItLabel: 'View strategic buckets',
+  },
+  {
+    id: 'premortem',
+    name: 'Premortem: Ask Why the Project Failed Before It Does',
+    shortName: 'Premortem',
+    category: 'complementary',
+    description: 'The team supposes the project has failed and writes down why; the reasons join the risk register.',
+    theory: `Gary Klein's premortem (2007) opens with a statement, not a question: the project has failed. Each person writes down why, alone, for a few minutes. Then each reads out one reason in turn until every reason is recorded. It gives people who see a problem a way to say so before the money is spent.
+
+**What is known.** Mitchell, Russo and Pennington (1989) found that people explaining an outcome they were told was certain gave longer explanations with more specific events in them. A small study of the premortem itself (Veinott, Klein and Wiggins, 2010) found that it lowered confidence in a plan.
+
+**What is not known.** Neither study shows that a premortem makes an estimate of success more accurate, or that projects do better for it. Take its reasons as risks to rate and reduce, not as evidence for a probability.
+
+On a project page, Premortem on the Risks and Assumptions card takes the reasons one to a line. Each one the team keeps gets a category, a likelihood and an impact, and joins the risk register.`,
+    formula: {
+      main: '\\text{It has failed} \\to \\text{Write why, alone} \\to \\text{Read out in turn} \\to \\text{Rate} \\to \\text{Risk register}',
+      variables: [
+        { symbol: 'Reason', description: 'Why the project failed, in the words of whoever wrote it', unit: 'text' },
+        { symbol: 'Likelihood', description: 'How likely the team thinks it is', unit: 'Low to High' },
+        { symbol: 'Impact', description: 'How much it would cost the project', unit: 'Low to High' },
+      ],
+    },
+    citations: [
+      {
+        text: 'Klein, G. (2007). "Performing a Project Premortem." Harvard Business Review, 85(9), 18–19.',
+        url: 'https://hbr.org/2007/09/performing-a-project-premortem',
+      },
+      {
+        text: 'Mitchell, D.J., Russo, J.E. & Pennington, N. (1989). "Back to the Future: Temporal Perspective in the Explanation of Events." Journal of Behavioral Decision Making, 2(1), 25–38.',
+        doi: '10.1002/bdm.3960020103',
+      },
+      {
+        text: 'Veinott, B., Klein, G.A. & Wiggins, S.L. (2010). "Evaluating the Effectiveness of the PreMortem Technique on Plan Confidence." Proceedings of the 7th International ISCRAM Conference.',
+      },
+    ],
+    year: 2007,
+    tryItHref: '/pipeline',
+    tryItLabel: 'Open a project',
+  },
+  {
+    id: 'discovery-driven-planning',
+    name: 'Discovery-Driven Planning: Test What Must Be True Before You Spend on It',
+    shortName: 'Discovery-Driven Planning',
+    category: 'complementary',
+    description: 'Write down what must be true for a project to work, and name the gate that tests each statement.',
+    theory: `A plan for something new rests on more assumptions than facts. Rita McGrath and Ian MacMillan (1995) propose to write the assumptions down, say how each one is measured, and let the milestones test them, so that the large spending waits until the last milestone shows it is justified. They also ask for a keeper of the assumptions, whose task is to see each one checked.
+
+**How Pippin uses it.** The Risks and Assumptions card on a project page keeps what must be true, its test, its owner and the gate that tests it. The gate review lists the ones due and still untested, and the meeting answers each: held up, or proved wrong. An assumption never blocks a Go and changes no number. One proved wrong between gates is a signal for a review, since the plan agreed at the last gate rested on it; what it does to the costs, the cash flows and the chances is for the team to enter.
+
+**An assumption is not a risk.** A risk says what could go wrong, and the team reduces it. An assumption says what must be true, and the team tests it.
+
+**What the evidence is.** The 1995 article proposes the method and does not test it. The nearest test is a randomized trial of 116 Italian startups: the founders taught to state hypotheses and test them did better, and dropped weak ideas more precisely (Camuffo et al., 2020). Startups are not materials firms, so read it as support for testing assumptions, not as proof of this method. Pippin leaves out the reverse income statement, the article's other half.`,
+    formula: {
+      main: '\\text{Must be true} \\to \\text{Test} \\to \\text{Gate} \\to (\\text{Held up} \\;|\\; \\text{Proved wrong})',
+      variables: [
+        { symbol: 'Must be true', description: 'A statement the project fails without', unit: 'text' },
+        { symbol: 'Test', description: 'How the team finds out', unit: 'text' },
+        { symbol: 'Gate', description: 'The gate that needs the answer', unit: '1–5' },
+        { symbol: 'Held up', description: 'The test showed it is true', unit: 'answer' },
+        { symbol: 'Proved wrong', description: 'The test showed it is not, so the plan needs new numbers', unit: 'answer' },
+      ],
+    },
+    citations: [
+      {
+        text: 'McGrath, R.G. & MacMillan, I.C. (1995). "Discovery-Driven Planning." Harvard Business Review, 73(4), 44–54.',
+        url: 'https://hbr.org/1995/07/discovery-driven-planning',
+      },
+      {
+        text: 'Camuffo, A., Cordova, A., Gambardella, A. & Spina, C. (2020). "A Scientific Approach to Entrepreneurial Decision Making: Evidence from a Randomized Control Trial." Management Science, 66(2), 564–586.',
+        doi: '10.1287/mnsc.2018.3249',
+      },
+    ],
+    year: 1995,
+    tryItHref: '/pipeline',
+    tryItLabel: 'Open a project',
   },
 ];
 

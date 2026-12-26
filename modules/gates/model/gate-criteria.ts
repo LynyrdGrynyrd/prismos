@@ -73,11 +73,6 @@ export function recordedCriteria(
   };
 }
 
-/** Criteria typed one to a line: trimmed, without the blank lines. */
-export function criteriaFromLines(text: string): string[] {
-  return text.split('\n').map((line) => line.trim()).filter((line) => line !== '');
-}
-
 /** The first criterion listed twice; a review keeps its answers by the criterion's text. */
 export function repeatedCriterion(list: readonly string[]): string | null {
   return list.find((criterion, index) => list.indexOf(criterion) !== index) ?? null;

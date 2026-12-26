@@ -31,6 +31,8 @@ const baseFinancials: ProjectFinancials = {
   ecv: 0,
 };
 
+const projectWith = (financials: ProjectFinancials) => ({ gateNumber: 3, stage: 'development' as const, trackType: 'commercial' as const, financials });
+
 /** The form over financials that take each edit, as the store does. */
 function renderForm(overrides: Partial<ProjectFinancials> = {}) {
   const onUpdate = vi.fn();
@@ -38,12 +40,13 @@ function renderForm(overrides: Partial<ProjectFinancials> = {}) {
     const [financials, setFinancials] = useState<ProjectFinancials>({ ...baseFinancials, ...overrides });
     return (
       <FinancialsForm
-        financials={financials}
+        project={projectWith(financials)}
         gate={3}
         onUpdate={(patch) => {
           onUpdate(patch);
           setFinancials((current) => ({ ...current, ...patch }));
         }}
+        onUpdateStored={vi.fn()}
         onEditCashFlows={vi.fn()}
       />
     );
@@ -126,13 +129,13 @@ describe('FinancialsForm', () => {
   // The save of one field comes back as new financials while the next field is being typed.
   it('keeps a field being typed when new financials come in', async () => {
     const user = userEvent.setup();
-    const props = { gate: 3, onUpdate: vi.fn(), onEditCashFlows: vi.fn() };
-    const { rerender } = render(<FinancialsForm financials={baseFinancials} {...props} />);
+    const props = { gate: 3, onUpdate: vi.fn(), onUpdateStored: vi.fn(), onEditCashFlows: vi.fn() };
+    const { rerender } = render(<FinancialsForm project={projectWith(baseFinancials)} {...props} />);
     const devCost = screen.getByLabelText('Development estimate (D, $)');
     await user.clear(devCost);
     await user.type(devCost, '2,000,000');
 
-    rerender(<FinancialsForm financials={{ ...baseFinancials, commercializationCost: 750000 }} {...props} />);
+    rerender(<FinancialsForm project={projectWith({ ...baseFinancials, commercializationCost: 750000 })} {...props} />);
 
     expect(devCost).toHaveValue('2,000,000');
     expect(screen.getByLabelText('Launch estimate (C, $)')).toHaveValue('750,000');
@@ -176,16 +179,16 @@ describe('FinancialsForm', () => {
 
   it('takes a later stored value into a field that was edited and saved', async () => {
     const user = userEvent.setup();
-    const props = { gate: 3, onUpdate: vi.fn(), onEditCashFlows: vi.fn() };
-    const { rerender } = render(<FinancialsForm financials={baseFinancials} {...props} />);
+    const props = { gate: 3, onUpdate: vi.fn(), onUpdateStored: vi.fn(), onEditCashFlows: vi.fn() };
+    const { rerender } = render(<FinancialsForm project={projectWith(baseFinancials)} {...props} />);
     const pd = screen.getByLabelText('Pd (development success, %)');
     await user.clear(pd);
     await user.type(pd, '50');
     await user.tab();
     expect(props.onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ probabilityDevelopmentSuccess: 0.5 }));
 
-    rerender(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.5 }} {...props} />);
-    rerender(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.3 }} {...props} />);
+    rerender(<FinancialsForm project={projectWith({ ...baseFinancials, probabilityDevelopmentSuccess: 0.5 })} {...props} />);
+    rerender(<FinancialsForm project={projectWith({ ...baseFinancials, probabilityDevelopmentSuccess: 0.3 })} {...props} />);
 
     expect(pd).toHaveValue(30);
   });

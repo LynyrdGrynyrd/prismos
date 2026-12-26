@@ -171,6 +171,8 @@ export const projects = sqliteTable('projects', {
   customerQualifications: text('customerQualifications'),
   /** JSON: ProjectRisk[] */
   risks: text('risks'),
+  /** JSON: ProjectAssumption[] */
+  assumptions: text('assumptions'),
   /** Manufacturing Readiness Level, 1-10 */
   mrl: integer('mrl'),
   /** ScaleUpStage */
