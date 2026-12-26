@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, type ReactNode } from 'react';
+import { ClickFocus } from './ClickFocus';
 import { Header } from './Header';
 import { AppSidebar } from './Sidebar';
 import { OfflineSupport } from './OfflineSupport';
@@ -24,6 +25,7 @@ export function AppShell({ children, frameworkNames }: { children: ReactNode; fr
           </div>
           <main id="main-content" className="min-h-[calc(100dvh-3.5rem)] p-4 md:p-6 print:ml-0! max-w-(--breakpoint-xl) has-data-wide:max-w-none mx-auto w-full">
             <RouteFocusManager />
+            <ClickFocus />
             <LoadErrorBanner />
             <StorageErrorBanner />
             {children}

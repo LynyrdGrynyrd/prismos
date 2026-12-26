@@ -171,7 +171,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange, review }: 
     onOpenChange(false);
   };
   // Opened from a plain button, not a DialogTrigger: Radix would return focus to <body>.
-  const { opener, focusHandlers: openerFocus } = useOpenerFocus({ fallbackToHeading: true });
+  const { restoreFocus, focusHandlers: openerFocus } = useOpenerFocus({ fallbackToHeading: true });
   const content = useRef<HTMLDivElement>(null);
 
   const {
@@ -253,7 +253,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange, review }: 
       <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : requestClose())}>
         <DialogContent
           ref={content}
-          className="max-h-[90vh] max-w-2xl overflow-y-auto"
+          className="max-w-2xl"
           // A Final review removes the banner that opened the form: then the page heading.
           {...openerFocus}
           onInteractOutside={(event) => {
@@ -406,7 +406,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange, review }: 
         onOpenChange={setConfirmingDiscard}
         title="Discard this post-launch review?"
         onDiscard={close}
-        returnFocus={() => (content.current?.isConnected ? content.current.focus() : opener.current?.focus())}
+        returnFocus={() => (content.current?.isConnected ? content.current.focus() : restoreFocus())}
       />
     </>
   );

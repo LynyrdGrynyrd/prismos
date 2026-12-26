@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -349,6 +349,21 @@ describe('replace-all actions', () => {
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(opener).toHaveFocus();
+  });
+
+  // fireEvent.click moves no focus, as a click in Safari: <body> is no opener to go back to.
+  it('Escape hands focus to the page heading when the click left the button without it', async () => {
+    render(
+      <>
+        <h1>Settings</h1>
+        <DataManagementTab />
+      </>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load Cooper Case Studies' }));
+    fireEvent.keyDown(await screen.findByRole('alertdialog'), { key: 'Escape' });
+
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
   });
 
   it('Clear All confirms with a destructive button, then hands focus back to Clear All', async () => {

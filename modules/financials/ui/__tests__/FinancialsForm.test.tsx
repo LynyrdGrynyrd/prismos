@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { FinancialsForm } from '../FinancialsForm';
@@ -356,6 +356,17 @@ describe('FinancialsForm', () => {
       expect(screen.getByRole('dialog', { name: 'Estimate Pt' })).toHaveAccessibleDescription(
         'Cooper (2023), Table 2. Probability of Technical Success Predicted by Four Key Factors - Assessed at the Beginning of Development.',
       );
+    });
+
+    it.each(['Estimate Pc', 'Estimate Pt'])('%s hands focus back to its button', async (name) => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await user.click(screen.getByRole('button', { name }));
+      expect(screen.getByRole('dialog', { name })).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+
+      await waitFor(() => expect(screen.getByRole('button', { name })).toHaveFocus());
     });
 
     it("lists each Table 1 level's printed bullets", async () => {
