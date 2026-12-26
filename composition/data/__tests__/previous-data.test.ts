@@ -13,6 +13,7 @@ vi.mock('@/platform/runtime/auth-flag', () => ({ isAuthEnabled: () => auth.enabl
 const [materials, cooper] = DEMO_SETS;
 if (!cooper) throw new Error('these tests need two demo sets');
 const nothing = emptySnapshot(materials.portfolio.settings);
+const VERSIONS = { projects: '0 0', ideas: '0 0', portfolio: '0 0', gateReviews: '0 0', scenarios: '0 0', postLaunchReviews: '0 0', objectives: '0 0', scorecards: '0 0' };
 const stored = () => Object.fromEntries(SHARED_DATA_KEYS.map((key) => [key, window.localStorage.getItem(key)]));
 
 beforeEach(async () => {
@@ -113,6 +114,29 @@ describe('the copy a replace keeps', () => {
     expect(window.localStorage.getItem(PREVIOUS_DATA_KEY)).toBeNull();
     deletePreviousData();
     expect(readPreviousData()).toBeNull();
+  });
+
+  // A colleague's save between the two requests was deleted, and the copy for Undo was without it.
+  it('in DB mode the replace names the versions from before the copy was read', async () => {
+    await replaceAll(demoSnapshot(materials));
+    auth.enabled = true;
+    let saves = 1;
+    const write = vi.fn(async () => undefined);
+    setDAL({
+      ...localStorageDAL,
+      // A colleague saves while the last list is on its way.
+      scorecards: { ...localStorageDAL.scorecards, list: async () => (saves++, []) },
+      replaceAll: write,
+      team: {
+        versions: async () => ({ viewer: { id: 'd1', name: 'Dana', role: 'director' }, versions: { ...VERSIONS, projects: `11 ${saves}` } }),
+        read: vi.fn(),
+      },
+    });
+
+    await replaceAll(nothing, { replacedBy: 'a.json' });
+
+    expect(saves).toBe(2);
+    expect(write).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ replacedBy: 'a.json' }), JSON.stringify({ ...VERSIONS, projects: '11 1' }));
   });
 });
 

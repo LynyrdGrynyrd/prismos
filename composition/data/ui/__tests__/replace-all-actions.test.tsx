@@ -972,16 +972,19 @@ describe('a replace that fails', () => {
     expect(storedKeys()).toEqual(before);
   });
 
-  it('says that the browser has no room, and when the server refuses it', async () => {
+  it('says that the browser has no room, that a colleague was faster, and when the server refuses it', async () => {
     const error = vi.spyOn(toast, 'error');
     const failing = (reason: unknown) => setDAL({ ...localStorageDAL, replaceAll: vi.fn().mockRejectedValue(reason) });
     failing(new StorageFullError(false, null));
+    await applyReplaceAll(request({}));
+    failing(new DalHttpError('DAL API error 409', 409));
     await applyReplaceAll(request({}));
     failing(new DalHttpError('DAL API error 413', 413));
     await applyReplaceAll(request({}));
 
     expect(error.mock.calls).toEqual([
       ["Import failed. This browser's storage has no room for it."],
+      ['Import failed. Someone changed the data meanwhile. Try again.'],
       ['Import failed. The server refused it (error 413).'],
     ]);
   });

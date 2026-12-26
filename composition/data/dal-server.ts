@@ -581,8 +581,10 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     },
 
     /** One transaction: delete every shared row, then insert the snapshot. Users, invites and settings stay. */
-    async replaceAll(snapshot) {
+    async replaceAll(snapshot, _previous, readAt) {
       await db.transaction(async (tx) => {
+        const dal = createDrizzleDAL(tx);
+        if (readAt !== undefined && JSON.stringify(await dal.versions()) !== readAt) throw new RefusedWrite(409, 'The data changed since it was read');
         await tx.delete(schema.scorecardScores);
         await tx.delete(schema.scorecardRaters);
         await tx.delete(schema.scorecards);
@@ -594,7 +596,6 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
         await tx.delete(schema.ideas);
         await tx.delete(schema.projects);
         await tx.delete(schema.portfolios);
-        const dal = createDrizzleDAL(tx);
         await dal.portfolio.upsert(snapshot.portfolio);
         for (const project of snapshot.projects) await dal.projects.create(project);
         for (const idea of snapshot.ideas) await dal.ideas.create(idea);
