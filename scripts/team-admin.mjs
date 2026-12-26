@@ -1,5 +1,6 @@
 // Commands for whoever runs the server in team mode. They work on the database file PRISMOS_DB names.
 // The Docker image holds this file beside server.js; in the repository, run it as scripts/team-admin.mjs.
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createReadStream, createWriteStream, existsSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -12,6 +13,10 @@ const COMMANDS = {
   backup: { usage: 'backup > copy.db', does: 'Writes a whole copy of the database to standard output. The server may run.', run: backup },
   check: { usage: 'check [copy.db | -]', does: 'Says whether the database, a copy or standard input (-) is whole, and what it holds.', run: check },
   restore: { usage: 'restore < copy.db', does: 'Puts a copy in place of the database, which it keeps under another name. Stop the server first.', run: restore },
+  people: { usage: 'people', does: 'Lists the accounts: email, role, and whether two-factor is on.', run: people },
+  'password-link': { usage: 'password-link <email>', does: 'Makes a link that sets a new password once, within 24 hours.', run: passwordLink },
+  'two-factor-off': { usage: 'two-factor-off <email>', does: 'Turns off two-factor sign-in, for someone who lost the phone and the backup codes.', run: twoFactorOff },
+  'make-director': { usage: 'make-director <email>', does: 'Makes someone a director, for a team whose director is gone.', run: makeDirector },
 };
 
 /** Something the person at the keyboard can put right: its message is all they need to see. */
@@ -134,10 +139,84 @@ async function setAside(file) {
   return kept;
 }
 
+/** Runs `work` on the database in use, which the server may have open too. */
+async function withDatabase(work) {
+  const client = open(databaseFile());
+  try {
+    return await work(client);
+  } finally {
+    client.close();
+  }
+}
+
+/** Runs `work` with the account that has this email. */
+async function withAccount(email, work) {
+  if (!email) throw new Problem('Give the email of the account after the command. people lists them.');
+  return withDatabase(async (client) => {
+    // Better Auth stores an email in lower case.
+    const { rows } = await client.execute({ sql: 'SELECT id, email FROM user WHERE email = ?', args: [email.toLowerCase()] });
+    if (!rows[0]) throw new Problem(`No account has the email ${email}. people lists them.`);
+    return work(client, rows[0]);
+  });
+}
+
+async function people() {
+  await withDatabase(async (client) => {
+    const { rows } = await client.execute('SELECT email, role, twoFactorEnabled FROM user ORDER BY createdAt');
+    for (const { email, role, twoFactorEnabled } of rows) console.log(`${email}  ${role}${twoFactorEnabled ? '  two-factor on' : ''}`);
+  });
+}
+
+// The three below do what platform/auth/members.ts does for a director, whose code the image holds only
+// inside the server's bundle. A test runs them against it.
+
+async function passwordLink(email) {
+  const url = process.env.BETTER_AUTH_URL;
+  if (!url) throw new Problem('BETTER_AUTH_URL must be set, as it is for the server: the link starts with it.');
+  await withAccount(email, async (client, account) => {
+    const token = randomBytes(32).toString('base64url');
+    const stored = createHash('sha256').update(`reset-password:${token}`).digest('base64url');
+    const now = Date.now();
+    const expiresAt = now + 24 * 60 * 60 * 1000;
+    await client.batch(
+      [
+        { sql: "DELETE FROM verification WHERE value = ? AND id LIKE 'password-link:%'", args: [account.id] },
+        {
+          sql: 'INSERT INTO verification (id, identifier, value, expiresAt, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)',
+          args: [`password-link:server:${randomUUID()}`, stored, account.id, expiresAt, now, now],
+        },
+      ],
+      'write',
+    );
+    console.log(`${url.replace(/\/+$/, '')}/reset-password?token=${token}`);
+    console.log(`Send it to ${account.email} privately: whoever opens it sets the password. It works once, until ${new Date(expiresAt).toUTCString()}.`);
+  });
+}
+
+async function twoFactorOff(email) {
+  await withAccount(email, async (client, account) => {
+    await client.batch(
+      [
+        { sql: 'DELETE FROM twoFactor WHERE userId = ?', args: [account.id] },
+        { sql: 'UPDATE user SET twoFactorEnabled = 0, updatedAt = ? WHERE id = ?', args: [Date.now(), account.id] },
+      ],
+      'write',
+    );
+    console.log(`${account.email} signs in with the password alone now.`);
+  });
+}
+
+async function makeDirector(email) {
+  await withAccount(email, async (client, account) => {
+    await client.execute({ sql: "UPDATE user SET role = 'director', updatedAt = ? WHERE id = ?", args: [Date.now(), account.id] });
+    console.log(`${account.email} is a director now.`);
+  });
+}
+
 const [name = '', ...rest] = process.argv.slice(2);
 try {
   if (!Object.hasOwn(COMMANDS, name)) {
-    throw new Problem(['Commands:', ...Object.values(COMMANDS).map(({ usage, does }) => `  ${usage.padEnd(22)}${does}`)].join('\n'));
+    throw new Problem(['Commands:', ...Object.values(COMMANDS).map(({ usage, does }) => `  ${usage.padEnd(24)}${does}`)].join('\n'));
   }
   await COMMANDS[name].run(...rest);
 } catch (error) {

@@ -121,6 +121,13 @@ jobs:
         run: |
           docker compose up -d caddy
           scripts/https-smoke.sh
+      - name: Back up and restore, as docs/self-hosting.md says
+        run: |
+          docker compose exec -T prismos node team-admin.mjs backup > copy.db
+          docker compose stop prismos
+          docker compose run --rm -T --no-deps prismos node team-admin.mjs restore < copy.db
+          docker compose up -d --wait --wait-timeout 120 prismos
+          docker compose exec -T prismos node --input-type=module - check < scripts/docker-smoke.mjs
       - name: Container logs
         if: failure()
         run: docker compose logs

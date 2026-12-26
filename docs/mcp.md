@@ -42,7 +42,7 @@ Claude Code:
 claude mcp add --transport http prismos https://prismos.example.com/api/mcp --header "Authorization: Bearer prismos_…"
 ```
 
-Claude's web, desktop and phone apps add it as a custom connector with the same address and header. They connect from Anthropic's servers, so they reach only a PrismOS on the public internet. Claude Code connects from your own computer, so it also reaches one on your own network.
+Claude's web, desktop and phone apps add it as a custom connector with the same address and header. They connect from Anthropic's servers, so they reach only a PrismOS on the public internet. Claude Code connects from your own computer, so it also reaches one on your own network. On Claude's Team and Enterprise plans an owner adds a custom connector for everyone: the whole organization then reads the portfolio with that one token, whoever made it. Such a token's header cannot be edited later: when it expires, remove the connector and add it again.
 
 Scripts, spreadsheets and BI tools read the same answers as JSON:
 

@@ -7,6 +7,9 @@ import path from 'node:path';
 import { createClient } from '@libsql/client';
 import { drizzle } from 'drizzle-orm/libsql';
 import { migrate } from 'drizzle-orm/libsql/migrator';
+import type { Db } from '@/db/client';
+import * as schema from '@/db/schema';
+import { createPasswordLink, findPasswordLink, listMembers } from '@/platform/auth/members';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 // Whoever runs the server types these commands, so they run here as they do there: in a process of their own.
@@ -44,7 +47,7 @@ async function stop(server: ChildProcess) {
 }
 
 function admin(args: string[], input?: Buffer, database = `file:${file}`) {
-  const { status, stdout, stderr } = spawnSync(process.execPath, ['scripts/team-admin.mjs', ...args], { input: input ?? '', env: { ...process.env, PRISMOS_DB: database }, maxBuffer: 1e9 });
+  const { status, stdout, stderr } = spawnSync(process.execPath, ['scripts/team-admin.mjs', ...args], { input: input ?? '', env: { ...process.env, PRISMOS_DB: database, BETTER_AUTH_URL: 'https://team.example.test/' }, maxBuffer: 1e9 });
   return { status, stdout, text: `${args[0] === 'backup' ? '' : stdout.toString()}${stderr.toString()}` };
 }
 
@@ -173,9 +176,63 @@ describe('team-admin', () => {
     expect(admin(['backup'], undefined, 'libsql://team.example.test')).toMatchObject({ status: 1, text: expect.stringContaining('PRISMOS_DB') });
   });
 
+  describe('lets someone in again, while the server runs', () => {
+    async function withDb<T>(work: (db: Db) => Promise<T>): Promise<T> {
+      const client = createClient({ url: `file:${file}`, concurrency: 1 });
+      try {
+        return await work(drizzle(client, { schema }));
+      } finally {
+        client.close();
+      }
+    }
+    const tokenIn = (text: string) => /^https:\/\/team\.example\.test\/reset-password\?token=([\w-]{43})$/m.exec(text)?.[1] ?? '';
+
+    beforeEach(() => serve(addUser('ann'), "UPDATE user SET twoFactorEnabled = 1 WHERE id = 'ann'", "INSERT INTO twoFactor (id, userId, secret, backupCodes) VALUES ('t', 'ann', 's', 'b')"));
+
+    it('lists the people', () => {
+      expect(admin(['people'])).toMatchObject({ status: 0, text: 'owner@example.test  viewer\nann@example.test  viewer  two-factor on\n' });
+    });
+
+    // The tool cannot import the app's code, so each must know the other's links.
+    it('makes a password link like the one a director makes, and only the newest works', async () => {
+      const directors = await withDb((db) => createPasswordLink(db, null, 'ann'));
+      if (typeof directors === 'string') throw new Error(directors);
+
+      const made = admin(['password-link', 'Ann@example.test']);
+
+      expect(made.status).toBe(0);
+      const token = tokenIn(made.text);
+      const works = (candidate: string, now?: number) => withDb((db) => findPasswordLink(db, candidate, now));
+      expect(await works(token)).toBe(true);
+      expect(await works(token, Date.now() + 24 * 60 * 60 * 1000)).toBe(false);
+      expect(await works(directors.token)).toBe(false);
+
+      await withDb((db) => createPasswordLink(db, null, 'ann'));
+      expect(await works(token)).toBe(false);
+    });
+
+    it('turns two-factor off, and makes a director, for that account alone', async () => {
+      expect(admin(['two-factor-off', 'ann@example.test'])).toMatchObject({ status: 0 });
+      expect(admin(['make-director', 'ann@example.test'])).toMatchObject({ status: 0 });
+
+      expect(await withDb(listMembers)).toMatchObject([
+        { id: 'owner', role: 'viewer', twoFactorEnabled: false },
+        { id: 'ann', role: 'director', twoFactorEnabled: false },
+      ]);
+      expect(await withDb((db) => db.select().from(schema.twoFactor))).toEqual([]);
+    });
+
+    it.each(['password-link', 'two-factor-off', 'make-director'])('%s refuses an email nobody has, and none', async (command) => {
+      const before = await withDb(listMembers);
+      expect(admin([command, 'bob@example.test'])).toMatchObject({ status: 1, text: 'No account has the email bob@example.test. people lists them.\n' });
+      expect(admin([command])).toMatchObject({ status: 1 });
+      expect(await withDb(listMembers)).toEqual(before);
+    });
+  });
+
   it('lists its commands when it does not know the one it is given', () => {
     const { status, text } = admin(['bakcup']);
     expect(status).toBe(1);
-    for (const command of ['backup', 'check', 'restore']) expect(text).toContain(command);
+    for (const command of ['backup', 'check', 'restore', 'people', 'password-link', 'two-factor-off', 'make-director']) expect(text).toContain(command);
   });
 });

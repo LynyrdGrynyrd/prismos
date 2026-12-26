@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.8.0] — 2026-12-26
+
+### Before you update a team server
+
+- The server does not start with a `BETTER_AUTH_SECRET` under 32 characters or with a space in it. A comment after the value in `.env` counted as part of it.
+- `docker-compose.yml` now names its project `team-portfolio`, and the database's volume after it. A server you already run would start on an empty volume: put `COMPOSE_PROJECT_NAME=<the name of its folder>` in `.env` to keep the old one.
+- `DOMAIN` belongs in `.env`.
+
+### Numbers that changed
+
+- A project that was licensed out or spun out no longer counts as a kill in the kill rates. Every project killed before this version still does, until someone gives its reason in the project's edit form.
+
+### Added
+
+- A Kill asks why: technical, market, priorities, licensed out or spun out. The project, its gate review, the CSV export, the API and the MCP server say it.
+- In team mode, a way back in: a director makes a password link in Settings, Team, or turns off the two-factor of someone who lost their phone.
+- Change Password, and Sign Out Everywhere Else, under Security.
+- A team server copies its database every day, before all data is replaced and before an update, and keeps the daily ones for two weeks.
+- `team-admin.mjs` in the team image backs up, checks and restores the database, and lets an only director back in.
+- `/api/ready` asks the database, looks at the disk, and says when the copies fail.
+- The setup guide is written as jobs: install, back up, restore, update and go back, move, and someone cannot sign in (`docs/self-hosting.md`).
+
+### Changed
+
+- An export from this version does not open in an older one, which would drop the reason of a Kill.
+- An update refuses a database that a newer version has used, and says which copy to restore.
+
+### Fixed
+
+- Behind HTTPS, as `docker-compose.yml` sets it up, signed-in people were sent back to the sign-in page.
+- Closing a tab asks first while text in a brief or a charter is not saved, or waits for you to choose between yours and a colleague's.
+- In team mode, an import, Start Fresh or Clear All is refused when a colleague stored something in the meantime, and its Undo survives a reload of the page.
+- A page of someone who was signed out or removed leaves the portfolio.
+- In team mode a power cut no longer undoes the last saves.
+- The roadmap leaves out killed projects that never launched.
+
+---
+
 ## [0.7.0] — 2026-12-25
 
 ### Added
