@@ -564,12 +564,12 @@ describe('importFromJson: why a file is refused', () => {
   });
 
   it('refuses a file from a newer version, whose new parts this one would drop', () => {
-    for (const version of ['99.0.0', '1.10.0', '1.7.0']) {
+    for (const version of ['99.0.0', '1.10.0', '1.8.0']) {
       expect(refusal(file((envelope) => { envelope._version = version; }))).toBe(
         `it comes from a newer version of Pippin (export format ${version}). Reload this page to update, then try again.`,
       );
     }
-    for (const version of [DATA_FORMAT, '1.6.9', '1.5.0', '1.0.0']) {
+    for (const version of [DATA_FORMAT, '1.7.9', '1.6.0', '1.0.0']) {
       expect(refusal(file((envelope) => { envelope._version = version; }))).toBeNull();
     }
   });

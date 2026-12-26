@@ -228,7 +228,8 @@ function ReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus, signedInName
         <div className="space-y-5 py-2">
           {/* Idea summary */}
           <p className="text-xs text-muted-foreground">
-            Submitted by <span className="font-medium">{idea.submittedBy}</span> &middot; {submittedDate}
+            Submitted by <span className="font-medium">{idea.submittedBy}</span>
+            {idea.agent !== undefined && `, through ${idea.agent}`} &middot; {submittedDate}
           </p>
 
           {/* Title */}

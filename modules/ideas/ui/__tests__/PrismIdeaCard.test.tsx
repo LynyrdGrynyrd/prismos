@@ -47,6 +47,11 @@ describe('PrismIdeaCard', () => {
     expect(screen.queryByText('Decline reason:')).not.toBeInTheDocument();
   });
 
+  it('names the agent a member’s idea came through', () => {
+    renderCard({ ...IDEA, agent: 'Claude' });
+    expect(screen.getByText(/^Alice/)).toHaveTextContent('Alice, through Claude · Dec 1, 2026');
+  });
+
   it('shows no review record before a decision', () => {
     renderCard({ ...IDEA, status: 'under-review', reviewNotes: 'Draft', reviewedBy: 'Dana', reviewedAt: STAMP });
 

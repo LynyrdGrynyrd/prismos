@@ -50,7 +50,7 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-describe('the read-only API', () => {
+describe('the API', () => {
   it('answers each endpoint in the shape its description gives', async () => {
     const answers = [
       [await portfolio(call('portfolio')), SummaryAnswerSchema],
@@ -66,7 +66,7 @@ describe('the read-only API', () => {
       expect(Date.now() - Date.parse(asOf)).toBeLessThan(60_000);
       expect(shape.strict().safeParse(rest).error).toBeUndefined();
     }
-    expect(Object.keys(((await openapi().json()) as { paths: object }).paths)).toEqual(['/portfolio', '/projects', '/projects/{id}', '/risks', '/gate-reviews']);
+    expect(Object.keys(((await openapi().json()) as { paths: object }).paths)).toEqual(['/portfolio', '/projects', '/projects/{id}', '/risks', '/gate-reviews', '/ideas', '/projects/{id}/risks']);
   });
 
   it('adds the reason of a Kill as an optional text, so a client built on the lists of statuses and decisions still reads every answer', async () => {
@@ -110,11 +110,11 @@ describe('the read-only API', () => {
   it('stops a token at its limit, says how long to wait, and lets it go on after', async () => {
     const bearer = `Bearer ${token}`;
     const start = Date.now();
-    for (let i = 0; i < CALLS_PER_MINUTE; i++) expect(await countApiCall(db, bearer, start + i)).toBe('ok');
+    for (let i = 0; i < CALLS_PER_MINUTE; i++) expect(await countApiCall(db, bearer, start + i)).toMatchObject({ userId: 'director' });
     const response = await projects(call('projects'));
     expect(response.status).toBe(429);
     expect(Number(response.headers.get('retry-after'))).toBeGreaterThan(50);
-    expect(await countApiCall(db, bearer, start + 60_001)).toBe('ok');
+    expect(await countApiCall(db, bearer, start + 60_001)).toMatchObject({ userId: 'director', tokenName: 'Test', mayWrite: false });
   });
 
   it('names what it does not know: a project, a query', async () => {
@@ -148,7 +148,7 @@ describe('a member’s tokens', () => {
   it('are their own: another member sees and revokes none of them, and nobody sees a hash', async () => {
     await addMember('other', 'evaluator');
     const [mine] = await listApiTokens(db, 'director');
-    expect(Object.keys(mine!)).toEqual(['id', 'name', 'createdAt', 'expiresAt', 'lastUsedAt']);
+    expect(Object.keys(mine!)).toEqual(['id', 'name', 'mayWrite', 'createdAt', 'expiresAt', 'lastUsedAt']);
     expect(await listApiTokens(db, 'other')).toEqual([]);
     expect(await revokeApiToken(db, 'other', mine!.id)).toBe(false);
     expect((await client.execute('select * from apiTokens')).rows.some((row) => JSON.stringify(row).includes(token))).toBe(false);

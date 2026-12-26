@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { AgentChanges } from '@/composition/agent-changes/AgentChanges';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { tabLabels } from './settings-constants';
 import { GateCriteriaSettings } from '@/modules/gates/ui/GateCriteriaSettings';
@@ -18,7 +19,7 @@ export function SettingsTabs() {
   // A signed-in role that manages users gets the Team tab; the API refuses everyone else
   // too. localStorage mode has no role and no team.
   const team = useStore((s) => s.viewerRole !== null && allows(s.viewerRole, 'manage:users'));
-  // Every member may read the portfolio, so every member may let a program read it for them.
+  // Every member may let a program read the portfolio for them, and change what their role may.
   const signedIn = useStore((s) => s.viewerRole !== null);
   const labels = [...tabLabels, ...(signedIn ? [['api', 'API'] as const] : []), ...(team ? [['team', 'Team'] as const] : [])];
   const [tab, setTab] = useState('portfolio');
@@ -63,8 +64,9 @@ export function SettingsTabs() {
         </TabsContent>
 
         {signedIn && (
-          <TabsContent value="api" className="mt-6">
+          <TabsContent value="api" className="mt-6 flex flex-col gap-8">
             <ApiTokensTab />
+            <AgentChanges />
           </TabsContent>
         )}
 

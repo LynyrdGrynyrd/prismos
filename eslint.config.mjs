@@ -126,6 +126,14 @@ const config = defineConfig([
     rules: restrictImports([{ regex: '^@/app(/|$)', message: 'composition/ may not import app/ (ADR 0001).' }]),
   },
   {
+    // The program over an exported file is bundled from here: what writes to the database must never come along.
+    files: ['composition/mcp/**/*.ts'],
+    rules: restrictImports([
+      { regex: '^@/app(/|$)', message: 'composition/ may not import app/ (ADR 0001).' },
+      { regex: '(^@/composition|^\\.\\.)/public-api(/|$)|^@/db(/|$)|/dal-server$', message: 'The MCP server over an exported file only reads: what writes stays in composition/public-api/.' },
+    ]),
+  },
+  {
     // Slices save through the DAL. One exception keeps per-browser values: settings-slice (UI
     // preferences). Revenue and the gridlock threshold are portfolio settings now.
     files: ['modules/*/state/**/*.ts', 'composition/store/**/*.ts'],

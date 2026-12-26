@@ -1,0 +1,142 @@
+import { createHash } from 'node:crypto';
+import { and, count, eq, gt } from 'drizzle-orm';
+import { countIdea } from '@/composition/data/api/idea-limit';
+import { RefusedWrite } from '@/composition/data/api/refused-write';
+import { createDrizzleDAL, type ServerDAL } from '@/composition/data/dal-server';
+import { findProject, summaries } from '@/composition/mcp/portfolio-answers';
+import type { Db } from '@/db/client';
+import { agentChanges, apiTokens, user } from '@/db/schema';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import { deriveFinancials, editRefusal, newRisk, settleProject, type PrismProject, type ProjectRisk } from '@/modules/projects/model';
+import type { ApiCaller } from '@/platform/auth/api-tokens';
+import { normalizeRole } from '@/platform/auth/auth-user';
+import { hasPermission, type Permission } from '@/platform/auth/permissions';
+import { newId } from '@/shared/lib/new-id';
+import type * as z from '@/shared/lib/zod';
+import type { AddIdeaSchema, AddRiskSchema, WriteAnswer } from './agent-inputs';
+import { readPortfolio } from './read-portfolio';
+
+/** What an agent changed, as `agentChanges.changes` keeps it. Something added has no `before`. */
+export type FieldChange = { field: 'idea'; before: null; after: IdeaModel } | { field: 'risk'; before: null; after: ProjectRisk };
+
+/** What each tool takes of its member's role, how a refusal says it, and what the app asks of whoever takes the change back. */
+export const AGENT_TOOLS = {
+  add_idea: { takes: 'submit:ideas', does: 'add ideas', undoTakes: 'manage:ideas' },
+  add_risk: { takes: 'edit:projects', does: 'add risks, which takes a director', undoTakes: 'edit:projects' },
+} as const satisfies Record<string, { takes: Permission; does: string; undoTakes: Permission }>;
+export type AgentTool = keyof typeof AGENT_TOOLS;
+
+/** The most changes the agents of one member make in a day (a Pippin convention), so one that goes wrong stops. */
+export const AGENT_CHANGES_A_DAY = 100;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+interface Made {
+  record: { id: string; name: string };
+  changes: FieldChange[];
+}
+
+/**
+ * One change by an agent, all of it or nothing. One transaction reads the member's role as it is now, looks
+ * for the same call made before, keeps the day's limit, makes the change and records it. Every query in
+ * there goes through `tx`: one on `db` would wait for the transaction to end, and so for ever.
+ */
+async function change(
+  db: Db,
+  caller: ApiCaller,
+  tool: AgentTool,
+  input: object,
+  make: (dal: ServerDAL, member: { name: string; may: (permission: Permission) => boolean }) => Promise<Made>,
+): Promise<WriteAnswer> {
+  if (!caller.mayWrite) throw new RefusedWrite(403, 'This token only reads. A token that also writes is made in Settings, API.');
+  const requestKey = createHash('sha256').update(JSON.stringify([caller.tokenId, tool, input])).digest('hex');
+  const { row, repeated } = await db.transaction(async (tx) => {
+    // By the token, so that one revoked since the call came in changes nothing.
+    const [member] = await tx.select({ name: user.name, email: user.email, role: user.role }).from(apiTokens).innerJoin(user, eq(user.id, apiTokens.userId)).where(eq(apiTokens.id, caller.tokenId));
+    if (!member) throw new RefusedWrite(403, 'This token was revoked.');
+    const role = normalizeRole(member.role);
+    const may = (permission: Permission) => hasPermission(role, permission);
+    if (!may(AGENT_TOOLS[tool].takes)) throw new RefusedWrite(403, `The member who made this token may not ${AGENT_TOOLS[tool].does}.`);
+
+    const [before] = await tx.select().from(agentChanges).where(eq(agentChanges.requestKey, requestKey));
+    if (before) return { row: before, repeated: true };
+
+    const memberName = member.name.trim() || member.email;
+    const now = Date.now();
+    const [today] = await tx.select({ made: count() }).from(agentChanges).where(and(eq(agentChanges.userId, caller.userId), gt(agentChanges.at, now - DAY_MS)));
+    if ((today?.made ?? 0) >= AGENT_CHANGES_A_DAY) {
+      throw new RefusedWrite(429, `The agents of ${memberName} have made ${AGENT_CHANGES_A_DAY} changes in a day, the most there may be. Go on tomorrow.`);
+    }
+    const { record, changes } = await make(createDrizzleDAL(tx), { name: memberName, may });
+    const [made] = await tx
+      .insert(agentChanges)
+      .values({
+        id: newId(),
+        requestKey,
+        at: now,
+        userId: caller.userId,
+        memberName,
+        tokenName: caller.tokenName,
+        tool,
+        recordId: record.id,
+        recordName: record.name,
+        changes: JSON.stringify(changes),
+      })
+      .returning();
+    return { row: made!, repeated: false };
+  });
+  // The change stands: when another record cannot be read, the figures are left out and it is no error.
+  const figures = tool === 'add_idea' ? null : await readPortfolio(createDrizzleDAL(db)).catch(() => null);
+  return {
+    changeId: row.id,
+    record: { id: row.recordId, name: row.recordName },
+    changed: JSON.parse(row.changes) as FieldChange[],
+    repeated,
+    undoneBy: row.undoneBy,
+    project: (figures && summaries(figures.data).get(row.recordId)) ?? null,
+  };
+}
+
+/** The stored project an agent means, its figures worked out as a page does on load. */
+async function projectFor(dal: ServerDAL, asked: string): Promise<PrismProject> {
+  const project = (await dal.projects.get(asked)) ?? findProject({ projects: await dal.projects.list(), ideas: [], portfolio: null, gateReviews: [] }, asked);
+  return { ...project, financials: deriveFinancials(project) };
+}
+
+/**
+ * Stores an edit by the rules every edit of a project follows. Always with a later version than the stored
+ * one, whose time may come from a browser that runs ahead: open pages see the change by it.
+ */
+export async function saveEdit(dal: ServerDAL, before: PrismProject, edited: PrismProject): Promise<void> {
+  const refused = editRefusal(edited, before);
+  if (refused) throw new RefusedWrite(400, refused);
+  const version = new Date(Math.max(Date.now(), Date.parse(before.updatedAt) + 1)).toISOString();
+  await dal.projects.update(before.id, settleProject(edited, before, version), before.updatedAt);
+}
+
+const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+export const addIdea = (db: Db, caller: ApiCaller, input: z.output<typeof AddIdeaSchema>): Promise<WriteAnswer> =>
+  change(db, caller, 'add_idea', input, async (dal, member) => {
+    // It quotes no stored idea: anybody may write one, and an agent reads this.
+    if ((await dal.ideas.list()).some(({ title, status }) => status !== 'declined' && sameTitle(title, input.title))) {
+      throw new RefusedWrite(409, `An idea called “${input.title}” is already there. Nothing was added.`);
+    }
+    if (!member.may('manage:ideas')) countIdea(caller.userId);
+    const now = new Date().toISOString();
+    const idea: IdeaModel = { id: newId(), ...input, submittedBy: member.name, agent: caller.tokenName, submittedAt: now, status: 'submitted', createdAt: now, updatedAt: now };
+    await dal.ideas.create(idea);
+    return { record: { id: idea.id, name: idea.title }, changes: [{ field: 'idea', before: null, after: idea }] };
+  });
+
+export const addRisk = (db: Db, caller: ApiCaller, input: z.output<typeof AddRiskSchema>): Promise<WriteAnswer> =>
+  change(db, caller, 'add_risk', input, async (dal) => {
+    const { project: asked, ...fields } = input;
+    const project = await projectFor(dal, asked);
+    const { risks = [] } = project;
+    if (risks.some(({ title, status }) => status === 'open' && sameTitle(title, fields.title))) {
+      throw new RefusedWrite(409, `“${project.name}” already has an open risk called “${fields.title}”. Nothing was added.`);
+    }
+    const risk: ProjectRisk = { id: newId(), agent: caller.tokenName, ...newRisk(fields, new Date().toISOString()) };
+    await saveEdit(dal, project, { ...project, risks: [...risks, risk] });
+    return { record: project, changes: [{ field: 'risk', before: null, after: risk }] };
+  });

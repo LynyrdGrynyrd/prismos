@@ -35,6 +35,8 @@ export const ProjectRiskSchema = z.object({
   /** YYYY-MM-DD: when it is next looked at. */
   reviewDate: z.iso.date().exactOptional(),
   status: RiskStatusSchema,
+  /** The name of the token an AI agent added it with; absent for one a person added. */
+  agent: z.string().exactOptional(),
   /** ISO 8601. */
   createdAt: z.string(),
 });
@@ -71,7 +73,7 @@ export function openRisksAcross<P extends { risks?: readonly ProjectRisk[] }>(pr
 }
 
 /** What a person enters for a risk; the register adds its status and date. */
-export type RiskFields = Omit<ProjectRisk, 'id' | 'status' | 'createdAt'>;
+export type RiskFields = Omit<ProjectRisk, 'id' | 'status' | 'agent' | 'createdAt'>;
 
 /** A new open risk, without its id: the caller makes one, as for a customer qualification. */
 export function newRisk(fields: RiskFields, now: string): Omit<ProjectRisk, 'id'> {

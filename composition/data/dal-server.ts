@@ -612,7 +612,7 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
       },
     },
 
-    /** One transaction: delete every shared row, then insert the snapshot. Users, invites and settings stay. */
+    /** One transaction: delete every shared row, and what agents changed in them, then insert the snapshot. Users, invites and settings stay. */
     async replaceAll(snapshot, _previous, readAt) {
       await db.transaction(async (tx) => {
         const dal = createDrizzleDAL(tx);
@@ -628,6 +628,8 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
         await tx.delete(schema.ideas);
         await tx.delete(schema.projects);
         await tx.delete(schema.portfolios);
+        // Its records are gone, so there is nothing to undo, and the same idea sent again is a new one.
+        await tx.delete(schema.agentChanges);
         await dal.portfolio.upsert(snapshot.portfolio);
         for (const project of snapshot.projects) await dal.projects.create(project);
         for (const idea of snapshot.ideas) await dal.ideas.create(idea);

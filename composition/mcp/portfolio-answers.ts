@@ -37,7 +37,7 @@ import {
  */
 const KillReasonAnswer = z.string().nullable().optional();
 
-const ProjectSummarySchema = z.object({
+export const ProjectSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
   stage: StageGateStageSchema,
@@ -148,7 +148,8 @@ const countBy = (values: readonly string[]): Record<string, number> => {
   return counts;
 };
 
-function summaries(data: PortfolioData): Map<string, ProjectSummary> {
+/** Each project as every answer gives it, by id. */
+export function summaries(data: PortfolioData): Map<string, ProjectSummary> {
   const ranks = new Map(rankByProductivityIndex(data.projects).map((row) => [row.projectId, row]));
   return new Map(
     data.projects.map((project) => {
@@ -201,7 +202,7 @@ const riskAnswer = (project: PrismProject, risk: ProjectRisk): z.output<typeof R
 });
 
 /** The project a caller means, by id or by name in any case. Throws, naming the choices, for none or for two of one name. */
-function findProject(data: PortfolioData, asked: string): PrismProject {
+export function findProject(data: PortfolioData, asked: string): PrismProject {
   const name = asked.trim().toLowerCase();
   const matches = data.projects.filter((project) => project.id === asked || project.name.toLowerCase() === name);
   const [match] = matches;

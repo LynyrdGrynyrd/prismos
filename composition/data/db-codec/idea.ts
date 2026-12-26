@@ -12,6 +12,7 @@ export const ideaCodec: EntityCodec<IdeaModel, typeof ideas> = {
     description: { column: 'description', encoding: 'value', ifNull: () => '' },
     status: { column: 'status', encoding: 'value', ifNull: () => 'submitted' },
     submittedBy: { column: 'submittedBy', encoding: 'value', ifNull: () => '' },
+    agent: { column: 'agent', encoding: 'value' },
     submittedAt: { column: 'submittedAt', encoding: 'epochMs', ifNull: nowIso },
     promotedToProjectId: { column: 'promotedToProjectId', encoding: 'value' },
     tags: { column: 'tags', encoding: 'json' },
