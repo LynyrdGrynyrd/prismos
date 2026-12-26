@@ -96,11 +96,11 @@ describe('runMigrations', () => {
     await client.execute("INSERT INTO user VALUES ('owner')");
     const execute = client.execute.bind(client);
     vi.spyOn(client, 'execute').mockImplementation(async (statement) => {
-      if (typeof statement === 'object' && 'sql' in statement && statement.sql.startsWith('VACUUM')) {
+      if (JSON.stringify(statement).includes('VACUUM')) {
         await execute('CREATE TABLE extra (id text)');
         await execute("INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('theirs', 1001)");
       }
-      return execute(statement as string);
+      return execute(statement);
     });
 
     await runMigrations(release('new', ACCOUNTS, 'CREATE TABLE extra (id text)'));
