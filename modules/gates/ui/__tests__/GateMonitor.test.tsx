@@ -89,6 +89,7 @@ describe('GateMonitorCard', () => {
     render(<Live />);
     await user.click(screen.getByRole('button', { name: 'Record decision for Chemically Recycled PE' }));
     await user.click(screen.getByRole('radio', { name: 'Kill' }));
+    await user.click(screen.getByRole('radio', { name: 'Market' }));
     fireEvent.change(screen.getByLabelText(/^Rationale/), { target: { value: 'No customer pull for this grade.' } });
     await user.click(screen.getByRole('button', { name: 'Record Review' }));
 

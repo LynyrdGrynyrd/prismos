@@ -1,5 +1,6 @@
 import * as z from '@/shared/lib/zod';
 import { DEFAULT_PORTFOLIO_SETTINGS, makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
+import { useStore } from '@/composition/store';
 import { getDAL } from '@/composition/store/dal-provider';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { BROWSER_DATA_KEYS, PREVIOUS_DATA_KEY, SHARED_DATA_KEYS } from '@/platform/storage/client-storage';
@@ -9,13 +10,15 @@ import { SnapshotRecordsSchema, withoutOrphans } from './replace-all-snapshot';
 /**
  * What the last import, sample data, Start Fresh or Clear All replaced: one copy, until the next
  * replace or CSV update. In localStorage mode it is stored beside the data, in the same write, so it survives a
- * reload; in DB mode this page holds it.
+ * reload; in DB mode it is in the tab's sessionStorage until the tab closes or its member signs out.
  */
 const PreviousDataSchema = z.object({
   /** What took its place, as the user knows it: a file name, a sample set, "Clear All Data". */
   replacedBy: z.string(),
   /** ISO 8601. */
   replacedAt: z.string(),
+  /** DB mode: the account it was kept for. Another member who signs in in the same tab never sees it. */
+  member: z.string().exactOptional(),
   snapshot: SnapshotRecordsSchema,
   /** The per-browser values that went with it (`BROWSER_DATA_KEYS`). */
   browserData: z.partialRecord(z.enum(BROWSER_DATA_KEYS), z.string()),
@@ -24,11 +27,11 @@ const PreviousDataSchema = z.object({
 export type PreviousData = z.output<typeof PreviousDataSchema>;
 
 /** What the last CSV update changed: the writes that put those projects back, and nothing else. */
-const PreviousUpdateSchema = PreviousDataSchema.pick({ replacedBy: true, replacedAt: true }).extend({ writes: z.array(ProjectWriteSchema) });
+const PreviousUpdateSchema = PreviousDataSchema.pick({ replacedBy: true, replacedAt: true, member: true }).extend({ writes: z.array(ProjectWriteSchema) });
 
 export type PreviousUpdate = z.output<typeof PreviousUpdateSchema>;
 
-/** DB mode's copy. */
+/** DB mode's copy, when it does not fit in the tab's storage: this page holds it until a reload. */
 let held: PreviousData | PreviousUpdate | null = null;
 const listeners = new Set<() => void>();
 
@@ -39,19 +42,28 @@ interface PreviousDataInfo {
   projects: number;
   /** A CSV update's copy: only the projects it changed. */
   isUpdate: boolean;
+  /** Only this page holds it. */
+  untilReload: boolean;
 }
-/** Read once, since the copy can be megabytes: null when there is no copy, undefined until it is read. */
-let shown: PreviousDataInfo | null | undefined;
+/** Read once per member, since the copy can be megabytes: `info` is null when there is no copy, `shown` undefined until it is read. */
+let shown: { member: string | undefined; info: PreviousDataInfo | null } | undefined;
+
+const signedIn = (): string | undefined => useStore.getState().viewer?.id;
+const storage = (): Storage => (isAuthEnabled() ? window.sessionStorage : window.localStorage);
 
 function changed(): void {
   shown = undefined;
   for (const listener of listeners) listener();
 }
 
-/** The copy, or null when there is none (one that no longer reads counts as none). */
+/** The copy, or null when there is none (one that no longer reads counts as none, and so does another member's). */
 export function readPreviousData(): PreviousData | PreviousUpdate | null {
-  if (isAuthEnabled()) return held;
-  const raw = window.localStorage.getItem(PREVIOUS_DATA_KEY);
+  const previous = held ?? readStored();
+  return previous?.member === signedIn() ? previous : null;
+}
+
+function readStored(): PreviousData | PreviousUpdate | null {
+  const raw = storage().getItem(PREVIOUS_DATA_KEY);
   if (raw === null) return null;
   try {
     const previous = z.union([PreviousDataSchema, PreviousUpdateSchema]).parse(JSON.parse(raw));
@@ -67,25 +79,28 @@ export function readPreviousData(): PreviousData | PreviousUpdate | null {
 function infoOf(previous: PreviousData | PreviousUpdate): PreviousDataInfo {
   const isUpdate = 'writes' in previous;
   const projects = isUpdate ? previous.writes.length : previous.snapshot.projects.length;
-  return { replacedBy: previous.replacedBy, replacedAt: previous.replacedAt, projects, isUpdate };
+  return { replacedBy: previous.replacedBy, replacedAt: previous.replacedAt, projects, isUpdate, untilReload: held !== null };
 }
 
 export function getPreviousDataInfo(): PreviousDataInfo | null {
-  if (shown === undefined) {
+  const member = signedIn();
+  if (!shown || shown.member !== member) {
     const previous = readPreviousData();
-    shown = previous && infoOf(previous);
+    shown = { member, info: previous && infoOf(previous) };
   }
-  return shown;
+  return shown.info;
 }
 
-/** For useSyncExternalStore; also hears another tab replace the copy. */
+/** For useSyncExternalStore; also hears another tab replace the copy, and another member sign in. */
 export function subscribePreviousData(listener: () => void): () => void {
   const onStorage = (event: StorageEvent) => {
     if (event.key === PREVIOUS_DATA_KEY || event.key === null) changed();
   };
   listeners.add(listener);
   window.addEventListener('storage', onStorage);
+  const stopStore = useStore.subscribe(listener);
   return () => {
+    stopStore();
     listeners.delete(listener);
     window.removeEventListener('storage', onStorage);
   };
@@ -93,17 +108,36 @@ export function subscribePreviousData(listener: () => void): () => void {
 
 /**
  * Call it after a replace or an update, with the copy that is now the one kept. localStorage mode has
- * stored it with the data; in DB mode this page holds it from here on. Tells the screens.
+ * stored it with the data; in DB mode it is stored here. Tells the screens.
  */
 export function previousDataReplaced(previous: PreviousData | PreviousUpdate | undefined): void {
-  if (isAuthEnabled()) held = previous ?? null;
+  if (isAuthEnabled()) {
+    // The older copy first: it makes room, and must not come back when there is none.
+    dropCopy();
+    if (previous) keepInTab(previous);
+  }
   changed();
+}
+
+function keepInTab(previous: PreviousData | PreviousUpdate): void {
+  const member = signedIn();
+  const copy = member === undefined ? previous : { ...previous, member };
+  try {
+    window.sessionStorage.setItem(PREVIOUS_DATA_KEY, JSON.stringify(copy));
+  } catch {
+    // No room in the tab: Settings says that a reload deletes this one.
+    held = copy;
+  }
+}
+
+function dropCopy(): void {
+  held = null;
+  storage().removeItem(PREVIOUS_DATA_KEY);
 }
 
 /** Deletes the copy for good. */
 export function deletePreviousData(): void {
-  held = null;
-  if (!isAuthEnabled()) window.localStorage.removeItem(PREVIOUS_DATA_KEY);
+  dropCopy();
   changed();
 }
 

@@ -28,6 +28,7 @@ export const projectCodec: EntityCodec<PrismProject, typeof projects> = {
     okrIds: { column: 'okrIds', encoding: 'json' },
     keyResultIds: { column: 'keyResultIds', encoding: 'json' },
     killedAt: { column: 'killedAt', encoding: 'value' },
+    killReason: { column: 'killReason', encoding: 'value' },
     completedAt: { column: 'completedAt', encoding: 'value' },
     sponsor: { column: 'sponsor', encoding: 'value', ifNull: () => '' },
     lead: { column: 'lead', encoding: 'value', ifNull: () => '' },

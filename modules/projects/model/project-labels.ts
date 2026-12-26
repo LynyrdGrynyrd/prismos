@@ -1,5 +1,6 @@
-import type { EndMarket, InnovationType, LcaStatus, MarketNewness, PrismProject, ProcessVariant, SustainabilityAttribute, TechnologyNewness, TrackType } from './prism-project';
-import { isProductProject } from './project-lifecycle';
+import type { EndMarket, InnovationType, KillReason, LcaStatus, MarketNewness, PrismProject, ProcessVariant, SustainabilityAttribute, TechnologyNewness, TrackType } from './prism-project';
+import { labelize } from '@/shared/lib/format-utils';
+import { isProductProject, wentElsewhere } from './project-lifecycle';
 
 export const END_MARKET_LABELS: Record<EndMarket, string> = {
   packaging: 'Packaging',
@@ -11,6 +12,19 @@ export const END_MARKET_LABELS: Record<EndMarket, string> = {
   industrial: 'Industrial',
   energy: 'Energy',
 };
+
+export const KILL_REASON_LABELS: Record<KillReason, string> = {
+  technical: 'Technical',
+  market: 'Market',
+  priorities: 'Priorities',
+  'licensed-out': 'Licensed out',
+  'spun-out': 'Spun out',
+};
+
+/** A project's status in a word: "Killed", or for one that goes on elsewhere "Licensed out" or "Spun out". */
+export function statusText(project: Pick<PrismProject, 'status' | 'killReason'>): string {
+  return project.killReason && wentElsewhere(project) ? KILL_REASON_LABELS[project.killReason] : labelize(project.status);
+}
 
 export const LCA_STATUS_LABELS: Record<LcaStatus, string> = {
   none: 'No LCA yet',

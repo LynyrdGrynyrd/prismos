@@ -272,13 +272,17 @@ describe('Kill rates split where Development starts', () => {
 });
 
 describe('each tile says what it measures in its sources popover (UX review 2026-12-15)', () => {
-  it('defines Hit Rate and Pipeline Balance', async () => {
+  it('defines Hit Rate and the kill rates', async () => {
     setMetrics(metrics());
     render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
     const sourcesOf = (title: string) =>
       within(screen.getByText(title).closest('.border-l-4') as HTMLElement).getByRole('button', { name: /^Show \d+ sources?$/ });
     fireEvent.focus(sourcesOf('Hit Rate'));
     expect(screen.getByRole('tooltip')).toHaveTextContent(/launched projects whose post-launch review met their targets/);
+    for (const title of ['Killed Before Development', 'Killed in Development or Later']) {
+      fireEvent.focus(sourcesOf(title));
+      expect(screen.getByRole('tooltip')).toHaveTextContent('One licensed out or spun out does not count as killed.');
+    }
   });
 });
 

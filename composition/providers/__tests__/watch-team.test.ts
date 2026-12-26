@@ -285,7 +285,7 @@ describe('watchTeam', () => {
     const count = () => s.asked.filter((a) => a === 'GET versions').length;
     await vi.advanceTimersByTimeAsync(29_000); expect(count()).toBe(0);
     await vi.advanceTimersByTimeAsync(1_000); expect(count()).toBe(1);
-    s.fail.set('versions', 401);
+    s.fail.set('versions', 500);
     await vi.advanceTimersByTimeAsync(30_000); expect(count()).toBe(2);
     await vi.advanceTimersByTimeAsync(59_000); expect(count()).toBe(2);
     await vi.advanceTimersByTimeAsync(1_000); expect(count()).toBe(3);
@@ -296,5 +296,52 @@ describe('watchTeam', () => {
     await vi.advanceTimersByTimeAsync(30_000); expect(count()).toBe(5);
     stop(); await vi.advanceTimersByTimeAsync(600_000); expect(count()).toBe(5);
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  describe('signed out since the page opened', () => {
+    const location = Object.getOwnPropertyDescriptor(window, 'location')!;
+    const replace = vi.fn();
+    let stop = () => {};
+    beforeEach(() => {
+      vi.useFakeTimers();
+      replace.mockReset();
+      Object.defineProperty(window, 'location', { configurable: true, value: { replace, pathname: '/pipeline/p1', origin: 'http://localhost' } });
+      stop = watchTeam();
+    });
+    afterEach(() => { stop(); Object.defineProperty(window, 'location', location); });
+
+    it.each(['versions', 'projects'])('leaves the portfolio for the sign-in page: %s answers 401', async (path) => {
+      theirs({ sponsor: 'Theirs' });
+      s.fail.set(path, 401);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(replace.mock.calls.map(String)).toEqual(['http://localhost/sign-in?callbackUrl=%2Fpipeline%2Fp1']);
+      // The browser asked about unsaved text and the user stayed: asked again, ever later.
+      await vi.advanceTimersByTimeAsync(59_000); expect(replace).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1_000); expect(replace).toHaveBeenCalledTimes(2);
+    });
+
+    it('stays while something is half done, begun during the check too, and leaves once it is not', async () => {
+      s.fail.set('versions', 401);
+      document.body.innerHTML = '<form data-editing="true"></form>';
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(replace).not.toHaveBeenCalled();
+
+      document.body.innerHTML = '';
+      const versions = gate(); s.hold.set('versions', versions.until);
+      await vi.advanceTimersByTimeAsync(30_000);
+      document.body.innerHTML = '<div role="dialog"></div>';
+      versions.open(); await vi.advanceTimersByTimeAsync(0);
+      expect(replace).not.toHaveBeenCalled();
+
+      document.body.innerHTML = '';
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(replace).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([403, 500, 0])('stays when the answer is %i', async (status) => {
+      s.fail.set('versions', status);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(replace).not.toHaveBeenCalled();
+    });
   });
 });

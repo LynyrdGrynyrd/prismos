@@ -1,197 +1,246 @@
 # Self-Hosting PrismOS
 
-**DB mode, the one with accounts and shared data, is an experimental preview.** Keep your own backups (section 8). The sign-in pages, Security and Settings say so too.
+PrismOS runs in one of two modes:
 
-PrismOS ships in two modes:
+| Mode | Data | Accounts |
+|-|-|-|
+| **Browser mode**, the default | In each person's browser | None |
+| **Team mode**, an experimental preview | One database on your server | Sign-in, roles, invites, two-factor |
 
-- **localStorage mode** (default): no infrastructure, works offline, no auth. This is the supported mode. A copy on your own network also works over plain http (`http://nas:3000`), except offline; each browser keeps its own data.
-- **DB mode** (experimental preview): a SQLite file or Turso database, with sign-in, passkeys and TOTP. It needs HTTPS.
+The mode is fixed when the app is built, so each has its own image. `/api/health` calls them `localStorage` and `db`.
 
-## DB mode status
-
-- The first account must use the email in `PRISMOS_OWNER_EMAIL`, and it becomes the director; the server will not start on an empty database without that variable. After it, people join by invite: a director opens Settings › Team, picks a role (Evaluator, Viewer or Director) and copies the link, which works once and for 7 days. Only a hash of the link's token is stored, so the link is shown once; an open invite can be revoked. The same tab lists the members with their role and whether two-factor is on: a director changes another member's role or removes them (their sessions end with the account, and the open invites they made are revoked), never their own, so a director always remains, even when two directors change each other at once. Once the first account exists, /sign-up without a link says "Sign-up is by invitation." (the server refuses such a sign-up with "Sign-up is closed."), a used, expired or revoked link shows "This invite is not valid.", and a signed-in visitor to sign-in or sign-up is sent on to the app. Email addresses are not verified (there is no mail server), so send the link yourself.
-- Roles: a director changes everything and records gate decisions; an evaluator scores; a viewer reads and submits ideas. An evaluator has one entry of their own in a project's PRISM evaluation, under their account's name, with the AI runs they add, and one row on a scorecard; the server refuses a change to anyone else's scores, to the rest of the project or to the results, which it works out itself. A director can add a rater by name for someone without an account and score for them; a member's own scores stay the member's to change. Shared settings take a director.
-- Saving at once: every save names the version of the record it was made from (`x-prismos-base-version`; without it a 428), and the server refuses one made from an older copy with a 409, so a second person's save never silently overwrites the first. People who score one project at the same time all keep their scores. Two people who change different parts of one project both keep theirs: the browser puts its change on top of the stored copy and saves again. When both changed the same field, or one of them moved the project, the second is told and shown the first one's version. Settings are refused also when an import or Clear All has replaced the portfolio since.
-- A gate decision is stored with the project it moved, or not at all, with the name of the account that recorded it, and what it decided cannot be edited afterwards; a director can undo the latest decision, and only that one, which removes it and puts the project back. Attendees are signed off by a director, and each sign-off keeps its date and the account that ticked it. A review nobody has recorded yet is a draft in its author's browser: colleagues do not see it, and signing out leaves it there, under the author's account.
-- A page on screen shows a colleague's change within about 30 seconds. While a dialog, an edit form, the Fuzzy Pay-Off or Monte Carlo tab or a saved scenario is open, or an amount is typed and not saved, nothing on it moves, and a save that meets a colleague's change is refused as above. The brief and the charter take in a colleague's text field by field.
-- The copy that Undo puts back after an import, Start Fresh or Clear All is held by the page that replaced the data. Once anyone has changed the data since, Undo refuses, and Settings, Data Management lists what putting it back would remove. Undo of Add and Update refuses only when one of its projects has changed since.
-- Sign-in, sign-up and password changes are limited to 3 tries in 10 seconds per client address (session reads are not limited: every page checks the session), counted in the database so every instance shares the count. The address comes from `PRISMOS_TRUSTED_IP_HEADER` when it is set (Caddy in `docker-compose.yml` sets `x-forwarded-for`), otherwise from a single-address `X-Forwarded-For`. Put the server behind a proxy that replaces that header: one exposed directly would let a client name any address and dodge the limits (the server warns at start). A password has at least 12 characters; one set before that rule still works.
-- Every DAL write checks its body: one that is not JSON, a record that does not parse, an empty id, a date that is not one, a project that is not stored, or a PATCH whose record id differs from its URL gets a 400 naming the problem, and a write to a record that is not stored a 404. A body over 2 MB gets a 413 (30 MB for a replace-all or a CSV update, 64 KB for sign-in and the other auth requests, 32 KB for an idea). A viewer or an evaluator may submit 50 ideas a day (counted by each server, from its start); there is no limit on what a director adds. Sign-in returns only to a page of the app.
-- Two server processes may share one database file on one machine: a write waits up to 5 seconds for the other's.
-- A director's first DB-mode boot copies their browser's data, once. It adds what the database does not hold and changes nothing that it does. What a deleted project left behind is left out, and a record the server refuses stays in the browser; a message counts both.
-- A save whose answer was lost is checked against the stored copy before it is called failed, and leaving a page with a save on its way asks first.
-- A stored record the app cannot read is left out of its list; the page says how many, and no export or replace runs until the row is repaired or deleted in the database. The server's log names the record and its fields, never their values. An export reads the server first.
-- Two-factor sign-in: turn it on from the user menu's Security page (it asks for the account password, then shows a QR code and the secret to add to an authenticator app), then sign-in asks for a code from the app, or one of the backup codes shown once at setup, and returns to the page you were going to. The Security page says whether it is on; with the password it makes new backup codes (the old ones stop working) or turns it off.
-- Members make tokens in Settings, API, for programs and AI agents that read the portfolio (`docs/mcp.md`). A token only reads, belongs to its maker and ends with their account; only its hash is stored.
-- Passkeys have not been tested since the Better Auth 1.7 upgrade.
-- Every field of a project, idea, gate review, post-launch review and scenario has its own column (migrations 0017 to 0051 in `drizzle/`), so a record reads back as it was saved. Portfolio settings are kept, revenue and the gridlock threshold among them, and objectives with their key results are stored as their own records; the migrations move OKRs an older version kept in the settings into them (`drizzle/0012_move_legacy_okrs.sql`). Value-Based Scorecards are stored in their own tables (migrations 0014 to 0016).
-
----
-
-## The ready-made image
-
-Each release publishes an image for Intel, AMD and ARM machines, a NAS or a Raspberry Pi 4 among them (`.github/workflows/release.yml`), from 0.6.0 on. Next fixes the mode when the app is built, so each mode has a tag:
-
-| Tag | Mode |
-|-|-|
-| `ghcr.io/lynyrdgrynyrd/prismos:latest`, `:0.6.0` | localStorage mode |
-| `ghcr.io/lynyrdgrynyrd/prismos:team`, `:0.6.0-team` | DB mode, the preview |
-
-localStorage mode needs one command and no settings; open `http://<the machine>:3000`:
+**Browser mode** takes one command, then open `http://<the machine>:3000`:
 
 ```bash
 docker run -d --name prismos --restart unless-stopped -p 3000:3000 -e PRISMOS_HSTS=off ghcr.io/lynyrdgrynyrd/prismos:latest
 ```
 
-The data stays in each person's browser, so there is no volume to back up: Export JSON is the backup. For DB mode, use `docker-compose.yml` with `image: ghcr.io/lynyrdgrynyrd/prismos:team` in place of its `build:` block.
+The server stores nothing, so there is nothing on it to back up: each person's backup is Export JSON in Settings, Data Management. The app works without a network once opened, except over plain http. `PRISMOS_HSTS=off` keeps the machine's other pages on http working: over https the app would ask browsers to use only https for that host, on every port.
 
-`PRISMOS_HSTS=off` matters on a machine that serves other pages. Over https the app asks browsers to use https for its host from then on, and that covers every port, so the machine's own http admin page would stop opening.
+The rest of this guide is about team mode.
 
----
+- [Install](#install)
+- [Bring in the team and the data](#bring-in-the-team-and-the-data)
+- [Back up](#back-up)
+- [Restore](#restore)
+- [Update](#update), and go back
+- [Move to another machine](#move-to-another-machine)
+- [Someone cannot sign in](#someone-cannot-sign-in)
+- [Keep an eye on it](#keep-an-eye-on-it)
+- [Settings](#settings)
+- [Without Docker](#without-docker)
+- [How team mode behaves](#how-team-mode-behaves)
+- [On your own computer, for development](#on-your-own-computer-for-development)
 
-## 1. Quick Start (local dev)
+## Install
+
+You need a Linux machine with Docker, a domain whose DNS points at it, and ports 80 and 443 open to the people who will use it. In a test, one core and 1 GB of memory carried 50 people and 300 projects. Building the image takes 2 GB of free memory.
 
 ```bash
-git clone https://github.com/your-org/prismos
+git clone https://github.com/LynyrdGrynyrd/prismos
 cd prismos
+cp .env.example .env
+```
+
+Set four lines in `.env`:
+
+```bash
+BETTER_AUTH_SECRET=<what `openssl rand -base64 32` prints>
+BETTER_AUTH_URL=https://prismos.example.com
+DOMAIN=prismos.example.com
+PRISMOS_OWNER_EMAIL=you@example.com
+```
+
+Then start it:
+
+```bash
+docker compose up -d --build
+```
+
+Open the address and sign up with the email in `PRISMOS_OWNER_EMAIL`. That first account is the director. Then **take `PRISMOS_OWNER_EMAIL` out of `.env`** and run `docker compose up -d` once more: a server that ever starts on an empty database by mistake now stops, instead of offering the first account to whoever holds that address.
+
+- **Keep a copy of `.env` with your backups.** The secret signs every session and encrypts the two-factor secrets. With a new one, everybody is signed out and nobody with two-factor gets in.
+- Caddy gets the certificate for `DOMAIN` by itself, and replaces the header that says where a visitor comes from, which the sign-in limits count by.
+- To run a release instead of building, swap the `build:` block in `docker-compose.yml` for the `image:` line above it. Name the version, as `ghcr.io/lynyrdgrynyrd/prismos:0.8.0-team` does: `:team` alone changes when you do not expect it.
+- The data is in the Docker volume `team-portfolio_prismos-data`, whatever folder you cloned into.
+
+## Bring in the team and the data
+
+- **People** join by invite. In Settings, Team, pick a role (Evaluator, Viewer or Director) and send the link yourself: there is no mail server. It works once, for 7 days, and is shown once.
+- **Make a second director on the first day.** A director can let a locked-out colleague back in, and nobody can do that for the only one, except from the server.
+- **Data** you already have in browser mode: export it there (Settings, Data Management, Export JSON) and import the file as a director. A director's first visit also copies what that browser holds for this address, once, and overwrites nothing.
+- **To look around first**, choose Load Sample Data on the empty dashboard, and Start Fresh there when you are done.
+
+## Back up
+
+The server copies its database by itself, to `/data/backups` in the volume: every day, before all data is replaced, and before an update changes the database. It keeps 14 of each of the first two. Those copies undo a mistake. They do not survive the disk, so **one copy must leave the machine**.
+
+From another computer that is on every day, on a schedule such as cron:
+
+```bash
+ssh you@server 'cd prismos && docker compose exec -T prismos node team-admin.mjs backup' > new.db && mv new.db prismos-$(date -I).db
+```
+
+It is a whole copy, made while people work. Keep the file as you would the data: password hashes and sessions are in it. Never copy `prismos.db` itself from a running server: its latest changes are in the files beside it.
+
+Look at a copy now and then, on the server:
+
+```bash
+docker compose exec -T prismos node team-admin.mjs check - < prismos-2027-01-15.db
+```
+
+It answers "It is whole: 12 accounts and 85 projects." To be sure, restore one on your own computer once a quarter: in a clone with the same `.env`, put `-f docker-compose.dev.yml` after `docker compose` in the commands below, then sign in at `http://localhost:3000`.
+
+## Restore
+
+```bash
+docker compose stop prismos
+docker compose run --rm -T --no-deps prismos node team-admin.mjs restore < prismos-2027-01-15.db
+docker compose up -d
+```
+
+To take one of the server's own copies, list them and name one:
+
+```bash
+docker compose stop prismos
+docker compose run --rm --no-deps prismos ls -l /data/backups
+docker compose run --rm --no-deps prismos sh -c 'node team-admin.mjs restore < /data/backups/daily-2027-01-15.db'
+docker compose up -d
+```
+
+`restore` checks the copy first and refuses one that is damaged, empty or from a newer version. The database it replaces stays in the volume as `prismos-replaced-<time>.db`; delete it once you are sure.
+
+A restore brings back that day's accounts too. Someone you removed since is a member again, with their sessions and API tokens, so look through Settings, Team.
+
+## Update
+
+1. Read what changed in `CHANGELOG.md`, or on the release's page.
+2. Get the new version: `git pull`, or change the version in the `image:` line of `docker-compose.yml`.
+3. `docker compose pull caddy && docker compose up -d --build`, or with an image `docker compose pull && docker compose up -d`.
+4. `https://<your address>/api/health` names the version that answers. Ask people to reload the pages they have open.
+
+The server brings the database up to date before it answers, and copies it to `/data/backups/before-<version>.db` first. Without room for that copy (the size of the database and 50 MB) it changes nothing and stops; the reason is in `docker compose logs prismos`.
+
+**To go back**, put back the copy the update made, then start the old version, which refuses a database that a newer one has changed. What people stored since the update is not in the copy.
+
+```bash
+docker compose stop prismos
+docker compose run --rm --no-deps prismos sh -c 'node team-admin.mjs restore < /data/backups/before-<the new version>.db'
+git checkout <the old version>     # or put the old version back in the image: line
+docker compose up -d --build       # with an image: docker compose pull && docker compose up -d
+```
+
+If there is no copy of that name, the update did not change the database: leave the second line out, and never take the copy of another version.
+
+## Move to another machine
+
+1. On the old machine, stop people from saving: `docker compose stop caddy`. Then make a backup, as above.
+2. On the new one, clone the repository and copy over `.env` and the backup.
+3. `docker compose build prismos`, then the `run … restore` line above, then `docker compose up -d`.
+4. Point the domain at the new machine. Keep the same address: passkeys belong to it. A new address needs `BETTER_AUTH_URL` and `DOMAIN` changed, and new passkeys.
+5. When it works, `docker compose down` on the old one.
+
+## Someone cannot sign in
+
+| What happened | What to do |
+|-|-|
+| They forgot the password | A director opens Settings, Team, chooses Password Link on their row, and sends the link privately. It works once, for 24 hours, and a new one replaces it. Two-factor still asks. |
+| They lost the phone | They sign in with one of the backup codes shown when they set two-factor up. Without one, a director chooses Turn Off beside their two-factor in Settings, Team. |
+| The only director cannot get in | On the server, use the commands below. |
+| The only director has left | On the server, `make-director` for someone else, who can then remove them. |
+| They fear someone else is in their account | Security, in the user menu: Change Password signs out every other device. Then revoke tokens in Settings, API, and look through the passkeys: a new password does not end those. |
+
+On the server:
+
+```bash
+docker compose exec prismos node team-admin.mjs people
+docker compose exec prismos node team-admin.mjs password-link ann@example.com
+docker compose exec prismos node team-admin.mjs two-factor-off ann@example.com
+docker compose exec prismos node team-admin.mjs make-director ann@example.com
+```
+
+A director can take over any account with a password link, so the server logs one line for each link made, two-factor turned off and member removed, with the ids of both accounts.
+
+## Keep an eye on it
+
+- Point an uptime check at `https://<your address>/api/ready`. It answers 503 when the database does not answer, or when under 50 MB is free on its disk; `problem` says which. While it answers 503, `docker compose up` does not start Caddy: free some room first.
+- Have it alert on the text `"backups":"failing"` too. That means the last two copies failed; the reason is in the log.
+- `docker compose logs prismos` holds one JSON line for each server error: the route and the message, never what was sent. Docker keeps 30 MB of them.
+- Turn on the machine's automatic security updates. For those inside the images, once a month: `docker compose pull caddy && docker compose build --pull && docker compose up -d`, or with an image `docker compose pull && docker compose up -d`.
+
+## Settings
+
+In `.env` for Docker Compose, which sets `PRISMOS_DB`, `PRISMOS_SITE_URL` and `PRISMOS_TRUSTED_IP_HEADER` itself. Put a comment on a line of its own: Compose reads one after an empty value as the value.
+
+| Variable | Needed | What it is |
+|-|-|-|
+| `BETTER_AUTH_SECRET` | Team mode | At least 32 characters without a space. Never change it (see Install). |
+| `BETTER_AUTH_URL` | Team mode | The address people type, with `https://` and no slash at the end. Only `http://localhost` may do without https. |
+| `DOMAIN` | Docker Compose | The host in that address, which Caddy serves. |
+| `PRISMOS_OWNER_EMAIL` | Until the first account | The only email that can make the first account, the director. |
+| `PRISMOS_DB` | Team mode | `file:/data/prismos.db`. Without it the server keeps no data. |
+| `PRISMOS_TRUSTED_IP_HEADER` | Behind a proxy | The header in which your proxy puts the visitor's address, such as `cf-connecting-ip` or `x-real-ip`. The sign-in limits count by it. Unset, the server reads an `x-forwarded-for` that holds one address. |
+| `PRISMOS_SITE_URL` | A public site | The address in the cards that links to it show. Unset, it is `http://localhost:3000`. |
+| `PRISMOS_HSTS` | A host with other http pages | `off` stops asking browsers to use only https for this host. |
+| `NEXT_PUBLIC_AUTH_ENABLED` | Team mode, when building | `true`, exactly. Any other value builds browser mode. |
+| `PRISMOS_DB_TOKEN` | A remote database | Its token. |
+
+**A remote database (Turso) is not tested.** The code takes a `libsql://` address in `PRISMOS_DB`, but the copies, the disk check and `team-admin.mjs` work on a file only, an import of a few hundred projects may run past Turso's limit on a transaction, and an open page reads often enough to outgrow a free plan. Use the file.
+
+## Without Docker
+
+Node 22 and a proxy with https in front, such as Caddy with the `Caddyfile` here.
+
+```bash
+npm ci
+NEXT_PUBLIC_AUTH_ENABLED=true npm run build
+PORT=3000 HOSTNAME=127.0.0.1 PRISMOS_DB=file:/var/lib/prismos/prismos.db \
+  BETTER_AUTH_SECRET=<your secret> \
+  BETTER_AUTH_URL=https://prismos.example.com \
+  PRISMOS_SITE_URL=https://prismos.example.com \
+  PRISMOS_TRUSTED_IP_HEADER=x-forwarded-for \
+  PRISMOS_OWNER_EMAIL=you@example.com \
+  npm start
+```
+
+- `npm start` copies the static files beside the standalone server and runs it (`scripts/standalone-assets.mjs`); `next start` does not work with this build.
+- Never expose the server without the proxy: a visitor could then name any address in the header, and the sign-in limits would not hold.
+- The commands of `team-admin.mjs` are in `scripts/`. Run them as the user the server runs as, so the files stay its own:
+
+```bash
+PRISMOS_DB=file:/var/lib/prismos/prismos.db node scripts/team-admin.mjs backup > prismos-$(date -I).db
+```
+
+`password-link` needs `BETTER_AUTH_URL` as well.
+
+## How team mode behaves
+
+**Roles.** A director changes everything and records gate decisions. An evaluator scores: one entry of their own in a project's PRISM evaluation, with the AI runs they add, and one row on a scorecard; the server refuses a change to anyone else's scores or to the rest of the project. A viewer reads and submits ideas. A director can add a rater by name for someone without an account; a member's own scores stay theirs to change. A director cannot change or remove their own account, so one always remains.
+
+**Saving at the same time.** Every save names the version it was made from, and the server refuses one made from an older copy, so nobody writes over a colleague unseen. Two people who change different parts of one project both keep theirs. When both changed the same field, or one of them moved the project, the second is told and shown the first one's version.
+
+**What colleagues do** shows on an open page within about 30 seconds. Nothing moves while a dialog, an edit form, the Fuzzy Pay-Off or Monte Carlo tab or a saved scenario is open, or an amount is typed and not saved. The brief and the charter take in a colleague's text field by field. Leaving a page asks first while a save is on its way, or while text in a brief or a charter is unsaved or waits for a choice.
+
+**Replacing all data** (an import, Start Fresh, Clear All) is refused when a colleague stored something in the meantime. Undo works in that tab until it is closed or you sign out, for you alone. Once anyone has changed the data since, Undo refuses, and Settings, Data Management lists what putting it back would remove.
+
+**Gate decisions** are stored with the project they moved, or not at all, with the account that recorded them. What was decided cannot be edited; a director can undo the latest one. A review nobody has recorded yet is a draft in its author's browser, and stays there after signing out.
+
+**Sign-in** allows 3 tries in 10 seconds from one address. A password has at least 12 characters. A session lasts 7 days from its last use. Emails are not verified, since there is no mail server. Two-factor is each person's own choice, under Security in the user menu. Passkeys have not been tested since the last update of the sign-in library, so keep a password as well.
+
+**API tokens** are made in Settings, API, for programs and AI agents (`docs/mcp.md`). A token only reads, and ends with its maker's account.
+
+**Limits.** A request may hold 2 MB, an import or a CSV update 30 MB, an idea 32 KB. A viewer or an evaluator may submit 50 ideas a day. Two server processes on one machine may share a database file.
+
+**A record the app cannot read** is left out of its list. The page says how many, and nothing is exported or replaced until the row is repaired in the database; the log names the record and its fields.
+
+## On your own computer, for development
+
+```bash
 npm install
 npm run setup   # writes .env.local, creates data/
 npm run dev     # http://localhost:3000
 ```
 
-`npm run setup` writes `.env.local` with a random `BETTER_AUTH_SECRET` and points DB mode at `data/prismos.db`. In DB mode the server checks `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` and applies the migrations in `drizzle/` each time it starts, before it answers (`register()` in `instrumentation.ts`); when either step fails it logs the reason and exits. `npm run db:migrate` applies them without a server, and it and `npm run db:seed` read `PRISMOS_DB` from the shell, not from `.env.local`.
+`npm run setup` turns team mode on, with a random secret and the database in `data/prismos.db`. Skip it for browser mode. The server applies the migrations in `drizzle/` each time it starts. `npm run db:migrate` does it without a server, and `npm run db:seed` adds the Cooper case studies; both read `PRISMOS_DB` from the shell, not from `.env.local`.
 
-For localStorage mode, skip `setup`.
-
----
-
-## 2. Production
-
-### Docker
-
-`docker-compose.yml` builds the image, keeps the database in the `prismos-data` volume, and puts Caddy in front for TLS.
-
-```bash
-cp .env.example .env   # set BETTER_AUTH_SECRET, BETTER_AUTH_URL=https://prismos.example.com and PRISMOS_OWNER_EMAIL
-DOMAIN=prismos.example.com docker compose up -d --build
-```
-
-- The build turns auth on: `NEXT_PUBLIC_AUTH_ENABLED` is a build argument, since Next fixes it when the app is built.
-- The build needs network access, for npm and for the Google Fonts that `next/font` downloads.
-- The server migrates the database before it answers, as in section 1. The health check polls `/api/ready`, and Caddy starts once it passes.
-- The app runs as the image's `node` user (uid 1000), which owns `/data`.
-- `docker-compose.dev.yml` runs the same image on port 3000, without Caddy.
-- CI's `docker-smoke` job builds the image on an x86 and an ARM machine, signs up the owner, creates a project, restarts, and finds it again (`scripts/docker-smoke.mjs`).
-
-### Node
-
-```bash
-npm ci
-NEXT_PUBLIC_AUTH_ENABLED=true npm run build
-PORT=3000 HOSTNAME=0.0.0.0 PRISMOS_DB=file:/var/lib/prismos/prismos.db \
-  BETTER_AUTH_SECRET=<your secret> \
-  BETTER_AUTH_URL=https://prismos.example.com \
-  PRISMOS_SITE_URL=https://prismos.example.com \
-  PRISMOS_OWNER_EMAIL=you@example.com \
-  npm start
-```
-
-The build is standalone (`next.config.ts`), so `next start` is not supported. `npm start` copies `public/` and `.next/static/` beside the standalone server (`scripts/standalone-assets.mjs`) and runs it. The server binds to `HOSTNAME`, which containers set to their own name, so set it to `0.0.0.0`.
-
-Generate the secret once (`openssl rand -base64 32`) and keep it: a new one ends every session. Put a TLS proxy in front; `Caddyfile` is a starting point.
-
-Point an external uptime check at `/api/health` and have it alert unless it answers 200 with `"mode":"localStorage"` (or `"db"` in DB mode). Server errors log one JSON line each (`instrumentation.ts`): route, route type, digest and message, never headers, cookies or bodies. A failed database call logs SQLite's code and the table, never the values.
-
----
-
-## 3. Environment Variables
-
-| Variable | Required | Description |
-|-|-|-|
-| `PRISMOS_DB` | DB mode | `file:/data/prismos.db` or `libsql://your-db.turso.io` |
-| `PRISMOS_DB_TOKEN` | Turso only | Auth token from Turso dashboard |
-| `BETTER_AUTH_SECRET` | DB mode | Random 32-byte base64 string |
-| `BETTER_AUTH_URL` | DB mode | Public URL of your deployment (no trailing slash), `https://` except on localhost. The server will not start without it; passkeys are bound to its host. |
-| `PRISMOS_OWNER_EMAIL` | DB mode, until the first account | The email the first account must use; that account becomes the director. |
-| `PRISMOS_TRUSTED_IP_HEADER` | Behind a proxy | The header your proxy sets to the client's address, such as `cf-connecting-ip` or `x-real-ip`, for sign-in rate limits. Unset, a single-address `x-forwarded-for` is read. |
-| `PRISMOS_HSTS` | A host with other http pages | `off` leaves out the header that tells browsers to use only https for this host. Read at run time. |
-| `PRISMOS_SITE_URL` | Public deploy | Public URL of the deployment, with `https://` and no trailing slash, for share-card links. Read at run time. Unset, it is `http://localhost:3000`; a value that is not an http(s) URL is logged and ignored. |
-| `NEXT_PUBLIC_AUTH_ENABLED` | DB mode | `true` at build time. It switches the UI to sign-in and the API data layer. Any other value, `false` included, leaves auth off and the auth pages answer 404. |
-
-Omitting `PRISMOS_DB` entirely disables DB mode: the app runs in localStorage-only mode with no auth. `.env.example` ships with `PRISMOS_DB` and `NEXT_PUBLIC_AUTH_ENABLED` commented out, so a copy of it runs the localStorage demo.
-
----
-
-## 4. Passkeys Require HTTPS
-
-WebAuthn/passkeys only work on secure origins. `BETTER_AUTH_URL` must be `https://` in production. `http://localhost` is the only allowed non-TLS origin (for local dev).
-
----
-
-## 5. localStorage to DB Migration
-
-When DB mode is first enabled, a director's first signed-in session copies the localStorage data of that browser into the database (`composition/data/migrate-localstorage.ts`). It runs once: to bring in another browser's data, export it there as JSON and import the file, which replaces the team's data.
-
----
-
-## 6. Turso Cloud Option
-
-For a managed SQLite alternative to a self-hosted file:
-
-```bash
-# Install Turso CLI
-curl -sSfL https://get.tur.so/install.sh | bash
-
-# Create database
-turso db create prismos
-
-# Get connection URL and token
-turso db show prismos --url
-turso db tokens create prismos
-```
-
-Then set in `.env`:
-
-```bash
-PRISMOS_DB=libsql://prismos-<your-org>.turso.io
-PRISMOS_DB_TOKEN=<token>
-```
-
-Turso free tier: 500 databases, 9 GB storage, 1 billion row reads/month.
-
----
-
-## 7. Seed Demo Data
-
-DB mode starts empty. After the first start, optionally load the Cooper case-study demo portfolio:
-
-```bash
-PRISMOS_DB=file:./data/prismos.db npm run db:seed
-```
-
-This is idempotent — safe to run multiple times.
-
----
-
-## 8. Backups
-
-A file database holds the whole deployment. Copy it daily with SQLite's `VACUUM INTO`, which writes a consistent copy while the app runs, and keep the copies off the server.
-
-On a Node install:
-
-```bash
-sqlite3 /var/lib/prismos/prismos.db "VACUUM INTO '/backup/prismos-$(date +%F).db'"
-```
-
-With Docker, where the image has no `sqlite3`:
-
-```bash
-day=$(date +%F)
-docker compose exec -T prismos node -e "require('@libsql/client').createClient({ url: 'file:/data/prismos.db' }).execute(\"VACUUM INTO '/data/backup-$day.db'\").then(() => process.exit(0))"
-docker compose cp prismos:/data/backup-$day.db ./backups/
-docker compose exec -T prismos rm /data/backup-$day.db
-```
-
-Turso keeps its own history: restore to a new database at a point in time with `turso db create prismos-restored --from-db prismos --timestamp 2026-01-01T00:00:00Z`, then point `PRISMOS_DB` at it. How far back depends on the Turso plan.
-
-Restore drill, monthly: copy a backup into an empty folder as `prismos.db`, start a second instance on it on another port, check that `/api/ready` answers and that the owner can sign in and see the portfolio, then stop it. To restore for real, stop the app, replace `prismos.db` (and delete `prismos.db-wal` and `prismos.db-shm` beside it), and start it again.
+`docker compose -f docker-compose.dev.yml up --build` runs the team image on `http://localhost:3000`, without Caddy. CI's `docker-smoke` job builds the same image on an x86 and an ARM machine, signs up an owner, restarts, signs in through Caddy, and restores a backup.

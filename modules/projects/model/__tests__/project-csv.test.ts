@@ -250,6 +250,7 @@ describe('exportProjectsToCsv commercialization columns', () => {
       next_gate_date: '2027-03-10',
       target_launch_date: '2027-09-15',
       'Actual launch date': '',
+      'Kill reason': '',
       LCA: 'preliminary',
     });
   });

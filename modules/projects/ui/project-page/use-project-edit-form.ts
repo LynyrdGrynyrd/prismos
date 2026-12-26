@@ -10,6 +10,7 @@ import {
   PrismProjectSchema,
   type PrismProject,
   type PrismProjectStatus,
+  type KillReason,
   type StageGateStage,
   type PrismStakeholder,
   type PrismTeamMember,
@@ -34,6 +35,7 @@ export interface EditFormValues {
   description: string;
   stage: StageGateStage;
   status: PrismProjectStatus;
+  killReason?: KillReason | undefined;
   innovationType: InnovationType;
   processVariant: ProcessVariant;
   trackType: TrackType;
@@ -65,6 +67,7 @@ function editValues(project: PrismProject): EditFormValues {
     description: project.description,
     stage: project.stage,
     status: project.status,
+    killReason: project.killReason,
     innovationType: project.innovationType,
     processVariant: project.processVariant,
     trackType: project.trackType,
@@ -104,6 +107,7 @@ function projectPatch(values: EditFormValues, project: Pick<PrismProject, 'proje
     description: values.description,
     stage: values.stage,
     status: values.status,
+    killReason: values.killReason,
     innovationType: values.innovationType,
     processVariant: values.processVariant,
     trackType: values.trackType,
@@ -169,15 +173,23 @@ export function useProjectEditForm(project: PrismProject | undefined, canEdit: b
   const opened = useRef(project ? editValues(project) : null);
   const openedWith = () => opened.current ?? form.getValues();
 
-  /** Brings what was saved elsewhere since into the form, and says which fields both sides changed. */
-  const takeIn = (stored: PrismProject): RefusedEdit['clash'] => {
+  /** Brings what was saved elsewhere since into the form, and says why the two do not go together. */
+  const takeIn = (stored: PrismProject): RefusedEdit | undefined => {
     const theirs = editValues(stored);
     const { merged, clashes } = mergeEdits(openedWith(), form.getValues(), theirs);
     opened.current = theirs;
+    // The form drops the reason as the status leaves Killed, so one here means that they brought the project back.
+    const broughtBack = merged.status !== 'killed' && merged.killReason !== theirs.killReason;
+    if (broughtBack) merged.killReason = undefined;
     // What is not theirs is still an unsaved change.
     form.reset(theirs);
     form.reset(merged, { keepDefaultValues: true });
-    return clashes.length > 0 ? { fields: clashes, theirs } : undefined;
+    if (broughtBack) {
+      const fields = clashes.filter((name) => name !== 'killReason' && name !== 'status');
+      return { reason: 'Not saved: someone else brought this project back, so it has no reason for a Kill. Save again to store the rest.', clash: { fields: ['status', ...fields], theirs } };
+    }
+    if (clashes.length === 0) return undefined;
+    return { reason: 'Not saved: someone else changed the same fields while you were editing. This is their version; save again to replace it with yours.', clash: { fields: clashes, theirs } };
   };
 
   const startEditing = (at = 'name') => {
@@ -203,10 +215,8 @@ export function useProjectEditForm(project: PrismProject | undefined, canEdit: b
     const find = () => useStore.getState().prismProjects.find((p) => p.id === id);
     const stored = find();
     if (!stored) return 'gone';
-    const clash = takeIn(stored);
-    if (clash) {
-      return { reason: 'Not saved: someone else changed the same fields while you were editing. This is their version; save again to replace it with yours.', clash };
-    }
+    const mismatch = takeIn(stored);
+    if (mismatch) return mismatch;
     const changes = changesBetween(projectPatch(openedWith(), stored), projectPatch(form.getValues(), stored));
     const sent = JSON.stringify(form.getValues());
     let refusal: RefusedProjectSave | undefined;

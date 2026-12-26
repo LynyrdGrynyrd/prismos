@@ -138,6 +138,8 @@ export const projects = sqliteTable('projects', {
   keyResultIds: text('keyResultIds'),
   /** ISO 8601, when the project was killed */
   killedAt: text('killedAt'),
+  /** KillReason, why it was killed */
+  killReason: text('killReason'),
   /** ISO 8601, when the project was completed */
   completedAt: text('completedAt'),
   sponsor: text('sponsor'),

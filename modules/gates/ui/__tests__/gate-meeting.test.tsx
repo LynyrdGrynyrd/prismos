@@ -309,6 +309,7 @@ it('answers a threshold with the number the project holds, and a measured No rul
   await userEvent.click(screen.getByRole('button', { name: 'All met' }));
   expect(screen.getByRole('radio', { name: 'Go' })).toBeDisabled();
   await decide('Kill');
+  await userEvent.click(screen.getByRole('radio', { name: 'Technical' }));
   await explain();
   await record();
   expect(recorded()[0]).toMatchObject({

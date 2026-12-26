@@ -1,3 +1,4 @@
+import { DalHttpError } from '@/composition/data/dal-http-error';
 import type { SharedData } from '@/composition/data/shared-data';
 import { useStore } from '@/composition/store';
 import { getDAL } from '@/composition/store/dal-provider';
@@ -5,6 +6,7 @@ import { recordsShown } from '@/composition/store/records-shown';
 import { rederivePrism } from '@/composition/store/rederive-prism';
 import { isSettling, loadedKinds, showKind } from '@/composition/store/shared-records';
 import { hasQueuedProjectEdits } from '@/modules/projects/state';
+import { signInUrlForHere } from '@/platform/auth/sign-in-url';
 
 const CHECK_MS = 30_000;
 const CHECK_MAX_MS = 10 * 60_000;
@@ -57,7 +59,10 @@ export async function showTeamChanges(): Promise<void> {
   if (id !== before.viewer?.id || role !== before.viewerRole) useStore.setState({ viewer: { id, name }, viewerRole: role });
 }
 
-/** DB mode: keeps an open page in step with the team. A check that fails changes nothing but the wait for the next. Returns how to stop. */
+/**
+ * DB mode: keeps an open page in step with the team. A check that fails changes nothing but the wait for the
+ * next, unless the member is signed out or removed: the portfolio then leaves the screen. Returns how to stop.
+ */
 export function watchTeam(): () => void {
   let wait = CHECK_MS;
   let checking = false;
@@ -72,6 +77,9 @@ export function watchTeam(): () => void {
       wait = CHECK_MS;
     } catch (error) {
       console.warn('[watch-team] Could not check what the team changed.', error);
+      // A full page load: the store goes with it. Half-done work keeps the page until it is done, and the
+      // browser asks before text that is not stored is lost; for one who stays, the next check asks again.
+      if (error instanceof DalHttpError && error.status === 401 && !isBusy()) window.location.replace(signInUrlForHere());
       wait = Math.min(wait * 2, CHECK_MAX_MS);
     }
     checking = false;

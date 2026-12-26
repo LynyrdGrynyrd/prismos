@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import packageJson from '@/package.json';
 import { errorDetails, issueUrl } from '../error-details';
 
 describe('errorDetails', () => {
@@ -7,7 +8,7 @@ describe('errorDetails', () => {
     const error = Object.assign(new TypeError('boom'), { digest: '123', stack: 'TypeError: boom\n    at x.js:1' });
     const text = errorDetails(error, new Date('2026-12-24T10:00:00Z'));
     expect(text.split('\n')).toEqual([
-      'PrismOS 0.7.0',
+      `PrismOS ${packageJson.version}`,
       'Page: /pipeline/proj-1',
       'Time: 2026-12-24T10:00:00.000Z',
       `Browser: ${navigator.userAgent}`,

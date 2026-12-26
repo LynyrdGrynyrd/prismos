@@ -32,6 +32,7 @@ vi.mock('@/platform/auth/auth-session', () => ({
 
 vi.mock('@/db/client', () => ({
   getDb: vi.fn(() => ({})),
+  getDbClient: () => null,
 }));
 
 // Invites run on the database; stubbed so status codes come from auth checks alone.
@@ -56,6 +57,8 @@ vi.mock('@/platform/auth/members', async (importOriginal) => ({
   listMembers: vi.fn().mockResolvedValue([]),
   setMemberRole: vi.fn().mockResolvedValue('done'),
   removeMember: vi.fn().mockResolvedValue('done'),
+  createPasswordLink: vi.fn().mockResolvedValue({ token: 't', expiresAt: 0 }),
+  turnOffTwoFactor: vi.fn().mockResolvedValue('done'),
 }));
 
 // Minimal DAL stub – every method succeeds with an empty/stub value so
@@ -189,6 +192,8 @@ import { GET as apiTokensGET, POST as apiTokensPOST } from '@/app/api/dal/api-to
 import { DELETE as apiTokenByIdDELETE } from '@/app/api/dal/api-tokens/[id]/route';
 import { GET as membersGET } from '@/app/api/dal/members/route';
 import { DELETE as memberByIdDELETE, PATCH as memberByIdPATCH } from '@/app/api/dal/members/[id]/route';
+import { POST as passwordLinkPOST } from '@/app/api/dal/members/[id]/password-link/route';
+import { DELETE as twoFactorDELETE } from '@/app/api/dal/members/[id]/two-factor/route';
 import {
   GET as settingsGET,
   PUT as settingsPUT,
@@ -669,6 +674,21 @@ const MATRIX: RouteCase[] = [
     label: 'DELETE /members/[id]  (director only)',
     handler: memberByIdDELETE,
     buildReq: () => new Request('http://localhost/api/dal/members/m1', { method: 'DELETE' }),
+    ctx: makeCtx('m1'),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+
+  {
+    label: 'POST /members/[id]/password-link  (director only)',
+    handler: passwordLinkPOST,
+    buildReq: () => new Request('http://localhost/api/dal/members/m1/password-link', { method: 'POST' }),
+    ctx: makeCtx('m1'),
+    expected: { director: 201, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'DELETE /members/[id]/two-factor  (director only)',
+    handler: twoFactorDELETE,
+    buildReq: () => new Request('http://localhost/api/dal/members/m1/two-factor', { method: 'DELETE' }),
     ctx: makeCtx('m1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
   },

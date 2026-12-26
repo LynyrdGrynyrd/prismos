@@ -61,7 +61,8 @@ export function ProductRoadmapTimeline({ projects }: Props) {
 
   const positioned = useMemo<PositionedProject[]>(() => {
     return projects
-      .filter((p) => Boolean(p.targetLaunchDate) || Boolean(p.actualLaunchDate))
+      // A killed project's target will never come; one that launched before stays, as history.
+      .filter((p) => Boolean(p.actualLaunchDate) || (Boolean(p.targetLaunchDate) && p.status !== 'killed'))
       .map((p) => {
         const launch = p.actualLaunchDate ?? p.targetLaunchDate!;
         const startMs = new Date(projectStart(p)).getTime();
@@ -167,7 +168,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
   }, [todayInRange, todayX, labelCol]);
 
   // Nothing to plot: the frame and its title say so, with no empty timeline or table.
-  if (!layout) return <ChartFrame title="No Projects With a Launch Date">{null}</ChartFrame>;
+  if (!layout) return <ChartFrame title="No Open or Launched Project Has a Launch Date">{null}</ChartFrame>;
 
   const { quarters, quarterWidth, xForMs, rows, svgHeight, timeWidth } = layout;
   // Quarters too narrow on paper for each to be named: every second one is, or every third.

@@ -5,6 +5,7 @@ import { useWatch, type FieldValues, type Path, type PathValue, type UseFormRetu
 import { useStore } from '@/composition/store';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { flushQueuedPrismProjectWrites, onProjectSaveRefused } from '@/modules/projects/state';
+import { useUnloadWarning } from '@/shared/hooks/use-unload-warning';
 
 /**
  * Typing rests this long before it is saved: for a team, long enough to share a request. In the browser
@@ -24,6 +25,12 @@ type TheirText<T> = Partial<CardText<T>>;
 
 /** Text waiting for a choice when its card left the page, by project and field, so coming back finds both. */
 const unresolved = new Map<string, Record<'draft' | 'theirs' | 'clash', Record<string, string>>>();
+
+/** That text is stored nowhere, so the browser asks before it goes. A project deleted since has no card left to choose in. */
+function askForUnresolved(event: BeforeUnloadEvent): void {
+  const { prismProjects } = useStore.getState();
+  if ([...unresolved.keys()].some((key) => prismProjects.some(({ id }) => key.startsWith(`${id}/`)))) event.preventDefault();
+}
 
 export interface Autosave<T> {
   /** What is on screen. */
@@ -166,6 +173,7 @@ export function useAutosave<T extends FieldValues>({
   // Before the comparison below, so text left waiting for a choice is back first.
   useEffect(() => {
     unresolved.delete(key);
+    if (unresolved.size === 0) window.removeEventListener('beforeunload', askForUnresolved);
     if (left) {
       typed.current = left.draft as CardText<T>;
       for (const name of fields) setText(name, typed.current[name]);
@@ -175,6 +183,7 @@ export function useAutosave<T extends FieldValues>({
       retryTimer.current = null;
       if (Object.keys(clashing.current).length > 0) {
         unresolved.set(key, { draft: typed.current, theirs: saved.current, clash: clashing.current as Record<string, string> });
+        window.addEventListener('beforeunload', askForUnresolved);
       }
       flush();
     };
@@ -197,13 +206,19 @@ export function useAutosave<T extends FieldValues>({
     const onVisibilityChange = () => {
       if (document.visibilityState === 'hidden') flush();
     };
+    // Capture, so the last words are on their way before the save queue looks for saves without an answer.
+    window.addEventListener('beforeunload', flush, true);
     window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
+      window.removeEventListener('beforeunload', flush, true);
       window.removeEventListener('pagehide', flush);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [flush]);
+
+  // Text that waits for a choice or for another try is stored nowhere yet.
+  useUnloadWarning(retrying || Object.keys(clash).length > 0);
 
   const settle = (name: Field<T>) => {
     const { [name]: _settled, ...rest } = clashing.current;

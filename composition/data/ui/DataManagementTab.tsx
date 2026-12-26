@@ -65,7 +65,7 @@ function PreviousDataCard({ onPutBack }: { onPutBack: (request: ReplaceAllReques
       <CardHeader>
         <SectionHeader title="Previous Data" className="mb-0" />
         <CardDescription>
-          {`${previous.projects} ${previous.projects === 1 ? 'project' : 'projects'}, ${previous.isUpdate ? 'changed' : 'replaced'} by ${previous.replacedBy} on ${formatDate(previous.replacedAt)}.`}
+          {`${previous.projects} ${previous.projects === 1 ? 'project' : 'projects'}, ${previous.isUpdate ? 'changed' : 'replaced'} by ${previous.replacedBy} on ${formatDate(previous.replacedAt)}.${previous.untilReload ? ' Reloading this page deletes the copy.' : ''}`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-3">
@@ -223,7 +223,7 @@ export function DataManagementTab() {
               <SectionHeader title="Danger Zone" className="mb-0" />
               <CardDescription>
                 {isAuthEnabled()
-                  ? "Delete the team's portfolio data on the server. This page keeps one copy until you reload it."
+                  ? "Delete the team's portfolio data on the server. One copy stays under Previous Data until you close this tab or sign out."
                   : 'Delete all portfolio data from this browser. One copy stays under Previous Data until you delete it.'}
               </CardDescription>
             </CardHeader>

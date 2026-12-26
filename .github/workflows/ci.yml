@@ -98,7 +98,8 @@ jobs:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
     env:
-      BETTER_AUTH_URL: http://localhost:3000
+      # The address people type: Caddy's, as docs/self-hosting.md sets it up.
+      BETTER_AUTH_URL: https://localhost
       PRISMOS_OWNER_EMAIL: owner@example.test
     steps:
       - uses: actions/checkout@v7
@@ -116,6 +117,17 @@ jobs:
           docker compose restart prismos
           docker compose up -d --wait --wait-timeout 120 prismos
           docker compose exec -T prismos node --input-type=module - check < scripts/docker-smoke.mjs
+      - name: Sign in through Caddy and HTTPS, as a browser does
+        run: |
+          docker compose up -d caddy
+          scripts/https-smoke.sh
+      - name: Back up and restore, as docs/self-hosting.md says
+        run: |
+          docker compose exec -T prismos node team-admin.mjs backup > copy.db
+          docker compose stop prismos
+          docker compose run --rm -T --no-deps prismos node team-admin.mjs restore < copy.db
+          docker compose up -d --wait --wait-timeout 120 prismos
+          docker compose exec -T prismos node --input-type=module - check < scripts/docker-smoke.mjs
       - name: Container logs
         if: failure()
-        run: docker compose logs prismos
+        run: docker compose logs

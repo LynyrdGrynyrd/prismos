@@ -232,3 +232,68 @@ describe('two cards on one page', () => {
     expect(within(screen.getByRole('region', { name: 'Charter' })).queryByRole('alert')).toBeNull();
   });
 });
+
+describe('closing the tab', () => {
+  /** Whether the page may close without the browser asking first. */
+  const closes = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  beforeEach(() => vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true'));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('sends the last words at once, and asks until they are stored', async () => {
+    render(<ProjectCanvas projectId={id} />);
+    type('Product Description', 'Last words');
+    await wait(300);
+    expect(update).not.toHaveBeenCalled();
+    expect(closes()).toBe(false);
+    expect(update).toHaveBeenCalledTimes(1);
+    await wait(100);
+    expect(stored().product).toBe('Last words');
+    expect(closes()).toBe(true);
+  });
+
+  it('asks while text waits for a choice, and no longer once it is made', async () => {
+    render(<ProjectCanvas projectId={id} />);
+    colleague({ canvas: { ...BRIEF, productDescription: 'Their product' } });
+    type('Product Description', 'My product');
+    await wait(2_000);
+    expect(screen.getByRole('alert')).toHaveTextContent('It is not saved until you choose');
+    expect(closes()).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use theirs: Product Description' }));
+    expect(closes()).toBe(true);
+  });
+
+  it('still asks once the page with the choice was left, until the project is gone', async () => {
+    const { unmount } = render(<ProjectCanvas projectId={id} />);
+    colleague({ canvas: { ...BRIEF, productDescription: 'Their product' } });
+    type('Product Description', 'My product');
+    await wait(2_000);
+    unmount();
+    expect(closes()).toBe(false);
+    // Without the project there is no card left to choose in.
+    const { prismProjects } = useStore.getState();
+    useStore.setState({ prismProjects: [] });
+    expect(closes()).toBe(true);
+    useStore.setState({ prismProjects });
+
+    const back = render(<ProjectCanvas projectId={id} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Use theirs: Product Description' }));
+    back.unmount();
+    expect(closes()).toBe(true);
+  });
+
+  it.each([['a team', 'true'], ['this browser', 'false']])('asks while a failed save waits for its next try, for %s', async (_who, authOn) => {
+    vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', authOn);
+    render(<ProjectCharterCard projectId={id} />);
+    online = false;
+    type('Market Problem', 'My problem');
+    await wait(8_000);
+    expect(screen.getByText('Not saved yet. Trying again.')).toBeInTheDocument();
+    expect(closes()).toBe(false);
+
+    online = true;
+    await wait(61_000);
+    expect(server.charter?.marketProblem).toBe('My problem');
+    expect(closes()).toBe(true);
+  });
+});

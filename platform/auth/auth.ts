@@ -24,13 +24,17 @@ export const auth = db && url
       secret: process.env.BETTER_AUTH_SECRET!,
       baseURL: url.origin,
       database: drizzleAdapter(db, { provider: 'sqlite' }),
-      emailAndPassword: { enabled: true, minPasswordLength: PASSWORD_MIN },
+      emailAndPassword: { enabled: true, minPasswordLength: PASSWORD_MIN, revokeSessionsOnPasswordReset: true },
+      // A password link's token is stored as a hash (createPasswordLink, platform/auth/members.ts), so a copy of
+      // the database holds no link that works.
+      verification: { storeIdentifier: { default: 'plain', overrides: { 'reset-password:': 'hashed' } } },
       // Limits live in the database, so every instance on it counts the same attempts. The
       // client's address is read from PRISMOS_TRUSTED_IP_HEADER, the header the proxy in front sets;
       // unset, Better Auth reads a single-address x-forwarded-for, as it did before. A shared limit
       // for every client would let anyone lock all sign-ins out. get-session is never limited: the
-      // proxy reads it for every page and prefetch, and a 429 there reads as signed out.
-      rateLimit: { enabled: true, storage: 'database', customRules: { '/get-session': false } },
+      // proxy reads it for every page and prefetch, and a 429 there reads as signed out. /reset-password
+      // is public and sets a password, so it takes the limit Better Auth gives sign-in.
+      rateLimit: { enabled: true, storage: 'database', customRules: { '/get-session': false, '/reset-password': { window: 10, max: 3 } } },
       ...(trustedIpHeader ? { advanced: { ipAddress: { ipAddressHeaders: [trustedIpHeader] } } } : {}),
       // A failed query's error holds the row, a password hash included, and both Better Auth's log and
       // its router's would write it out.

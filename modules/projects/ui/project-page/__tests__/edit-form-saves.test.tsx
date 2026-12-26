@@ -189,6 +189,27 @@ describe('a project someone else changed while the form was open', () => {
     expect(stored()).toMatchObject({ lead: 'Mine', sponsor: 'New CTO' });
   });
 
+  it.each<[string, Partial<PrismProject>]>([
+    ['no reason yet', {}],
+    ['a reason', { killReason: 'market' }],
+  ])('brought back while I say why it was killed, with %s: says so, and keeps the rest of mine', async (_had, reason) => {
+    window.localStorage.setItem(KEY, JSON.stringify([{ ...PROJECT, status: 'killed', killedAt: PROJECT.updatedAt, ...reason }]));
+    await reloadSharedData();
+    await openForm();
+    await userEvent.click(screen.getByRole('radio', { name: 'Licensed out' }));
+    type(screen.getByLabelText('Lead'), 'Mine');
+    const { killReason: _reason, killedAt: _killedAt, ...active } = stored();
+    window.localStorage.setItem(KEY, JSON.stringify([{ ...active, status: 'active', updatedAt: '2026-12-02T00:00:00.000Z' }]));
+    await save();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^Not saved: someone else brought this project back[^]*Status/);
+    expect(toast.success).not.toHaveBeenCalled();
+    await save();
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Project updated'));
+    expect(stored()).toMatchObject({ status: 'active', lead: 'Mine' });
+    expect(stored()).not.toHaveProperty('killReason');
+  });
+
   it.each([
     ['team member', 'teamMembers', /^Add Member$/, { id: 'z', name: 'From the other tab', role: '', allocationPercent: 0 }],
     ['stakeholder', 'stakeholders', /^Add Stakeholder$/, { id: 'z', name: 'From the other tab', role: '', influence: 'low' }],

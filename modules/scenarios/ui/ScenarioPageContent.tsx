@@ -34,6 +34,8 @@ import { Save, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { isActiveProject } from '@/modules/projects/model';
 
+const NEW_NAME = 'My Scenario';
+
 export function ScenarioPageContent() {
   const prismProjects = useStore((s) => s.prismProjects);
   const scenarios = useStore((s) => s.scenarios);
@@ -47,7 +49,7 @@ export function ScenarioPageContent() {
   // Set by the confirm button: the delete runs once its dialog has closed.
   const deleting = useRef(false);
 
-  const [scenarioName, setScenarioName] = useState('My Scenario');
+  const [scenarioName, setScenarioName] = useState(NEW_NAME);
   const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
   /** The loaded scenario's `updatedAt` when its values came on screen. */
   const [loadedVersion, setLoadedVersion] = useState<string | null>(null);
@@ -55,6 +57,8 @@ export function ScenarioPageContent() {
   const [includedIds, setIncludedIds] = useState<string[]>(() =>
     prismProjects.filter(isActiveProject).map((p) => p.id),
   );
+  /** What a new scenario starts with: another list means that someone ticked or unticked a project. */
+  const [untouchedIds, setUntouchedIds] = useState(includedIds);
   const [compareToBaseline, setCompareToBaseline] = useState(false);
   const [budget, setBudget] = useState('');
 
@@ -118,7 +122,7 @@ export function ScenarioPageContent() {
       if (deleted) toast.success(`Scenario "${activeScenario.name}" deleted.`);
     });
     setActiveScenarioId(null);
-    setScenarioName('My Scenario');
+    setScenarioName(NEW_NAME);
     // The Delete button goes with the scenario: focus the name field, which stays.
     document.getElementById('scenario-name')?.focus();
   }
@@ -126,8 +130,10 @@ export function ScenarioPageContent() {
   function handleLoadScenario(id: string) {
     if (id === '__new__') {
       setActiveScenarioId(null);
-      setScenarioName('My Scenario');
-      setIncludedIds(activeProjects.map((project) => project.id));
+      setScenarioName(NEW_NAME);
+      const ids = activeProjects.map((project) => project.id);
+      setIncludedIds(ids);
+      setUntouchedIds(ids);
       return;
     }
     const s = scenarios.find((sc) => sc.id === id);
@@ -135,7 +141,7 @@ export function ScenarioPageContent() {
   }
 
   return (
-    <div data-editing={activeScenario !== null} className="space-y-4">
+    <div data-editing={activeScenario !== null || (canSave && (scenarioName !== NEW_NAME || includedIds !== untouchedIds))} className="space-y-4">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-3">
         {canSave && (

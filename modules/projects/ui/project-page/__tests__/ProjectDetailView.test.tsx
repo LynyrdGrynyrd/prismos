@@ -351,6 +351,42 @@ describe('ProjectDetailView', () => {
       expect(screen.getByRole('combobox', { name: 'Stage' })).toBeDisabled();
     });
 
+    it('takes a reason for a project killed before one was asked, past the 30 days too', async () => {
+      const { killReason: _killReason, ...synflow } = DEMO_PROJECTS.find((p) => p.id === 'proj-synflow-valve')!;
+      useStore.setState({ prismProjects: [synflow] });
+      const user = userEvent.setup();
+      const { container } = render(<ProjectDetailView projectId={synflow.id} />);
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+
+      const reasons = within(screen.getByRole('radiogroup', { name: 'Reason' }));
+      for (const radio of reasons.getAllByRole('radio')) expect(radio).toHaveAttribute('aria-checked', 'false');
+      expect(await axe(container)).toHaveNoViolations();
+      await user.click(reasons.getByRole('radio', { name: 'Licensed out' }));
+      expect(document.getElementById('edit-status')).toHaveTextContent(/^Licensed out/);
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(useStore.getState().updatePrismProject).toHaveBeenCalledExactlyOnceWith(synflow.id, { killReason: 'licensed-out' });
+    });
+
+    it('saves a Kill with its reason, and a Restore without it', async () => {
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId="proj-1" />);
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      expect(screen.queryByRole('radiogroup', { name: 'Reason' })).toBeNull();
+      const kill = async (reason: string) => {
+        await user.click(screen.getByRole('button', { name: 'Kill' }));
+        const dialog = within(await screen.findByRole('alertdialog'));
+        await user.click(dialog.getByRole('radio', { name: reason }));
+        await user.click(dialog.getByRole('button', { name: 'Kill' }));
+      };
+      await kill('Market');
+      expect(screen.getByRole('radio', { name: 'Market' })).toHaveAttribute('aria-checked', 'true');
+      await user.click(screen.getByRole('button', { name: 'Restore' }));
+      expect(screen.queryByRole('radiogroup', { name: 'Reason' })).toBeNull();
+      await kill('Technical');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(useStore.getState().updatePrismProject).toHaveBeenCalledExactlyOnceWith('proj-1', { status: 'killed', killReason: 'technical' });
+    });
+
     it('offers Mark Complete at launch, not before', async () => {
       const hffr = demo('proj-hffr-pa6');
       const pcrColor = demo('proj-pcr-color-concentrate');

@@ -23,7 +23,7 @@ export const LEGACY_ANALYTICS_KEY = 'prismos-portfolio-analytics';
 /** The name this browser last signed a review with, filled in on the next review. */
 export const REVIEWER_NAME_KEY = 'prismos-reviewer-name';
 
-/** What the last import, sample data, Start Fresh or Clear All replaced, kept so it can be put back (composition/data/previous-data.ts). */
+/** What the last import, sample data, Start Fresh or Clear All replaced, kept so it can be put back (composition/data/previous-data.ts): in DB mode in the tab's sessionStorage. */
 export const PREVIOUS_DATA_KEY = 'prismos-previous-data';
 
 /** The version of the record shapes the shared data was last saved in (composition/data/data-format.ts), so an older page never saves over newer data. */
@@ -50,10 +50,12 @@ export const PRISMOS_KEYS = [
   STORAGE_NOTICE_KEY,
 ] as const;
 
+/** Called at sign-out. */
 export function clearSharedPrismosData(): void {
   if (typeof window === 'undefined') return;
 
   for (const key of SHARED_DATA_KEYS) {
     window.localStorage.removeItem(key);
   }
+  window.sessionStorage.removeItem(PREVIOUS_DATA_KEY);
 }

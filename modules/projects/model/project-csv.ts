@@ -101,6 +101,7 @@ const DERIVED: readonly [header: string, cell: (project: PrismProject) => Cell][
   ['Trials logged', (p) => trials(p).length],
   ['Trials passed', (p) => trials(p).filter((t) => t.result === 'pass').length],
   ['Actual launch date', (p) => p.actualLaunchDate],
+  ['Kill reason', (p) => p.killReason],
   ['Tags', (p) => list(p.tags)],
   ['Created', (p) => p.createdAt],
   ['Updated', (p) => p.updatedAt],

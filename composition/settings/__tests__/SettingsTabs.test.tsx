@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import packageJson from '@/package.json';
 
 const { mockLoadPrismData, mockReplaceAll, auth } = vi.hoisted(() => ({
   mockLoadPrismData: vi.fn(),
@@ -62,7 +63,7 @@ vi.mock('@/composition/store', () => {
   return {
     useStore: Object.assign(
       (selector: (s: Record<string, unknown>) => unknown) => selector(state),
-      { getState: () => state, setState: vi.fn() },
+      { getState: () => state, setState: vi.fn(), subscribe: () => () => {} },
     ),
   };
 });
@@ -212,7 +213,7 @@ describe('SettingsTabs', () => {
 
     await user.click(screen.getByText('About'));
 
-    expect(screen.getByText('0.7.0')).toBeInTheDocument();
+    expect(screen.getByText(packageJson.version)).toBeInTheDocument();
     expect(screen.getByText('MIT')).toBeInTheDocument();
     expect(screen.getByText('Robert G. Cooper')).toBeInTheDocument();
     expect(screen.getByText('GitHub')).toBeInTheDocument();

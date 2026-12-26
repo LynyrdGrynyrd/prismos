@@ -127,6 +127,7 @@ describe('GateReviewsSection', () => {
       await user.click(newReview()!);
       const dialog = await screen.findByRole('dialog');
       await user.click(within(dialog).getByRole('radio', { name: 'Kill' }));
+      await user.click(within(dialog).getByRole('radio', { name: 'Market' }));
       fireEvent.change(within(dialog).getByLabelText(/Rationale/), { target: { value: 'No customer pull for this grade.' } });
       await user.click(within(dialog).getByRole('button', { name: 'Record Review' }));
 

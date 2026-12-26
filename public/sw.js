@@ -17,7 +17,7 @@ const PAGES = [
   '/calculators', '/methodology', '/case-study',
   ...['', '/prism', '/financials', '/one-pager'].map((view) => `/pipeline/${STAND_IN}${view}`),
 ];
-const NOT_SAVED = /^\/(?:api|sign-in|sign-up|auth)(?:\/|$)/;
+const NOT_SAVED = /^\/(?:api|sign-in|sign-up|reset-password|auth)(?:\/|$)/;
 // Pages name their files as /_next/static/chunks/x.js, and scripts the ones they load later as static/chunks/x.js.
 const FILES = /static\/(?:chunks|media)\/[\w.~-]+\.(?:js|css|woff2)/g;
 

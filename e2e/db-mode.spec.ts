@@ -40,7 +40,7 @@ test.describe('DB mode', () => {
   let evaluatorSession: Awaited<ReturnType<BrowserContext['storageState']>> | undefined;
   let ownerSession: Awaited<ReturnType<BrowserContext['storageState']>> | undefined;
 
-  test('a project keeps its sponsor, lead, end market and Kill after a reload', async ({ page }) => {
+  test('a project keeps its sponsor, lead, end market and Kill, with its reason, after a reload', async ({ page }) => {
     await page.goto('/sign-up');
     await page.getByLabel('Name').fill('E2E Owner');
     await page.getByLabel('Email').fill(OWNER);
@@ -132,7 +132,9 @@ test.describe('DB mode', () => {
     await page.getByRole('button', { name: 'Edit project' }).click();
     await page.getByRole('group', { name: 'End markets' }).getByRole('button', { name: 'Packaging' }).click();
     await page.getByRole('button', { name: 'Kill' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Kill' }).click();
+    const confirm = page.getByRole('alertdialog');
+    await confirm.getByRole('radio', { name: 'Market', exact: true }).click();
+    await confirm.getByRole('button', { name: 'Kill' }).click();
     const saved = page.waitForResponse((response) => response.url().includes('/api/dal/projects/') && response.request().method() === 'PATCH');
     await page.getByRole('button', { name: 'Save' }).click();
     expect((await saved).ok()).toBe(true);
@@ -144,6 +146,8 @@ test.describe('DB mode', () => {
     await expect(fact('Sponsor')).toHaveText('E2E Sponsor');
     await expect(fact('Lead')).toHaveText('E2E Lead');
     await expect(main.getByText('Packaging', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Edit project' }).click();
+    await expect(page.getByRole('radiogroup', { name: 'Reason' }).getByRole('radio', { name: 'Market', exact: true })).toBeChecked();
   });
 
   test('a director invites an evaluator by link, which works once; a revoked link does not', async ({ page, browser }) => {
@@ -349,6 +353,7 @@ test.describe('DB mode', () => {
     const [first] = await (await context.request.get('/api/dal/projects')).json();
     const project = { ...first, id: 'e2e-decision', name: 'E2E Decision Film', stage: 'discovery', gateNumber: 1, status: 'active' };
     delete project.killedAt;
+    delete project.killReason;
     expect((await context.request.post('/api/dal/projects', { data: project })).status()).toBe(201);
     const reviews = async () => (await (await context.request.get('/api/dal/gate-reviews?projectId=e2e-decision')).json()).length;
     const stored = async () => (await context.request.get('/api/dal/projects/e2e-decision')).json();
@@ -360,6 +365,7 @@ test.describe('DB mode', () => {
       if (!(await review.isVisible())) {
         await page.getByRole('button', { name: 'New Review' }).click();
         await review.getByRole('radio', { name: 'Kill' }).click();
+        await review.getByRole('radio', { name: 'Market', exact: true }).click();
         await review.getByLabel(/^Rationale/).fill('No customer asked for it twice.');
       }
       await review.getByRole('button', { name: 'Record Review' }).click();
@@ -430,8 +436,8 @@ test.describe('DB mode', () => {
     if (!ann || !bob) throw new Error('no pages');
     await keepOutOfDate(bob);
     const get = async <T,>(path: string): Promise<T> => (await ann.request.get(`/api/dal/${path}`)).json();
-    const [first] = await get<{ killedAt?: string }[]>('projects');
-    const { killedAt: _killedAt, ...rest } = first!;
+    const [first] = await get<{ killedAt?: string; killReason?: string }[]>('projects');
+    const { killedAt: _killedAt, killReason: _killReason, ...rest } = first!;
     const project = { ...rest, id: 'e2e-signed', name: 'E2E Signed Film', stage: 'business-case', gateNumber: 2, status: 'active' };
     expect((await ann.request.post('/api/dal/projects', { data: project })).status()).toBe(201);
     const at = '2026-12-20T09:00:00.000Z';
@@ -577,7 +583,7 @@ test.describe('DB mode', () => {
       expect((await ann.request.patch(url, { data, headers: { 'x-prismos-base-version': project.updatedAt } })).status()).toBe(200);
     };
     const [first] = await (await ann.request.get('/api/dal/projects')).json();
-    const { killedAt: _killedAt, ...rest } = first;
+    const { killedAt: _killedAt, killReason: _killReason, ...rest } = first;
     const project = { ...rest, id: 'e2e-live', name: 'E2E Live Film', stage: 'business-case', gateNumber: 2, status: 'active', updatedAt: new Date().toISOString() };
     expect((await ann.request.post('/api/dal/projects', { data: project })).status()).toBe(201);
     const errors: string[] = [];
@@ -633,6 +639,42 @@ test.describe('DB mode', () => {
     expect((await ann.request.delete(url)).status()).toBe(200);
     await expect.poll(async () => (await look(bob), bob.getByText('Project not found').count())).toBeGreaterThan(0);
     expect(errors).toEqual([]);
+    await Promise.all(contexts.map((context) => context.close()));
+  });
+
+  test('a password link sets a new password once, ends the old session, and leads back in', async ({ browser }) => {
+    if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
+    const contexts = await Promise.all([ownerSession, evaluatorSession].map((storageState) => browser.newContext({ storageState })));
+    const [director, member] = await Promise.all(contexts.map((context) => context.newPage()));
+    if (!director || !member) throw new Error('no pages');
+
+    await director.goto('/settings');
+    await director.getByRole('tab', { name: 'Team' }).click();
+    const panel = director.getByRole('tabpanel');
+    await expect(panel.getByText('Add a second director')).toBeVisible();
+    await panel.getByRole('button', { name: 'Password Link for E2E Evaluator' }).click();
+    const field = panel.getByLabel(/^Password link for E2E Evaluator/);
+    await expect(field).toHaveValue(/\/reset-password\?token=/);
+    const link = await field.inputValue();
+
+    // In the member's own browser, still signed in: only the password is forgotten.
+    const newPassword = `${PASSWORD}-new`;
+    await member.goto(link);
+    await member.getByLabel('New password').fill(newPassword);
+    await member.getByRole('button', { name: 'Reset Password' }).click();
+    await expect(member).toHaveURL(/\/sign-in$/);
+    expect(await (await member.request.get('/api/auth/get-session')).json()).toBeNull();
+
+    // One sign-in only: they are rate limited, and the tests after this one need theirs.
+    await member.getByLabel('Email').fill('evaluator@example.test');
+    await member.getByLabel('Password').fill(newPassword);
+    await member.getByRole('button', { name: 'Sign In', exact: true }).click();
+    await expect(member).toHaveURL(/\/dashboard/);
+    evaluatorSession = await member.context().storageState();
+
+    await member.goto(link);
+    await expect(member.getByRole('heading', { level: 1, name: 'This link is not valid.' })).toBeVisible();
+    await expect(member.getByRole('button', { name: 'Reset Password' })).toHaveCount(0);
     await Promise.all(contexts.map((context) => context.close()));
   });
 
@@ -720,6 +762,33 @@ test.describe('DB mode', () => {
     await expect(members.getByRole('row', { name: /E2E Evaluator/ })).toHaveCount(0);
     expect(await (await member.request.get('/api/auth/get-session')).json()).toBeNull();
     await member.close();
+    await director.close();
+  });
+
+  test("a director replaces the team's data, reloads, and still puts it back", async ({ browser }) => {
+    if (!ownerSession) throw new Error('runs after the invite test, which keeps the session');
+    const director = await browser.newContext({ storageState: ownerSession });
+    const page = await director.newPage();
+    const projects = async () => ((await (await page.request.get('/api/dal/projects')).json()) as { id: string; updatedAt: string }[]).map(({ id, updatedAt }) => `${id} ${updatedAt}`).sort();
+    const before = await projects();
+    expect(before.length).toBeGreaterThan(1);
+    const dataManagement = () => page.getByRole('tab', { name: 'Data Management' }).click();
+    const dialog = page.getByRole('alertdialog');
+
+    await page.goto('/settings');
+    await dataManagement();
+    await page.getByTestId('import-csv-file-input').setInputFiles({ name: 'other.csv', mimeType: 'text/csv', buffer: Buffer.from('name\nFrom a spreadsheet') });
+    await dialog.getByRole('button', { name: "Replace the team's data" }).click();
+    await expect(page.getByText(/^Imported/)).toBeVisible();
+    expect(await projects()).toHaveLength(1);
+
+    await page.reload();
+    await dataManagement();
+    await expect(page.getByText(new RegExp(`^${before.length} projects, replaced by other\\.csv on `))).toBeVisible();
+    await page.getByRole('button', { name: 'Put Back' }).click();
+    await dialog.getByRole('button', { name: 'Put it back' }).click();
+    await expect(page.getByText(/^Previous data is back/)).toBeVisible();
+    expect(await projects()).toEqual(before);
     await director.close();
   });
 

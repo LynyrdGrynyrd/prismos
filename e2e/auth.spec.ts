@@ -12,7 +12,7 @@ test.describe('localStorage mode (no auth)', () => {
     await expect(page.locator('body')).not.toContainText('Sign In');
   });
 
-  for (const route of ['/sign-in', '/sign-up', '/auth/mfa-setup']) {
+  for (const route of ['/sign-in', '/sign-up', '/reset-password', '/auth/mfa-setup']) {
     test(`${route} answers 404`, async ({ page }) => {
       const response = await page.goto(route);
       await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();

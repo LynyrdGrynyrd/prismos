@@ -55,6 +55,8 @@ Idea -> Gate 1 -> Stage 1 -> Gate 2 -> Stage 2 -> Gate 3 -> Stage 3 -> Gate 4 ->
 
 Four possible outcomes: **Go** (proceed with committed resources), **Kill** (terminate permanently), **Hold** (approved but unfunded until resources free up), **Recycle** (sent back for more work).
 
+Grönlund, Sjödin and Frishammar (2010) weigh bringing technology in and sending it out at every gate, from one firm in upstream oil and gas; they show no effect on results. PrismOS records sending it out as the reason of a Kill, licensed out or spun out, beside technical, market and priorities. A partner or a license in is how the next stage gets done, so it is a Go.
+
 ### Gates with Teeth
 
 The absence of real kill decisions is the primary cause of pipeline gridlock. Three requirements:
@@ -63,7 +65,7 @@ The absence of real kill decisions is the primary cause of pipeline gridlock. Th
 2. **Visible Go/Kill criteria**: Pre-defined scorecard, displayed to all gatekeepers; 65/100 typical pass threshold
 3. **Real-time Red Flags**: Project leaders escalate significant changes immediately, not at the next gate
 
-**Kill rates, split where Development starts** (report 31). Kill hard before Development; once it starts, kills should stay under 10% (report 03's guidance). PDI/APQC (Edgett 2011) measure the average business killing 20.3% of the projects that enter Development, the top quartile 5.0%, the bottom quartile 30.0%. PrismOS shows both rates on the Portfolio page and flags late kills above 10%; early kills carry no status. Development starts at the gate that opens it for the variant: Gate 3, or Gate 2 for RAPID. A single portfolio band (the old 30-50%) mixes the two and has no source.
+**Kill rates, split where Development starts** (report 31). Kill hard before Development; once it starts, kills should stay under 10% (report 03's guidance). PDI/APQC (Edgett 2011) measure the average business killing 20.3% of the projects that enter Development, the top quartile 5.0%, the bottom quartile 30.0%. PrismOS shows both rates on the Portfolio page and flags late kills above 10%; early kills carry no status. A project licensed out or spun out counts among those that reached Development and not as a kill (a PrismOS convention). Development starts at the gate that opens it for the variant: Gate 3, or Gate 2 for RAPID. A single portfolio band (the old 30-50%) mixes the two and has no source.
 
 **A caution from outside Cooper:** strict gate criteria hurt novel projects through learning failure, and Conditional Go does not fix it (Sethi & Iqbal 2008, *Journal of Marketing* 72(1), n = 120). PrismOS does not yet scale gate rigidity with novelty.
 
@@ -134,6 +136,7 @@ Key additions from the 4th Edition (2023):
 | TD track flag | Shipped | `trackType: 'commercial' \| 'technology-development'` |
 | Gate reviews and gate monitor | Shipped | Decisions, conditions and deliverables in the review form; ECV, PI, Ps and date signals in the gate monitor |
 | Kill rate metric | Shipped | Portfolio-level KPI |
+| Reason of a Kill | Shipped | `killReason` field on projects and in the review |
 | Stage funnel view | Shipped | Pipeline visualization |
 | Ideas pipeline with promote-to-project | Shipped | Basic idea management |
 | Post-launch review | Shipped (Phase 3) | Value realization tracking |

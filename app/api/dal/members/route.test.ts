@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { eq } from 'drizzle-orm';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as schema from '@/db/schema';
 import type { Db } from '@/db/client';
 import { claimInvite, createInvite, findOpenInvite, recordInviteUser } from '@/platform/auth/invites';
-import { removeMember, setMemberRole } from '@/platform/auth/members';
+import { findPasswordLink, removeMember, setMemberRole } from '@/platform/auth/members';
 import { openRouteDatabase } from '@/app/api/dal/__tests__/route-database';
 
 const session = vi.hoisted(() => ({ userId: 'director-1' }));
@@ -15,13 +15,18 @@ vi.mock('@/platform/auth/auth-session', () => ({
   getAuthenticatedUser: async () => ({ userId: session.userId, name: session.userId, role: 'director' }),
 }));
 
+import { POST as POST_LINK } from './[id]/password-link/route';
 import { DELETE, PATCH } from './[id]/route';
+import { DELETE as DELETE_TWO_FACTOR } from './[id]/two-factor/route';
 import { GET } from './route';
 
 const list = async () => (await (await GET(new Request('http://localhost/api/dal/members'))).json()) as { id: string; role: string }[];
 const patch = (id: string, body: unknown) =>
   PATCH(new Request(`http://localhost/api/dal/members/${id}`, { method: 'PATCH', body: JSON.stringify(body) }), { params: Promise.resolve({ id }) });
 const remove = (id: string) => DELETE(new Request(`http://localhost/api/dal/members/${id}`, { method: 'DELETE' }), { params: Promise.resolve({ id }) });
+
+const makeLink = (id: string) => POST_LINK(new Request(`http://localhost/api/dal/members/${id}/password-link`, { method: 'POST' }), { params: Promise.resolve({ id }) });
+const turnOff = (id: string) => DELETE_TWO_FACTOR(new Request(`http://localhost/api/dal/members/${id}/two-factor`, { method: 'DELETE' }), { params: Promise.resolve({ id }) });
 
 const at = (minute: number) => new Date(Date.UTC(2026, 11, 14, 12, minute));
 
@@ -89,6 +94,64 @@ describe('/api/dal/members', () => {
     expect(await findOpenInvite(db, theirs.token)).toBeNull();
     expect(await claimInvite(db, theirs.token)).toBeNull();
     expect(await findOpenInvite(db, mine.token)).not.toBeNull();
+  });
+});
+
+// Each of these can let someone into an account, or shut them out of it.
+describe('who can get in', () => {
+  const written: string[] = [];
+  beforeEach(async () => {
+    written.length = 0;
+    for (const level of ['log', 'info', 'warn', 'error'] as const) vi.spyOn(console, level).mockImplementation((...line) => void written.push(line.map(String).join(' ')));
+    await addDirector('director-1');
+    await db
+      .insert(schema.user)
+      .values({ id: 'member-3', name: 'Mo Member', email: 'mo@example.test', role: 'evaluator', twoFactorEnabled: true, emailVerified: false, createdAt: at(3), updatedAt: at(3) })
+      .onConflictDoUpdate({ target: schema.user.id, set: { twoFactorEnabled: true } });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('a password link is given once, and logged by account id, without the token or an address', async () => {
+    const response = await makeLink('member-3');
+    expect(response.status).toBe(201);
+    const { token, expiresAt } = (await response.json()) as { token: string; expiresAt: number };
+    expect(await findPasswordLink(db, token)).toBe(true);
+    expect(expiresAt).toBeGreaterThan(Date.now());
+    expect(written.map((line) => JSON.parse(line) as unknown)).toEqual([{ event: 'password-link', by: 'director-1', member: 'member-3' }]);
+    expect(await (await GET(new Request('http://localhost/api/dal/members'))).text()).not.toContain(token);
+  });
+
+  it("a member's two-factor is turned off, and logged", async () => {
+    expect((await turnOff('member-3')).status).toBe(200);
+    expect((await list()).find(({ id }) => id === 'member-3')).toMatchObject({ twoFactorEnabled: false });
+    expect(written.map((line) => JSON.parse(line) as unknown)).toEqual([{ event: 'two-factor-off', by: 'director-1', member: 'member-3' }]);
+  });
+
+  it('a removal is logged', async () => {
+    expect((await remove('member-3')).status).toBe(200);
+    expect(written.map((line) => JSON.parse(line) as unknown)).toEqual([{ event: 'member-removed', by: 'director-1', member: 'member-3' }]);
+  });
+
+  // Their own go through the Security page, which asks for the password: a stolen session must not be enough.
+  it('neither is for the director themselves, nor for an account there is none of, and nothing is logged', async () => {
+    expect((await makeLink('director-1')).status).toBe(409);
+    expect((await turnOff('director-1')).status).toBe(409);
+    expect((await makeLink('nobody')).status).toBe(404);
+    expect((await turnOff('nobody')).status).toBe(404);
+    expect((await remove('nobody')).status).toBe(404);
+    expect(written).toEqual([]);
+  });
+
+  it('is refused to one whose role was taken while the request was on its way', async () => {
+    await addDirector('director-2');
+    await db.update(schema.user).set({ role: 'viewer' }).where(eq(schema.user.id, 'director-1'));
+    expect((await makeLink('member-3')).status).toBe(403);
+    expect((await turnOff('member-3')).status).toBe(403);
+    expect(written).toEqual([]);
+    await addDirector('director-1');
+    await db.delete(schema.user).where(eq(schema.user.id, 'director-2'));
   });
 });
 

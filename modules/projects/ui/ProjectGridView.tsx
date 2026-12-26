@@ -269,7 +269,7 @@ export function ProjectGridView({ projects, sort, direction, onSort }: ProjectGr
                     </Link>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground @min-[62.5rem]:hidden">
                       <span>{stage}</span>
-                      <ProjectStatusBadge status={project.status} />
+                      <ProjectStatusBadge status={project.status} killReason={project.killReason} />
                     </div>
                     <MrlLagFlag project={project} />
                     <ConditionsBadge project={project} />
@@ -287,7 +287,7 @@ export function ProjectGridView({ projects, sort, direction, onSort }: ProjectGr
                 </TableCell>
                 <TableCell className={cn(CELL, FROM_DESKTOP)}>{isProductProject(project) ? labelize(project.innovationType) : NO_VALUE}</TableCell>
                 <TableCell className={cn(CELL, FROM_DESKTOP)}>
-                  <ProjectStatusBadge status={project.status} className="whitespace-nowrap" />
+                  <ProjectStatusBadge status={project.status} killReason={project.killReason} className="whitespace-nowrap" />
                 </TableCell>
                 <TableCell className={cn(CELL, NUMBER, FROM_DESKTOP)}>{(isProductProject(project) ? project.trl : undefined) ?? NO_VALUE}</TableCell>
                 <TableCell className={cn(CELL, NUMBER, FROM_TABLET)}>{prismScoreLabel(calc)}</TableCell>

@@ -38,6 +38,7 @@ docs/reviews/
 # Local DB-mode database (npm run setup); holds user data
 /data/*.db
 /data/*.db-*
+/data/backups/
 
 # Research source PDFs: too large for git, may have copyright restrictions. List new ones in sources/pdfs/INVENTORY.md.
 docs/research/sources/pdfs/*.pdf

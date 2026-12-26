@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -103,6 +103,17 @@ describe('register', () => {
     await expectExit('BETTER_AUTH_SECRET is required when PRISMOS_DB is set');
   });
 
+  // Compose reads what follows the equals sign as the value, a comment included.
+  it.each([
+    ['the comment .env.example once had in its place', '# Generate: openssl rand -base64 32'],
+    ['one short enough to guess', 'prismos-secret'],
+  ])('exits in DB mode with a secret that is %s', async (_what, secret) => {
+    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'unused.db')}`);
+    vi.stubEnv('BETTER_AUTH_SECRET', secret);
+    vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
+    await expectExit('Generate one: openssl rand -base64 32');
+  });
+
   it('exits in DB mode without an auth URL', async () => {
     vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'unused.db')}`);
     vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
@@ -170,6 +181,41 @@ describe('register', () => {
     const { getDbClient } = await import('@/db/client');
     const tables = await getDbClient()?.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projects'");
     expect(tables?.rows).toHaveLength(1);
+  });
+
+  it('keeps a daily copy of a database that has accounts', async () => {
+    (await import('@/db/client')).getDbClient()?.close();
+    vi.resetModules();
+    const folder = path.join(dir, 'daily');
+    mkdirSync(folder);
+    vi.stubEnv('PRISMOS_DB', `file:${path.join(folder, 'team.db')}`);
+    vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
+    vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
+    vi.stubEnv('PRISMOS_OWNER_EMAIL', 'owner@example.test');
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    await register();
+    const { getDbClient } = await import('@/db/client');
+    await getDbClient()?.execute("INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt) VALUES ('o', 'Owner', 'owner@example.test', 0, 0, 0)");
+
+    // The owner has signed up, so the variable may go.
+    vi.stubEnv('PRISMOS_OWNER_EMAIL', '');
+    await register();
+
+    expect(readdirSync(path.join(folder, 'backups'))).toEqual([expect.stringMatching(/^daily-.*\.db$/)]);
+  });
+
+  it('exits on a database that a newer version has migrated', async () => {
+    (await import('@/db/client')).getDbClient()?.close();
+    vi.resetModules();
+    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'newer.db')}`);
+    vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
+    vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
+    vi.stubEnv('PRISMOS_OWNER_EMAIL', 'owner@example.test');
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    await register();
+    const { getDbClient } = await import('@/db/client');
+    await getDbClient()?.execute("INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('later', 9999999999999)");
+    await expectExit('This database was last used by a newer PrismOS.');
   });
 
   it('exits on a database with no account and no owner email, after migrating it', async () => {

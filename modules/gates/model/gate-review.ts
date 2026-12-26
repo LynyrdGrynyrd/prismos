@@ -1,7 +1,7 @@
 import * as z from '@/shared/lib/zod';
 import { EcvSnapshotSchema } from '@/modules/financials/model';
 import { PsModelConfigSchema } from '@/modules/prism/model';
-import { LcaStatusSchema, PrismProjectStatusSchema, QualificationStageSchema, StageGateStageSchema } from '@/modules/projects/model';
+import { KillReasonSchema, LcaStatusSchema, PrismProjectStatusSchema, QualificationStageSchema, StageGateStageSchema } from '@/modules/projects/model';
 import { EcoCheckSchema } from './eco-design';
 import { SupplyCheckSchema } from './supply-check';
 
@@ -126,6 +126,8 @@ export const GateProjectStateSchema = z.object({
   gateReviewRequestedAt: z.string().nullable().exactOptional(),
   /** Its LCA status, null for none; absent in reviews recorded before the review could set it. */
   lcaStatus: LcaStatusSchema.nullable().exactOptional(),
+  /** Why a Kill killed it, as the meeting decided: the project's own reason can change later. Absent when nobody said. */
+  killReason: KillReasonSchema.exactOptional(),
 });
 export type GateProjectState = z.output<typeof GateProjectStateSchema>;
 

@@ -29,6 +29,7 @@ import {
 import { MarketNewnessSchema, ProcessVariantSchema, ScaleUpStageSchema, TechnologyNewnessSchema, TrackTypeSchema } from '@/modules/projects/model/prism-project';
 import { allowedStageMoves } from '@/modules/projects/model/stage-gate-map';
 import { MRL_DESCRIPTIONS, TRL_DESCRIPTIONS } from '@/modules/projects/model/trl';
+import { KillReasonField } from '@/modules/projects/ui/KillReasonField';
 import { ProjectStatusActions } from '@/modules/projects/ui/ProjectStatusActions';
 import { ProjectStatusBadge } from '@/modules/projects/ui/ProjectStatusBadge';
 import { StakeholderEditor } from '@/modules/projects/ui/StakeholderEditor';
@@ -143,12 +144,13 @@ export function ProjectEditForm({
 }) {
   const { errors } = form.formState;
   // Not the text fields, which keep their own value: typing in one renders nothing else.
-  const [stage, status, processVariant, trackType, innovationType, technologyNewness, marketNewness, trl, mrl, scaleUpStage, teamMembers, stakeholders] =
+  const [stage, status, killReason, processVariant, trackType, innovationType, technologyNewness, marketNewness, trl, mrl, scaleUpStage, teamMembers, stakeholders] =
     useWatch({
       control: form.control,
       name: [
         'stage',
         'status',
+        'killReason',
         'processVariant',
         'trackType',
         'innovationType',
@@ -204,14 +206,22 @@ export function ProjectEditForm({
           <div>
             <p className="mb-1 text-xs text-muted-foreground">Status</p>
             <div id="edit-status" tabIndex={-1} className="flex flex-wrap items-center gap-2 rounded-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-              <ProjectStatusBadge status={status} />
+              <ProjectStatusBadge status={status} killReason={killReason} />
               <ProjectStatusActions
                 status={status}
                 stage={stage}
                 killedAt={project.killedAt}
-                onStatusChange={(next) => set('status', next)}
+                onStatusChange={(next, reason) => {
+                  set('status', next);
+                  set('killReason', reason);
+                }}
               />
             </div>
+            {status === 'killed' && (
+              <div className="mt-4">
+                <KillReasonField value={killReason ?? null} onChange={(reason) => set('killReason', reason)} labelClass="text-xs text-muted-foreground" />
+              </div>
+            )}
           </div>
         </div>
       </Section>

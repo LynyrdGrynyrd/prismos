@@ -24,10 +24,12 @@ function timeline() {
   return within(screen.getByRole('region', { name: 'Product roadmap' })).getByRole('img');
 }
 
+const NOTHING_TO_DRAW = 'No Open or Launched Project Has a Launch Date';
+
 describe('ProductRoadmapTimeline', () => {
   it('with no launch dates, keeps its frame and says so in the title, with no instructions', () => {
     render(<ProductRoadmapTimeline projects={[withDates('a', 'incremental', '2024-01-01T00:00:00Z')]} />);
-    expect(screen.getByRole('figure', { name: 'No Projects With a Launch Date' })).toBeInTheDocument();
+    expect(screen.getByRole('figure', { name: NOTHING_TO_DRAW })).toBeInTheDocument();
     expect(screen.queryByText(/Set a Target Launch Date/i)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Table' })).toBeNull();
   });
@@ -187,6 +189,34 @@ describe('ProductRoadmapTimeline', () => {
         />,
       );
       expect(screen.getByRole('heading', { name: 'late Is Past Its Target Launch' })).toBeInTheDocument();
+    });
+
+    it('leaves a killed project that never launched out of the title, the bars and the table, and keeps one on hold and one killed after its launch', async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const at = (status: PrismProject['status'], ...dates: Parameters<typeof withDates>): PrismProject => ({ ...withDates(...dates), status });
+      render(
+        <ProductRoadmapTimeline
+          projects={[
+            // Late or next, it would lead the title.
+            at('killed', 'dropped late', 'radical', '2025-01-01T00:00:00Z', '2026-10-31'),
+            at('killed', 'dropped next', 'incremental', '2025-01-01T00:00:00Z', '2027-01-15'),
+            at('on-hold', 'waiting', 'incremental', '2025-01-01T00:00:00Z', '2027-02-15'),
+            at('killed', 'withdrawn', 'incremental', '2024-01-01T00:00:00Z', '2025-06-30', '2025-06-01'),
+          ]}
+        />,
+      );
+      expect(screen.getByRole('heading', { name: "Next Launch: waiting, Q1 '27" })).toBeInTheDocument();
+      expect([...timeline().querySelectorAll('rect title')].map((title) => title.textContent?.split(':')[0])).toEqual(['waiting', 'withdrawn']);
+      expect(screen.queryByText('Radical')).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Table' }));
+      const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent));
+      expect(rows.map(([name, , , , status]) => [name, status])).toEqual([['waiting', 'Projected'], ['withdrawn', 'Launched']]);
+    });
+
+    it('says so when only killed projects have a launch date', () => {
+      render(<ProductRoadmapTimeline projects={[{ ...withDates('dropped', 'incremental', '2025-01-01T00:00:00Z', '2027-01-15'), status: 'killed' }]} />);
+      expect(screen.getByRole('figure', { name: NOTHING_TO_DRAW })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Table' })).toBeNull();
     });
 
     it('lists each project with its launch status in the table', async () => {

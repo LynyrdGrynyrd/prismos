@@ -427,6 +427,15 @@ describe('prism-project-write', () => {
         expect(stored()).not.toHaveProperty('targetLaunchDate');
       });
 
+      it('is refused when it says why a project was killed that they brought back', async () => {
+        await save((project) => { project.status = 'killed'; });
+        const update = changedBy(theirVersion({ status: 'active' }));
+        expect(await save((project) => { project.killReason = 'licensed-out'; })).toBe(false);
+        expect(update).toHaveBeenCalledOnce();
+        expect(stored().status).toBe('active');
+        expect(stored()).not.toHaveProperty('killReason');
+      });
+
       it.each<[string, Partial<PrismProject>, (project: PrismProject) => void]>([
         ['the same field', { name: 'Theirs' }, (project) => { project.name = 'Mine'; }],
         ['the PRISM scores on both sides', { prismEvaluations: [evaluation('theirs')] }, (project) => { project.prismEvaluations = [evaluation('mine')]; }],

@@ -24,6 +24,12 @@ describe('RecordedReviewSheet', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('prints why a project was killed, as the meeting decided it', () => {
+    const after = { stage: 'development', gateNumber: 3, status: 'killed', killReason: 'spun-out' } as const;
+    render(<RecordedReviewSheet project={makeProject({ status: 'killed', killReason: 'licensed-out' })} review={{ ...REVIEW, decision: 'kill', after }} />);
+    expect(screen.getByText('Kill: spun out')).toBeInTheDocument();
+  });
+
   it('prints a threshold as Yes or No, and as the score it was given in a review recorded before', () => {
     const shouldMeet = [{ criterion: 'PRISM score ≥ 65', met: true }, { criterion: 'MRL ≥ 4', met: false }, { criterion: 'Payback ≤ 3 years', score: 5 }];
     render(<RecordedReviewSheet project={makeProject()} review={{ ...REVIEW, shouldMeet }} />);
