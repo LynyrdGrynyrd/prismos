@@ -34,7 +34,7 @@ The rest of this guide is about team mode.
 
 ## Install
 
-You need a Linux machine with Docker, a domain whose DNS points at it, and ports 80 and 443 open to the people who will use it. A small rented server is enough for a team of 20. Building the image takes 2 GB of free memory; running it takes far less.
+You need a Linux machine with Docker, a domain whose DNS points at it, and ports 80 and 443 open to the people who will use it. In a test, one core and 1 GB of memory carried 50 people and 300 projects. Building the image takes 2 GB of free memory.
 
 ```bash
 git clone https://github.com/LynyrdGrynyrd/prismos
