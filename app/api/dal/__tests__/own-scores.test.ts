@@ -7,7 +7,7 @@ import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { Db } from '@/db/client';
 import { projects as projectsTable } from '@/db/schema';
 import { calculateAllPrism, DEFAULT_PS_MODEL, PRISM_CRITERIA } from '@/modules/prism/model';
-import type { PrismEvaluationModel, PrismProject, PrismRater } from '@/modules/projects/model';
+import { settleProject, type PrismEvaluationModel, type PrismProject, type PrismRater } from '@/modules/projects/model';
 import type { ScorecardRater, ScorecardRecord } from '@/modules/strategy/model';
 import type { UserRole } from '@/platform/auth/permissions';
 import { call, openRouteDatabase } from './route-database';
@@ -192,6 +192,22 @@ describe("an evaluator's save of a project", () => {
     await save(copy, [evaluation([[eve, 6]])], { at: '9999-01-01T00:00:00.000Z' });
     expect(Date.parse((await stored()).updatedAt)).toBeLessThanOrEqual(Date.now());
   });
+});
+
+// A page's first edit of a project writes the gate and the ECV of a Monte Carlo summary from an older version into it.
+it.each([['eve', true], ['eve', false], ['dana', false]] as const)('takes the scores of %s on a project with an older Monte Carlo summary, made from the stored copy: %s', async (who, isFresh) => {
+  signIn(who);
+  const rater = { eve, dana }[who];
+  const range = { type: 'uniform' as const, min: 0.4, max: 0.6 };
+  const monteCarlo = { config: { iterations: 100, pcDistribution: range, pdDistribution: range, pvDistribution: range }, gateNumber: 3, p10: 1, p50: 2, p90: 3, mean: 2, probabilityPositive: 0.5, computedAt: V1 };
+  const project = makeProject({ id: 'p1', updatedAt: V1, prismEvaluations: [evaluation([[rater, 4]])] });
+  await dal.projects.create({ ...project, financials: { ...project.financials, monteCarlo } });
+  const copy = await stored();
+  if (!isFresh) await dal.projects.update('p1', { ...copy, updatedAt: '2026-12-01T12:00:00.000Z' });
+  const sent = settleProject({ ...copy, prismEvaluations: [evaluation([[rater, 8]])] }, copy, '2026-12-02T00:00:00.000Z');
+  expect(sent.financials.monteCarlo).not.toEqual(copy.financials.monteCarlo);
+  expect((await save(copy, sent.prismEvaluations, sent)).status).toBe(200);
+  expect(entries(await stored())).toEqual([[rater.id, 8]]);
 });
 
 describe('people who score one project at once', () => {

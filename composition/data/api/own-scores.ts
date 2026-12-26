@@ -4,6 +4,7 @@ import {
   deriveFinancials,
   isScored,
   PRISM_CRITERIA_VERSION,
+  settleProject,
   type PrismEvaluationModel,
   type PrismProject,
   type PrismRater,
@@ -149,10 +150,15 @@ function withRaters(evaluation: PrismEvaluationModel, keep: (rater: PrismRater) 
   };
 }
 
-/** Whether two copies of a project agree on all but its evaluations. Derived figures are worked out again: a stored one may be an older version's. */
+/**
+ * Whether two copies of a project agree on all but its evaluations. Each is settled first, as the sender's page
+ * did with its own: a figure stored by an older version is worked out again, and its Monte Carlo summary dated.
+ */
 function sameApartFromScores(a: PrismProject, b: PrismProject): boolean {
-  const plain = (project: PrismProject): unknown =>
-    JSON.parse(JSON.stringify({ ...project, financials: deriveFinancials(project), prismEvaluations: [], updatedAt: '' }));
+  const plain = (project: PrismProject): unknown => {
+    const derived = { ...project, financials: deriveFinancials(project), prismEvaluations: [] };
+    return JSON.parse(JSON.stringify(settleProject(derived, derived, '')));
+  };
   return isDeepStrictEqual(plain(a), plain(b));
 }
 
