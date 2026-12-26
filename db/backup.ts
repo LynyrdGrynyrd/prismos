@@ -33,6 +33,12 @@ async function freeBytes(folder: string): Promise<number> {
   return blocks === 0 ? Infinity : bavail * bsize;
 }
 
+/** Whether the database's disk is about to refuse saves. */
+export async function isDiskNearlyFull(client: Client): Promise<boolean> {
+  const folder = await databaseFolder(client);
+  return folder !== null && (await freeBytes(folder)) < RESERVE_BYTES;
+}
+
 /** Whether anyone has signed up. A database without accounts is a new one, or not the one meant. */
 export async function hasAccounts(client: Client): Promise<boolean> {
   const table = await client.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'user'");
