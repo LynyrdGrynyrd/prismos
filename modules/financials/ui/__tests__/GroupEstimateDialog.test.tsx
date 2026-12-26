@@ -185,6 +185,14 @@ describe('GroupEstimateDialog', () => {
     }));
   });
 
+  it('takes the next name from someone who types on at once, also where a frame takes long', async () => {
+    vi.stubGlobal('requestAnimationFrame', (draw: FrameRequestCallback) => setTimeout(() => draw(0), 100));
+    const { user } = await open();
+    await user.keyboard('Ana{Tab}20{Enter}Ben{Tab}80{Enter}');
+    vi.unstubAllGlobals();
+    expect(within(screen.getByRole('list', { name: 'People' })).getAllByRole('listitem').map((item) => item.firstChild?.textContent)).toEqual(['Ana', 'Ben']);
+  });
+
   it('asks before it throws the estimates away', async () => {
     const { user, onUpdateStored } = await open();
     await answer(user, 'Ana', '35');

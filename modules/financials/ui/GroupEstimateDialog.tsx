@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { useStore } from '@/composition/store';
 import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
 import { FieldError } from '@/shared/components/FieldError';
@@ -79,16 +80,21 @@ export function GroupEstimateDialog({ project, onUse, onClose, returnFocus }: {
   const dirty = typing || seats.length > 0 || earlier.length > 0;
   useUnloadWarning(dirty);
 
-  /** The next person still to answer, or the name of a new one. */
-  const focusNextSeat = () =>
-    requestAnimationFrame(() => (content.current?.querySelector<HTMLElement>('[data-waiting]') ?? nameField.current)?.focus());
+  /**
+   * Makes the change, then goes to the next person still to answer, or to the name of a new one. At once: a
+   * frame later, the first letters of someone who types on would be lost.
+   */
+  const thenNextSeat = (change: () => void) => {
+    flushSync(change);
+    (content.current?.querySelector<HTMLElement>('[data-waiting]') ?? nameField.current)?.focus();
+  };
   // The button that showed the estimates is gone.
   useEffect(() => {
     if (shown) roundTitle.current?.focus();
   }, [shown]);
 
-  /** Seats the person in the form. Null when something is missing or wrong, which the form then names. */
-  const seat = (): Seat[] | null => {
+  /** The seats with the person in the form among them. Null when something is missing or wrong, which the form then names. */
+  const seated = (): Seat[] | null => {
     const who = name.trim();
     const percent = /^\d{1,3}$/.test(estimate.trim()) ? Number(estimate) : Number.NaN;
     // A seat still waiting takes its answer under its own name; any other seat of that name is someone else's.
@@ -106,10 +112,11 @@ export function GroupEstimateDialog({ project, onUse, onClose, returnFocus }: {
     const at = seats.findIndex((other) => (asking === null ? sameName(other.name, who) : other.name === asking));
     // Asked again as "ana", Ana is still one person.
     const answered = { name: asking === null ? (seats[at]?.name ?? who) : who, percent };
-    const next = at === -1 ? [...seats, answered] : seats.map((other, index) => (index === at ? answered : other));
+    return at === -1 ? [...seats, answered] : seats.map((other, index) => (index === at ? answered : other));
+  };
+  const take = (next: Seat[]) => {
     setSeats(next);
     clearForm();
-    return next;
   };
   const clearForm = () => {
     setName('');
@@ -120,7 +127,8 @@ export function GroupEstimateDialog({ project, onUse, onClose, returnFocus }: {
 
   const add = (event: FormEvent) => {
     event.preventDefault();
-    if (seat()) focusNextSeat();
+    const next = seated();
+    if (next) thenNextSeat(() => take(next));
   };
   /** Asks a person again, without the number they gave. */
   const ask = (who: string) => {
@@ -131,22 +139,28 @@ export function GroupEstimateDialog({ project, onUse, onClose, returnFocus }: {
     estimateField.current?.focus();
   };
   const remove = (who: string) => {
-    setSeats(seats.filter((other) => other.name !== who));
-    if (asking === who) clearForm();
-    focusNextSeat();
+    thenNextSeat(() => {
+      setSeats(seats.filter((other) => other.name !== who));
+      if (asking === who) clearForm();
+    });
   };
 
   const everyoneIn = seats.length >= MIN_PEOPLE && seats.every(({ percent }) => percent !== undefined);
   const show = () => {
     // The last person's answer, typed and not added, belongs in the average too.
-    if (typing && !seat()) return;
+    if (typing) {
+      const next = seated();
+      if (!next) return;
+      take(next);
+    }
     setShown(true);
   };
   const nextRound = () => {
-    setEarlier([...earlier, seats]);
-    setSeats(seats.map((person) => ({ name: person.name })));
-    setShown(false);
-    focusNextSeat();
+    thenNextSeat(() => {
+      setEarlier([...earlier, seats]);
+      setSeats(seats.map((person) => ({ name: person.name })));
+      setShown(false);
+    });
   };
 
   const rounds = [...earlier, seats].map(fractionsOf);
