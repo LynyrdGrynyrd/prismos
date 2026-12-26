@@ -1,4 +1,4 @@
-import { STAGES, chancesUntouched, isProductProject, stageOpenedBy, wentElsewhere, type NewProjectProbabilities, type PrismProject, type StageGateStage } from '@/modules/projects/model';
+import { EVEN_PROBABILITIES, STAGES, isProductProject, stageOpenedBy, wentElsewhere, type NewProjectProbabilities, type PrismProject, type StageGateStage } from '@/modules/projects/model';
 import { localDay } from '@/shared/lib/format-utils';
 import { byRecorded, isGoDecision, type GateReviewRecord, type GateSnapshot } from './gate-review';
 import { standingReview, type PostLaunchReview } from './post-launch-review';
@@ -34,11 +34,24 @@ function stageOpened({ after, gateNumber }: GateReviewRecord, { processVariant }
   return after.status === 'completed' ? null : after.stage;
 }
 
-/** The chance a decision froze, or null when it froze none or nobody had entered the four. */
+/** What a project promoted from an idea started with before 0.10.0. */
+const OLD_IDEA_PROBABILITIES: NewProjectProbabilities = {
+  probabilityFeasibilitySuccess: 0.7,
+  probabilityDevelopmentSuccess: 0.7,
+  probabilityValidationSuccess: 0.8,
+  probabilityCommercialSuccess: 0.6,
+};
+
+/**
+ * The chance a decision froze, or null when it froze none or nobody may have entered it. One date stands for
+ * all four, so a chance still at the 50% a project starts with may be nobody's: calling it an estimate would
+ * blame a team for one it never made.
+ */
 function enteredChance(snapshot: GateSnapshot | undefined, chance: keyof NewProjectProbabilities): number | null {
   if (!snapshot) return null;
   const { inputs, probabilitiesSetAt } = snapshot;
-  return chancesUntouched({ ...inputs, ...(probabilitiesSetAt === undefined ? {} : { probabilitiesSetAt }) }) ? null : inputs[chance];
+  const fromIdea = probabilitiesSetAt === undefined && Object.entries(OLD_IDEA_PROBABILITIES).every(([key, start]) => inputs[key as keyof NewProjectProbabilities] === start);
+  return fromIdea || inputs[chance] === EVEN_PROBABILITIES[chance] ? null : inputs[chance];
 }
 
 /** The first of the days these fall on; null with none. */
@@ -81,7 +94,7 @@ function outcomeIn(stage: number, project: PrismProject, later: readonly GateRev
  *   answer is the latest Final post-launch review: whether the project met its financial objectives.
  * - Its estimate is the chance frozen at the latest Go that opened the stage or an earlier one. It is compared
  *   when someone had entered it, on a day before the answer: the estimate of a finished project typed in
- *   afterwards repeats what was known.
+ *   afterwards repeats what was known. A chance of 50% is left out, since every project starts with it.
  *
  * The counting rules are Pippin conventions.
  *

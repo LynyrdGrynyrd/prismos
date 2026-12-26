@@ -244,6 +244,11 @@ describe('the AI scores on its own against one cut-off', () => {
     expect(blank).toContain('Development Cost (D): not entered');
     expect(blank).toContain('Commercialization Cost (C): $0');
     expect(blank).toContain('Resources Remaining: 120 person-days');
+
+    const noDays = makeProject({ financials: { ...financials, resourcesRemaining: 0, resourcesRemainingUnit: 'person-days' } });
+    expect(generatePrismPrompt(noDays)).toContain('Resources Remaining: not entered');
+    const noTesting = makeProject({ financials: { ...financials, validationCost: 0, resourcesRemaining: 600_000 } });
+    expect(generatePrismPrompt(noTesting)).toContain('Resources Remaining: $600K (Testing cost not entered)');
   });
 
   it('asks for neither a total nor Ps: Pippin computes them from the sub-factor scores', () => {

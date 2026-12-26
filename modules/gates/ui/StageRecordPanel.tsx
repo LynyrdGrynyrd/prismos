@@ -71,7 +71,7 @@ export function StageRecordPanel() {
       </Table>
       <p className="text-xs text-muted-foreground">
         Counts projects from their recorded Go. The allowed range holds in 95 of 100 cases when the estimates are right and one project says nothing about another. A Final review answers for the market.
-        {withoutEstimate > 0 && ` ${withoutEstimate} ${withoutEstimate === 1 ? 'project' : 'projects'} went into a stage with no estimate on record, counted there but not compared.`}
+        {withoutEstimate > 0 && ` ${withoutEstimate} ${withoutEstimate === 1 ? 'project is' : 'projects are'} counted in a stage but not compared there: nobody had estimated its chance before the answer, or it was still the one every project starts with.`}
       </p>
     </section>
   );

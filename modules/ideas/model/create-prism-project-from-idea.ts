@@ -1,12 +1,4 @@
-import { newFinancials, newProject, type PrismProject } from '@/modules/projects/model';
-
-/** The odds a promoted idea starts with, before anyone estimates them. */
-const IDEA_PROBABILITIES = {
-  probabilityFeasibilitySuccess: 0.7,
-  probabilityDevelopmentSuccess: 0.7,
-  probabilityValidationSuccess: 0.8,
-  probabilityCommercialSuccess: 0.6,
-};
+import { EVEN_PROBABILITIES, newFinancials, newProject, type PrismProject } from '@/modules/projects/model';
 
 interface CreatePrismProjectFromIdeaOptions {
   projectId: string;
@@ -48,7 +40,7 @@ export function createPrismProjectFromIdea({
       sponsor: '',
       lead: submittedBy,
       tags,
-      financials: newFinancials(discountRate, IDEA_PROBABILITIES),
+      financials: newFinancials(discountRate, EVEN_PROBABILITIES),
       ...(canvasDescription ? { canvas: { productDescription: canvasDescription.trim() } } : {}),
     },
     createdAt,

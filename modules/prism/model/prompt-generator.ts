@@ -12,7 +12,7 @@
 import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from './prism-criteria';
 import { enteredCost } from '@/modules/financials/model';
 import type { PrismProject, Stage1StepId } from '@/modules/projects/model';
-import { STAGE1_STEPS, currentEvaluation, remainingText } from '@/modules/projects/model';
+import { STAGE1_STEPS, currentEvaluation, missingCosts, remainingText } from '@/modules/projects/model';
 import { NO_VALUE, formatCurrency, formatDate, formatPercent } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
@@ -44,12 +44,13 @@ export function formatProjectContext(project: PrismProject): string {
 
   // A blank sent as $0 would make the project look free, or worthless.
   const amount = (value: number | null) => (value === null ? 'not entered' : formatCurrency(value));
-  const remaining = remainingText(project);
+  const remaining = f.resourcesRemaining === 0 && f.resourcesRemainingUnit === 'person-days' ? NO_VALUE : remainingText(project);
+  const missing = f.resourcesRemainingUnit === 'dollars' ? missingCosts(project) : null;
   const financialBlock = [
     `  - Present Value (S): ${amount(f.cashFlows.length === 0 ? null : f.pv)}`,
     `  - Development Cost (D): ${amount(enteredCost(f, 'devCost'))}`,
     `  - Commercialization Cost (C): ${amount(enteredCost(f, 'commercializationCost'))}`,
-    `  - Resources Remaining: ${remaining === NO_VALUE ? amount(null) : remaining}`,
+    `  - Resources Remaining: ${remaining === NO_VALUE ? amount(null) : `${remaining}${missing === null ? '' : ` (${missing})`}`}`,
   ].join('\n');
 
   const canvas = project.canvas;

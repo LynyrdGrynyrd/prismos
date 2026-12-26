@@ -69,14 +69,14 @@ describe('StageRecordPanel', () => {
     render(<StageRecordPanel />);
     expect(cells(/^Development \(Pd\)/)).toEqual(['6 went in: 6 stopped', '—', '—']);
     expect(heading()).toBe('Too few projects with an estimate have finished a stage to compare');
-    expect(screen.getByText(/ 6 projects went into a stage with no estimate on record, counted there but not compared\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/ 6 projects are counted in a stage but not compared there: /)).toBeInTheDocument();
   });
 
   it('names a stage where fewer projects get through than the estimates allow', () => {
     show({ killed: 5, open: 1 }, 1);
     expect(heading()).toBe('Fewer projects get through Development than estimated: at most 1 of 6, and the estimates allow 3 to 6');
     expect(cells(/^Development \(Pd\)/)).toEqual(['7 went in: 5 stopped, 2 still in it', '0 to 1 of 6', '3 to 6 of 6']);
-    expect(screen.getByText(/ 1 project went into a stage with no estimate on record, counted there but not compared\.$/)).toBeInTheDocument();
+    expect(screen.getByText(/ 1 project is counted in a stage but not compared there: /)).toBeInTheDocument();
   });
 
   it('names a stage where more get through, and says how many other stages are outside', () => {

@@ -198,6 +198,8 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
                             variant="ghost"
                             className="h-8"
                             aria-label={`Edit ${risk.title}`}
+                            // Its form would take the place of the open one, and what was typed in it.
+                            disabled={editingId !== null}
                             onClick={() => setEditingId(risk.id)}
                           >
                             Edit

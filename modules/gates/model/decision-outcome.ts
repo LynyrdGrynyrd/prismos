@@ -98,8 +98,8 @@ export function gateSnapshot(project: PrismProject, capturedAt: string, psModel?
   };
 }
 
-/** What the meeting at `gate` knew of the assumptions due by it, for the decision's snapshot; nothing when none was due. */
+/** What the meeting at `gate` knew of the assumptions due by it, and of any already proved wrong, for the decision's snapshot; nothing when there was none. */
 export function assumptionsAtGate({ assumptions = [] }: Pick<PrismProject, 'assumptions'>, gate: number): Pick<GateSnapshot, 'assumptions'> {
-  const due = [...settledAssumptions(assumptions), ...untestedAssumptions(assumptions)].filter((assumption) => assumption.gate <= gate);
+  const due = [...settledAssumptions(assumptions), ...untestedAssumptions(assumptions)].filter(({ gate: testedBy, result }) => testedBy <= gate || result?.held === false);
   return due.length === 0 ? {} : { assumptions: due.map(({ text, result }) => ({ text, ...(result && { held: result.held }) })) };
 }

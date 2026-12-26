@@ -327,6 +327,19 @@ describe('RiskRegisterCard', () => {
       await waitFor(() => expect(screen.getByRole('button', { name: 'Add assumption' })).toHaveFocus());
     });
 
+    it('keep an open form, and what was typed in it, while the others wait', async () => {
+      const typing = user();
+      show({ assumptions: [PRICE, YIELD], risks: RISKS });
+      await typing.click(screen.getByRole('button', { name: 'Settle Converters pay the premium' }));
+      await typing.type(screen.getByLabelText('What the test showed'), '1 of 5 would');
+      await typing.click(screen.getByRole('button', { name: 'Settle The pilot line holds its yield' }));
+      expect(screen.getByLabelText('What the test showed')).toHaveValue('1 of 5 would');
+
+      const [first, second] = screen.getAllByRole('button', { name: /^Edit .*/ }).filter((button) => within(screen.getByRole('list', { name: 'Risks' })).queryAllByRole('button').includes(button));
+      await typing.click(first!);
+      expect(second).toBeDisabled();
+    });
+
     it('take no new one once no gate is ahead to test it', () => {
       show({ stage: 'launch', gateNumber: 5, assumptions: [PRICE] });
       expect(screen.queryByRole('button', { name: 'Add assumption' })).toBeNull();

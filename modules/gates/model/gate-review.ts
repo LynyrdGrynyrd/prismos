@@ -112,7 +112,7 @@ export const GateSnapshotSchema = EcvSnapshotSchema.extend({
   psModel: PsModelConfigSchema.exactOptional(),
   /** When the probability inputs were last entered; absent when they never were. */
   probabilitiesSetAt: z.string().exactOptional(),
-  /** The assumptions due by the gate, in the words they had, with their answer; without `held`, untested. */
+  /** The assumptions due by the gate and any already proved wrong, in the words they had, with their answer; without `held`, untested. */
   assumptions: z.array(z.object({ text: z.string(), held: z.boolean().exactOptional() })).exactOptional(),
 });
 export type GateSnapshot = z.output<typeof GateSnapshotSchema>;

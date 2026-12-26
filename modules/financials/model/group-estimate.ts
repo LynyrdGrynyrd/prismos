@@ -81,8 +81,8 @@ export function groupAverage(rounds: readonly (readonly number[])[]): number | n
 }
 
 /**
- * The group estimate a probability rests on: the latest one made for it, while the project still holds
- * its average. A value typed since is not the group's, and nothing then says it is.
+ * The group estimate a probability agrees with: the latest one made for it, while the project holds its
+ * average. A different value typed since is not the group's, and nothing then says it is.
  */
 export function estimateSource(
   financials: Probabilities & { groupEstimates?: readonly GroupEstimate[] },

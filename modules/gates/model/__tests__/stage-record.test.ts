@@ -135,9 +135,13 @@ describe('stageRecords: which estimates are compared', () => {
   it('counts but does not compare a project whose four chances nobody entered', () => {
     const untouched = recordOf(killed, [review('go', 3, '2025-06-10', { chances: EVEN_PROBABILITIES })])['Development']!;
     expect(untouched).toMatchObject({ stopped: 1, compared: { chances: [] }, withoutEstimate: ['proj-1'] });
-    // 50% someone chose is an estimate.
-    const chosen = recordOf(killed, [review('go', 3, '2025-06-10', { chances: EVEN_PROBABILITIES, setAt: '2025-06-01T12:00:00.000Z' })])['Development']!;
-    expect(chosen).toMatchObject({ stopped: 1, compared: { chances: [0.5] }, withoutEstimate: [] });
+    // Only Pc typed: the one date does not make the 50% of the others anybody's estimate.
+    const onlyPc = { chances: { ...EVEN_PROBABILITIES, probabilityCommercialSuccess: 0.6 }, setAt: '2025-06-01T12:00:00.000Z' };
+    expect(recordOf(killed, [review('go', 3, '2025-06-10', onlyPc)])['Development']).toMatchObject({ compared: { chances: [] }, withoutEstimate: ['proj-1'] });
+    // What a promoted idea started with before 0.10.0, until somebody enters one.
+    const fromIdea = { probabilityFeasibilitySuccess: 0.7, probabilityDevelopmentSuccess: 0.7, probabilityValidationSuccess: 0.8, probabilityCommercialSuccess: 0.6 };
+    expect(recordOf(killed, [review('go', 3, '2025-06-10', { chances: fromIdea })])['Development']!.compared.chances).toEqual([]);
+    expect(recordOf(killed, [review('go', 3, '2025-06-10', { chances: fromIdea, setAt: '2025-06-01T12:00:00.000Z' })])['Development']!.compared.chances).toEqual([0.7]);
     // A review recorded before snapshots were kept.
     const { snapshot: _snapshot, ...bare } = GO_3;
     expect(recordOf(inDevelopment, [bare])['Development']).toMatchObject({ stillIn: 1, compared: { chances: [], stillIn: 0 }, withoutEstimate: ['proj-1'] });

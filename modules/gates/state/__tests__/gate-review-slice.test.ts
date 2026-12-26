@@ -90,19 +90,21 @@ describe('gate-review-slice', () => {
       expect(reviews[0]!.updatedAt).toBeTruthy();
     });
 
-    it('keeps what was known of the assumptions due by the gate, in the words they had', () => {
+    it('keeps what was known of the assumptions due by the gate, and of any proved wrong already, in the words they had', () => {
       const at = '2026-04-01T00:00:00.000Z';
       const assumptions = [
         { id: 'a', text: 'Converters pay the premium', gate: 4, createdAt: at },
         { id: 'b', text: 'No new air permit', gate: 3, result: { held: true, at }, createdAt: at },
         { id: 'c', text: 'The line holds its yield', gate: 4, result: { held: false, at }, createdAt: at },
         { id: 'd', text: 'Two shifts are enough', gate: 5, createdAt: at },
+        { id: 'e', text: 'The patent is granted', gate: 5, result: { held: false, at }, createdAt: at },
       ];
       useStore.setState({ prismProjects: [{ ...PROJECT, assumptions }] });
       const { id } = useStore.getState().recordGateDecision(makeReviewInput())!;
       const frozen = [
         { text: 'No new air permit', held: true },
         { text: 'The line holds its yield', held: false },
+        { text: 'The patent is granted', held: false },
         { text: 'Converters pay the premium' },
       ];
       const kept = () => useStore.getState().gateReviews.find((review) => review.id === id)!.snapshot!.assumptions;
@@ -112,7 +114,7 @@ describe('gate-review-slice', () => {
       expect(kept()).toEqual(frozen);
       // The answers are facts: undoing the decision leaves them.
       useStore.getState().deleteGateReview(id);
-      expect(project()).toMatchObject({ gateNumber: 3, assumptions: [{ id: 'a' }, { result: { held: true } }, { result: { held: false } }, { id: 'd' }] });
+      expect(project()).toMatchObject({ gateNumber: 3, assumptions: [{ id: 'a' }, { result: { held: true } }, { result: { held: false } }, { id: 'd' }, { id: 'e' }] });
     });
 
     it('says nothing of assumptions where none was due', () => {

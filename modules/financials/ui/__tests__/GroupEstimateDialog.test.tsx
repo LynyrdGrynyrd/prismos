@@ -162,7 +162,8 @@ describe('GroupEstimateDialog', () => {
 
     expect(screen.getByText('Round 2')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Answer for Ana' })).toHaveFocus());
-    await answer(user, 'Ana', '40');
+    // Typed in another case, she is still one person.
+    await answer(user, 'ana', '40');
     expect(showButton()).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Answer for Ben' }));
     await user.type(screen.getByLabelText('Estimate (%)'), '50{Enter}');
@@ -194,6 +195,26 @@ describe('GroupEstimateDialog', () => {
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(onUpdateStored).not.toHaveBeenCalled();
+  });
+
+  it('asks before it throws a round away, also once nobody is left in the next one', async () => {
+    const { user } = await open();
+    await answer(user, 'Ana', '20');
+    await answer(user, 'Ben', '80');
+    await user.click(showButton());
+    await user.click(screen.getByRole('button', { name: 'Round 2' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Ana' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Ben' }));
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('alertdialog', { name: 'Discard this group estimate?' })).toBeInTheDocument();
+  });
+
+  it('names the costs its ECV counts as free', async () => {
+    const { user } = await open({ financials: { ...makeProject().financials, validationCost: 0 } });
+    await answer(user, 'Ana', '35');
+    await answer(user, 'Ben', '45');
+    await user.click(showButton());
+    expect(screen.getByText('Testing cost not entered: counted as $0.')).toBeInTheDocument();
   });
 
   it('is not offered to an AI-adoption project, which has no ECV', () => {

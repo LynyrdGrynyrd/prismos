@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - An export from this version does not open in an older one, which would drop the assumptions and the group estimates.
+- A project made from an idea starts with chances nobody has entered, like any other, and has no rank until someone does. Before, it started at 70, 70, 80 and 60% and was ranked on them.
 
 ### Fixed
 

@@ -63,8 +63,9 @@ export function AssumptionList({ assumptions, gates, canEdit, onSave, onRemove, 
         </li>
       );
     }
+    // Another row's form would take the place of the open one, and what was typed in it.
     const action = (label: string, key: string, onClick: () => void) => (
-      <Button data-focus-key={`${key}:${id}`} size="sm" variant="ghost" className="h-8" aria-label={`${label} ${text}`} onClick={onClick}>
+      <Button data-focus-key={`${key}:${id}`} size="sm" variant="ghost" className="h-8" aria-label={`${label} ${text}`} disabled={open !== null && key !== 'remove-assumption'} onClick={onClick}>
         {label}
       </Button>
     );

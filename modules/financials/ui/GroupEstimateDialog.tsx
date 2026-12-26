@@ -23,7 +23,7 @@ import {
   type GroupEstimate,
   type ProjectFinancials,
 } from '@/modules/financials/model';
-import { deriveFinancials, noEcvReason, openRisksBySeverity, type PrismProject } from '@/modules/projects/model';
+import { deriveFinancials, missingCosts, noEcvReason, openRisksBySeverity, type PrismProject } from '@/modules/projects/model';
 import { RiskBandBadge } from '@/modules/projects/ui/risks/RiskBandBadge';
 import { LaunchedSuccessTable } from './ProbabilityEstimators';
 
@@ -76,7 +76,7 @@ export function GroupEstimateDialog({ project, onUse, onClose, returnFocus }: {
   const { symbol, field, question } = GROUP_PROBABILITIES[probability];
   const round = earlier.length + 1;
   const typing = name.trim() !== '' || estimate.trim() !== '';
-  const dirty = typing || seats.length > 0;
+  const dirty = typing || seats.length > 0 || earlier.length > 0;
   useUnloadWarning(dirty);
 
   /** The next person still to answer, or the name of a new one. */
@@ -104,7 +104,8 @@ export function GroupEstimateDialog({ project, onUse, onClose, returnFocus }: {
       return null;
     }
     const at = seats.findIndex((other) => (asking === null ? sameName(other.name, who) : other.name === asking));
-    const answered = { name: who, percent };
+    // Asked again as "ana", Ana is still one person.
+    const answered = { name: asking === null ? (seats[at]?.name ?? who) : who, percent };
     const next = at === -1 ? [...seats, answered] : seats.map((other, index) => (index === at ? answered : other));
     setSeats(next);
     clearForm();
@@ -359,6 +360,7 @@ function EcvEffect({ project, symbol, field, average, low, high }: {
   const now = project.financials[field];
   const [before, after, atLow, atHigh] = [now, average, low, high].map(ecvAt);
   const reason = noEcvReason(project);
+  const missing = missingCosts(project);
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-lg border bg-muted/50 p-3 text-sm">
       <dt>{symbol}</dt>
@@ -374,6 +376,7 @@ function EcvEffect({ project, symbol, field, average, low, high }: {
               From {formatCurrencyShort(atLow)} at {formatPercent(low * 100, 0)} to {formatCurrencyShort(atHigh)} at {formatPercent(high * 100, 0)}
             </span>
           )}
+          {missing && <span className="block text-xs text-muted-foreground">{missing}: counted as $0.</span>}
         </dd>
       )}
     </dl>
