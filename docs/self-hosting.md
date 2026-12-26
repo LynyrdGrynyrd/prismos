@@ -61,7 +61,7 @@ Open the address and sign up with the email in `PIPPIN_OWNER_EMAIL`. That first 
 
 - **Keep a copy of `.env` with your backups.** The secret signs every session and encrypts the two-factor secrets. With a new one, everybody is signed out and nobody with two-factor gets in.
 - Caddy gets the certificate for `DOMAIN` by itself, and replaces the header that says where a visitor comes from, which the sign-in limits count by.
-- To run a release instead of building, swap the `build:` block in `docker-compose.yml` for the `image:` line above it. Name the version, as `ghcr.io/lynyrdgrynyrd/pippin:0.9.0-team` does: `:team` alone changes when you do not expect it.
+- To run a release instead of building, swap the `build:` block in `docker-compose.yml` for the `image:` line above it. Name the version, as `ghcr.io/lynyrdgrynyrd/pippin:0.10.0-team` does: `:team` alone changes when you do not expect it.
 - The data is in the Docker volume `team-portfolio_data`, whatever folder you cloned into.
 
 ## Bring in the team and the data

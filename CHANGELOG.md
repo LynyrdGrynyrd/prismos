@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.10.0] — Unreleased
+
+### Added
+
+- **Group estimate**, beside the chances of success on Financials: each person's estimate goes in unseen, then all of them show at once with the average and what it does to the ECV. Up to three rounds, after Cooper's modified Delphi. The project keeps who took part and each round's numbers, without saying whose is whose.
+- **Premortem**, on a project's risks: suppose the project has failed, type why, one reason per line, and rate each. They join the risk register.
+- **Assumptions**: what must be true for a project to work, and which gate tests it. The gate review lists the untested ones, and the recorded review keeps what was known.
+- **Estimates and Outcomes**, on Portfolio: for each stage, how many projects went in, got through, stopped or are still there, beside what your estimates allow once five have an answer. Estimate Pt shows the same for Development and Testing.
+- In team mode, an AI agent can add ideas and risks with a token made with "Read and change". A director's agent can also change a project's name, dates, costs, money spent, cash flows and chances; Claude Code asks a person each time. ECV, PI and rank follow.
+- An agent can score a project with PRISM, as an AI rater. Its scores never count in the team's score or in Ps.
+- What agents changed is listed on the project's page and in Settings, API, each with Undo.
+- The MCP server also gives the PRISM scoring prompt.
+
+### Changed
+
+- An export from this version does not open in an older one, which would drop the assumptions and the group estimates.
+
+### Fixed
+
+- In team mode the server refuses a project saved past a gate without a recorded decision. Before, only the page checked.
+- The prompt for an AI said $0 for a cost or a cash flow that nobody had entered, and counted person-days as dollars.
+- In team mode an evaluator's scores are no longer refused on a project whose Monte Carlo summary is from an older version.
+
+---
+
 ## [0.9.0] — 2026-12-26
 
 ### Changed

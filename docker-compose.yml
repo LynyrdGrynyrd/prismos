@@ -30,7 +30,7 @@ services:
     restart: unless-stopped
     logging: *logging
     # To run a release, put this line in place of the build block. Name the version: `team` alone would update when you don't expect it.
-    # image: ghcr.io/lynyrdgrynyrd/pippin:0.9.0-team
+    # image: ghcr.io/lynyrdgrynyrd/pippin:0.10.0-team
     build:
       context: .
       args:

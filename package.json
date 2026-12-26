@@ -1,6 +1,6 @@
 {
   "name": "pippin",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Open-source innovation portfolio management platform based on Cooper's PRISM scoring, ECV and stage-gate process",
   "author": "John Swanson",
   "license": "MIT",
