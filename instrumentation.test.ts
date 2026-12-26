@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -101,6 +101,22 @@ describe('register', () => {
     vi.stubEnv('BETTER_AUTH_SECRET', '');
     vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
     await expectExit('BETTER_AUTH_SECRET is required when PRISMOS_DB is set');
+  });
+
+  // Compose reads what follows the equals sign as the value, a comment included.
+  it.each([
+    ['the comment .env.example once had in its place', '# Generate: openssl rand -base64 32'],
+    ['one short enough to guess', 'prismos-secret'],
+  ])('exits in DB mode with a secret that is %s', async (_what, secret) => {
+    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'unused.db')}`);
+    vi.stubEnv('BETTER_AUTH_SECRET', secret);
+    vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
+    await expectExit('Generate one: openssl rand -base64 32');
+  });
+
+  it('has an example file whose values carry no comment', () => {
+    const lines = readFileSync('.env.example', 'utf8').split('\n');
+    expect(lines.filter((line) => /^#? ?[A-Z_]+=.*\s#/.test(line))).toEqual([]);
   });
 
   it('exits in DB mode without an auth URL', async () => {

@@ -18,8 +18,13 @@ export function isDbMode(): boolean {
 export function validateEnv(): void {
   if (!isDbMode()) return;
 
-  if (!process.env.BETTER_AUTH_SECRET) {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (!secret) {
     throw new Error('BETTER_AUTH_SECRET is required when PRISMOS_DB is set. Generate one: openssl rand -base64 32');
+  }
+  // Compose takes a comment after the equals sign as the value, and whoever knows the secret can sign links and sessions.
+  if (secret.length < 32 || /\s/.test(secret)) {
+    throw new Error('BETTER_AUTH_SECRET must have at least 32 characters and no space. Generate one: openssl rand -base64 32');
   }
 
   readAuthUrl();
