@@ -8,7 +8,8 @@
  * projects' risks and start date, the raters' accounts, the Yes or No of a threshold criterion, the
  * criteria a review left open, when and by whom each attendee was signed off, and the costs entered as $0,
  * 1.6.0 why a project was killed, 1.7.0 the group estimates behind a project's probabilities, its
- * assumptions, and those a gate decided on.
+ * assumptions, those a gate decided on, the token an AI agent added a risk or an idea with, and AI runs
+ * an agent sent (a new `source`, which the test cannot see).
  */
 export const DATA_FORMAT = '1.7.0';
 

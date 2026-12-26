@@ -63,6 +63,18 @@ describe('RiskRegisterCard', () => {
     expect(items[2]).toHaveTextContent(/^Closed.*Pilot line unavailable/);
   });
 
+  it('says which risk an agent added, and an edit of it still says so', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    useStore.setState({ prismProjects: [project([{ ...RISKS[0]!, agent: 'Claude' }])] });
+    render(<RiskRegisterCard projectId="proj-1" />);
+    expect(screen.getByRole('listitem')).toHaveTextContent('Impact Low · Added through Claude');
+
+    await user.click(screen.getByRole('button', { name: `Edit ${RISKS[0]!.title}` }));
+    await user.type(screen.getByRole('textbox', { name: 'Owner' }), 'Sam');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(savedRisks()).toEqual([{ ...RISKS[0]!, agent: 'Claude', owner: 'Sam' }]));
+  });
+
   it('marks a review date that has come as due', () => {
     render(<RiskRegisterCard projectId="proj-1" />);
     expect(screen.getByText('Review due Dec 10, 2026')).toBeInTheDocument();

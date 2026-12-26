@@ -7,7 +7,7 @@ import { Label } from '@/shared/ui/label';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { STATUS_TONE } from '@/shared/components/status-tone';
 import { formatCurrency, NO_VALUE } from '@/shared/lib/format-utils';
-import { STAGE_COSTS, costsAhead, enteredCost, withCost, type ProjectFinancials } from '@/modules/financials/model';
+import { STAGE_COSTS, costsAhead, enteredCost, withCost, withStageAmount, type ProjectFinancials } from '@/modules/financials/model';
 import { AmountField } from './saved-field';
 
 type Stage = (typeof STAGE_COSTS)[number]['stage'];
@@ -22,12 +22,6 @@ export interface CostTableProps {
   onUpdate: (patch: Partial<ProjectFinancials>) => void;
 }
 
-/** The record with one stage set; null drops the stage, so an amount nobody entered is absent, not $0. */
-function withStage(record: Record<string, number> | undefined, stage: Stage, amount: number | null): Record<string, number> {
-  const { [stage]: _before, ...rest } = record ?? {};
-  return amount === null ? rest : { ...rest, [stage]: amount };
-}
-
 /**
  * What each stage costs: planned, estimated now, spent so far and still ahead. The estimates are the
  * F, D, V and C of the ECV; what is still ahead is what the ECV subtracts, and its total divides the PI.
@@ -38,7 +32,7 @@ export const CostTable = memo(function CostTable({ financials, gate, onUpdate }:
     const entered = amounts.filter((amount) => amount != null);
     return entered.length === 0 ? NO_VALUE : formatCurrency(entered.reduce((sum, amount) => sum + amount, 0));
   };
-  const save = (key: StageRecord, stage: Stage, amount: number | null) => onUpdate({ [key]: withStage(financials[key], stage, amount) });
+  const save = (key: StageRecord, stage: Stage, amount: number | null) => onUpdate({ [key]: withStageAmount(financials[key], stage, amount) });
 
   return (
     <Card>

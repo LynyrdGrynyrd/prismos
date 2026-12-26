@@ -223,13 +223,13 @@ PIPPIN_DB=file:/var/lib/pippin/portfolio.db node scripts/team-admin.mjs backup >
 
 **Replacing all data** (an import, Start Fresh, Clear All) is refused when a colleague stored something in the meantime. Undo works in that tab until it is closed or you sign out, for you alone. Once anyone has changed the data since, Undo refuses, and Settings, Data Management lists what putting it back would remove.
 
-**Gate decisions** are stored with the project they moved, or not at all, with the account that recorded them. What was decided cannot be edited; a director can undo the latest one. A review nobody has recorded yet is a draft in its author's browser, and stays there after signing out.
+**Gate decisions** are stored with the project they moved, or not at all, with the account that recorded them. What was decided cannot be edited; a director can undo the latest one. The server refuses a project saved past a gate without one. A review nobody has recorded yet is a draft in its author's browser, and stays there after signing out.
 
 **Sign-in** allows 3 tries in 10 seconds from one address. A password has at least 12 characters. A session lasts 7 days from its last use. Emails are not verified, since there is no mail server. Two-factor is each person's own choice, under Security in the user menu. Passkeys have not been tested since the last update of the sign-in library, so keep a password as well.
 
-**API tokens** are made in Settings, API, for programs and AI agents (`docs/mcp.md`). A token only reads, and ends with its maker's account.
+**API tokens** are made in Settings, API, for programs and AI agents (`docs/mcp.md`). A token reads what its maker sees. One made with "Read and change" can also add ideas and, while its maker is a director, risks, and change a project's facts; an evaluator's or a director's can also add PRISM scores as an AI rater. Each change is listed there with Undo. A token ends with its maker's account.
 
-**Limits.** A request may hold 2 MB, an import or a CSV update 30 MB, an idea 32 KB. A viewer or an evaluator may submit 50 ideas a day. Two server processes on one machine may share a database file.
+**Limits.** A request may hold 2 MB, an import or a CSV update 30 MB, an idea 32 KB. A viewer or an evaluator may submit 50 ideas a day, by hand and by agent together, and the agents of one member may make 100 changes a day. Two server processes on one machine may share a database file.
 
 **A record the app cannot read** is left out of its list. The page says how many, and nothing is exported or replaced until the row is repaired in the database; the log names the record and its fields.
 

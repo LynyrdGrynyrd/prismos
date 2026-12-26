@@ -171,7 +171,7 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
                           setEditingId(null);
                         }}
                         onSave={(fields) =>
-                          saveForm({ risks: risks.map((r) => (r.id === risk.id ? { id: r.id, status: r.status, createdAt: r.createdAt, ...fields } : r)) }, () => {
+                          saveForm({ risks: risks.map((r) => (r.id === risk.id ? { id: r.id, status: r.status, ...(r.agent !== undefined && { agent: r.agent }), createdAt: r.createdAt, ...fields } : r)) }, () => {
                             focusNext(`edit:${risk.id}`);
                             setEditingId(null);
                           })
@@ -233,6 +233,7 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
                         `Likelihood ${labelize(risk.likelihood)}`,
                         `Impact ${labelize(risk.impact)}`,
                         ...(risk.owner ? [`Owner ${risk.owner}`] : []),
+                        ...(risk.agent ? [`Added through ${risk.agent}`] : []),
                       ].join(' · ')}
                     </p>
                     {risk.reviewDate !== undefined &&

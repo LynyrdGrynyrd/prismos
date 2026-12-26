@@ -4,6 +4,7 @@ import {
   deriveFinancials,
   isScored,
   PRISM_CRITERIA_VERSION,
+  settleProject,
   type PrismEvaluationModel,
   type PrismProject,
   type PrismRater,
@@ -98,7 +99,8 @@ function mergeEvaluation(
     const sentIds = new Set(sent.raters.map((rater) => rater.id));
     // An older copy also lacks the entries other members have made since. One its sender took out in
     // the same save cannot be told from those, so it stays: keeping scores is the safer mistake.
-    const mayLack = (rater: PrismRater) => !fresh && rater.userId !== undefined && rater.userId !== scorer.userId;
+    // The sender's own agent may have added a run since, as a colleague may have.
+    const mayLack = (rater: PrismRater) => !fresh && rater.userId !== undefined && (rater.userId !== scorer.userId || rater.aiRun?.source === 'agent');
     if (target.raters.some((rater) => !sentIds.has(rater.id) && !mayLack(rater))) refuse();
     if (!isDeepStrictEqual(withRaters(target, compared), withRaters(sent, compared))) refuse();
   }
@@ -149,10 +151,15 @@ function withRaters(evaluation: PrismEvaluationModel, keep: (rater: PrismRater) 
   };
 }
 
-/** Whether two copies of a project agree on all but its evaluations. Derived figures are worked out again: a stored one may be an older version's. */
+/**
+ * Whether two copies of a project agree on all but its evaluations. Each is settled first, as the sender's page
+ * did with its own: a figure stored by an older version is worked out again, and its Monte Carlo summary dated.
+ */
 function sameApartFromScores(a: PrismProject, b: PrismProject): boolean {
-  const plain = (project: PrismProject): unknown =>
-    JSON.parse(JSON.stringify({ ...project, financials: deriveFinancials(project), prismEvaluations: [], updatedAt: '' }));
+  const plain = (project: PrismProject): unknown => {
+    const derived = { ...project, financials: deriveFinancials(project), prismEvaluations: [] };
+    return JSON.parse(JSON.stringify(settleProject(derived, derived, '')));
+  };
   return isDeepStrictEqual(plain(a), plain(b));
 }
 

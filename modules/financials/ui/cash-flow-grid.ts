@@ -1,9 +1,6 @@
-import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
+import { LAST_CASH_FLOW_YEAR, type ProjectFinancials } from '@/modules/financials/model/project-financials';
 
 export type CashFlow = ProjectFinancials['cashFlows'][number];
-
-/** The last year the grid takes. A calendar year (2027) would be the discount exponent and price a cash flow near $0. */
-export const LAST_YEAR = 50;
 
 /** One cell of the grid. `nth` tells apart a year an older version stored twice. */
 export interface Cell {
@@ -41,14 +38,14 @@ export function withAmount(cashFlows: readonly CashFlow[], { year, nth }: Cell, 
 /** The first year after launch that has no row, or null when all 50 do. */
 export function nextYear(rows: readonly Cell[]): number | null {
   const years = new Set(rows.map(({ year }) => year));
-  for (let year = 1; year <= LAST_YEAR; year++) if (!years.has(year)) return year;
+  for (let year = 1; year <= LAST_CASH_FLOW_YEAR; year++) if (!years.has(year)) return year;
   return null;
 }
 
 /** `count` cells from `rows[from]` down, going on to new years past the last row; fewer when the years run out. */
 export function cellsBelow(rows: readonly GridRow[], from: number, count: number): Cell[] {
   const cells: Cell[] = rows.slice(from, from + count).map(({ year, nth }) => ({ year, nth }));
-  for (let year = (rows.at(-1)?.year ?? 0) + 1; cells.length < count && year <= LAST_YEAR; year++) cells.push({ year, nth: 0 });
+  for (let year = (rows.at(-1)?.year ?? 0) + 1; cells.length < count && year <= LAST_CASH_FLOW_YEAR; year++) cells.push({ year, nth: 0 });
   return cells;
 }
 

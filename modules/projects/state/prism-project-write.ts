@@ -2,8 +2,8 @@ import { current, produce, type Draft } from 'immer';
 import { toast } from 'sonner';
 import type { StoreApi } from 'zustand';
 import { settleProject } from '@/modules/projects/model/project-lifecycle';
-import { allowedStageMoves, stagesFor } from '@/modules/projects/model/stage-gate-map';
-import { trackFitsVariant, type PrismProject } from '@/modules/projects/model/prism-project';
+import { editRefusal } from '@/modules/projects/model/project-edit';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
 import type { AppStore } from '@/composition/store/index';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import { DalHttpError, StorageClearedError, tryGetDAL } from '@/composition/store/dal-provider';
@@ -110,13 +110,40 @@ function refusedSave(project: PrismProject, error: unknown): void {
 const STANDING = ['stage', 'gateNumber', 'status', 'processVariant', 'trackType'] as const;
 
 /**
+ * My scores with the AI runs somebody, or an agent, has added to theirs since `before`: a run counts in nobody's
+ * score, so both stay. Null when anything else of their evaluations differs.
+ */
+function withAddedRuns(before: PrismProject, mine: PrismProject, theirs: PrismProject): PrismProject['prismEvaluations'] | null {
+  const known = new Set(before.prismEvaluations.flatMap(({ raters }) => raters.map(({ id }) => id)));
+  const added = new Map(theirs.prismEvaluations.map(({ id, raters }) => [id, raters.filter((rater) => rater.type === 'ai-generated' && !known.has(rater.id))]));
+  const isAdded = (evaluationId: string, raterId: string) => added.get(evaluationId)?.some(({ id }) => id === raterId) ?? false;
+  const scoredBefore = theirs.prismEvaluations.map((evaluation) => ({
+    ...evaluation,
+    raters: evaluation.raters.filter(({ id }) => !isAdded(evaluation.id, id)),
+    raterScores: evaluation.raterScores.filter(({ raterId }) => !isAdded(evaluation.id, raterId)),
+  }));
+  const undated = (evaluations: PrismProject['prismEvaluations']) => withoutResults(evaluations.map((evaluation) => ({ ...evaluation, updatedAt: '' })));
+  if (undated(scoredBefore) !== undated(before.prismEvaluations)) return null;
+  return mine.prismEvaluations.map((evaluation) => {
+    const scores = theirs.prismEvaluations.find(({ id }) => id === evaluation.id)?.raterScores ?? [];
+    return {
+      ...evaluation,
+      raters: [...evaluation.raters, ...(added.get(evaluation.id) ?? [])],
+      raterScores: [...evaluation.raterScores, ...scores.filter(({ raterId }) => isAdded(evaluation.id, raterId))],
+    };
+  });
+}
+
+/**
  * My edits of the project stored as `before`, made again on the copy someone else stored since. Null
- * when we both changed one field, its PRISM scores or where it stands: then theirs is shown, and mine is refused.
+ * when we both changed one field, its PRISM scores (but for AI runs they added) or where it stands: then theirs
+ * is shown, and mine is refused.
  */
 function onTopOfTheirs(before: PrismProject, mine: PrismProject, theirs: PrismProject): PrismProject | null {
   const moved = (project: PrismProject) => STANDING.some((key) => project[key] !== before[key]);
   const scored = (project: PrismProject) => withoutResults(project.prismEvaluations) !== withoutResults(before.prismEvaluations);
-  if ((moved(mine) && moved(theirs)) || (scored(mine) && scored(theirs))) return null;
+  const prismEvaluations = !scored(mine) ? theirs.prismEvaluations : !scored(theirs) ? mine.prismEvaluations : withAddedRuns(before, mine, theirs);
+  if ((moved(mine) && moved(theirs)) || prismEvaluations === null) return null;
   // Results differ on both sides without a clash: left out here, and worked out again as the project settles.
   const inputsOf = ({ financials, ...project }: PrismProject): PrismProject => {
     const { riskReturnRatio: _rrr, productivityIndex: _pi, probabilityTechnicalSuccess: _pt, probabilityOverallSuccess: _ps, ...inputs } = financials;
@@ -127,7 +154,6 @@ function onTopOfTheirs(before: PrismProject, mine: PrismProject, theirs: PrismPr
   if (clashes.length > 0) return null;
   // They brought the project back, so the reason I gave for its Kill would be dropped unseen.
   if (merged.status !== 'killed' && merged.killReason !== theirs.killReason) return null;
-  const { prismEvaluations } = scored(mine) ? mine : theirs;
   return settleProject({ ...merged, prismEvaluations }, theirs, new Date().toISOString(), { gateEdited: true });
 }
 
@@ -218,11 +244,8 @@ export async function deleteStoredProject(project: PrismProject): Promise<boolea
  * Change one stored project from inside a slice's Immer producer: apply `edit`,
  * then settle the project (stage moves gate, financials re-derived, updatedAt
  * stamped; see modules/projects/model/project-lifecycle.ts). Returns the project to save, or
- * undefined when it is missing, the edit changed nothing, it puts the project on a track its
- * process variant does not serve (`trackFitsVariant`), it leaves the project in a stage its
- * process variant does not have, or it moves the stage where only a gate decision may
- * (`allowedStageMoves`); a recorded decision passes `viaGateDecision`, and the gate it
- * sets stands.
+ * undefined when it is missing, the edit changed nothing or it may not stand (`editRefusal`, whose
+ * words the user sees); a recorded decision passes `viaGateDecision`, and the gate it sets stands.
  */
 export function editProject(
   state: AppStore,
@@ -240,19 +263,10 @@ export function editProject(
   // The block body drops whatever `edit` returns: Immer rejects a producer that returns a value.
   const edited = produce(before, (draft) => { edit(draft); });
   if (edited === before) return undefined;
-  if (!trackFitsVariant(edited)) {
-    console.error(`[prism-project-write] project ${projectId}: the ${edited.trackType} track does not run on the ${edited.processVariant} process`);
-    toast.error('AI-adoption projects, and only they, run on the RAPID process.');
-    return undefined;
-  }
-  if (!stagesFor(edited.processVariant).includes(edited.stage)) {
-    console.error(`[prism-project-write] project ${projectId}: the ${edited.processVariant} process has no ${edited.stage} stage`);
-    toast.error('That process variant has no stage for this project.');
-    return undefined;
-  }
-  if (!viaGateDecision && !allowedStageMoves(before).includes(edited.stage)) {
-    console.error(`[prism-project-write] project ${projectId}: moving from ${before.stage} to ${edited.stage} takes a gate decision`);
-    toast.error('Moving to that stage takes a gate decision.');
+  const refused = editRefusal(edited, before, { viaGateDecision });
+  if (refused) {
+    console.error(`[prism-project-write] project ${projectId}: ${refused}`);
+    toast.error(refused);
     return undefined;
   }
 

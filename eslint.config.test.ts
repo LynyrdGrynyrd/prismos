@@ -60,6 +60,13 @@ describe('house lint rules', () => {
     expect(await ruleIds(code, 'composition/data/replace-all.ts')).not.toContain('no-restricted-imports');
   });
 
+  it('keeps what writes to the database out of the MCP server over a file', async () => {
+    for (const from of ['@/composition/public-api/write-tools', '../public-api/write-tools', '@/db/client', '@/composition/data/dal-server']) {
+      expect(await ruleIds(`export * from '${from}';\n`, 'composition/mcp/example.ts'), from).toContain('no-restricted-imports');
+    }
+    expect(await ruleIds("export { importFromJson } from '@/composition/data/import-export';\n", 'composition/mcp/example.ts')).toEqual([]);
+  });
+
   it('keeps slices off localStorage, except the per-browser UI settings', async () => {
     const code = "export const read = () => window.localStorage.getItem('k') ?? localStorage.getItem('k');\n";
 

@@ -1,21 +1,32 @@
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import { routeDal } from '@/app/api/dal/_route-dal';
-import { refusal } from '@/app/api/v1/_answer';
+import { admit } from '@/app/api/v1/_answer';
 import { readBody } from '@/composition/data/api/read-body';
 import { portfolioServer } from '@/composition/mcp/server';
 import { readPortfolio } from '@/composition/public-api/read-portfolio';
+import { WRITES, addWriteTools } from '@/composition/public-api/write-tools';
+import { getDb } from '@/db/client';
 import { version } from '@/package.json';
 
-/** A question is a tool's name and a few words. */
+/** A question or a change is a tool's name and a few words. */
 const BODY_LIMIT = 64 * 1024;
 
-/** The same tools `pippin-mcp.mjs` offers over an export, over the team's own data. Nothing is kept between calls. */
-const mcp = createMcpHandler(() => portfolioServer(() => readPortfolio(routeDal()!), version));
-
+/**
+ * The tools `pippin-mcp.mjs` offers over an export, over the team's own data, and for a token that may write
+ * the ones that add to it. Each call gets a server of its own, since what it offers depends on the token.
+ */
 export async function POST(req: Request) {
-  const refused = await refusal(req);
-  if (refused) return refused;
+  const call = await admit(req);
+  if ('refused' in call) return call.refused;
+  const { caller } = call;
   const body = await readBody(req, BODY_LIMIT);
   if ('error' in body) return body.error;
+  const mcp = createMcpHandler(() => {
+    const read = () => readPortfolio(routeDal()!);
+    if (!caller.mayWrite) return portfolioServer(read, version);
+    const server = portfolioServer(read, version, WRITES);
+    addWriteTools(server, getDb()!, caller);
+    return server;
+  });
   return mcp.fetch(new Request(req.url, { method: 'POST', headers: req.headers, body: body.bytes }));
 }

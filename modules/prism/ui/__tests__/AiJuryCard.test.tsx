@@ -250,6 +250,16 @@ describe('AiJuryCard AI-PRISM output', () => {
     expect(within(row('Gemini')).queryByRole('button', { name: 'Gemini' })).not.toBeInTheDocument();
   });
 
+  it('shows a run an agent sent, by whom it came, with its reasoning and no pasted output', async () => {
+    const sent: PrismRater = { ...ai('sent', 'Claude'), aiRun: { source: 'agent', promptId: null, promptVersion: 'prism-score/6', pastedAt: '2026-12-11T10:00:00.000Z', output } };
+    renderJury([[sent, 62.5], [ai('gemini', 'Gemini'), 67.5]]);
+    expect(within(row('Claude')).getByText('Sent by an agent Dec 11, 2026')).toBeInTheDocument();
+    expect(within(row('Claude')).queryByRole('button', { name: /View/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Claude' }));
+    expect(screen.getByText('Clear advantage.')).toBeInTheDocument();
+    expect(screen.getByText(output.bearCase)).toBeInTheDocument();
+  });
+
   it('opens by keyboard: scores with stated SDs, reasoning, bear case, risk register, next steps', async () => {
     const user = userEvent.setup();
     const { container } = renderJury(runs);

@@ -20,7 +20,7 @@ test('the MCP server answers from an export with the numbers the Pipeline shows'
 
   const agent = await startMcpServer(testInfo.outputPath('exports'));
   try {
-    expect(await agent.tools()).toEqual(['portfolio_summary', 'list_projects', 'get_project', 'list_risks', 'list_gate_reviews']);
+    expect(await agent.tools()).toEqual(['portfolio_summary', 'list_projects', 'get_project', 'list_risks', 'list_gate_reviews', 'get_scoring_prompt']);
     const { projects } = await agent.call<Projects>('list_projects');
     expect(projects.length).toBeGreaterThan(5);
 
@@ -36,6 +36,8 @@ test('the MCP server answers from an export with the numbers the Pipeline shows'
       await expect(cells.nth(8), project.name).toContainText(project.productivityIndex?.toFixed(2) ?? (project.rank === null ? '—' : 'Fully paid'));
     }
 
+    const { prompt } = await agent.call<{ prompt: string }>('get_scoring_prompt', { project: projects.find(({ prismScore }) => prismScore !== null)!.name });
+    expect(prompt).toContain('SCORING INSTRUCTIONS');
     expect(await agent.call<string>('get_project', { project: 'No such project' })).toContain('No project is called “No such project”');
   } finally {
     agent.stop();

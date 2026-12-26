@@ -4,7 +4,7 @@ import { STAGE_COSTS, enteredCost } from '@/modules/financials/model';
 import { GateReviewDecisionSchema, byRecorded } from '@/modules/gates/model/gate-review';
 import { DEFAULT_PORTFOLIO_SETTINGS } from '@/modules/portfolio/model';
 import { generatePortfolioKpis, rankByProductivityIndex } from '@/modules/portfolio/model/portfolio-analytics';
-import { PRISM_CRITERIA, PS_DISCLAIMER, formatPs, rederivePrismResults } from '@/modules/prism/model';
+import { PRISM_CRITERIA, PRISM_PROMPT_VERSION, PS_DISCLAIMER, formatPs, generatePrismPrompt, rederivePrismResults } from '@/modules/prism/model';
 import {
   PrismProjectStatusSchema,
   RiskCategorySchema,
@@ -18,6 +18,7 @@ import {
   getStageLabel,
   isActiveProject,
   isPrismComplete,
+  isProductProject,
   noEcvReason,
   noRank,
   openRisksAcross,
@@ -40,7 +41,7 @@ import {
  */
 const KillReasonAnswer = z.string().nullable().optional();
 
-const ProjectSummarySchema = z.object({
+export const ProjectSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
   stage: StageGateStageSchema,
@@ -63,6 +64,8 @@ const ProjectSummarySchema = z.object({
   psPrismEstimate: z.string().nullable().describe('Chance of success estimated from the PRISM score'),
   nextGateDate: z.string().nullable(),
   openRisks: z.number(),
+  // Optional, as a field that joined v1 later.
+  version: z.string().optional().describe('Which copy of the project this is: a change to it names the version it was made from'),
 });
 type ProjectSummary = z.output<typeof ProjectSummarySchema>;
 
@@ -139,13 +142,18 @@ export const ProjectAnswerSchema = z.object({
   notes: z.array(z.string()),
 });
 
+export const PromptAnswerSchema = z.object({
+  project: z.object({ id: z.string(), name: z.string() }),
+  promptVersion: z.string().describe('The version of its wording, which goes with scores given by it'),
+  prompt: z.string(),
+});
 export const RisksAnswerSchema = z.object({ risks: z.array(RiskSchema) });
 export const ReviewsAnswerSchema = z.object({ gateReviews: z.array(ReviewSchema) });
 
 /** The parts of a portfolio the answers read, from an export or from the database. */
 export type PortfolioData = Pick<ImportedData, 'projects' | 'ideas' | 'portfolio' | 'gateReviews'>;
 
-/** No single project answers to the name or id a caller gave. */
+/** No single project answers to the name or id a caller gave, or the one that does has nothing of the kind asked for. */
 export class NoSuchProject extends Error {}
 
 const NOTES = [VALUES_ASSUME_NOW, PS_DISCLAIMER];
@@ -163,7 +171,8 @@ const countBy = (values: readonly string[]): Record<string, number> => {
   return counts;
 };
 
-function summaries(data: PortfolioData): Map<string, ProjectSummary> {
+/** Each project as every answer gives it, by id. */
+export function summaries(data: PortfolioData): Map<string, ProjectSummary> {
   const ranks = new Map(rankByProductivityIndex(data.projects).map((row) => [row.projectId, row]));
   return new Map(
     data.projects.map((project) => {
@@ -195,6 +204,7 @@ function summaries(data: PortfolioData): Map<string, ProjectSummary> {
           psPrismEstimate: complete && formatPs(complete.ps),
           nextGateDate: project.nextGateDate ?? null,
           openRisks: (project.risks ?? []).filter((risk) => risk.status === 'open').length,
+          version: project.updatedAt,
         },
       ];
     }),
@@ -226,7 +236,7 @@ const assumptionAnswer = ({ text, gate, test, owner, result }: ProjectAssumption
 });
 
 /** The project a caller means, by id or by name in any case. Throws, naming the choices, for none or for two of one name. */
-function findProject(data: PortfolioData, asked: string): PrismProject {
+export function findProject(data: PortfolioData, asked: string): PrismProject {
   const name = asked.trim().toLowerCase();
   const matches = data.projects.filter((project) => project.id === asked || project.name.toLowerCase() === name);
   const [match] = matches;
@@ -293,6 +303,15 @@ export function getProject(data: PortfolioData, asked: string): z.output<typeof 
     notes: NOTES,
   };
 }
+
+/** What an AI scores a project by: the prompt people copy, which leaves out the team's own scores. */
+export function scoringPrompt(data: PortfolioData, asked: string): z.output<typeof PromptAnswerSchema> {
+  const project = findProject(data, asked);
+  if (!isProductProject(project)) throw new NoSuchProject(notPrism(project));
+  return { project: { id: project.id, name: project.name }, promptVersion: PRISM_PROMPT_VERSION, prompt: generatePrismPrompt(project) };
+}
+
+export const notPrism = ({ name }: PrismProject): string => `“${name}” is an AI-adoption project. SPARK scores it, not PRISM.`;
 
 /** The open risks of the open projects, most severe first. */
 export function listRisks(data: PortfolioData): z.output<typeof RisksAnswerSchema> {

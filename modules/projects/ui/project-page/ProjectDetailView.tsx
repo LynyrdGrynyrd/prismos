@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pencil } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
@@ -25,7 +25,8 @@ import { RefusedEditAlert } from './RefusedEditAlert';
 import { useProjectEditForm } from './use-project-edit-form';
 import { allows } from '@/platform/auth/permissions';
 
-export function ProjectDetailView({ projectId }: { projectId: string }) {
+/** `agentChanges`: what AI agents changed in the project, which the page hands in (modules import no composition UI). */
+export function ProjectDetailView({ projectId, agentChanges }: { projectId: string; agentChanges?: ReactNode }) {
   const project = useStore((state) =>
     state.prismProjects.find((p) => p.id === projectId),
   );
@@ -77,6 +78,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
               <PostLaunchReviews projectId={project.id} />
               <GateReviewsSection projectId={project.id} gateNumber={project.gateNumber} />
               <RiskRegisterCard projectId={project.id} />
+              {agentChanges}
               <CustomerQualificationCard projectId={project.id} />
               <BudgetVarianceCard project={project} />
               {/* Long documents, closed until asked for: open, they are half the page. */}

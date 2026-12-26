@@ -435,6 +435,13 @@
       "when": 1798280895676,
       "tag": "0061_add_projects_assumptions",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "6",
+      "when": 1798282720907,
+      "tag": "0062_add_agent_writes",
+      "breakpoints": true
     }
   ]
 }

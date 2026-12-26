@@ -51,6 +51,12 @@ vi.mock('@/platform/auth/api-tokens', async (importOriginal) => ({
   revokeApiToken: vi.fn().mockResolvedValue(true),
 }));
 
+// So is what agents changed: which role may undo what is in app/api/v1/__tests__/agent-writes.test.ts.
+vi.mock('@/composition/public-api/undo-change', () => ({
+  listChanges: vi.fn().mockResolvedValue([]),
+  undoChange: vi.fn().mockResolvedValue({ kept: [] }),
+}));
+
 // Members too.
 vi.mock('@/platform/auth/members', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/platform/auth/members')>()),
@@ -190,6 +196,8 @@ import {
 import { DELETE as inviteByIdDELETE } from '@/app/api/dal/invites/[id]/route';
 import { GET as apiTokensGET, POST as apiTokensPOST } from '@/app/api/dal/api-tokens/route';
 import { DELETE as apiTokenByIdDELETE } from '@/app/api/dal/api-tokens/[id]/route';
+import { GET as agentChangesGET } from '@/app/api/dal/agent-changes/route';
+import { POST as undoChangePOST } from '@/app/api/dal/agent-changes/[id]/undo/route';
 import { GET as membersGET } from '@/app/api/dal/members/route';
 import { DELETE as memberByIdDELETE, PATCH as memberByIdPATCH } from '@/app/api/dal/members/[id]/route';
 import { POST as passwordLinkPOST } from '@/app/api/dal/members/[id]/password-link/route';
@@ -626,6 +634,19 @@ const MATRIX: RouteCase[] = [
   },
 
   // ── API tokens: every member has their own ───────────────────────────────
+  {
+    label: 'GET /agent-changes  (all authenticated)',
+    handler: agentChangesGET,
+    buildReq: () => new Request('http://localhost/api/dal/agent-changes'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
+  {
+    label: 'POST /agent-changes/[id]/undo  (what undoing that change by hand requires)',
+    handler: undoChangePOST,
+    buildReq: () => new Request('http://localhost/api/dal/agent-changes/c1/undo', { method: 'POST' }),
+    ctx: makeCtx('c1'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
   {
     label: 'GET /api-tokens  (all authenticated)',
     handler: apiTokensGET,

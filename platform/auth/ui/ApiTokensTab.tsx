@@ -16,9 +16,16 @@ import { PENDING_CLASS, usePending } from './use-pending';
 interface ApiToken {
   id: string;
   name: string;
+  mayWrite: boolean;
   expiresAt: number;
   lastUsedAt: number | null;
 }
+
+/** What a token may do. It is chosen as the token is made: to change it, make another. */
+const ACCESS = [
+  [false, 'Read'],
+  [true, 'Read and change'],
+] as const;
 
 const LIFETIMES = [
   ['30', '30 days'],
@@ -37,11 +44,12 @@ async function fetchTokens(): Promise<ApiToken[] | null> {
 
 /**
  * Settings › API, for every member in DB mode: a token lets a program or an AI agent read the portfolio
- * for them (docs/mcp.md). A token is shown once: only its hash is stored.
+ * for them, and one made to write also add to it (docs/mcp.md). A token is shown once: only its hash is stored.
  */
 export function ApiTokensTab() {
   const [name, setName] = useState('');
   const [days, setDays] = useState('90');
+  const [mayWrite, setMayWrite] = useState(false);
   const [nameError, setNameError] = useState(false);
   const [tokens, setTokens] = useState<ApiToken[] | null>(null);
   const [created, setCreated] = useState<{ id: string; name: string; token: string } | null>(null);
@@ -80,7 +88,7 @@ export function ApiTokensTab() {
       const response = await fetch('/api/dal/api-tokens', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, days: Number(days) }),
+        body: JSON.stringify({ name, days: Number(days), mayWrite }),
       });
       const answer = (await response.json().catch(() => ({}))) as { id: string; name: string; token: string; error?: string };
       if (!response.ok) {
@@ -89,6 +97,7 @@ export function ApiTokensTab() {
       }
       setCreated(answer);
       setName('');
+      setMayWrite(false);
       toast.success('Token created');
       await load();
     });
@@ -148,6 +157,14 @@ export function ApiTokensTab() {
               </div>
             ))}
           </RadioGroup>
+          <RadioGroup aria-label="Access" value={String(mayWrite)} onValueChange={(value) => setMayWrite(value === 'true')} className="flex flex-wrap gap-4">
+            {ACCESS.map(([value, label]) => (
+              <div key={label} className="flex items-center gap-2">
+                <RadioGroupItem value={String(value)} id={`token-writes-${value}`} />
+                <Label htmlFor={`token-writes-${value}`}>{label}</Label>
+              </div>
+            ))}
+          </RadioGroup>
           <Button
             type="submit"
             className={`self-start ${PENDING_CLASS}`}
@@ -181,6 +198,7 @@ export function ApiTokensTab() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
+                  <TableHead>Access</TableHead>
                   <TableHead>Expires</TableHead>
                   <TableHead>Last used</TableHead>
                   <TableHead>
@@ -194,6 +212,7 @@ export function ApiTokensTab() {
                     <TableCell>
                       <div className="min-w-16 [overflow-wrap:anywhere]">{token.name}</div>
                     </TableCell>
+                    <TableCell>{token.mayWrite ? ACCESS[1][1] : ACCESS[0][1]}</TableCell>
                     <TableCell>{day(token.expiresAt)}</TableCell>
                     <TableCell>{token.lastUsedAt === null ? NO_VALUE : day(token.lastUsedAt)}</TableCell>
                     <TableCell className="text-right">
