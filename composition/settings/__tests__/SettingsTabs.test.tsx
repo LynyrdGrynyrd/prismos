@@ -62,7 +62,7 @@ vi.mock('@/composition/store', () => {
   return {
     useStore: Object.assign(
       (selector: (s: Record<string, unknown>) => unknown) => selector(state),
-      { getState: () => state, setState: vi.fn() },
+      { getState: () => state, setState: vi.fn(), subscribe: () => () => {} },
     ),
   };
 });

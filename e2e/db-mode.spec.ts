@@ -723,6 +723,33 @@ test.describe('DB mode', () => {
     await director.close();
   });
 
+  test("a director replaces the team's data, reloads, and still puts it back", async ({ browser }) => {
+    if (!ownerSession) throw new Error('runs after the invite test, which keeps the session');
+    const director = await browser.newContext({ storageState: ownerSession });
+    const page = await director.newPage();
+    const projects = async () => ((await (await page.request.get('/api/dal/projects')).json()) as { id: string; updatedAt: string }[]).map(({ id, updatedAt }) => `${id} ${updatedAt}`).sort();
+    const before = await projects();
+    expect(before.length).toBeGreaterThan(1);
+    const dataManagement = () => page.getByRole('tab', { name: 'Data Management' }).click();
+    const dialog = page.getByRole('alertdialog');
+
+    await page.goto('/settings');
+    await dataManagement();
+    await page.getByTestId('import-csv-file-input').setInputFiles({ name: 'other.csv', mimeType: 'text/csv', buffer: Buffer.from('name\nFrom a spreadsheet') });
+    await dialog.getByRole('button', { name: "Replace the team's data" }).click();
+    await expect(page.getByText(/^Imported/)).toBeVisible();
+    expect(await projects()).toHaveLength(1);
+
+    await page.reload();
+    await dataManagement();
+    await expect(page.getByText(new RegExp(`^${before.length} projects, replaced by other\\.csv on `))).toBeVisible();
+    await page.getByRole('button', { name: 'Put Back' }).click();
+    await dialog.getByRole('button', { name: 'Put it back' }).click();
+    await expect(page.getByText(/^Previous data is back/)).toBeVisible();
+    expect(await projects()).toEqual(before);
+    await director.close();
+  });
+
   test('two-factor: enable it with a code, sign out, and sign in with a code back to where it was going', async ({ page }) => {
     await signIn(page, OWNER);
     await expect(page).toHaveURL(/\/dashboard/);

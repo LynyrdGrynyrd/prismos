@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
+import { useStore } from '@/composition/store';
 import { setDAL } from '@/composition/store/dal-provider';
-import { PREVIOUS_DATA_KEY, REVIEWER_NAME_KEY, SHARED_DATA_KEYS } from '@/platform/storage/client-storage';
+import { clearSharedPrismosData, PREVIOUS_DATA_KEY, REVIEWER_NAME_KEY, SHARED_DATA_KEYS } from '@/platform/storage/client-storage';
 import { localStorageDAL, resetStorageFailuresForTests } from '../dal-client';
 import { deletePreviousData, getPreviousDataInfo, hasRoomForCopy, readPreviousData, subscribePreviousData } from '../previous-data';
 import { replaceAll } from '../replace-all';
@@ -18,7 +19,9 @@ const stored = () => Object.fromEntries(SHARED_DATA_KEYS.map((key) => [key, wind
 
 beforeEach(async () => {
   auth.enabled = false;
+  useStore.setState({ viewer: null });
   window.localStorage.clear();
+  window.sessionStorage.clear();
   resetStorageFailuresForTests();
   deletePreviousData();
   setDAL(localStorageDAL);
@@ -102,20 +105,6 @@ describe('the copy a replace keeps', () => {
     stop();
   });
 
-  it('in DB mode the page holds it, and storage does not', async () => {
-    await replaceAll(demoSnapshot(materials));
-    auth.enabled = true;
-    const write = vi.fn(async () => undefined);
-    setDAL({ ...localStorageDAL, replaceAll: write });
-
-    expect(await replaceAll(nothing, { replacedBy: 'a.json' })).toBe(true);
-
-    expect(getPreviousDataInfo()).toMatchObject({ projects: materials.projects.length, isUpdate: false });
-    expect(window.localStorage.getItem(PREVIOUS_DATA_KEY)).toBeNull();
-    deletePreviousData();
-    expect(readPreviousData()).toBeNull();
-  });
-
   // A colleague's save between the two requests was deleted, and the copy for Undo was without it.
   it('in DB mode the replace names the versions from before the copy was read', async () => {
     await replaceAll(demoSnapshot(materials));
@@ -137,6 +126,75 @@ describe('the copy a replace keeps', () => {
 
     expect(saves).toBe(2);
     expect(write).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ replacedBy: 'a.json' }), JSON.stringify({ ...VERSIONS, projects: '11 1' }));
+  });
+});
+
+describe('the copy in DB mode', () => {
+  const signedIn = (id: string | null) => useStore.setState({ viewer: id === null ? null : { id, name: id } });
+
+  beforeEach(async () => {
+    await replaceAll(demoSnapshot(materials));
+    auth.enabled = true;
+    signedIn('dana');
+    // The stand-in for a server's answer: what is stored now, and a replace that works.
+    setDAL({ ...localStorageDAL, replaceAll: async () => undefined });
+  });
+
+  it('stays in the tab through a reload, for the member who made it', async () => {
+    expect(await replaceAll(nothing, { replacedBy: 'a.json' })).toBe(true);
+    const copy = readPreviousData();
+    expect(window.localStorage.getItem(PREVIOUS_DATA_KEY)).toBeNull();
+
+    vi.resetModules();
+    const [reloaded, { useStore: store }] = await Promise.all([import('../previous-data'), import('@/composition/store')]);
+    // Settings asks before the page knows who is signed in.
+    expect(reloaded.getPreviousDataInfo()).toBeNull();
+    store.setState({ viewer: { id: 'dana', name: 'Dana' } });
+    expect(reloaded.getPreviousDataInfo()).toMatchObject({ replacedBy: 'a.json', projects: materials.projects.length, isUpdate: false, untilReload: false });
+    expect(reloaded.readPreviousData()).toEqual(copy);
+
+    reloaded.deletePreviousData();
+    expect(reloaded.readPreviousData()).toBeNull();
+    expect(window.sessionStorage).toHaveLength(0);
+  });
+
+  it('is never shown to whoever signs in next, in this page or after a reload', async () => {
+    await replaceAll(nothing, { replacedBy: 'a.json' });
+    expect(getPreviousDataInfo()).not.toBeNull();
+    const listener = vi.fn();
+    const stop = subscribePreviousData(listener);
+
+    signedIn('eve');
+
+    expect(listener).toHaveBeenCalled();
+    expect([getPreviousDataInfo(), readPreviousData()]).toEqual([null, null]);
+    stop();
+  });
+
+  it('goes when the member signs out', async () => {
+    await replaceAll(nothing, { replacedBy: 'a.json' });
+    expect(window.sessionStorage).toHaveLength(1);
+    clearSharedPrismosData();
+    expect(window.sessionStorage).toHaveLength(0);
+  });
+
+  it('without room in the tab, the page holds it until a reload and says so', async () => {
+    await replaceAll(nothing, { replacedBy: 'small.json' });
+    const original = Storage.prototype.setItem;
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (this === window.sessionStorage) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      original.call(this, key, value);
+    });
+    onTestFinished(() => setItem.mockRestore());
+
+    expect(await replaceAll(nothing, { replacedBy: 'big.json' })).toBe(true);
+
+    expect(getPreviousDataInfo()).toMatchObject({ replacedBy: 'big.json', untilReload: true });
+    expect(readPreviousData()).toMatchObject({ replacedBy: 'big.json' });
+    // The older copy must not come back in its place after the reload.
+    expect(window.sessionStorage).toHaveLength(0);
+    signedIn('eve');
+    expect(readPreviousData()).toBeNull();
   });
 });
 

@@ -104,7 +104,7 @@ export interface DataAccessLayer {
   /**
    * Replace every shared entity, all or nothing. Call it through composition/data/replace-all.ts.
    * The localStorage adapter stores `previous` (what is replaced) in the same write, or drops the
-   * copy an earlier replace left; in DB mode the page holds it, and the adapters ignore it.
+   * copy an earlier replace left; in DB mode `previousDataReplaced` keeps it, and the adapters ignore it.
    * There `readAt` is `TeamVersions.versions` as JSON, from before `previous` was read: a 409 when
    * anything has been stored since.
    */

@@ -333,7 +333,7 @@ describe('replace-all actions', () => {
     });
     render(<DataManagementTab />);
     expect(
-      screen.getByText("Delete the team's portfolio data on the server. This page keeps one copy until you reload it."),
+      screen.getByText("Delete the team's portfolio data on the server. One copy stays under Previous Data until you close this tab or sign out."),
     ).toBeInTheDocument();
     expect(screen.queryByText(/from this browser/)).not.toBeInTheDocument();
   });
@@ -773,6 +773,23 @@ describe('a copy of what was replaced', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Previous Data' })).not.toBeInTheDocument());
     expect(window.localStorage.getItem('prismos-previous-data')).toBeNull();
     expect(projectIds()).toEqual(before);
+  });
+
+  it('in DB mode, a copy the tab has no room for says that a reload deletes it', async () => {
+    vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
+    const original = Storage.prototype.setItem;
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (this === window.sessionStorage) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      original.call(this, key, value);
+    });
+    onTestFinished(() => {
+      setItem.mockRestore();
+      deletePreviousData();
+      vi.unstubAllEnvs();
+    });
+    await replaceAll({ ...EVERY_OTHER_ENTITY, projects: materials.projects, ideas: [], portfolio: materials.portfolio }, { replacedBy: 'big.json' });
+    render(<DataManagementTab />);
+    expect(screen.getByText(/^11 projects, replaced by big\.json on .+\. Reloading this page deletes the copy\.$/)).toBeInTheDocument();
   });
 
   it('without room for one, says so before the replace and offers the export; the replace then keeps none', async () => {
