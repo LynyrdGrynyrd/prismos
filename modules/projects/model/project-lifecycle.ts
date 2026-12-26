@@ -88,6 +88,11 @@ export function isActiveProject(project: Pick<PrismProject, 'status'>): boolean 
   return project.status !== 'killed' && project.status !== 'completed';
 }
 
+/** Whether a killed project goes on outside the portfolio, licensed out or spun out: no kill rate counts it as a kill. */
+export function wentElsewhere({ status, killReason }: Pick<PrismProject, 'status' | 'killReason'>): boolean {
+  return status === 'killed' && (killReason === 'licensed-out' || killReason === 'spun-out');
+}
+
 /**
  * The gate a review of the project decides: the gate that closes its stage (for a killed or
  * completed project, the stage it stopped in), else its last gate, as at post-launch. The gate
@@ -119,6 +124,7 @@ export function nextGateNumber(
  *   stage change also records when;
  * - a status change into `killed` or `completed` records when, and a change out of
  *   one clears that date, so a restored or reopened project carries no stale date;
+ * - the reason of a Kill (`killReason`) goes with that status too;
  * - a stage change out of post-launch clears the post-launch review flags
  *   (`postLaunchReviewComplete`, `hitRateMet`);
  * - financials are re-derived for the resulting gate (`deriveFinancials`), so stored PV, ECV
@@ -137,7 +143,7 @@ export function settleProject(
   const moved = stageChanged || edited.processVariant !== before.processVariant;
   const gateNumber = moved && !gateEdited ? openingGate(edited.processVariant, edited.stage) : edited.gateNumber;
   const leftPostLaunch = stageChanged && before.stage === 'post-launch';
-  const { stageChangedAt, killedAt, completedAt, postLaunchReviewComplete, hitRateMet, ...rest } = edited;
+  const { stageChangedAt, killedAt, killReason, completedAt, postLaunchReviewComplete, hitRateMet, ...rest } = edited;
   // A summary saved before it carried its gate and its ECV was run on the ones the project leaves.
   const { monteCarlo } = edited.financials;
   const financials =
@@ -160,6 +166,7 @@ export function settleProject(
     gateNumber,
     ...(nextStageChangedAt === undefined ? {} : { stageChangedAt: nextStageChangedAt }),
     ...(nextKilledAt === undefined ? {} : { killedAt: nextKilledAt }),
+    ...(edited.status === 'killed' && killReason !== undefined ? { killReason } : {}),
     ...(nextCompletedAt === undefined ? {} : { completedAt: nextCompletedAt }),
     ...(leftPostLaunch || postLaunchReviewComplete === undefined ? {} : { postLaunchReviewComplete }),
     ...(leftPostLaunch || hitRateMet === undefined ? {} : { hitRateMet }),

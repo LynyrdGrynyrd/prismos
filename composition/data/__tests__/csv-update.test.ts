@@ -137,6 +137,12 @@ describe('what an edited cell changes', () => {
     expect(warnings).toEqual(['The team still lists Tomás Herrera as Project Leader']);
   });
 
+  it('a killed project keeps its reason, which no column holds, until a status revives it', () => {
+    const killed: PrismProject = { ...materials.find(({ name }) => name === HFFR)!, status: 'killed', killedAt: new Date().toISOString(), killReason: 'spun-out' };
+    expect(only(edited(HFFR, { lead: 'Dana' }, [killed]), [killed]).after.killReason).toBe('spun-out');
+    expect(only(edited(HFFR, { status: 'active' }, [killed]), [killed]).after).not.toHaveProperty('killReason');
+  });
+
   it('a payoff below 0 that a spreadsheet wrote its own way is no edit; a new one is refused', () => {
     const base = makeProject();
     const project = derived({ ...base, financials: { ...base.financials, cashFlows: [{ year: 1, amount: -500_000 }] } });

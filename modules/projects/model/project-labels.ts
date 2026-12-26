@@ -1,4 +1,4 @@
-import type { EndMarket, InnovationType, LcaStatus, MarketNewness, PrismProject, ProcessVariant, SustainabilityAttribute, TechnologyNewness, TrackType } from './prism-project';
+import type { EndMarket, InnovationType, KillReason, LcaStatus, MarketNewness, PrismProject, ProcessVariant, SustainabilityAttribute, TechnologyNewness, TrackType } from './prism-project';
 import { isProductProject } from './project-lifecycle';
 
 export const END_MARKET_LABELS: Record<EndMarket, string> = {
@@ -10,6 +10,14 @@ export const END_MARKET_LABELS: Record<EndMarket, string> = {
   'electrical-electronics': 'Electrical & Electronics',
   industrial: 'Industrial',
   energy: 'Energy',
+};
+
+export const KILL_REASON_LABELS: Record<KillReason, string> = {
+  technical: 'Technical',
+  market: 'Market',
+  priorities: 'Priorities',
+  'licensed-out': 'Licensed out',
+  'spun-out': 'Spun out',
 };
 
 export const LCA_STATUS_LABELS: Record<LcaStatus, string> = {
