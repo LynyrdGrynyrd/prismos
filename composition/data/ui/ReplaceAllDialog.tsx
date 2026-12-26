@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
@@ -17,7 +17,7 @@ import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import * as z from '@/shared/lib/zod';
 import { STATUS_TONE } from '@/shared/components/status-tone';
-import { focusPageHeading } from '@/shared/lib/focus';
+import { useOpenerFocus } from '@/shared/hooks/use-opener-focus';
 import { cn } from '@/shared/lib/utils';
 import {
   AlertDialog,
@@ -213,27 +213,11 @@ function addedCount(request: ReplaceAllRequest, key: keyof Counts): number {
  * removed that control.
  */
 export function ReplaceAllDialog({ request, onClose }: { request: ReplaceAllRequest | ImportProblems | CsvUpdate | PreviousUpdate | null; onClose: () => void }) {
-  const opener = useRef<HTMLElement | null>(null);
-
-  function restoreFocus(): void {
-    if (opener.current?.isConnected) opener.current.focus();
-    else focusPageHeading();
-  }
+  const { restoreFocus, focusHandlers: focus } = useOpenerFocus({ fallbackToHeading: true });
 
   /** Once the replace or the update is stored: its opener may have gone with the data. */
   const refocus = () => {
     if (document.activeElement === document.body) restoreFocus();
-  };
-
-  const focus = {
-    onOpenAutoFocus: () => {
-      // Runs before the dialog moves focus, so this is still the opener.
-      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    },
-    onCloseAutoFocus: (event: Event) => {
-      event.preventDefault();
-      restoreFocus();
-    },
   };
 
   return (
@@ -281,7 +265,7 @@ function ImportProblemsContent({ title, problems, ...focus }: ImportProblems & F
           {problems.length === 1 ? 'Fix 1 cell and import the file again.' : `Fix ${problems.length} cells and import the file again.`}
         </AlertDialogDescription>
       </AlertDialogHeader>
-      <ScrollRegion label="Cells to fix" className="max-h-[55vh]">
+      <ScrollRegion label="Cells to fix" className="max-h-[55dvh]">
         <table className="w-full table-fixed text-xs tabular-nums sm:text-sm">
           <thead>
             <tr className="text-left align-top">
@@ -346,7 +330,7 @@ function ReplaceAllDialogContent({
   }
 
   return (
-    <AlertDialogContent className="max-h-[90vh] overflow-y-auto" {...focus}>
+    <AlertDialogContent {...focus}>
       <AlertDialogHeader>
         <AlertDialogTitle>{request.title}</AlertDialogTitle>
         <AlertDialogDescription asChild>

@@ -52,6 +52,22 @@ test('the Estimate dialogs stay on screen and scroll to Cancel at 375 x 667', as
   }
 });
 
+// A phone held sideways: the form is taller than the screen, so the dialog scrolls to its buttons.
+test('the Submit Idea dialog stays on screen and scrolls to its button at 734 x 343', { tag: '@engines' }, async ({ page }) => {
+  await page.setViewportSize({ width: 734, height: 343 });
+  await page.goto('/ideas');
+  await page.getByRole('button', { name: 'Submit Idea' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Submit an Idea' });
+  await expect(dialog).toBeVisible();
+  await dialog.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
+  const box = (await dialog.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(343);
+  const submit = dialog.getByRole('button', { name: 'Submit Idea' });
+  await submit.scrollIntoViewIfNeeded();
+  await expect(submit).toBeInViewport({ ratio: 1 });
+});
+
 test('the PRISM page title wraps instead of cutting off at 768px', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 900 });
   await page.goto(`${FLAGSHIP}/prism`);

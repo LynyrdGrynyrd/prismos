@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { axe } from 'vitest-axe';
@@ -204,6 +204,15 @@ describe('AiJuryCard audit trail', () => {
     expect(within(dialog).getAllByText(/prism-score\/2/).length).toBeGreaterThan(0);
     expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
     expect(await axe(container.ownerDocument.body)).toHaveNoViolations();
+  });
+
+  it('hands focus back to the button that opened a prompt', async () => {
+    const user = userEvent.setup();
+    renderWithRuns();
+    const opener = screen.getByRole('button', { name: 'View prompt for Claude' });
+    await user.click(opener);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(opener).toHaveFocus());
   });
 
   it('shows the pasted output, and offers no prompt for a run that answered none', async () => {

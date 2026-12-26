@@ -218,7 +218,7 @@ export function ProjectCanvas({ projectId, defaultOpen }: ProjectCanvasProps) {
                                 {...rhfField}
                                 placeholder={field.placeholder}
                                 rows={3}
-                                className="mt-1 resize-none border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/50"
+                                className="mt-1 resize-none border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/50"
                               />
                             </FormControl>
                             {clash[field.name] !== undefined && (

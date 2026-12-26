@@ -160,7 +160,7 @@ export function BudgetOptimizerCard({ projects, includedIds, budget, onBudgetCha
                 value={budget}
                 onChange={(value) => onBudgetChange(String(value))}
                 onKeyDown={(event) => event.key === 'Enter' && void handleRun()}
-                className="h-9 w-40 text-sm"
+                className="h-9 w-40"
                 aria-invalid={budgetError}
                 aria-describedby={budgetError ? 'optimizer-budget-error' : undefined}
               />

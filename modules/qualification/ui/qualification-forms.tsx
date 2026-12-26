@@ -44,7 +44,7 @@ export function AddCustomerForm({ onAdd, onCancel }: { onAdd: (customer: string)
             <FormItem className="min-w-48 flex-1">
               <FormLabel className="sr-only">Customer</FormLabel>
               <FormControl>
-                <Input {...field} placeholder="Customer" autoFocus className="h-8 text-sm" />
+                <Input {...field} placeholder="Customer" autoFocus className="h-8" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -86,7 +86,7 @@ export function TrialForm({
             <FormItem>
               <FormLabel className="text-xs">Date</FormLabel>
               <FormControl>
-                <Input {...field} type="date" autoFocus className="h-8 text-sm" />
+                <Input {...field} type="date" autoFocus className="h-8" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -99,7 +99,7 @@ export function TrialForm({
             <FormItem>
               <FormLabel className="text-xs">Grade</FormLabel>
               <FormControl>
-                <Input {...field} className="h-8 w-36 text-sm" />
+                <Input {...field} className="h-8 w-36" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -138,7 +138,7 @@ export function TrialForm({
             <FormItem className="min-w-48 flex-1">
               <FormLabel className="text-xs">Note</FormLabel>
               <FormControl>
-                <Input {...field} className="h-8 text-sm" />
+                <Input {...field} className="h-8" />
               </FormControl>
             </FormItem>
           )}

@@ -63,7 +63,7 @@ export function ConditionsEditor({
           type={key === 'due' ? 'date' : 'text'}
           value={draft[key]}
           onChange={(event) => onDraftChange({ ...draft, [key]: event.target.value })}
-          className="h-8 text-sm"
+          className="h-8"
           aria-required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}

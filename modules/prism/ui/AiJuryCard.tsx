@@ -35,6 +35,7 @@ import { newId } from '@/shared/lib/new-id';
 import { AI_MODEL_NAME_MAX, newRisk, type AiRunOutput, type PrismEvaluationModel, type PrismRater, type PrismRaterScores, type ProjectRisk, type RiskLevel } from '@/modules/projects/model';
 import { allows } from '@/platform/auth/permissions';
 import { STATUS_TONE } from '@/shared/components/status-tone';
+import { useOpenerFocus } from '@/shared/hooks/use-opener-focus';
 
 export interface AiJuryCardProps {
   projectId: string;
@@ -552,7 +553,7 @@ function SetModelForm({ raterName, listId, onSet }: { raterName: string; listId:
         value={model}
         maxLength={AI_MODEL_NAME_MAX}
         onChange={(e) => setModel(e.target.value)}
-        className="h-7 w-36 text-xs"
+        className="h-7 w-36 md:text-xs"
       />
       <Button type="submit" size="sm" variant="outline" className="h-7 text-xs" disabled={model.trim() === ''}>
         Set model
@@ -615,9 +616,10 @@ function PastedCell({
 /** A stored prompt or pasted output, read-only, with a copy button. */
 function ReadOnlyTextDialog({ title, text, onClose }: { title: string; text: string; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
+  const { focusHandlers: openerFocus } = useOpenerFocus();
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col" aria-describedby={undefined}>
+      <DialogContent className="flex max-w-2xl flex-col" aria-describedby={undefined} {...openerFocus}>
         <DialogHeader className="flex-row items-center justify-between gap-3 pr-8">
           <DialogTitle className="text-base">{title}</DialogTitle>
           <Button

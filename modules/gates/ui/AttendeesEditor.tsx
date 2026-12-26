@@ -51,7 +51,7 @@ export function AttendeesEditor({
                   if (typed) onAdd();
                 }}
                 placeholder={placeholder}
-                className="h-8 text-sm"
+                className="h-8"
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? `${id}-error` : undefined}
               />

@@ -31,14 +31,14 @@ export function StakeholderEditor({
               placeholder="Name"
               value={stakeholder.name}
               onChange={(e) => change(stakeholder.id, { name: e.target.value })}
-              className="h-8 text-sm"
+              className="h-8"
             />
             <Input
               aria-label={`${nth} role`}
               placeholder="Role"
               value={stakeholder.role}
               onChange={(e) => change(stakeholder.id, { role: e.target.value })}
-              className="h-8 text-sm"
+              className="h-8"
             />
             <Select
               value={stakeholder.influence}

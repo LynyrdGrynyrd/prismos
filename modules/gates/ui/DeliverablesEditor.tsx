@@ -47,7 +47,7 @@ export function DeliverablesEditor({
             event.preventDefault();
             onAdd();
           }}
-          className="h-8 text-sm"
+          className="h-8"
           aria-label="Custom deliverable label"
         />
         <Button type="button" variant="outline" size="sm" onClick={onAdd} disabled={!draft.trim()} aria-label="Add custom deliverable">

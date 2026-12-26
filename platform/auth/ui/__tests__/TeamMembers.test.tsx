@@ -57,6 +57,15 @@ describe('TeamMembers', () => {
     vi.clearAllMocks();
   });
 
+  // At 375px, scrolled to Password Link and Remove, nothing said whose they were.
+  it('keeps the name in view while the table scrolls sideways', async () => {
+    render(<TeamMembers />);
+    const names = [await screen.findByRole('columnheader', { name: 'Name' }), screen.getByRole('cell', { name: 'Eve Evaluator' })];
+    for (const cell of names) expect(cell).toHaveClass('@[15rem]:sticky', 'left-0', 'bg-background');
+    // Tabbing back to a control scrolls it out from under the name.
+    expect(screen.getByRole('region', { name: 'Members table' })).toHaveClass('@container', 'scroll-pl-32');
+  });
+
   it('lists every member with role and two-factor, and offers no change to your own account', async () => {
     const { container } = render(<main><TeamMembers /></main>);
     const table = await screen.findByRole('table', { name: 'Members' });

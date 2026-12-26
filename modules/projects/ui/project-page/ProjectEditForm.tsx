@@ -187,7 +187,7 @@ export function ProjectEditForm({
             />
           </Field>
           <Field id="edit-description" label="Description">
-            <Textarea id="edit-description" className="text-sm" rows={2} {...form.register('description')} />
+            <Textarea id="edit-description" rows={2} {...form.register('description')} />
           </Field>
         </div>
       </Section>
@@ -318,7 +318,7 @@ export function ProjectEditForm({
             <Field id="edit-sponsor" label="Sponsor" error={errors.sponsor?.message}>
               <Input
                 id="edit-sponsor"
-                className="h-9 text-sm"
+                className="h-9"
                 {...invalid('edit-sponsor', errors.sponsor?.message)}
                 {...form.register('sponsor', kept(project.sponsor, 'Sponsor is required'))}
               />
@@ -326,7 +326,7 @@ export function ProjectEditForm({
             <Field id="edit-lead" label="Lead" error={errors.lead?.message}>
               <Input
                 id="edit-lead"
-                className="h-9 text-sm"
+                className="h-9"
                 {...invalid('edit-lead', errors.lead?.message)}
                 {...form.register('lead', kept(project.lead, 'Lead is required'))}
               />
@@ -346,16 +346,16 @@ export function ProjectEditForm({
       <Section title="Dates">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field id="edit-start-date" label="Start Date" error={errors.startDate?.message}>
-            <Input id="edit-start-date" type="date" className="h-9 text-sm" {...invalid('edit-start-date', errors.startDate?.message)} {...form.register('startDate', { validate: likelyYear })} />
+            <Input id="edit-start-date" type="date" className="h-9" {...invalid('edit-start-date', errors.startDate?.message)} {...form.register('startDate', { validate: likelyYear })} />
           </Field>
           <Field id="edit-next-gate" label="Next Gate Review" error={errors.nextGateDate?.message}>
-            <Input id="edit-next-gate" type="date" className="h-9 text-sm" {...invalid('edit-next-gate', errors.nextGateDate?.message)} {...form.register('nextGateDate', { validate: likelyYear })} />
+            <Input id="edit-next-gate" type="date" className="h-9" {...invalid('edit-next-gate', errors.nextGateDate?.message)} {...form.register('nextGateDate', { validate: likelyYear })} />
           </Field>
           <Field id="edit-launch-date" label="Target Launch Date" error={errors.targetLaunchDate?.message}>
             <Input
               id="edit-launch-date"
               type="date"
-              className="h-9 text-sm"
+              className="h-9"
               {...invalid('edit-launch-date', errors.targetLaunchDate?.message)}
               {...form.register('targetLaunchDate', {
                 validate: {
@@ -375,7 +375,7 @@ export function ProjectEditForm({
                 <Input
                   id={id}
                   type="date"
-                  className="h-9 text-sm"
+                  className="h-9"
                   {...invalid(id, error)}
                   {...form.register(`gateDates.${key}`, {
                     validate: {
@@ -400,7 +400,7 @@ export function ProjectEditForm({
       {product && (
         <Section title="Customer Evidence">
           <Field id="edit-customer-evidence" label="What customers said or did, with who and when">
-            <Textarea id="edit-customer-evidence" className="text-sm" rows={4} {...form.register('vocEvidenceNotes')} />
+            <Textarea id="edit-customer-evidence" rows={4} {...form.register('vocEvidenceNotes')} />
           </Field>
         </Section>
       )}

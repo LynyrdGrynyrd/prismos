@@ -6,18 +6,19 @@ import { exportPortfolio } from '@/composition/data/ui/export-portfolio';
 import { useStore } from '@/composition/store';
 import { shownDemoSet } from '@/composition/demo/demo-set-index';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
+import { isWebKit } from '@/platform/runtime/web-kit';
 import { STORAGE_NOTICE_KEY } from '@/platform/storage/client-storage';
 import { focusPageHeading } from '@/shared/lib/focus';
 import { Button } from '@/shared/ui/button';
 
 /**
- * Whether this browser may delete what the site stores: WebKit, which is Safari and every browser on an
- * iPhone, does so after seven days of use without a visit, unless it has agreed to keep it.
+ * Whether this browser may delete what the site stores: WebKit does so after seven days of use without
+ * a visit, unless it has agreed to keep it.
  *
  * @see https://webkit.org/tracking-prevention/ (7-Day Cap on All Script-Writeable Storage)
  */
 async function deletesStorage(): Promise<boolean> {
-  if (!navigator.vendor.startsWith('Apple')) return false;
+  if (!isWebKit()) return false;
   return !(await navigator.storage?.persisted?.().catch(() => false));
 }
 

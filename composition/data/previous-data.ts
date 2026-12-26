@@ -3,6 +3,7 @@ import { DEFAULT_PORTFOLIO_SETTINGS, makeEmptyPortfolio } from '@/modules/portfo
 import { useStore } from '@/composition/store';
 import { getDAL } from '@/composition/store/dal-provider';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
+import { isWebKit } from '@/platform/runtime/web-kit';
 import { BROWSER_DATA_KEYS, PREVIOUS_DATA_KEY, SHARED_DATA_KEYS } from '@/platform/storage/client-storage';
 import { ProjectWriteSchema } from './project-write';
 import { SnapshotRecordsSchema, withoutOrphans } from './replace-all-snapshot';
@@ -178,14 +179,29 @@ export async function currentData(replacedBy: string): Promise<PreviousData | un
 /** Only measures room, and is gone again at once. */
 const ROOM_PROBE_KEY = `${PREVIOUS_DATA_KEY}-room`;
 
+/**
+ * WebKit counts a stored text at 2 bytes a character once one of them is past U+00FF ("≥", "’"), else at 1.
+ * The other browsers count characters. The probe is all spaces, 1 either way.
+ *
+ * @see https://github.com/WebKit/WebKit/blob/main/Source/WebCore/storage/StorageMap.cpp
+ */
+const WIDE = /[\u0100-\uffff]/;
+
 /** Whether this browser has room for the data a replace brings and a copy of what it takes away. DB mode always has. */
 export function hasRoomForCopy(next: unknown): boolean {
   if (isAuthEnabled()) return true;
-  const length = (key: string) => window.localStorage.getItem(key)?.length ?? 0;
-  const stored = SHARED_DATA_KEYS.reduce((sum, key) => sum + length(key), 0);
-  // The copy is what is stored now, with a line about it; the copy it replaces makes room.
-  const needed = JSON.stringify(next).length + 1_000 - length(PREVIOUS_DATA_KEY);
-  if (needed <= 0 || stored === 0) return true;
+  const read = (key: string) => window.localStorage.getItem(key) ?? '';
+  const stored = SHARED_DATA_KEYS.map(read);
+  const storedLength = stored.reduce((sum, text) => sum + text.length, 0);
+  if (storedLength === 0) return true;
+  const text = JSON.stringify(next);
+  const webKit = isWebKit();
+  const size = (value: string) => value.length * (webKit && WIDE.test(value) ? 2 : 1);
+  // The copy is one text, so one wide character anywhere widens all of it.
+  const width = webKit && [text, ...stored].some((value) => WIDE.test(value)) ? 2 : 1;
+  // The copy is what is stored now, with a line about it; what is stored, and the copy it replaces, make room.
+  const needed = width * (text.length + storedLength + 1_000) - stored.reduce((sum, value) => sum + size(value), 0) - size(read(PREVIOUS_DATA_KEY));
+  if (needed <= 0) return true;
   try {
     window.localStorage.setItem(ROOM_PROBE_KEY, ' '.repeat(needed));
     return true;
