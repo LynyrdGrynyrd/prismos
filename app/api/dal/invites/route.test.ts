@@ -8,7 +8,7 @@ import { migrate } from 'drizzle-orm/libsql/migrator';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as schema from '@/db/schema';
 
-const dir = mkdtempSync(path.join(tmpdir(), 'prismos-invite-routes-'));
+const dir = mkdtempSync(path.join(tmpdir(), 'pippin-invite-routes-'));
 const client = createClient({ url: `file:${path.join(dir, 'routes.db')}` });
 const db = drizzle(client, { schema });
 

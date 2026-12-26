@@ -18,9 +18,9 @@ describe('the PRISM methodology entry', () => {
     expect(theory).toContain('relative index');
   });
 
-  // Cooper's conversion is undisclosed (registry): the fitted table is PrismOS's, not part of his model.
-  it("names PrismOS, not Cooper's model, as what converts the score through the fitted table", () => {
-    expect(theory).toContain("PrismOS makes that conversion through a lookup table fitted to Cooper's published examples");
+  // Cooper's conversion is undisclosed (registry): the fitted table is Pippin's, not part of his model.
+  it("names Pippin, not Cooper's model, as what converts the score through the fitted table", () => {
+    expect(theory).toContain("Pippin makes that conversion through a lookup table fitted to Cooper's published examples");
   });
 
   it('shows Ps as a whole percent', () => {

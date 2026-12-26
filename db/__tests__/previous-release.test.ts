@@ -24,7 +24,7 @@ describe.each(releases)('a database written by %s', (release) => {
     await client.executeMultiple(readFileSync(path.join(RELEASES, `${release}.sql`), 'utf-8'));
     client.close();
     vi.resetModules();
-    vi.stubEnv('PRISMOS_DB', url);
+    vi.stubEnv('PIPPIN_DB', url);
     vi.stubEnv('BETTER_AUTH_SECRET', 'only-for-the-database-of-this-test');
     vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
     vi.spyOn(console, 'log').mockImplementation(() => undefined);

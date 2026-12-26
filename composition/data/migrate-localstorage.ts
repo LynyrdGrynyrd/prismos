@@ -3,14 +3,14 @@ import { localStorageDAL, readLegacyPortfolioSettings, upgradeLegacyGateDecision
 import { moveLegacyOkrs } from './move-legacy-okrs';
 import { withoutOrphans } from './replace-all-snapshot';
 import { MIGRATION_DONE_SETTING } from './setting-keys';
-import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
+import { DEFAULT_PORTFOLIO_NAME, type Portfolio, type PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 
 function makeMigratedPortfolio(settings: PortfolioSettings): Portfolio {
   const now = new Date().toISOString();
 
   return {
     id: 'portfolio-default',
-    name: 'PrismOS Portfolio',
+    name: DEFAULT_PORTFOLIO_NAME,
     description: '',
     createdAt: now,
     updatedAt: now,
@@ -27,7 +27,7 @@ export interface MigrationResult {
 }
 
 /**
- * One-time migration: copies PrismOS data from localStorage into the database through the DAL.
+ * One-time migration: copies Pippin data from localStorage into the database through the DAL.
  * Called on first DB-mode boot when localStorage has data.
  *
  * Each record is read as the localStorage DAL reads it (parsed, older shapes upgraded) and copied

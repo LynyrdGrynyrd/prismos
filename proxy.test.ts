@@ -48,10 +48,10 @@ describe('proxy auth protection', () => {
     expect(await policy()).toMatch(/script-src [^;]*'unsafe-eval'/);
   });
 
-  it('asks for https from then on, unless PRISMOS_HSTS is off', async () => {
+  it('asks for https from then on, unless PIPPIN_HSTS is off', async () => {
     const hsts = async () => (await proxy(new NextRequest('http://localhost/dashboard'))).headers.get('strict-transport-security');
     expect(await hsts()).toBe('max-age=63072000; includeSubDomains');
-    vi.stubEnv('PRISMOS_HSTS', 'off');
+    vi.stubEnv('PIPPIN_HSTS', 'off');
     expect(await hsts()).toBeNull();
   });
 
@@ -177,7 +177,7 @@ describe('proxy auth protection', () => {
     const [matcher] = config.matcher;
     const runsOn = (path: string) => new RegExp(`^${matcher}$`).test(path);
     for (const page of ['/', '/dashboard', '/pipeline/p-1', '/pipeline/a.js', '/pipeline/report.csv/prism', '/sign-in']) expect(runsOn(page), page).toBe(true);
-    for (const other of ['/api/auth/get-session', '/api/dal/projects', '/api/health', '/_next/static/chunks/a.js', '/sw.js', '/icon.svg', '/landing.webp', '/prismos-import-template.csv']) {
+    for (const other of ['/api/auth/get-session', '/api/dal/projects', '/api/health', '/_next/static/chunks/a.js', '/sw.js', '/icon.svg', '/landing.webp', '/pippin-import-template.csv']) {
       expect(runsOn(other), other).toBe(false);
     }
   });

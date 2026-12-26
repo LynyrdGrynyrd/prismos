@@ -1,6 +1,6 @@
 # Glossary
 
-Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; the code in the modules' `model/` folders is the source of truth.
+Terms as Pippin uses them. Formulas are in `docs/reference/prism-formulas.md`; the code in the modules' `model/` folders is the source of truth.
 
 ## Terms the screens define
 
@@ -47,7 +47,7 @@ One plain sentence each. `shared/lib/terms.ts` holds the same text, `Term` and `
 
 - **PRISM**: Cooper's scorecard for predicting new-product success: 7 criteria and 20 sub-factors (`modules/prism/model/prism-criteria.ts`).
 - **Evaluation**: one scoring session on a project. It has raters, and each rater scores every sub-factor out of 10 with discrete buttons, never a slider.
-- **Debate zone**: a criterion where raters disagree (σ above 1.5, a PrismOS convention). It goes on the discussion agenda.
+- **Debate zone**: a criterion where raters disagree (σ above 1.5, a Pippin convention). It goes on the discussion agenda.
 - **PRISM score**: the weighted total, from 0 to 100.
 - **AI jury**: AI-PRISM runs from several models, one vote per model, compared with the team and never averaged into its score. The **consensus** is the mean of 2 or more models less than 5 points from the median model (Cooper's CORE, 2026); when they disagree there is none.
 
@@ -75,11 +75,11 @@ One plain sentence each. `shared/lib/terms.ts` holds the same text, `Term` and `
 ## Portfolio
 
 - **Scenario**: a what-if selection of projects, read against a budget. One optimizer fits the selection to the budget, by PI (Cooper's method) or as the exact set with the highest ECV. Either way it funds only projects with an ECV above $0 and a cost in dollars, and names the rest with the reason.
-- **Portfolio Map**: Cooper's risk-reward bubble diagram. Ps (PRISM estimate) runs across and the **value if it succeeds** up: the payoff less the costs still ahead, not weighed by its chance, so risk sits on one axis only. The lines, Ps 50% and the portfolio's median value, are PrismOS conventions; Cooper prints none (`quadrantOf`, `rewardLine`).
+- **Portfolio Map**: Cooper's risk-reward bubble diagram. Ps (PRISM estimate) runs across and the **value if it succeeds** up: the payoff less the costs still ahead, not weighed by its chance, so risk sits on one axis only. The lines, Ps 50% and the portfolio's median value, are Pippin conventions; Cooper prints none (`quadrantOf`, `rewardLine`).
 - **Pearl, Oyster, Bread & Butter, White Elephant**: the map's quadrants: likely with a high reward, unlikely with a high one, likely with a low one, unlikely with a low one. A project with a negative ECV gets none of the four names.
 - **Post-launch review**: projected versus actual results after launch, compared with the ECV the Gate 3 Go approved. It sets the project's hit-rate flag and actual launch date. An Initial review comes early; the Final review completes the project.
 - **Risk register**: a project's risks, each with a category, likelihood, impact, owner, mitigation, review date and status, open or closed (`modules/projects/model/risk-register.ts`). It is stored on the project, shown on its page, on the gate review form (open High risks) and the one-pager (top 3), and across the portfolio as a heat map and a top-risks list.
-- **Risk band**: likelihood × impact on a 3 × 3 grid, each level low 1, medium 2, high 3: High from 6, Medium at 3 or 4, Low below (`riskBand`). This is PrismOS's convention, not Cooper's, and the band is never stored.
+- **Risk band**: likelihood × impact on a 3 × 3 grid, each level low 1, medium 2, high 3: High from 6, Medium at 3 or 4, Low below (`riskBand`). This is Pippin's convention, not Cooper's, and the band is never stored.
 - **Sample data**: 11 specialty-materials projects seeded on first visit (`composition/demo/demo-materials.ts`). A second set, Cooper Case Studies (`composition/demo/demo-portfolio.ts`), loads from Settings → Data Management: Robo-Crop carries Cooper's published PRISM scores. Robo-Picker is the ECV fixture: $1,112,500 at Gate 3.
 
 ## Code

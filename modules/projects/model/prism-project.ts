@@ -1,7 +1,7 @@
 /**
- * PrismOS Project types — the core project entity with all Cooper framework fields.
+ * Pippin Project types — the core project entity with all Cooper framework fields.
  *
- * This is the authoritative project model for PrismOS. The legacy PIC `Project` type
+ * This is the authoritative project model for Pippin. The legacy PIC `Project` type
  * (in project.ts) is preserved for backward compatibility with existing components.
  * New code should use `PrismProject` from this file.
  *
@@ -269,7 +269,7 @@ export function capProjectName(name: string): string {
 }
 
 /**
- * The PrismOS project entity — all Cooper framework fields included.
+ * The Pippin project entity — all Cooper framework fields included.
  *
  * Key fields that are commonly misused:
  * - gateNumber (1-5): determines WHICH ECV formula applies. Always check before computing ECV.

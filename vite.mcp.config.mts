@@ -13,7 +13,7 @@ export default defineConfig({
     target: 'node22',
     minify: false,
     // The Apache and MIT packages in the file ask for their licences to travel with it.
-    license: { fileName: 'prismos-mcp-licenses.md' },
-    rolldownOptions: { output: { entryFileNames: 'prismos-mcp.mjs', codeSplitting: false } },
+    license: { fileName: 'pippin-mcp-licenses.md' },
+    rolldownOptions: { output: { entryFileNames: 'pippin-mcp.mjs', codeSplitting: false } },
   },
 });

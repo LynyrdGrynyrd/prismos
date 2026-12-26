@@ -3,7 +3,7 @@ import { StoredFuzzyPayoffSchema } from './fuzzy-payoff-schema';
 import { StoredMonteCarloSchema } from './monte-carlo-schema';
 
 /**
- * Financial model for a PrismOS project.
+ * Financial model for a Pippin project.
  *
  * CRITICAL PROBABILITY NAMING:
  *   Pc  = probabilityCommercialSuccess  — market success GIVEN technical success (ECV input)

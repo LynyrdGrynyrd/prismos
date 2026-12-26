@@ -1,7 +1,7 @@
 import * as z from '@/shared/lib/zod';
 
 /**
- * The Stage 1 tasks PrismOS prompts for, in the order the steps run, with Table 1's
+ * The Stage 1 tasks Pippin prompts for, in the order the steps run, with Table 1's
  * description of each. The team picks which tasks to run and Table 1 sets no order; customer voice
  * comes second so the technical and supply steps can use the customers' needs.
  *

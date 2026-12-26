@@ -24,7 +24,7 @@ describe('Settings › API', () => {
           posts.push(JSON.parse(String(init.body)));
           const token = { id: 't2', name: 'Claude', expiresAt: Date.parse('2027-01-24T12:00:00Z'), lastUsedAt: null };
           tokens = [...tokens, token];
-          return Response.json({ ...token, token: 'prismos_secret' }, { status: 201 });
+          return Response.json({ ...token, token: 'pippin_secret' }, { status: 201 });
         }
         if (init?.method === 'DELETE') {
           tokens = tokens.filter(({ id }) => !url.endsWith(id));
@@ -47,7 +47,7 @@ describe('Settings › API', () => {
     await user.click(screen.getByRole('radio', { name: '30 days' }));
     await user.click(screen.getByRole('button', { name: 'Create token' }));
     const shown = await screen.findByLabelText(/^Token for Claude/);
-    expect(shown).toHaveValue('prismos_secret');
+    expect(shown).toHaveValue('pippin_secret');
     expect(shown).toHaveFocus();
     expect(posts).toEqual([{ name: 'Claude', days: 30 }]);
     expect(await axe(container)).toHaveNoViolations();

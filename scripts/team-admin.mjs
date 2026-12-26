@@ -1,4 +1,4 @@
-// Commands for whoever runs the server in team mode. They work on the database file PRISMOS_DB names.
+// Commands for whoever runs the server in team mode. They work on the database file PIPPIN_DB names.
 // The Docker image holds this file beside server.js; in the repository, run it as scripts/team-admin.mjs.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { createReadStream, createWriteStream, existsSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs';
@@ -24,8 +24,8 @@ class Problem extends Error {}
 
 /** The path of the database file. It may not exist yet. */
 function databaseFile() {
-  const url = process.env.PRISMOS_DB ?? '';
-  if (!url.startsWith('file:')) throw new Problem('PRISMOS_DB must name a database file, such as file:/data/prismos.db. The host of a remote database keeps its copies.');
+  const url = process.env.PIPPIN_DB ?? '';
+  if (!url.startsWith('file:')) throw new Problem('PIPPIN_DB must name a database file, such as file:/data/portfolio.db. The host of a remote database keeps its copies.');
   return path.resolve(decodeURIComponent(url.replace(/^file:(\/\/(localhost)?(?=\/))?/, '').replace(/\?.*$/, '')));
 }
 

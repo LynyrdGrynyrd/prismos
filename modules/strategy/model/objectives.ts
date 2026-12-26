@@ -56,7 +56,7 @@ export type Objective = z.output<typeof ObjectiveSchema>;
 /**
  * How far a key result has moved from its baseline toward its target, 0 to 1. A target below the
  * baseline works the same way. Null until baseline, target and current are all set, or when the
- * target equals the baseline. A PrismOS convention: Cooper publishes no OKR method.
+ * target equals the baseline. A Pippin convention: Cooper publishes no OKR method.
  */
 export function keyResultProgress(kr: Pick<KeyResult, 'baseline' | 'target' | 'current'>): number | null {
   const { baseline, target, current } = kr;
@@ -66,7 +66,7 @@ export function keyResultProgress(kr: Pick<KeyResult, 'baseline' | 'target' | 'c
 
 /**
  * Progress (0 to 1) as the whole percent shown, rounded down so only a finished result reads 100%;
- * float noise (0.29 × 100 is 28.999…) is rounded off first. A PrismOS convention.
+ * float noise (0.29 × 100 is 28.999…) is rounded off first. A Pippin convention.
  */
 export function progressPercent(progress: number): number {
   return Math.floor(Math.round(progress * 1e6) / 1e4);

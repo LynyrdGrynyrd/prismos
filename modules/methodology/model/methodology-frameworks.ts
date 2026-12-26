@@ -69,9 +69,9 @@ const cooperFrameworks: MethodologyFramework[] = [
       '7-criterion weighted scorecard predicting new-product success probability.',
     theory: `PRISM is a seven-criterion, twenty sub-question weighted scorecard for predicting new product success probability. Created by Dr. Robert G. Cooper with AI as co-author, it modernizes Cooper's original 1981 screening model, reducing the scoring burden from 48 variables to 20 sub-questions while producing a probability-of-success percentage.
 
-Product Advantage is the single highest-weighted factor (weight 2.8 out of 10.0), consistent with Cooper's finding that product superiority drives 5x higher success rates. The model scores each criterion 1-10, applies weights, and converts the total weighted score (0-100) to a probability of success (Ps); PrismOS makes that conversion through a lookup table fitted to Cooper's published examples.
+Product Advantage is the single highest-weighted factor (weight 2.8 out of 10.0), consistent with Cooper's finding that product superiority drives 5x higher success rates. The model scores each criterion 1-10, applies weights, and converts the total weighted score (0-100) to a probability of success (Ps); Pippin makes that conversion through a lookup table fitted to Cooper's published examples.
 
-PrismOS's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall on one straight line, and the lookup table matches every point he published before 2026 within 1.22 points. His 2026 AI-PRISM examples report about 15-18 points more Ps at the same score: 71.26 gives 80%, where the 2025 conversion gives 65%. Cooper has disclosed neither the conversion nor the weights he now uses for each project type, so read Ps as a relative index: neither curve matches the success rates in his back-test.`,
+Pippin's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall on one straight line, and the lookup table matches every point he published before 2026 within 1.22 points. His 2026 AI-PRISM examples report about 15-18 points more Ps at the same score: 71.26 gives 80%, where the 2025 conversion gives 65%. Cooper has disclosed neither the conversion nor the weights he now uses for each project type, so read Ps as a relative index: neither curve matches the success rates in his back-test.`,
     formula: {
       main: '\\text{Total Score} = \\sum_{i=1}^{7} (C_i \\times W_i) \\;\\to\\; P_s \\text{ via a lookup table}',
       variables: [
@@ -288,9 +288,9 @@ The calculator below gives both tables in Cooper's printed wording, read at 300 
     description: "Cooper's 1992 screening equation: nine factors weighted into a product score, then a probability of success.",
     theory: `Cooper built this screen, his NewProd model, in 1981 from 195 industrial new-product projects, 102 of them successes, and refined it in 1992 after firms had used it. A project's standing on each factor is weighted and summed into a product score: positive leans to success, negative to failure.
 
-**From score to probability.** Cooper converted a score as a t value: t = PS / 2.73, 2.73 being his 1981 regression's standard error. He named no degrees of freedom; PrismOS uses the regression's 186, and a normal curve would differ by under 0.1 points. The 1992 paper prints no conversion of its own, so applying the 1981 rule to the 1992 equation is a PrismOS reading. It gives four of the five probabilities Cooper printed for his Ceram case exactly, and the fifth within 0.8 points.
+**From score to probability.** Cooper converted a score as a t value: t = PS / 2.73, 2.73 being his 1981 regression's standard error. He named no degrees of freedom; Pippin uses the regression's 186, and a normal curve would differ by under 0.1 points. The 1992 paper prints no conversion of its own, so applying the 1981 rule to the 1992 equation is a Pippin reading. It gives four of the five probabilities Cooper printed for his Ceram case exactly, and the fifth within 0.8 points.
 
-**How PrismOS takes the ratings.** Cooper's evaluators answered 30 questions, which a matrix he never published reduced to the nine factors. PrismOS asks instead for each factor's percentile among new-product projects and reads it as a normal z-score, also a PrismOS reading: Ceram's factor percentiles give a score of 2.55 against the 2.53 Cooper printed.
+**How Pippin takes the ratings.** Cooper's evaluators answered 30 questions, which a matrix he never published reduced to the nine factors. Pippin asks instead for each factor's percentile among new-product projects and reads it as a normal z-score, also a Pippin reading: Ceram's factor percentiles give a score of 2.55 against the 2.53 Cooper printed.
 
 **What its record shows.** The 1981 model classified 84% of its 195 projects correctly, by split-half cross-validation within that sample. The 1992 model classified 73% of 179 new projects correctly, where 64% had succeeded. These are classification rates: no study checked whether its probabilities match how often projects succeed, so it is a screen, not an input to ECV.`,
     formula: {
@@ -427,7 +427,7 @@ Cooper's solution is a three-layer gate architecture: (1) must-meet criteria tha
         { symbol: 'Hold', description: 'Not ready; revisit at next review cycle', unit: 'Decision' },
         { symbol: 'Recycle', description: 'Rework specific deliverables, then re-review', unit: 'Decision' },
       ],
-      notes: 'Kill weak projects before Development. Once it starts, kills should stay under 10% (a PrismOS reading of report 03); the average business kills 20.3% of the projects that enter Development and the top quartile 5.0%. The Portfolio page shows both rates. One survey of 120 projects found strictly enforced gate criteria hurt novel products through learning failure, and Conditional Go did not offset it (Sethi & Iqbal 2008).',
+      notes: 'Kill weak projects before Development. Once it starts, kills should stay under 10% (a Pippin reading of report 03); the average business kills 20.3% of the projects that enter Development and the top quartile 5.0%. The Portfolio page shows both rates. One survey of 120 projects found strictly enforced gate criteria hurt novel products through learning failure, and Conditional Go did not offset it (Sethi & Iqbal 2008).',
     },
     citations: [
       {

@@ -9,13 +9,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { settings } from '@/db/schema';
 import type { Db } from '@/db/client';
 
-const dir = mkdtempSync(path.join(tmpdir(), 'prismos-client-'));
+const dir = mkdtempSync(path.join(tmpdir(), 'pippin-client-'));
 const file = path.join(dir, 'client.db');
 let db: Db;
 let close: () => void;
 
 beforeAll(async () => {
-  vi.stubEnv('PRISMOS_DB', `file:${file}`);
+  vi.stubEnv('PIPPIN_DB', `file:${file}`);
   const { getDb, getDbClient } = await import('@/db/client');
   db = getDb()!;
   close = () => getDbClient()?.close();

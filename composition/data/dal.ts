@@ -1,5 +1,5 @@
 /**
- * Data Access Layer interface for PrismOS.
+ * Data Access Layer interface for Pippin.
  * Three implementations: dal-client.ts (localStorage), dal-api.ts (API proxy), dal-server.ts (Drizzle).
  */
 

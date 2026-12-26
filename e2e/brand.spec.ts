@@ -11,7 +11,7 @@ async function markShapes(scope: Locator) {
 test('the landing page and the sidebar show the same mark, with the name in text', async ({ page }) => {
   await page.goto('/');
   const landing = await markShapes(page.getByRole('banner'));
-  await expect(page.getByRole('banner').getByText('PrismOS', { exact: true })).toBeVisible();
+  await expect(page.getByRole('banner').getByText('Pippin', { exact: true })).toBeVisible();
 
   await page.goto('/dashboard');
   const sidebar = await markShapes(page.getByRole('complementary', { name: 'Sidebar' }));
@@ -22,8 +22,8 @@ test('the landing page and the sidebar show the same mark, with the name in text
 test('the brand link keeps its name when the sidebar collapses to icons', async ({ page }) => {
   await page.goto('/dashboard');
   const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
-  await expect(sidebar.getByText('PrismOS', { exact: true })).toBeVisible();
+  await expect(sidebar.getByText('Pippin', { exact: true })).toBeVisible();
   await page.getByRole('banner').getByRole('button', { name: 'Toggle Sidebar' }).click();
-  await expect(sidebar.getByText('PrismOS', { exact: true })).toBeHidden();
-  await expect(page.getByRole('link', { name: 'PrismOS' })).toBeVisible();
+  await expect(sidebar.getByText('Pippin', { exact: true })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Pippin' })).toBeVisible();
 });

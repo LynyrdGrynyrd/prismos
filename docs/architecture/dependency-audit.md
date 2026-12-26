@@ -4,7 +4,7 @@
 >
 > **Schedule:** review every 6 months (next: 2026-10-26) AND before any major refactor that adds new heavyweight dependencies.
 
-PrismOS is **MIT-licensed**. Anything we link or bundle must be MIT-compatible: MIT, ISC, BSD-2/3, Apache-2.0, Unlicense, CC0. The following licenses are **disallowed** in the bundle: GPL (any version), LGPL (when statically linked / bundled), AGPL, CC-BY-NC, source-available-not-OSI.
+Pippin (PrismOS until 0.9.0) is **MIT-licensed**. Anything we link or bundle must be MIT-compatible: MIT, ISC, BSD-2/3, Apache-2.0, Unlicense, CC0. The following licenses are **disallowed** in the bundle: GPL (any version), LGPL (when statically linked / bundled), AGPL, CC-BY-NC, source-available-not-OSI.
 
 This file is the canonical place to record (a) packages we considered and rejected, with the reason, so future agents don't re-evaluate; (b) packages whose licenses or maintainers changed, with the audit trail; (c) packages with single-maintainer / rare-release risk, with the fork-watch flag.
 

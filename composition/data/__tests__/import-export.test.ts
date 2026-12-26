@@ -559,14 +559,14 @@ describe('importFromJson: why a file is refused', () => {
   };
 
   it('names a file that is not an export', () => {
-    expect(refusal('not json at all')).toBe('it is not a PrismOS export.');
-    expect(refusal(JSON.stringify({ foo: 'bar' }))).toBe('it is not a PrismOS export.');
+    expect(refusal('not json at all')).toBe('it is not a Pippin export.');
+    expect(refusal(JSON.stringify({ foo: 'bar' }))).toBe('it is not a Pippin export.');
   });
 
   it('refuses a file from a newer version, whose new parts this one would drop', () => {
     for (const version of ['99.0.0', '1.10.0', '1.7.0']) {
       expect(refusal(file((envelope) => { envelope._version = version; }))).toBe(
-        `it comes from a newer version of PrismOS (export format ${version}). Reload this page to update, then try again.`,
+        `it comes from a newer version of Pippin (export format ${version}). Reload this page to update, then try again.`,
       );
     }
     for (const version of [DATA_FORMAT, '1.6.9', '1.5.0', '1.0.0']) {
@@ -644,7 +644,7 @@ describe('a backup of a large portfolio', () => {
     const json = exportToJson(data);
 
     expect(json.length).toBeGreaterThan(3_000_000);
-    const read = await readImportFile(new File([json], 'prismos-export.json'));
+    const read = await readImportFile(new File([json], 'pippin-export.json'));
 
     if ('error' in read) throw new Error(read.error);
     expect(imported(read.text)).toEqual(data);

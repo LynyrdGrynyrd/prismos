@@ -18,8 +18,8 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const framework = calculatorFramework((await params).calculatorId);
-  if (!framework) return { title: 'Not Found | PrismOS' };
-  return { title: `${framework.shortName} Calculator | PrismOS`, description: framework.description };
+  if (!framework) return { title: 'Not Found | Pippin' };
+  return { title: `${framework.shortName} Calculator | Pippin`, description: framework.description };
 }
 
 export default async function CalculatorRoute({ params }: Props) {

@@ -4,7 +4,7 @@ import type { Db } from '@/db/client';
 import { inviteTokens } from '@/db/schema';
 import { normalizeRole, type UserRole } from './auth-user';
 
-/** How long an invite link works (a PrismOS convention). */
+/** How long an invite link works (a Pippin convention). */
 export const INVITE_DAYS = 7;
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');

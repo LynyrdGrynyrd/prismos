@@ -415,7 +415,7 @@ function normalizePortfolio(portfolio: Portfolio | null) {
   };
 }
 
-const dbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'prismos-dal-contract-'));
+const dbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pippin-dal-contract-'));
 afterAll(() => fs.rmSync(dbDir, { recursive: true, force: true }));
 
 /**

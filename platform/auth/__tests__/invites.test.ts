@@ -10,7 +10,7 @@ import * as schema from '@/db/schema';
 import { claimInvite, createInvite, findOpenInvite, listOpenInvites, recordInviteUser, revokeInvite } from '../invites';
 
 // A director's invite is a link with a role that works once, for 7 days, until revoked.
-const dir = mkdtempSync(path.join(tmpdir(), 'prismos-invites-'));
+const dir = mkdtempSync(path.join(tmpdir(), 'pippin-invites-'));
 const client = createClient({ url: `file:${path.join(dir, 'invites.db')}` });
 const db = drizzle(client, { schema });
 const DAY = 24 * 60 * 60 * 1000;

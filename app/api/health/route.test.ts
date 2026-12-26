@@ -16,7 +16,7 @@ describe('runtime health routes', () => {
     expect(response.status).toBe(200);
     expect(body).toMatchObject({
       status: 'ok',
-      app: 'prismos',
+      app: 'pippin',
       version: packageJson.version,
       gitSha: null,
       mode: 'localStorage',
@@ -32,7 +32,7 @@ describe('runtime health routes', () => {
 
     expect(response.status).toBe(200);
     expect(body.status).toBe('ready');
-    expect(body.app).toBe('prismos');
+    expect(body.app).toBe('pippin');
     expect(body.mode).toBe('localStorage');
     // Browser mode has no database to speak of.
     expect(Object.keys(body)).toEqual(Object.keys(await (await healthGET()).json()));

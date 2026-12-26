@@ -1,6 +1,6 @@
-# Self-Hosting PrismOS
+# Self-Hosting Pippin
 
-PrismOS runs in one of two modes:
+Pippin runs in one of two modes:
 
 | Mode | Data | Accounts |
 |-|-|-|
@@ -12,10 +12,10 @@ The mode is fixed when the app is built, so each has its own image. `/api/health
 **Browser mode** takes one command, then open `http://<the machine>:3000`:
 
 ```bash
-docker run -d --name prismos --restart unless-stopped -p 3000:3000 -e PRISMOS_HSTS=off ghcr.io/lynyrdgrynyrd/prismos:latest
+docker run -d --name pippin --restart unless-stopped -p 3000:3000 -e PIPPIN_HSTS=off ghcr.io/lynyrdgrynyrd/pippin:latest
 ```
 
-The server stores nothing, so there is nothing on it to back up: each person's backup is Export JSON in Settings, Data Management. The app works without a network once opened, except over plain http. `PRISMOS_HSTS=off` keeps the machine's other pages on http working: over https the app would ask browsers to use only https for that host, on every port.
+The server stores nothing, so there is nothing on it to back up: each person's backup is Export JSON in Settings, Data Management. The app works without a network once opened, except over plain http. `PIPPIN_HSTS=off` keeps the machine's other pages on http working: over https the app would ask browsers to use only https for that host, on every port.
 
 The rest of this guide is about team mode.
 
@@ -37,8 +37,8 @@ The rest of this guide is about team mode.
 You need a Linux machine with Docker, a domain whose DNS points at it, and ports 80 and 443 open to the people who will use it. In a test, one core and 1 GB of memory carried 50 people and 300 projects. Building the image takes 2 GB of free memory.
 
 ```bash
-git clone https://github.com/LynyrdGrynyrd/prismos
-cd prismos
+git clone https://github.com/LynyrdGrynyrd/prismos pippin
+cd pippin
 cp .env.example .env
 ```
 
@@ -46,9 +46,9 @@ Set four lines in `.env`:
 
 ```bash
 BETTER_AUTH_SECRET=<what `openssl rand -base64 32` prints>
-BETTER_AUTH_URL=https://prismos.example.com
-DOMAIN=prismos.example.com
-PRISMOS_OWNER_EMAIL=you@example.com
+BETTER_AUTH_URL=https://pippin.example.com
+DOMAIN=pippin.example.com
+PIPPIN_OWNER_EMAIL=you@example.com
 ```
 
 Then start it:
@@ -57,12 +57,12 @@ Then start it:
 docker compose up -d --build
 ```
 
-Open the address and sign up with the email in `PRISMOS_OWNER_EMAIL`. That first account is the director. Then **take `PRISMOS_OWNER_EMAIL` out of `.env`** and run `docker compose up -d` once more: a server that ever starts on an empty database by mistake now stops, instead of offering the first account to whoever holds that address.
+Open the address and sign up with the email in `PIPPIN_OWNER_EMAIL`. That first account is the director. Then **take `PIPPIN_OWNER_EMAIL` out of `.env`** and run `docker compose up -d` once more: a server that ever starts on an empty database by mistake now stops, instead of offering the first account to whoever holds that address.
 
 - **Keep a copy of `.env` with your backups.** The secret signs every session and encrypts the two-factor secrets. With a new one, everybody is signed out and nobody with two-factor gets in.
 - Caddy gets the certificate for `DOMAIN` by itself, and replaces the header that says where a visitor comes from, which the sign-in limits count by.
-- To run a release instead of building, swap the `build:` block in `docker-compose.yml` for the `image:` line above it. Name the version, as `ghcr.io/lynyrdgrynyrd/prismos:0.8.0-team` does: `:team` alone changes when you do not expect it.
-- The data is in the Docker volume `team-portfolio_prismos-data`, whatever folder you cloned into.
+- To run a release instead of building, swap the `build:` block in `docker-compose.yml` for the `image:` line above it. Name the version, as `ghcr.io/lynyrdgrynyrd/pippin:0.9.0-team` does: `:team` alone changes when you do not expect it.
+- The data is in the Docker volume `team-portfolio_data`, whatever folder you cloned into.
 
 ## Bring in the team and the data
 
@@ -78,15 +78,15 @@ The server copies its database by itself, to `/data/backups` in the volume: ever
 From another computer that is on every day, on a schedule such as cron:
 
 ```bash
-ssh you@server 'cd prismos && docker compose exec -T prismos node team-admin.mjs backup' > new.db && mv new.db prismos-$(date -I).db
+ssh you@server 'cd pippin && docker compose exec -T app node team-admin.mjs backup' > new.db && mv new.db pippin-$(date -I).db
 ```
 
-It is a whole copy, made while people work. Keep the file as you would the data: password hashes and sessions are in it. Never copy `prismos.db` itself from a running server: its latest changes are in the files beside it.
+It is a whole copy, made while people work. Keep the file as you would the data: password hashes and sessions are in it. Never copy `portfolio.db` itself from a running server: its latest changes are in the files beside it.
 
 Look at a copy now and then, on the server:
 
 ```bash
-docker compose exec -T prismos node team-admin.mjs check - < prismos-2027-01-15.db
+docker compose exec -T app node team-admin.mjs check - < pippin-2027-01-15.db
 ```
 
 It answers "It is whole: 12 accounts and 85 projects." To be sure, restore one on your own computer once a quarter: in a clone with the same `.env`, put `-f docker-compose.dev.yml` after `docker compose` in the commands below, then sign in at `http://localhost:3000`.
@@ -94,21 +94,21 @@ It answers "It is whole: 12 accounts and 85 projects." To be sure, restore one o
 ## Restore
 
 ```bash
-docker compose stop prismos
-docker compose run --rm -T --no-deps prismos node team-admin.mjs restore < prismos-2027-01-15.db
+docker compose stop app
+docker compose run --rm -T --no-deps app node team-admin.mjs restore < pippin-2027-01-15.db
 docker compose up -d
 ```
 
 To take one of the server's own copies, list them and name one:
 
 ```bash
-docker compose stop prismos
-docker compose run --rm --no-deps prismos ls -l /data/backups
-docker compose run --rm --no-deps prismos sh -c 'node team-admin.mjs restore < /data/backups/daily-2027-01-15.db'
+docker compose stop app
+docker compose run --rm --no-deps app ls -l /data/backups
+docker compose run --rm --no-deps app sh -c 'node team-admin.mjs restore < /data/backups/daily-2027-01-15.db'
 docker compose up -d
 ```
 
-`restore` checks the copy first and refuses one that is damaged, empty or from a newer version. The database it replaces stays in the volume as `prismos-replaced-<time>.db`; delete it once you are sure.
+`restore` checks the copy first and refuses one that is damaged, empty or from a newer version. The database it replaces stays in the volume as `portfolio-replaced-<time>.db`; delete it once you are sure.
 
 A restore brings back that day's accounts too. Someone you removed since is a member again, with their sessions and API tokens, so look through Settings, Team.
 
@@ -119,13 +119,13 @@ A restore brings back that day's accounts too. Someone you removed since is a me
 3. `docker compose pull caddy && docker compose up -d --build`, or with an image `docker compose pull && docker compose up -d`.
 4. `https://<your address>/api/health` names the version that answers. Ask people to reload the pages they have open.
 
-The server brings the database up to date before it answers, and copies it to `/data/backups/before-<version>.db` first. Without room for that copy (the size of the database and 50 MB) it changes nothing and stops; the reason is in `docker compose logs prismos`.
+The server brings the database up to date before it answers, and copies it to `/data/backups/before-<version>.db` first. Without room for that copy (the size of the database and 50 MB) it changes nothing and stops; the reason is in `docker compose logs app`.
 
 **To go back**, put back the copy the update made, then start the old version, which refuses a database that a newer one has changed. What people stored since the update is not in the copy.
 
 ```bash
-docker compose stop prismos
-docker compose run --rm --no-deps prismos sh -c 'node team-admin.mjs restore < /data/backups/before-<the new version>.db'
+docker compose stop app
+docker compose run --rm --no-deps app sh -c 'node team-admin.mjs restore < /data/backups/before-<the new version>.db'
 git checkout <the old version>     # or put the old version back in the image: line
 docker compose up -d --build       # with an image: docker compose pull && docker compose up -d
 ```
@@ -136,7 +136,7 @@ If there is no copy of that name, the update did not change the database: leave 
 
 1. On the old machine, stop people from saving: `docker compose stop caddy`. Then make a backup, as above.
 2. On the new one, clone the repository and copy over `.env` and the backup.
-3. `docker compose build prismos`, then the `run … restore` line above, then `docker compose up -d`.
+3. `docker compose build app`, then the `run … restore` line above, then `docker compose up -d`.
 4. Point the domain at the new machine. Keep the same address: passkeys belong to it. A new address needs `BETTER_AUTH_URL` and `DOMAIN` changed, and new passkeys.
 5. When it works, `docker compose down` on the old one.
 
@@ -153,10 +153,10 @@ If there is no copy of that name, the update did not change the database: leave 
 On the server:
 
 ```bash
-docker compose exec prismos node team-admin.mjs people
-docker compose exec prismos node team-admin.mjs password-link ann@example.com
-docker compose exec prismos node team-admin.mjs two-factor-off ann@example.com
-docker compose exec prismos node team-admin.mjs make-director ann@example.com
+docker compose exec app node team-admin.mjs people
+docker compose exec app node team-admin.mjs password-link ann@example.com
+docker compose exec app node team-admin.mjs two-factor-off ann@example.com
+docker compose exec app node team-admin.mjs make-director ann@example.com
 ```
 
 A director can take over any account with a password link, so the server logs one line for each link made, two-factor turned off and member removed, with the ids of both accounts.
@@ -165,27 +165,27 @@ A director can take over any account with a password link, so the server logs on
 
 - Point an uptime check at `https://<your address>/api/ready`. It answers 503 when the database does not answer, or when under 50 MB is free on its disk; `problem` says which. While it answers 503, `docker compose up` does not start Caddy: free some room first.
 - Have it alert on the text `"backups":"failing"` too. That means the last two copies failed; the reason is in the log.
-- `docker compose logs prismos` holds one JSON line for each server error: the route and the message, never what was sent. Docker keeps 30 MB of them.
+- `docker compose logs app` holds one JSON line for each server error: the route and the message, never what was sent. Docker keeps 30 MB of them.
 - Turn on the machine's automatic security updates. For those inside the images, once a month: `docker compose pull caddy && docker compose build --pull && docker compose up -d`, or with an image `docker compose pull && docker compose up -d`.
 
 ## Settings
 
-In `.env` for Docker Compose, which sets `PRISMOS_DB`, `PRISMOS_SITE_URL` and `PRISMOS_TRUSTED_IP_HEADER` itself. Put a comment on a line of its own: Compose reads one after an empty value as the value.
+In `.env` for Docker Compose, which sets `PIPPIN_DB`, `PIPPIN_SITE_URL` and `PIPPIN_TRUSTED_IP_HEADER` itself. Put a comment on a line of its own: Compose reads one after an empty value as the value.
 
 | Variable | Needed | What it is |
 |-|-|-|
 | `BETTER_AUTH_SECRET` | Team mode | At least 32 characters without a space. Never change it (see Install). |
 | `BETTER_AUTH_URL` | Team mode | The address people type, with `https://` and no slash at the end. Only `http://localhost` may do without https. |
 | `DOMAIN` | Docker Compose | The host in that address, which Caddy serves. |
-| `PRISMOS_OWNER_EMAIL` | Until the first account | The only email that can make the first account, the director. |
-| `PRISMOS_DB` | Team mode | `file:/data/prismos.db`. Without it the server keeps no data. |
-| `PRISMOS_TRUSTED_IP_HEADER` | Behind a proxy | The header in which your proxy puts the visitor's address, such as `cf-connecting-ip` or `x-real-ip`. The sign-in limits count by it. Unset, the server reads an `x-forwarded-for` that holds one address. |
-| `PRISMOS_SITE_URL` | A public site | The address in the cards that links to it show. Unset, it is `http://localhost:3000`. |
-| `PRISMOS_HSTS` | A host with other http pages | `off` stops asking browsers to use only https for this host. |
+| `PIPPIN_OWNER_EMAIL` | Until the first account | The only email that can make the first account, the director. |
+| `PIPPIN_DB` | Team mode | `file:/data/portfolio.db`. Without it the server keeps no data. |
+| `PIPPIN_TRUSTED_IP_HEADER` | Behind a proxy | The header in which your proxy puts the visitor's address, such as `cf-connecting-ip` or `x-real-ip`. The sign-in limits count by it. Unset, the server reads an `x-forwarded-for` that holds one address. |
+| `PIPPIN_SITE_URL` | A public site | The address in the cards that links to it show. Unset, it is `http://localhost:3000`. |
+| `PIPPIN_HSTS` | A host with other http pages | `off` stops asking browsers to use only https for this host. |
 | `NEXT_PUBLIC_AUTH_ENABLED` | Team mode, when building | `true`, exactly. Any other value builds browser mode. |
-| `PRISMOS_DB_TOKEN` | A remote database | Its token. |
+| `PIPPIN_DB_TOKEN` | A remote database | Its token. |
 
-**A remote database (Turso) is not tested.** The code takes a `libsql://` address in `PRISMOS_DB`, but the copies, the disk check and `team-admin.mjs` work on a file only, an import of a few hundred projects may run past Turso's limit on a transaction, and an open page reads often enough to outgrow a free plan. Use the file.
+**A remote database (Turso) is not tested.** The code takes a `libsql://` address in `PIPPIN_DB`, but the copies, the disk check and `team-admin.mjs` work on a file only, an import of a few hundred projects may run past Turso's limit on a transaction, and an open page reads often enough to outgrow a free plan. Use the file.
 
 ## Without Docker
 
@@ -194,12 +194,12 @@ Node 22 and a proxy with https in front, such as Caddy with the `Caddyfile` here
 ```bash
 npm ci
 NEXT_PUBLIC_AUTH_ENABLED=true npm run build
-PORT=3000 HOSTNAME=127.0.0.1 PRISMOS_DB=file:/var/lib/prismos/prismos.db \
+PORT=3000 HOSTNAME=127.0.0.1 PIPPIN_DB=file:/var/lib/pippin/portfolio.db \
   BETTER_AUTH_SECRET=<your secret> \
-  BETTER_AUTH_URL=https://prismos.example.com \
-  PRISMOS_SITE_URL=https://prismos.example.com \
-  PRISMOS_TRUSTED_IP_HEADER=x-forwarded-for \
-  PRISMOS_OWNER_EMAIL=you@example.com \
+  BETTER_AUTH_URL=https://pippin.example.com \
+  PIPPIN_SITE_URL=https://pippin.example.com \
+  PIPPIN_TRUSTED_IP_HEADER=x-forwarded-for \
+  PIPPIN_OWNER_EMAIL=you@example.com \
   npm start
 ```
 
@@ -208,7 +208,7 @@ PORT=3000 HOSTNAME=127.0.0.1 PRISMOS_DB=file:/var/lib/prismos/prismos.db \
 - The commands of `team-admin.mjs` are in `scripts/`. Run them as the user the server runs as, so the files stay its own:
 
 ```bash
-PRISMOS_DB=file:/var/lib/prismos/prismos.db node scripts/team-admin.mjs backup > prismos-$(date -I).db
+PIPPIN_DB=file:/var/lib/pippin/portfolio.db node scripts/team-admin.mjs backup > pippin-$(date -I).db
 ```
 
 `password-link` needs `BETTER_AUTH_URL` as well.
@@ -241,6 +241,6 @@ npm run setup   # writes .env.local, creates data/
 npm run dev     # http://localhost:3000
 ```
 
-`npm run setup` turns team mode on, with a random secret and the database in `data/prismos.db`. Skip it for browser mode. The server applies the migrations in `drizzle/` each time it starts. `npm run db:migrate` does it without a server, and `npm run db:seed` adds the Cooper case studies; both read `PRISMOS_DB` from the shell, not from `.env.local`.
+`npm run setup` turns team mode on, with a random secret and the database in `data/portfolio.db`. Skip it for browser mode. The server applies the migrations in `drizzle/` each time it starts. `npm run db:migrate` does it without a server, and `npm run db:seed` adds the Cooper case studies; both read `PIPPIN_DB` from the shell, not from `.env.local`.
 
 `docker compose -f docker-compose.dev.yml up --build` runs the team image on `http://localhost:3000`, without Caddy. CI's `docker-smoke` job builds the same image on an x86 and an ARM machine, signs up an owner, restarts, signs in through Caddy, and restores a backup.

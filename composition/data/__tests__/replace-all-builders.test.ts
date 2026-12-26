@@ -37,7 +37,7 @@ describe('replace-all snapshot builders', () => {
 
   it('JSON takes the file whole, with an empty portfolio when it has none', () => {
     const data = { projects: demo.projects, ideas: [], portfolio: null, gateReviews: [], postLaunchReviews: [], scenarios: [], objectives: [], scorecards: [] };
-    expect(jsonSnapshot(data, settings).portfolio.name).toBe('PrismOS Portfolio');
+    expect(jsonSnapshot(data, settings).portfolio.name).toBe('Pippin Portfolio');
     expect(jsonSnapshot({ ...data, portfolio: demo.portfolio }, settings).portfolio).toBe(demo.portfolio);
   });
 

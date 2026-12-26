@@ -1,5 +1,5 @@
 services:
-  prismos:
+  app:
     build:
       context: .
       args:
@@ -8,16 +8,16 @@ services:
       # This machine only: no proxy stands in front to vouch for a client's address.
       - "127.0.0.1:3000:3000"
     environment:
-      - PRISMOS_DB=file:/data/prismos.db
+      - PIPPIN_DB=file:/data/portfolio.db
       - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
       - BETTER_AUTH_URL=http://localhost:3000
-      - PRISMOS_OWNER_EMAIL=${PRISMOS_OWNER_EMAIL}
+      - PIPPIN_OWNER_EMAIL=${PIPPIN_OWNER_EMAIL}
     volumes:
-      - prismos-data:/data
+      - data:/data
     develop:
       watch:
         - action: rebuild
           path: ./package.json
 
 volumes:
-  prismos-data:
+  data:

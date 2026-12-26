@@ -1,12 +1,12 @@
 /**
- * PrismOS demo data seeder.
+ * Pippin demo data seeder.
  *
  * Inserts the Cooper case-study demo portfolio, projects, gate reviews and ideas into the
  * configured libsql/SQLite database via the Drizzle DAL. Idempotent — skips
  * insertion if demo portfolio already exists.
  *
  * Usage: npm run db:seed
- * Requires: PRISMOS_DB env var pointing to a migrated database.
+ * Requires: PIPPIN_DB env var pointing to a migrated database.
  */
 
 import { getDb } from './client';
@@ -16,7 +16,7 @@ import { DEMO_GATE_REVIEWS, DEMO_PORTFOLIO, DEMO_PROJECTS, DEMO_IDEAS } from '@/
 
 async function seed(): Promise<void> {
   if (!isDbMode()) {
-    console.error('PRISMOS_DB is not set. Seed requires a database (localStorage mode does not need seeding).');
+    console.error('PIPPIN_DB is not set. Seed requires a database (localStorage mode does not need seeding).');
     process.exit(1);
   }
 

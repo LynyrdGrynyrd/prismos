@@ -5,7 +5,7 @@ import { AuthPageShell } from '@/platform/auth/ui/AuthPageShell';
 import { isOwnerSignUpOpen } from '@/platform/auth/owner-sign-up';
 import { SignInForm } from '@/platform/auth/ui/SignInForm';
 
-export const metadata: Metadata = { title: 'Sign In | PrismOS' };
+export const metadata: Metadata = { title: 'Sign In | Pippin' };
 
 export default async function SignInPage() {
   if (!isAuthEnabled()) notFound();

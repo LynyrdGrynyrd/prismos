@@ -1,5 +1,5 @@
 /**
- * PrismOS DAL — localStorage implementation.
+ * Pippin DAL — localStorage implementation.
  *
  * The only code that reads or writes the shared localStorage keys. Reads
  * validate each record with Zod and skip invalid ones; writes throw on failure.

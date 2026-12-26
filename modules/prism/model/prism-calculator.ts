@@ -1,5 +1,5 @@
 /**
- * PrismOS PRISM calculation engine — pure functions, no side effects.
+ * Pippin PRISM calculation engine — pure functions, no side effects.
  *
  * All formulas implement Cooper's PRISM framework as described in:
  * @see Cooper, R.G. (2025). "Predicting New-Product Success."
@@ -270,7 +270,7 @@ export function calculatePs(prismScore: number, model: PsModelConfig): number {
  *
  * Debate zone: criterion IDs where σ > DEBATE_ZONE_THRESHOLD (1.5).
  * Cooper specifies "high standard deviation items" become the discussion agenda
- * without publishing a numeric threshold. 1.5 is the PrismOS convention.
+ * without publishing a numeric threshold. 1.5 is the Pippin convention.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
  *      Group scoring: high-σ criteria become debate agenda items.
@@ -315,7 +315,7 @@ export function calculateGroupStats(
 /**
  * Impact contribution of a criterion to the total PRISM score.
  *
- * Formula: Impact = (criterionScore - 5) × criterionWeight. PrismOS convention:
+ * Formula: Impact = (criterionScore - 5) × criterionWeight. Pippin convention:
  * Cooper's Figure 2 shows a strengths/weaknesses profile, but no source gives this
  * formula. Impacts sum to total − 50.
  *
@@ -349,7 +349,7 @@ export interface CriterionImpact {
  * bottom negative impact). An unscored criterion counts as 0. Impact is rounded
  * to 2 places, so near-equal impacts tie as they read. Every strengths surface
  * (project card, one-pager, ImpactChart) ranks with this; the impact formula is a
- * PrismOS convention (see calculateImpact).
+ * Pippin convention (see calculateImpact).
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4). Figure 2.
  */
@@ -423,7 +423,7 @@ function countedRaters(raters: PrismRater[], raterScores: readonly PrismRaterSco
  * AI jury (`ai-jury.ts`), and never changes the project's scores, total, Ps or group
  * stats. A criterion is scored when every one of its sub-factors has a human score.
  * `mainScores` holds scored criteria only, and the total and Ps stay null until all 7
- * are scored (PrismOS rule: a partial scorecard would count each missing sub-factor
+ * are scored (Pippin rule: a partial scorecard would count each missing sub-factor
  * as 0). Once a rater's card is complete the scores are the mean of the complete cards
  * (`countedRaters`). Group stats cover the criteria two or more human raters have scored.
  *

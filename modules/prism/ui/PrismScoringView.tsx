@@ -98,7 +98,7 @@ export interface PrismScoringViewProps {
 /**
  * Composed PRISM scoring view: the Individual tab has the raters and the open rater's own card on the
  * left or top, and that rater's results on the right or bottom; the Group tab has the GroupScoringPanel.
- * Wires up the PrismOS Zustand store (prism-evaluation-slice) for data flow.
+ * Wires up the Pippin Zustand store (prism-evaluation-slice) for data flow.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
  */

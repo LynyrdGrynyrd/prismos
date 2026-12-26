@@ -167,7 +167,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
         nameKey.forEach((line, i) => ctx.fillText(line, MARGIN.left, img.height + (i + 1) * KEY_LINE));
       }
       const link = document.createElement('a');
-      link.download = 'prismos-portfolio-chart.png';
+      link.download = 'pippin-portfolio-chart.png';
       link.href = canvas.toDataURL('image/png');
       link.click();
     };
@@ -293,7 +293,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
     <>
       Value if it succeeds: payoff less the costs still ahead.{' '}
       {line !== null &&
-        `High reward starts at the portfolio’s median, ${formatCurrencyShort(line)}, and high probability at ${LIKELY_PS}% (PrismOS conventions; Cooper prints no lines). `}
+        `High reward starts at the portfolio’s median, ${formatCurrencyShort(line)}, and high probability at ${LIKELY_PS}% (Pippin conventions; Cooper prints no lines). `}
       {bubbleData.some((d) => d.standing === LOSES_VALUE) && 'A project with a negative ECV has no quadrant: weighed by its chance, it loses value. '}
       {doubted.length > 0 && (
         <>

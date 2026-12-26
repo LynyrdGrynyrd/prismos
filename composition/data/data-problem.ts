@@ -12,7 +12,7 @@ const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(
  */
 export function dataProblem(): string | null {
   // It read the data without the fields it does not know. Once that data is cleared, this page's copy is still the best there is.
-  if (getPageOutdated() && !getStorageCleared()) return 'A newer version of PrismOS has saved your data. Reload this page to update it.';
+  if (getPageOutdated() && !getStorageCleared()) return 'A newer version of Pippin has saved your data. Reload this page to update it.';
   const { loadFailures } = useStore.getState();
   if (loadFailures.length > 0) return `${capitalized(listOfLabels(loadFailures))} could not be loaded. Try again first.`;
   const left = getUnreadRecords().map(({ kind }) => kind);

@@ -1,7 +1,7 @@
 'use client';
 
 import { authClient } from '@/platform/auth/auth-client';
-import { clearSharedPrismosData } from '@/platform/storage/client-storage';
+import { clearSharedData } from '@/platform/storage/client-storage';
 import Link from 'next/link';
 import { LogOut, Shield } from 'lucide-react';
 import {
@@ -29,7 +29,7 @@ export function UserMenu() {
   // loads as a new page, so nothing of this user's portfolio stays in memory for Back to show.
   async function handleSignOut() {
     await authClient.signOut();
-    clearSharedPrismosData();
+    clearSharedData();
     window.location.replace(new URL('/sign-in', window.location.origin));
   }
 

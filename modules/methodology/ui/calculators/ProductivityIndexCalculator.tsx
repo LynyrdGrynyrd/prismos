@@ -10,7 +10,7 @@ import { Copy } from 'lucide-react';
 import { copyValues } from './copy-values';
 import { CalculatorField, positiveAmountError, typedNumber } from './CalculatorField';
 
-/** Each band (piBand, a PrismOS convention) as a word, a tone and its range, in scale order. */
+/** Each band (piBand, a Pippin convention) as a word, a tone and its range, in scale order. */
 const BANDS: { band: PiBand; label: string; tone: StatusTone; range: string }[] = [
   { band: 'poor', label: 'Poor', tone: 'danger', range: '< 0.5x' },
   { band: 'fair', label: 'Fair', tone: 'warning', range: '0.5 – 1.0x' },
@@ -105,7 +105,7 @@ export function ProductivityIndexCalculator() {
       {/* Legend */}
       <div className="space-y-2 border-t pt-4">
         <p id="pi-scale" className="text-xs font-semibold text-muted-foreground">
-          Rating scale (PrismOS convention)
+          Rating scale (Pippin convention)
         </p>
         <ul aria-labelledby="pi-scale" className="space-y-1 text-xs text-muted-foreground">
           {BANDS.map(({ band, label, tone, range }) => {

@@ -85,7 +85,7 @@ function PageOutdatedAlert() {
     <Alert variant="destructive" className="mb-4 print:hidden">
       <AlertTriangle className="h-4 w-4" aria-hidden="true" />
       <AlertDescription className="flex flex-wrap items-center gap-3">
-        <span>A newer version of PrismOS has saved your data, so changes on this page are not saved.</span>
+        <span>A newer version of Pippin has saved your data, so changes on this page are not saved.</span>
         <Button size="sm" variant="outline" className="ml-auto" onClick={() => window.location.reload()}>
           Reload
         </Button>

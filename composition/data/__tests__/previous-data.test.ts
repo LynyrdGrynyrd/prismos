@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { useStore } from '@/composition/store';
 import { setDAL } from '@/composition/store/dal-provider';
-import { clearSharedPrismosData, PREVIOUS_DATA_KEY, REVIEWER_NAME_KEY, SHARED_DATA_KEYS } from '@/platform/storage/client-storage';
+import { clearSharedData, PREVIOUS_DATA_KEY, REVIEWER_NAME_KEY, SHARED_DATA_KEYS } from '@/platform/storage/client-storage';
 import { localStorageDAL, resetStorageFailuresForTests } from '../dal-client';
 import { deletePreviousData, getPreviousDataInfo, hasRoomForCopy, readPreviousData, subscribePreviousData } from '../previous-data';
 import { replaceAll } from '../replace-all';
@@ -174,7 +174,7 @@ describe('the copy in DB mode', () => {
   it('goes when the member signs out', async () => {
     await replaceAll(nothing, { replacedBy: 'a.json' });
     expect(window.sessionStorage).toHaveLength(1);
-    clearSharedPrismosData();
+    clearSharedData();
     expect(window.sessionStorage).toHaveLength(0);
   });
 

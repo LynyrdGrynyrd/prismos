@@ -1,5 +1,5 @@
 /**
- * PrismOS PRISM Evaluation Slice — evaluation sessions keyed by project ID.
+ * Pippin PRISM Evaluation Slice — evaluation sessions keyed by project ID.
  *
  * Manages PrismEvaluationModel records stored directly on PrismProject.prismEvaluations.
  * This slice does NOT maintain a separate evaluations map; every action edits the
@@ -51,7 +51,7 @@ export interface PrismEvaluationSlice {
   renamePrismRater: (projectId: string, evaluationId: string, raterId: string, name: string) => void;
 
   /**
-   * Remove a rater and their score record from a PrismOS evaluation session.
+   * Remove a rater and their score record from a Pippin evaluation session.
    * Triggers recalculation — removing a rater changes group stats and potentially totalScore.
    */
   removePrismRater: (projectId: string, evaluationId: string, raterId: string) => void;

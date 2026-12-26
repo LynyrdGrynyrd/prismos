@@ -47,8 +47,8 @@ function createCsp(nonce: string) {
 function applySecurityHeaders(response: NextResponse, csp: string) {
   response.headers.set('Content-Security-Policy', csp);
   // It binds every port of the host, so on a home server it would shut out the server's own http pages:
-  // PRISMOS_HSTS=off leaves it out. Read at run time, which a header in next.config.ts is not.
-  if (process.env.PRISMOS_HSTS !== 'off') response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
+  // PIPPIN_HSTS=off leaves it out. Read at run time, which a header in next.config.ts is not.
+  if (process.env.PIPPIN_HSTS !== 'off') response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
   return response;
 }
 

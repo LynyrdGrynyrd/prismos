@@ -162,7 +162,7 @@ describe('what an edited cell changes', () => {
   });
 
   it('says when the project has changed since the file was exported, and names a column it does not read only when a cell in it was edited', () => {
-    expect(only(edited(HFFR, { sponsor: 'Dana', Updated: '2020-01-01T00:00:00.000Z' })).warnings).toEqual(['Changed in PrismOS since this file was exported']);
+    expect(only(edited(HFFR, { sponsor: 'Dana', Updated: '2020-01-01T00:00:00.000Z' })).warnings).toEqual(['Changed in Pippin since this file was exported']);
     expect(update(edited(HFFR, { MRL: '9' })).notes).toEqual(['Not read: MRL.']);
   });
 
@@ -275,6 +275,6 @@ describe('names', () => {
     const [a, b] = [derived(makeProject({ id: 'a', trl: 4 })), derived(makeProject({ id: 'b', trl: 5 }))];
     expect(update(exportProjectsToCsv([a, b]), [a, b])).toMatchObject({ changes: [], unchanged: 2 });
     // The second row, edited until it says what the first project has, is an edit all the same.
-    expect(problemsOf(exportProjectsToCsv([a, a]), [a, b])).toEqual(['name: 2 projects have this name. Rename all but one in PrismOS first.']);
+    expect(problemsOf(exportProjectsToCsv([a, a]), [a, b])).toEqual(['name: 2 projects have this name. Rename all but one in Pippin first.']);
   });
 });

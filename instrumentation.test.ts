@@ -53,7 +53,7 @@ describe('onRequestError on a failed query', () => {
 });
 
 describe('register', () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'prismos-register-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'pippin-register-'));
 
   beforeEach(() => {
     vi.stubEnv('NEXT_RUNTIME', 'nodejs');
@@ -72,6 +72,17 @@ describe('register', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it('stops when only the first name of the database setting is given, and warns about any other', async () => {
+    vi.stubEnv('PIPPIN_DB', '');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubEnv('PRISMOS_HSTS', 'off');
+    await register();
+    expect(warn).toHaveBeenCalledWith('PRISMOS_HSTS: these settings start with PIPPIN_ now.');
+
+    vi.stubEnv('PRISMOS_DB', 'file:/data/team.db');
+    await expectExit('PRISMOS_HSTS, PRISMOS_DB: these settings start with PIPPIN_ now.');
+  });
+
   // A localStorage deployment must start even where libsql's native binary cannot load.
   it('does nothing in localStorage mode, without loading libsql', async () => {
     vi.doMock('@/db/client', () => {
@@ -80,7 +91,7 @@ describe('register', () => {
     vi.doMock('@/db/migrate', () => {
       throw new Error('libsql loaded in localStorage mode');
     });
-    vi.stubEnv('PRISMOS_DB', '');
+    vi.stubEnv('PIPPIN_DB', '');
     vi.stubEnv('BETTER_AUTH_SECRET', '');
     await expect(register()).resolves.toBeUndefined();
   });
@@ -97,59 +108,59 @@ describe('register', () => {
   }
 
   it('exits in DB mode without an auth secret', async () => {
-    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'unused.db')}`);
+    vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'unused.db')}`);
     vi.stubEnv('BETTER_AUTH_SECRET', '');
     vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
-    await expectExit('BETTER_AUTH_SECRET is required when PRISMOS_DB is set');
+    await expectExit('BETTER_AUTH_SECRET is required when PIPPIN_DB is set');
   });
 
   // Compose reads what follows the equals sign as the value, a comment included.
   it.each([
     ['the comment .env.example once had in its place', '# Generate: openssl rand -base64 32'],
-    ['one short enough to guess', 'prismos-secret'],
+    ['one short enough to guess', 'pippin-secret'],
   ])('exits in DB mode with a secret that is %s', async (_what, secret) => {
-    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'unused.db')}`);
+    vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'unused.db')}`);
     vi.stubEnv('BETTER_AUTH_SECRET', secret);
     vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
     await expectExit('Generate one: openssl rand -base64 32');
   });
 
   it('exits in DB mode without an auth URL', async () => {
-    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'unused.db')}`);
+    vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'unused.db')}`);
     vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
     vi.stubEnv('BETTER_AUTH_URL', '');
-    await expectExit('BETTER_AUTH_URL is required when PRISMOS_DB is set');
+    await expectExit('BETTER_AUTH_URL is required when PIPPIN_DB is set');
   });
 
   it('exits in DB mode with an auth URL that is not https outside localhost', async () => {
-    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'unused.db')}`);
+    vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'unused.db')}`);
     vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
-    vi.stubEnv('BETTER_AUTH_URL', 'http://prismos.example.com');
+    vi.stubEnv('BETTER_AUTH_URL', 'http://pippin.example.com');
     await expectExit('BETTER_AUTH_URL must be an https URL');
   });
 
   it('warns when a public server does not say which header holds the client address', async () => {
-    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'prismos.db')}`);
+    vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'portfolio.db')}`);
     vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
-    vi.stubEnv('BETTER_AUTH_URL', 'https://prismos.example.com');
-    vi.stubEnv('PRISMOS_OWNER_EMAIL', 'owner@example.test');
-    vi.stubEnv('PRISMOS_TRUSTED_IP_HEADER', '');
+    vi.stubEnv('BETTER_AUTH_URL', 'https://pippin.example.com');
+    vi.stubEnv('PIPPIN_OWNER_EMAIL', 'owner@example.test');
+    vi.stubEnv('PIPPIN_TRUSTED_IP_HEADER', '');
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     await register();
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('PRISMOS_TRUSTED_IP_HEADER is not set'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('PIPPIN_TRUSTED_IP_HEADER is not set'));
 
     warn.mockClear();
-    vi.stubEnv('PRISMOS_TRUSTED_IP_HEADER', 'x-real-ip');
+    vi.stubEnv('PIPPIN_TRUSTED_IP_HEADER', 'x-real-ip');
     await register();
     expect(warn).not.toHaveBeenCalled();
   });
 
   it('migrates the database before the server answers', async () => {
-    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'prismos.db')}`);
+    vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'portfolio.db')}`);
     vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
     vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
-    vi.stubEnv('PRISMOS_OWNER_EMAIL', 'owner@example.test');
+    vi.stubEnv('PIPPIN_OWNER_EMAIL', 'owner@example.test');
     vi.spyOn(console, 'log').mockImplementation(() => {});
 
     await register();
@@ -164,10 +175,10 @@ describe('register', () => {
     // db/client keeps one client per process: close the last test's and load a fresh one.
     (await import('@/db/client')).getDbClient()?.close();
     vi.resetModules();
-    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'race.db')}`);
+    vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'race.db')}`);
     vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
     vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
-    vi.stubEnv('PRISMOS_OWNER_EMAIL', 'owner@example.test');
+    vi.stubEnv('PIPPIN_OWNER_EMAIL', 'owner@example.test');
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const exit = vi.spyOn(process, 'exit').mockImplementation((code) => {
@@ -188,17 +199,17 @@ describe('register', () => {
     vi.resetModules();
     const folder = path.join(dir, 'daily');
     mkdirSync(folder);
-    vi.stubEnv('PRISMOS_DB', `file:${path.join(folder, 'team.db')}`);
+    vi.stubEnv('PIPPIN_DB', `file:${path.join(folder, 'team.db')}`);
     vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
     vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
-    vi.stubEnv('PRISMOS_OWNER_EMAIL', 'owner@example.test');
+    vi.stubEnv('PIPPIN_OWNER_EMAIL', 'owner@example.test');
     vi.spyOn(console, 'log').mockImplementation(() => {});
     await register();
     const { getDbClient } = await import('@/db/client');
     await getDbClient()?.execute("INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt) VALUES ('o', 'Owner', 'owner@example.test', 0, 0, 0)");
 
     // The owner has signed up, so the variable may go.
-    vi.stubEnv('PRISMOS_OWNER_EMAIL', '');
+    vi.stubEnv('PIPPIN_OWNER_EMAIL', '');
     await register();
 
     expect(readdirSync(path.join(folder, 'backups'))).toEqual([expect.stringMatching(/^daily-.*\.db$/)]);
@@ -207,25 +218,25 @@ describe('register', () => {
   it('exits on a database that a newer version has migrated', async () => {
     (await import('@/db/client')).getDbClient()?.close();
     vi.resetModules();
-    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'newer.db')}`);
+    vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'newer.db')}`);
     vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
     vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
-    vi.stubEnv('PRISMOS_OWNER_EMAIL', 'owner@example.test');
+    vi.stubEnv('PIPPIN_OWNER_EMAIL', 'owner@example.test');
     vi.spyOn(console, 'log').mockImplementation(() => {});
     await register();
     const { getDbClient } = await import('@/db/client');
     await getDbClient()?.execute("INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('later', 9999999999999)");
-    await expectExit('This database was last used by a newer PrismOS.');
+    await expectExit('This database was last used by a newer Pippin.');
   });
 
   it('exits on a database with no account and no owner email, after migrating it', async () => {
     (await import('@/db/client')).getDbClient()?.close();
     vi.resetModules();
-    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'ownerless.db')}`);
+    vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'ownerless.db')}`);
     vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
     vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
-    vi.stubEnv('PRISMOS_OWNER_EMAIL', '');
+    vi.stubEnv('PIPPIN_OWNER_EMAIL', '');
     vi.spyOn(console, 'log').mockImplementation(() => {});
-    await expectExit('PRISMOS_OWNER_EMAIL is required until the first account exists');
+    await expectExit('PIPPIN_OWNER_EMAIL is required until the first account exists');
   });
 });

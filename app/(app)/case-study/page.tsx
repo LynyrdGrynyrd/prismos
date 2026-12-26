@@ -5,7 +5,7 @@ import { CaseStudy } from '@/modules/onboarding/ui/CaseStudy';
 import { FLAGSHIP_ID } from '@/modules/onboarding/ui/flagship';
 
 export const metadata: Metadata = {
-  title: 'Case Study | PrismOS',
+  title: 'Case Study | Pippin',
 };
 
 /** The flagship from the static sample data, not the visitor's storage, so it shows at once and never changes. */

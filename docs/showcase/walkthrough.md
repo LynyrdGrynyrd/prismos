@@ -1,10 +1,10 @@
 # Two-minute walkthrough
 
-A script for showing PrismOS to a first-time visitor, on the sample data. Use a fresh browser window at 1440 px wide, so the sample data and its strip show. `e2e/walkthrough.spec.ts` follows these beats by the names in bold: rename a screen or a control and it fails.
+A script for showing Pippin to a first-time visitor, on the sample data. Use a fresh browser window at 1440 px wide, so the sample data and its strip show. `e2e/walkthrough.spec.ts` follows these beats by the names in bold: rename a screen or a control and it fails.
 
 | Time | Screen | Do | Say |
 |-|-|-|-|
-| 0:00 | Landing page | Click **Case Study**. | PrismOS is a free, open-source portfolio tool built on Bob Cooper's published methods. This case study walks one project through Gate 4. |
+| 0:00 | Landing page | Click **Case Study**. | Pippin is a free, open-source portfolio tool built on Bob Cooper's published methods. This case study walks one project through Gate 4. |
 | 0:15 | Case study, then the dashboard | Click **Open the dashboard**. On **Dashboard**, point at **4 projects need a gate review** and the first **Record decision** button. | The dashboard shows what needs a decision this week. Four projects have drifted from their plan, and each decision is recorded right here. |
 | 0:30 | Pipeline | Click **Pipeline** in the sidebar. Tab to the **PI** column header and press Enter twice (highest first). Tab down to the second row, **Halogen-Free Flame-Retardant PA6**, and press Enter. | Productivity index is ECV divided by the money still to spend. Sorting by it shows where the next dollar works hardest. |
 | 0:45 | Project overview | Scroll through **Customer Qualification** and **Gate Reviews**. | Each customer's trials are tracked here, and every gate decision is recorded against its criteria, so the history explains why the project is still funded. |

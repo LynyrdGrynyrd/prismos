@@ -26,7 +26,7 @@ test.describe('localStorage mode (no auth)', () => {
     const response = await page.goto('/nope');
     await page.waitForLoadState('networkidle');
     await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
-    await expect(page).toHaveTitle('Not Found | PrismOS');
+    await expect(page).toHaveTitle('Not Found | Pippin');
     expect(response?.status()).toBe(404);
   });
 });
@@ -99,7 +99,7 @@ test.describe('runtime endpoints', () => {
     expect(response.ok()).toBeTruthy();
     const body = await response.json();
     expect(body.status).toBe('ready');
-    expect(body.app).toBe('prismos');
+    expect(body.app).toBe('pippin');
     expect(body.mode).toBe(isAuthEnabled() ? 'db' : 'localStorage');
     expect(JSON.stringify(body)).not.toMatch(/secret|token|password|key/i);
   });

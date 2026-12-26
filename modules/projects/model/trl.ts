@@ -35,7 +35,7 @@ export const MRL_DESCRIPTIONS = [
 
 /**
  * How many levels MRL trails TRL by, when the gap is 2 or more; otherwise null, as it is
- * when either is not set. The threshold of 2 is a PrismOS convention (owner, 2026-12-09);
+ * when either is not set. The threshold of 2 is a Pippin convention (owner, 2026-12-09);
  * report 28 suggests 3.
  *
  * @see docs/research/28-technology-readiness-levels.md §3.2, the TRL-MRL gap.

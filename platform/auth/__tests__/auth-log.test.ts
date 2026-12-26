@@ -7,17 +7,17 @@ import { inspect } from 'node:util';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { auth as Auth } from '../auth';
 
-const dir = mkdtempSync(path.join(tmpdir(), 'prismos-auth-log-'));
+const dir = mkdtempSync(path.join(tmpdir(), 'pippin-auth-log-'));
 let auth: NonNullable<typeof Auth>;
 const written = () => inspect(output.flatMap((spy) => spy.mock.calls), { depth: 10 });
 const output = (['error', 'warn', 'log'] as const).map((level) => vi.spyOn(console, level));
 
 beforeAll(async () => {
   for (const spy of output) spy.mockImplementation(() => {});
-  vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'auth.db')}`);
+  vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'auth.db')}`);
   vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
   vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
-  vi.stubEnv('PRISMOS_OWNER_EMAIL', 'owner@example.test');
+  vi.stubEnv('PIPPIN_OWNER_EMAIL', 'owner@example.test');
   const { runMigrations } = await import('@/db/migrate');
   await runMigrations();
   auth = (await import('../auth')).auth!;

@@ -152,7 +152,7 @@ export const LEVERAGE: Record<LeverageLevel, { label: string; bullets: readonly 
 /**
  * Table 1's cells, percent. The table's note gives 54.8% as the average probability of success. It is
  * not the cells' mean (40.5%), and it equals NewProd's model constant converted at t(186), 0.33 / 2.73
- * → 54.80%: probably a model output, not an observed base rate (a PrismOS reading; Cooper does not say).
+ * → 54.80%: probably a model output, not an observed base rate (a Pippin reading; Cooper does not say).
  * Do not cite it as a base rate.
  */
 const PC_TABLE_PERCENT: Record<LeverageLevel, Record<ProductAdvantageLevel, number>> = {

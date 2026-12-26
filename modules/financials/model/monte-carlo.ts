@@ -92,7 +92,7 @@ export function buildHistogram(samples: number[], binCount = 30): HistogramBin[]
  *
  * Pc, Pd, and Pv are sampled independently on each iteration using their
  * respective distributions from `config`. This assumes independence between
- * technical and commercial success probabilities, a PrismOS simplification.
+ * technical and commercial success probabilities, a Pippin simplification.
  * If `saleValueDistribution` is provided, S is also sampled; otherwise the
  * deterministic `financials.pv` is used. Pf is sampled at Gate 2 if
  * `pfDistribution` is configured; otherwise `financials.probabilityFeasibilitySuccess`
@@ -103,7 +103,7 @@ export function buildHistogram(samples: number[], binCount = 30): HistogramBin[]
  * @param config - Monte Carlo configuration including distributions and iteration count.
  * @returns MonteCarloResult with sorted samples, histogram, percentiles, and summary stats.
  *
- * The simulation is PrismOS's own design, not a Cooper method: Cooper (2023, IEEE EMR 51(2),
+ * The simulation is Pippin's own design, not a Cooper method: Cooper (2023, IEEE EMR 51(2),
  * sec. 4.4) discusses Monte Carlo only to criticise it. Each sample uses his gate formulas.
  *
  * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High

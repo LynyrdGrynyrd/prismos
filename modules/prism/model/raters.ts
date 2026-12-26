@@ -5,7 +5,7 @@ import type { PrismRater } from '@/modules/projects/model';
 /** The longest name a rater can be given. */
 export const RATER_NAME_MAX = 80;
 
-/** What PrismOS called every first rater before raters had names; stored scorecards still say it. */
+/** What Pippin called every first rater before raters had names; stored scorecards still say it. */
 const OLD_DEFAULT_NAME = 'Primary Rater';
 
 /** The people, in order, without the AI runs, which vote in the AI jury. */

@@ -74,8 +74,8 @@ export function DemoDataBanner() {
         Import
       </Button>
       <a
-        href="/prismos-import-template.csv"
-        download="prismos-import-template.csv"
+        href="/pippin-import-template.csv"
+        download="pippin-import-template.csv"
         className="inline-flex h-7 items-center gap-1 px-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
       >
         <Download className="size-3" aria-hidden="true" />

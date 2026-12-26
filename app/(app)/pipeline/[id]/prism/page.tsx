@@ -4,7 +4,7 @@ import { PrismScoringView } from '@/modules/prism/ui/PrismScoringView';
 
 export const metadata: Metadata = {
   // PRISM, or SPARK for an AI-adoption project: the server cannot tell which.
-  title: 'Project Scoring | PrismOS',
+  title: 'Project Scoring | Pippin',
 };
 
 export default async function PrismScoringPage({

@@ -18,7 +18,7 @@ let close: () => void;
 
 /** A database at the current schema, as a first DB-mode boot finds it. */
 async function openCurrentDatabase() {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prismos-first-boot-'));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pippin-first-boot-'));
   const client = createClient({ url: `file:${path.join(dir, 'current.db')}` });
   const db = drizzle(client, { schema: dbSchema });
   await migrate(db, { migrationsFolder: path.resolve(process.cwd(), 'drizzle') });

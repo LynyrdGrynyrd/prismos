@@ -10,7 +10,7 @@ test.describe('Case study', () => {
     await page.goto('/');
     await page.getByRole('link', { name: 'Case Study' }).click();
     await expect(page).toHaveURL(/\/case-study$/);
-    await expect(page).toHaveTitle('Case Study | PrismOS');
+    await expect(page).toHaveTitle('Case Study | Pippin');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Case Study: Halogen-Free Flame-Retardant PA6');
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(page.getByText('ECV (Gate 4)', { exact: true }).locator('xpath=following-sibling::dd[1]')).toHaveText('$8.3M');

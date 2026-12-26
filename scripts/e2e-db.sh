@@ -24,7 +24,7 @@ export PLAYWRIGHT_BASE_URL="http://localhost:$port"
 
 npm run build
 node scripts/standalone-assets.mjs
-PRISMOS_DB="file:$dir/e2e.db" BETTER_AUTH_SECRET="$(openssl rand -base64 32)" PRISMOS_OWNER_EMAIL=owner@example.test \
+PIPPIN_DB="file:$dir/e2e.db" BETTER_AUTH_SECRET="$(openssl rand -base64 32)" PIPPIN_OWNER_EMAIL=owner@example.test \
   HOSTNAME=localhost PORT=$port node .next/standalone/server.js > "$dir/server.log" 2>&1 &
 server=$!
 

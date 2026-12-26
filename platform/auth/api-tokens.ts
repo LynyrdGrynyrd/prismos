@@ -9,7 +9,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** How long a token may work, in days. */
 export const TOKEN_DAYS = [30, 90, 365] as const;
 
-/** The most tokens one member keeps, and the calls one token may make in a minute (PrismOS conventions). */
+/** The most tokens one member keeps, and the calls one token may make in a minute (Pippin conventions). */
 export const TOKENS_PER_MEMBER = 20;
 export const CALLS_PER_MINUTE = 60;
 const MINUTE_MS = 60_000;
@@ -24,7 +24,7 @@ const hash = (token: string) => createHash('sha256').update(token).digest('hex')
  */
 export async function createApiToken(db: Db, userId: string, { name, days }: z.output<typeof NewTokenSchema>, now = Date.now()) {
   if ((await listApiTokens(db, userId)).length >= TOKENS_PER_MEMBER) return null;
-  const token = `prismos_${randomBytes(32).toString('base64url')}`;
+  const token = `pippin_${randomBytes(32).toString('base64url')}`;
   const row = { id: randomUUID(), name, createdAt: now, expiresAt: now + days * DAY_MS };
   await db.insert(apiTokens).values({ ...row, userId, tokenHash: hash(token) });
   return { ...row, token };
@@ -52,7 +52,7 @@ export async function revokeApiToken(db: Db, userId: string, id: string): Promis
  * so calls at the same moment cannot share a place.
  */
 export async function countApiCall(db: Db, authorization: string | null, now = Date.now()): Promise<'ok' | 'unknown' | { retryAfter: number }> {
-  const token = /^Bearer (prismos_[\w-]{43})$/i.exec(authorization ?? '')?.[1];
+  const token = /^Bearer (pippin_[\w-]{43})$/i.exec(authorization ?? '')?.[1];
   if (token === undefined) return 'unknown';
   const over = sql`${apiTokens.windowStart} <= ${now - MINUTE_MS}`;
   const [used] = await db

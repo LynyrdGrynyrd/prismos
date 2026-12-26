@@ -25,7 +25,7 @@ const FILES = /static\/(?:chunks|media)\/[\w.~-]+\.(?:js|css|woff2)/g;
 const PATIENCE_MS = 4_000;
 
 const NO_COPY = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Offline | PrismOS</title><style>:root{color-scheme:light dark}body{font:1rem/1.5 system-ui,sans-serif;max-width:32rem;margin:20vh auto;padding:0 1.5rem}</style></head>
+<title>Offline | Pippin</title><style>:root{color-scheme:light dark}body{font:1rem/1.5 system-ui,sans-serif;max-width:32rem;margin:20vh auto;padding:0 1.5rem}</style></head>
 <body><main><h1>You are offline</h1><p>This page is not saved in this browser. <a href="/dashboard">Open the dashboard</a></p></main></body></html>`;
 
 /** Saves a page of this build. The answer is its text, or null for a redirect, an error or another build. */

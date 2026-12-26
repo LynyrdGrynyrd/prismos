@@ -31,7 +31,7 @@ const problem = (description: string) => ({ description, content: { 'application
 export function openApi(version: string) {
   return {
     openapi: '3.1.0',
-    info: { title: 'PrismOS', version, description: 'Read-only. A figure that does not exist yet is null, with the reason beside it.' },
+    info: { title: 'Pippin', version, description: 'Read-only. A figure that does not exist yet is null, with the reason beside it.' },
     servers: [{ url: '/api/v1' }],
     security: [{ token: [] }],
     components: { securitySchemes: { token: { type: 'http', scheme: 'bearer', description: 'A token from Settings, API' } } },

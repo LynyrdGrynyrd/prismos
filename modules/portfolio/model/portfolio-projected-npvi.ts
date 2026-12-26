@@ -5,7 +5,7 @@
  *
  * Cooper publishes NPVI as a HISTORICAL metric over launched products
  * (`calculateNpvi`/`calculatePortfolioNpvi`). This forward-looking variant is a
- * **[PrismOS-original]** extension — useful as a leading indicator of pipeline
+ * **[Pippin-original]** extension — useful as a leading indicator of pipeline
  * vitality before launches happen, but NOT a Cooper-published formula. UI must
  * label it clearly to avoid Cooper-attribution drift.
  *

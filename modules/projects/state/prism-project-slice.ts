@@ -26,7 +26,7 @@ function withDerivedFinancials(project: PrismProject): PrismProject {
 // ---------------------------------------------------------------------------
 
 export interface PrismProjectSlice {
-  /** PrismOS projects (authoritative model). */
+  /** Pippin projects (authoritative model). */
   prismProjects: PrismProject[];
 
   /** Load the projects, the ideas and the portfolio with its settings through the DAL. */

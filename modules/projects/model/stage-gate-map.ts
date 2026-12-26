@@ -24,7 +24,7 @@ interface VariantMap {
 
 /**
  * The stage-to-gate map per process variant. Full is Cooper's five gates. Cooper names Lite's
- * Gate 3; the Lite set {1, 3, 5}, the XPress set {1, 3} and the TD stage fit are PrismOS
+ * Gate 3; the Lite set {1, 3, 5}, the XPress set {1, 3} and the TD stage fit are Pippin
  * readings (docs/specs/gates.md, G-02).
  *
  * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. (Lite, XPress and the technology-development process).

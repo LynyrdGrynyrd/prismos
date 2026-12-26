@@ -147,12 +147,12 @@ export const DEFAULT_PS_MODEL: PsModelConfig = {
  * Standard deviation threshold for PRISM debate zone highlighting.
  * When σ > 1.5 on a criterion, that criterion is flagged for discussion.
  *
- * PrismOS convention — NOT specified numerically by Cooper.
+ * Pippin convention — NOT specified numerically by Cooper.
  * Cooper says "high standard deviation items" become the discussion agenda.
  */
 export const DEBATE_ZONE_THRESHOLD = 1.5;
 
-/** Ps bands: a PrismOS convention on the Ps scale, not Cooper's (his gate cut-off is on the PRISM score, 65). */
+/** Ps bands: a Pippin convention on the Ps scale, not Cooper's (his gate cut-off is on the PRISM score, 65). */
 export const PS_HIGH_FROM = 60;
 export const PS_MODERATE_FROM = 40;
 

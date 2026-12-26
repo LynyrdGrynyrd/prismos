@@ -16,7 +16,7 @@ import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { useStore } from '@/composition/store';
 import { DalHttpError, setDAL, StorageFullError } from '@/composition/store/dal-provider';
 import { noteUnreadRecords } from '@/composition/data/unread-records';
-import { PRISMOS_KEYS } from '@/platform/storage/client-storage';
+import { STORED_KEYS } from '@/platform/storage/client-storage';
 import { DEFAULT_PORTFOLIO_SETTINGS, portfolioAnalytics } from '@/modules/portfolio/model';
 
 
@@ -128,13 +128,13 @@ const EVERY_OTHER_ENTITY = {
   ],
 };
 const CSV_FILE = new File(
-  [fs.readFileSync(path.resolve(process.cwd(), 'public/prismos-import-template.csv'), 'utf-8')],
+  [fs.readFileSync(path.resolve(process.cwd(), 'public/pippin-import-template.csv'), 'utf-8')],
   'projects.csv',
   { type: 'text/csv' },
 );
 
 function storedKeys(): Record<string, string | null> {
-  return Object.fromEntries(PRISMOS_KEYS.map((key) => [key, window.localStorage.getItem(key)]));
+  return Object.fromEntries(STORED_KEYS.map((key) => [key, window.localStorage.getItem(key)]));
 }
 
 async function loadStore(): Promise<void> {
@@ -405,7 +405,7 @@ describe('replace-all actions', () => {
     await user.click(screen.getByTestId('export-csv-btn'));
     await user.click(screen.getByTestId('export-json-btn'));
 
-    await waitFor(() => expect(names).toEqual(['prismos-projects-2026-12-14.csv', 'prismos-export-2026-12-14.json']));
+    await waitFor(() => expect(names).toEqual(['pippin-projects-2026-12-14.csv', 'pippin-export-2026-12-14.json']));
   });
 
   it('counts stored records that no page has loaded yet', async () => {
@@ -897,7 +897,7 @@ describe('while part of the data could not be read', () => {
 });
 
 describe('what an import dialog lists', () => {
-  const template = fs.readFileSync(path.resolve(process.cwd(), 'public/prismos-import-template.csv'), 'utf-8');
+  const template = fs.readFileSync(path.resolve(process.cwd(), 'public/pippin-import-template.csv'), 'utf-8');
   const csv = (change: (text: string) => string) => new File([change(template)], 'projects.csv', { type: 'text/csv' });
 
   beforeEach(async () => {

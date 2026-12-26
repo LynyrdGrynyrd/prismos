@@ -52,10 +52,10 @@ describe('ProjectHeader', () => {
   });
 
   it.each([
-    ['overview', 'Clear Barrier Film | PrismOS'],
-    ['prism', 'Clear Barrier Film · PRISM | PrismOS'],
-    ['financials', 'Clear Barrier Film · Financials | PrismOS'],
-    ['one-pager', 'Clear Barrier Film · One-pager | PrismOS'],
+    ['overview', 'Clear Barrier Film | Pippin'],
+    ['prism', 'Clear Barrier Film · PRISM | Pippin'],
+    ['financials', 'Clear Barrier Film · Financials | Pippin'],
+    ['one-pager', 'Clear Barrier Film · One-pager | Pippin'],
   ] as const)('names the project in the tab title on %s', (current, title) => {
     render(<ProjectHeader project={PROJECT} current={current} />);
     expect(document.title).toBe(title);
@@ -63,28 +63,28 @@ describe('ProjectHeader', () => {
 
   it('names SPARK in the tab title of an AI tool', () => {
     render(<ProjectHeader project={{ ...PROJECT, trackType: 'ai-adoption' }} current="prism" />);
-    expect(document.title).toBe('Clear Barrier Film · SPARK | PrismOS');
+    expect(document.title).toBe('Clear Barrier Film · SPARK | Pippin');
   });
 
   it("keeps the project's title when the route's own arrives after it, as on a reload or in a new tab", async () => {
-    document.title = 'Project Detail | PrismOS';
+    document.title = 'Project Detail | Pippin';
     // The browser drops the double space, so the title it gives back is not the one set.
     render(<ProjectHeader project={{ ...PROJECT, name: 'Clear  Barrier Film' }} current="overview" />);
-    document.querySelector('title')!.textContent = 'Project Detail | PrismOS';
-    await waitFor(() => expect(document.title).toBe('Clear Barrier Film | PrismOS'));
+    document.querySelector('title')!.textContent = 'Project Detail | Pippin';
+    await waitFor(() => expect(document.title).toBe('Clear Barrier Film | Pippin'));
   });
 
   it('leaves the title to the next page once the address has moved on', async () => {
     window.history.replaceState(null, '', '/pipeline/proj-1');
     render(<ProjectHeader project={PROJECT} current="overview" />);
     window.history.replaceState(null, '', '/pipeline');
-    document.title = 'Pipeline | PrismOS';
+    document.title = 'Pipeline | Pippin';
     await new Promise((resolve) => setTimeout(resolve));
-    expect(document.title).toBe('Pipeline | PrismOS');
+    expect(document.title).toBe('Pipeline | Pippin');
   });
 
   it('titles a missing project as not found', () => {
     render(<ProjectNotFound />);
-    expect(document.title).toBe('Project not found | PrismOS');
+    expect(document.title).toBe('Project not found | Pippin');
   });
 });

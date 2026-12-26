@@ -1,6 +1,6 @@
-# PrismOS agent guide
+# Pippin agent guide
 
-PrismOS is an open-source (MIT) portfolio tool built on Bob Cooper's published frameworks: PRISM scoring, gate-specific ECV, the stage-gate process and strategic buckets. Next.js 16 App Router, React 19, TypeScript strict, Zustand + Immer, Zod 4, Tailwind 4 with shadcn/ui, Vitest, Playwright. This file is the one guide for every agent; `CLAUDE.md` imports it.
+Pippin is an open-source (MIT) portfolio tool built on Bob Cooper's published frameworks: PRISM scoring, gate-specific ECV, the stage-gate process and strategic buckets. Next.js 16 App Router, React 19, TypeScript strict, Zustand + Immer, Zod 4, Tailwind 4 with shadcn/ui, Vitest, Playwright. This file is the one guide for every agent; `CLAUDE.md` imports it.
 
 ## Read next
 
@@ -38,7 +38,7 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
   | 1 | `null`: too early, the PRISM scorecard stands alone |
 
   `Pt = Pd × Pv` and `Ps = Pc × Pt`. `ecv` is `number | null`: null at Gate 1, without a cash flow, once launched (Post-Launch), and for AI adoption. Say why with `noEcvReason`, and never show $0.
-  Cooper prints the Gate 2 payoff term without `Pf`; PrismOS applies it (owner's ruling, 2026-12-15). A screen that prints the Gate 2 formula shows `GATE_2_PAYOFF_NOTE` (`modules/financials/model/financial-calculator.ts`).
+  Cooper prints the Gate 2 payoff term without `Pf`; Pippin applies it (owner's ruling, 2026-12-15). A screen that prints the Gate 2 formula shows `GATE_2_PAYOFF_NOTE` (`modules/financials/model/financial-calculator.ts`).
 - **AI-adoption projects have no ECV.** Derive a stored project's financials with `deriveFinancials` (`modules/projects/model/project-lifecycle.ts`): for `trackType` ai-adoption it keeps PV and sets ECV null with no PI, at every gate, since Cooper publishes no RAPID formula. Say `AI_ADOPTION_NO_ECV` where the ECV would show.
 - **Pc is not Ps.** Pc (`probabilityCommercialSuccess`) is an ECV input. Ps (`probabilityOverallSuccess`) is derived. Putting PRISM's Ps where Pc belongs doubles the error in ECV.
 - **Only money still ahead counts.** ECV and PI use `costsAhead` (`modules/financials/model/costs-ahead.ts`): each cost the gate's formula counts, less what its stage has spent (`actualCostByStage`). `PI = ECV / resourcesRemaining`, and in dollars `resourcesRemaining` is derived from the same costs, never typed. A plan agreed at a gate compares with `beforeSpending`, or a project would look better the more it spent. A cost of 0 is blank unless `zeroCosts` names it: read one with `enteredCost`, write it with `withCost`, and say which are missing with `missingCosts` (`modules/projects/model/pi-ranking.ts`), since the ECV counts a blank one as free.
@@ -115,6 +115,7 @@ Bundled code must be MIT-compatible: MIT, ISC, BSD, Apache-2.0, Unlicense or CC0
 ## Must never happen
 
 - **Report 09 is never committed.** It is gitignored. Before every commit, run `git status --short | grep 09-competitive` and expect no output.
+- **The first name stays in stored data.** The app was called PrismOS until 0.9.0. The browser's storage keys, the marks `prismos-demo-seeded` and `prismos-migration-done`, and the `_type` in a backup file keep that name for good, or people would lose sight of their portfolios. `composition/data/__tests__/first-name.test.ts` holds them. The repository's address keeps it until the owner renames it.
 - **Trademarks.** "Stage-Gate" is a registered trademark: write "stage-gate process" in lowercase, and keep it out of product names. ITONICS sells "ITONICS Prism"; never imply any link to it.
 - **Secrets** (`.env*`, auth secrets, database URLs) stay out of the repo and out of logs.
 

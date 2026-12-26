@@ -27,7 +27,7 @@ describe('MfaSetupDialog', () => {
     mockToastError.mockReset();
     mockToastSuccess.mockReset();
     mockEnable.mockResolvedValue({
-      data: { method: 'totp', totpURI: 'otpauth://totp/PrismOS?secret=JBSWY3DPEHPK3PXP' },
+      data: { method: 'totp', totpURI: 'otpauth://totp/Pippin?secret=JBSWY3DPEHPK3PXP' },
       error: null,
     });
   });
@@ -69,7 +69,7 @@ describe('MfaSetupDialog', () => {
   // Better Auth returns the backup codes when two-factor is enabled; verifying returns none.
   it('shows the backup codes from enabling once the code is verified', async () => {
     mockEnable.mockResolvedValue({
-      data: { method: 'totp', totpURI: 'otpauth://totp/PrismOS?secret=JBSWY3DPEHPK3PXP', backupCodes: ['abcde-12345', 'fghij-67890'] },
+      data: { method: 'totp', totpURI: 'otpauth://totp/Pippin?secret=JBSWY3DPEHPK3PXP', backupCodes: ['abcde-12345', 'fghij-67890'] },
       error: null,
     });
     mockVerifyTotp.mockResolvedValue({ data: { token: 'session-token', user: {} }, error: null });
@@ -114,7 +114,7 @@ describe('MfaSetupDialog', () => {
   // A self-hosted install has no support desk.
   it('names a real next step when no backup codes came back', async () => {
     mockEnable.mockResolvedValue({
-      data: { method: 'totp', totpURI: 'otpauth://totp/PrismOS?secret=JBSWY3DPEHPK3PXP', backupCodes: [] },
+      data: { method: 'totp', totpURI: 'otpauth://totp/Pippin?secret=JBSWY3DPEHPK3PXP', backupCodes: [] },
       error: null,
     });
     mockVerifyTotp.mockResolvedValue({ data: { token: 'session-token', user: {} }, error: null });
@@ -160,7 +160,7 @@ describe('MfaSetupDialog', () => {
   // The codes are shown once, so only an explicit Done (or the close button) ends the step.
   it('keeps the backup codes open on Escape and a click outside, and closes on Done', async () => {
     mockEnable.mockResolvedValue({
-      data: { method: 'totp', totpURI: 'otpauth://totp/PrismOS?secret=JBSWY3DPEHPK3PXP', backupCodes: ['abcde-12345'] },
+      data: { method: 'totp', totpURI: 'otpauth://totp/Pippin?secret=JBSWY3DPEHPK3PXP', backupCodes: ['abcde-12345'] },
       error: null,
     });
     mockVerifyTotp.mockResolvedValue({ data: { token: 'session-token', user: {} }, error: null });

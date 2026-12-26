@@ -3,7 +3,7 @@
  * (ProjectCanvas) and the gate review form and history read it.
  *
  * Source of truth for commercial+full: the table below, from the Phase 2 specification.
- * Source for variants (lite/xpress/TD): PrismOS-interpreted compression of the Full schema —
+ * Source for variants (lite/xpress/TD): Pippin-interpreted compression of the Full schema —
  * Cooper has not published exact per-variant requirement tables. See docs/research/03-stage-gate-process.md.
  */
 
@@ -65,7 +65,7 @@ export const CANVAS_GATE_REQUIREMENTS: Readonly<Record<1 | 2 | 3 | 4 | 5, readon
 
 /**
  * Lite (gates 1, 3, 5, numbered as in the full process; `modules/projects/model/stage-gate-map.ts`).
- * PrismOS interpretation: G1 = idea screen, G3 = combined scoping+business case,
+ * Pippin interpretation: G1 = idea screen, G3 = combined scoping+business case,
  * G5 = combined development+testing.
  */
 const LITE_GATE_1: RequiredField[] = GATE_1_FIELDS;

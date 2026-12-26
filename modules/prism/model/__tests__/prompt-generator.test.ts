@@ -230,7 +230,7 @@ describe('the AI scores on its own against one cut-off', () => {
     expect(prompt).toContain('Development Cost (D)');
   });
 
-  it('asks for neither a total nor Ps: PrismOS computes them from the sub-factor scores', () => {
+  it('asks for neither a total nor Ps: Pippin computes them from the sub-factor scores', () => {
     expect(prompt).not.toContain('**Total PRISM Score:**');
     expect(prompt).not.toContain('**Ps (Overall Success Probability):**');
   });

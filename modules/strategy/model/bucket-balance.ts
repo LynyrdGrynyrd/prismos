@@ -1,6 +1,6 @@
 /**
  * Pipeline Balance: one 0-1 score for how closely each strategic bucket's
- * share of resources remaining tracks its target. The score is a PrismOS
+ * share of resources remaining tracks its target. The score is a Pippin
  * convention; Cooper names bucket drift from target as a portfolio signal but
  * gives no single score, and so no mark to hold one against.
  *

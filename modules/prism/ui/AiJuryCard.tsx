@@ -122,7 +122,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
       className="@container"
       title={title}
       subtitle="PRISM total score, out of 100"
-      notes={`One vote per model: its latest run scored on every sub-factor. A model agrees when it is less than ${JURY_AGREEMENT_BAND} points from the median model, and a team gap of ${JURY_GAP_FLAG} points or more is flagged (PrismOS conventions). The line at ${PRISM_GATE_CUTOFF} is the gate cut-off Cooper reports. ${PS_DISCLAIMER}`}
+      notes={`One vote per model: its latest run scored on every sub-factor. A model agrees when it is less than ${JURY_AGREEMENT_BAND} points from the median model, and a team gap of ${JURY_GAP_FLAG} points or more is flagged (Pippin conventions). The line at ${PRISM_GATE_CUTOFF} is the gate cut-off Cooper reports. ${PS_DISCLAIMER}`}
       {...(jury.votes.length >= 2 && {
         table: {
           columns: [{ label: 'Rater' }, { label: 'Total', numeric: true }],

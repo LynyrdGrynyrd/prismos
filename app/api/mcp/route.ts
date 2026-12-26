@@ -9,7 +9,7 @@ import { version } from '@/package.json';
 /** A question is a tool's name and a few words. */
 const BODY_LIMIT = 64 * 1024;
 
-/** The same tools `prismos-mcp.mjs` offers over an export, over the team's own data. Nothing is kept between calls. */
+/** The same tools `pippin-mcp.mjs` offers over an export, over the team's own data. Nothing is kept between calls. */
 const mcp = createMcpHandler(() => portfolioServer(() => readPortfolio(routeDal()!), version));
 
 export async function POST(req: Request) {

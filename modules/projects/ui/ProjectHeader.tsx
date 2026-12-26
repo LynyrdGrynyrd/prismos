@@ -19,12 +19,12 @@ export type ProjectPage = (typeof PAGES)[number]['key'];
 
 /**
  * Names the browser tab. The route's metadata cannot: projects load in the browser, so every project
- * page would be "Project Detail | PrismOS" alike. On a full load React hydrates that metadata
+ * page would be "Project Detail | Pippin" alike. On a full load React hydrates that metadata
  * after this effect and writes it over the name, so the name goes back while the page is at its address.
  */
 export function useDocumentTitle(title: string) {
   useEffect(() => {
-    const name = `${title} | PrismOS`;
+    const name = `${title} | Pippin`;
     const { pathname } = window.location;
     document.title = name;
     // Read back: the browser drops double spaces, and a name that never matched would be set for ever.

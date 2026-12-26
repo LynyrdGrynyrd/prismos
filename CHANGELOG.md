@@ -1,9 +1,23 @@
 # Changelog
 
-All notable changes to PrismOS are documented here.
+All notable changes to Pippin are documented here. Until 0.9.0 it was called PrismOS, and the entries below that version still say so.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [0.9.0] — Unreleased
+
+### Changed
+
+- **PrismOS is now called Pippin.** Your data stays where it is: the browser keeps it under the same hidden names, at the same address, and every backup file you have still opens. New ones are named `pippin-export-<date>.json`.
+- The MCP server's file is `pippin-mcp.mjs`. It finds exports of either name, and answers from the newest.
+- For a team server: every setting that began with `PRISMOS_` begins with `PIPPIN_`, and tokens begin with `pippin_`. The Compose service is `app`, its volume `data`, and the database `/data/portfolio.db`. A server that is given `PRISMOS_DB` stops and says so. The Docker image is `ghcr.io/lynyrdgrynyrd/pippin`.
+
+### Fixed
+
+- On Netlify, a shared link's card names the site's own address without a setting.
 
 ---
 

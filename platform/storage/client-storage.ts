@@ -38,8 +38,11 @@ export const STORAGE_NOTICE_KEY = 'prismos-storage-notice-dismissed';
 /** Per-browser data that Clear All and Start Fresh also remove. */
 export const BROWSER_DATA_KEYS = [REVIEWER_NAME_KEY, LEGACY_ANALYTICS_KEY, GATE_DRAFTS_KEY] as const;
 
-/** Every localStorage key PrismOS uses. A test fails when the source names a prismos- key missing here. */
-export const PRISMOS_KEYS = [
+/**
+ * Every localStorage key Pippin uses. They keep the app's first name, since browsers hold people's data
+ * under it. A test fails when the source names a key missing here.
+ */
+export const STORED_KEYS = [
   ...SHARED_DATA_KEYS,
   ...BROWSER_DATA_KEYS,
   PREVIOUS_DATA_KEY,
@@ -51,7 +54,7 @@ export const PRISMOS_KEYS = [
 ] as const;
 
 /** Called at sign-out. */
-export function clearSharedPrismosData(): void {
+export function clearSharedData(): void {
   if (typeof window === 'undefined') return;
 
   for (const key of SHARED_DATA_KEYS) {

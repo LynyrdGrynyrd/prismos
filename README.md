@@ -1,15 +1,15 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/LynyrdGrynyrd/prismos/actions/workflows/ci.yml/badge.svg)](https://github.com/LynyrdGrynyrd/prismos/actions/workflows/ci.yml)
 
-# PrismOS
+# Pippin
 
 **Run your new-product gate meetings on numbers everyone can check.** Score each project, see what it is worth at its gate, record the decision and print one page. Free, MIT-licensed, no account.
 
 **[Open the live app](https://prism-os.netlify.app)**. It starts with a fictional specialty-materials portfolio, and everything you enter stays in your browser.
 
-![PrismOS dashboard](docs/screenshots/prismos-02-dashboard.png)
+![Pippin dashboard](docs/screenshots/pippin-02-dashboard.png)
 
-PrismOS implements Dr. Robert G. Cooper's published methods: PRISM scoring (RTM 2025), gate-specific Expected Commercial Value (IEEE EMR 2023), Strategic Buckets (2001) and the stage-gate process. Every Cooper formula in the code names its source paper, and the 📖 beside a metric shows it. Where PrismOS goes beyond Cooper, it says so.
+Pippin implements Dr. Robert G. Cooper's published methods: PRISM scoring (RTM 2025), gate-specific Expected Commercial Value (IEEE EMR 2023), Strategic Buckets (2001) and the stage-gate process. Every Cooper formula in the code names its source paper, and the 📖 beside a metric shows it. Where Pippin goes beyond Cooper, it says so.
 
 ## What it does
 
@@ -24,15 +24,15 @@ PrismOS implements Dr. Robert G. Cooper's published methods: PRISM scoring (RTM 
 ## Run it yourself
 
 ```bash
-git clone https://github.com/LynyrdGrynyrd/prismos.git
-cd prismos
+git clone https://github.com/LynyrdGrynyrd/prismos.git pippin
+cd pippin
 npm install
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000). There is no database and no key to set up. Node 22.22.2 or a later 22, 24.15 or a later 24, or 26 and up.
 
-To deploy your own copy, point Netlify at a fork (`netlify.toml` is ready), or run the Docker image in [docs/self-hosting.md](docs/self-hosting.md). Releases from 0.6.0 on carry a ready-made image for Intel, AMD and ARM machines.
+To deploy your own copy, point Netlify at a fork (`netlify.toml` is ready), or run the Docker image in [docs/self-hosting.md](docs/self-hosting.md). Each release carries a ready-made image for Intel, AMD and ARM machines.
 
 Claude and other AI agents can answer questions about a portfolio you export: [docs/mcp.md](docs/mcp.md).
 
@@ -58,7 +58,7 @@ Next.js 16, React 19, TypeScript (strict), Zustand with Immer, Zod 4, Tailwind 4
 - Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
 - Cooper, R.G., Edgett, S.J. and Kleinschmidt, E.J. (2001). *Portfolio Management for New Products*.
 
-The method pages list the rest. PrismOS is not affiliated with, endorsed by, or connected to Dr. Robert G. Cooper, Stage-Gate International, or ITONICS.
+The method pages list the rest. Pippin is not affiliated with, endorsed by, or connected to Dr. Robert G. Cooper, Stage-Gate International, or ITONICS.
 
 ## License
 

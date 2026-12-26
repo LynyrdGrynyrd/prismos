@@ -8,7 +8,7 @@ import { portfolioServer } from './server';
 // Standard output carries the protocol, so every message to a person goes to standard error.
 const place = process.argv[2];
 if (place === undefined) {
-  console.error('Usage: node prismos-mcp.mjs <a PrismOS export, or the folder you save exports in>');
+  console.error('Usage: node pippin-mcp.mjs <a Pippin export, or the folder you save exports in>');
   process.exit(1);
 }
 const source = path.resolve(place);

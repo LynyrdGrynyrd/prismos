@@ -1,5 +1,5 @@
-// The docker-smoke CI job's check, run inside the PrismOS container:
-//   docker compose exec -T prismos node --input-type=module - <seed|check> < scripts/docker-smoke.mjs
+// The docker-smoke CI job's check, run inside the Pippin container:
+//   docker compose exec -T app node --input-type=module - <seed|check> < scripts/docker-smoke.mjs
 // seed signs up the owner and creates a project; check, after a restart, signs in and finds it.
 const phase = process.argv[2];
 if (phase !== 'seed' && phase !== 'check') throw new Error(`Unknown phase ${String(phase)}: use seed or check`);

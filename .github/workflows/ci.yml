@@ -100,7 +100,7 @@ jobs:
     env:
       # The address people type: Caddy's, as docs/self-hosting.md sets it up.
       BETTER_AUTH_URL: https://localhost
-      PRISMOS_OWNER_EMAIL: owner@example.test
+      PIPPIN_OWNER_EMAIL: owner@example.test
     steps:
       - uses: actions/checkout@v7
       - name: Generate a throwaway auth secret
@@ -109,25 +109,25 @@ jobs:
           echo "::add-mask::$secret"
           echo "BETTER_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
       - name: Build and start the image
-        run: docker compose up -d --build --wait --wait-timeout 300 prismos
+        run: docker compose up -d --build --wait --wait-timeout 300 app
       - name: Sign up the owner and create a project
-        run: docker compose exec -T prismos node --input-type=module - seed < scripts/docker-smoke.mjs
+        run: docker compose exec -T app node --input-type=module - seed < scripts/docker-smoke.mjs
       - name: Restart, then find the project
         run: |
-          docker compose restart prismos
-          docker compose up -d --wait --wait-timeout 120 prismos
-          docker compose exec -T prismos node --input-type=module - check < scripts/docker-smoke.mjs
+          docker compose restart app
+          docker compose up -d --wait --wait-timeout 120 app
+          docker compose exec -T app node --input-type=module - check < scripts/docker-smoke.mjs
       - name: Sign in through Caddy and HTTPS, as a browser does
         run: |
           docker compose up -d caddy
           scripts/https-smoke.sh
       - name: Back up and restore, as docs/self-hosting.md says
         run: |
-          docker compose exec -T prismos node team-admin.mjs backup > copy.db
-          docker compose stop prismos
-          docker compose run --rm -T --no-deps prismos node team-admin.mjs restore < copy.db
-          docker compose up -d --wait --wait-timeout 120 prismos
-          docker compose exec -T prismos node --input-type=module - check < scripts/docker-smoke.mjs
+          docker compose exec -T app node team-admin.mjs backup > copy.db
+          docker compose stop app
+          docker compose run --rm -T --no-deps app node team-admin.mjs restore < copy.db
+          docker compose up -d --wait --wait-timeout 120 app
+          docker compose exec -T app node --input-type=module - check < scripts/docker-smoke.mjs
       - name: Container logs
         if: failure()
         run: docker compose logs

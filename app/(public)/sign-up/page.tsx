@@ -9,7 +9,7 @@ import { isOwnerSignUpOpen } from '@/platform/auth/owner-sign-up';
 import { RefusalCard } from '@/platform/auth/ui/RefusalCard';
 import { SignUpForm } from '@/platform/auth/ui/SignUpForm';
 
-export const metadata: Metadata = { title: 'Create Account | PrismOS' };
+export const metadata: Metadata = { title: 'Create Account | Pippin' };
 
 /**
  * The owner's first account, or an invite link `/sign-up?token=…`. A bad token, or no token

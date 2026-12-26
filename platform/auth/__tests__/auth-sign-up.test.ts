@@ -23,14 +23,14 @@ vi.mock('../invites', async (importOriginal) => {
 });
 
 // DB mode against a throwaway SQLite file, migrated the way register() (instrumentation.ts) migrates a deployment.
-const dir = mkdtempSync(path.join(tmpdir(), 'prismos-auth-'));
+const dir = mkdtempSync(path.join(tmpdir(), 'pippin-auth-'));
 let auth: NonNullable<typeof Auth>;
 
 beforeAll(async () => {
-  vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'auth.db')}`);
+  vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'auth.db')}`);
   vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
   vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
-  vi.stubEnv('PRISMOS_OWNER_EMAIL', 'First@Example.test');
+  vi.stubEnv('PIPPIN_OWNER_EMAIL', 'First@Example.test');
   const { runMigrations } = await import('@/db/migrate');
   await runMigrations();
   const mod = await import('../auth');
@@ -71,7 +71,7 @@ describe('sign-up in DB mode', () => {
         (error: { statusCode: number; body: unknown }) => [error.statusCode, error.body],
       );
     expect(await refusal('first@example.test')).toEqual(await refusal('nobody@example.test'));
-    const forged = new Headers({ 'x-prismos-invite': 'made-up' });
+    const forged = new Headers({ 'x-invite': 'made-up' });
     expect(await refusal('first@example.test', forged)).toEqual(await refusal('nobody@example.test', forged));
   });
 
@@ -80,13 +80,13 @@ describe('sign-up in DB mode', () => {
     const { createInvite } = await import('../invites');
     const invite = await createInvite(getDb()!, 'viewer', null);
     await expect(
-      auth.api.signUpEmail({ body: { ...body('short@example.test'), password: 'elevenchars' }, headers: new Headers({ 'x-prismos-invite': invite.token }) }),
+      auth.api.signUpEmail({ body: { ...body('short@example.test'), password: 'elevenchars' }, headers: new Headers({ 'x-invite': invite.token }) }),
     ).rejects.toMatchObject({ statusCode: 400 });
   });
 
   // After the owner, an account comes only through a director's invite link.
   describe('through an invite', () => {
-    const withInvite = (token: string) => new Headers({ 'x-prismos-invite': token });
+    const withInvite = (token: string) => new Headers({ 'x-invite': token });
 
     it('takes the role the invite names, and the invite records who used it', async () => {
       const { getDb } = await import('@/db/client');

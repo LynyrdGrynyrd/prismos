@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { BrandMark } from '@/shared/components/BrandMark';
 
 export const metadata: Metadata = {
-  title: 'Not Found | PrismOS',
+  title: 'Not Found | Pippin',
 };
 
 /** Outside the app shell, so it brings its own landmarks: the brand, and the main the skip link targets. */
@@ -13,7 +13,7 @@ export default function NotFound() {
       <header className="flex h-14 items-center border-b px-4">
         <Link href="/" className="flex items-center gap-2">
           <BrandMark className="h-7 w-7" />
-          <span className="text-lg font-bold text-foreground">PrismOS</span>
+          <span className="text-lg font-bold text-foreground">Pippin</span>
         </Link>
       </header>
       <main id="main-content" className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">

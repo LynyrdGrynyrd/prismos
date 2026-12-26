@@ -1,5 +1,5 @@
 /**
- * PrismOS Gate Review Slice — stores GateReviewRecord entries.
+ * Pippin Gate Review Slice — stores GateReviewRecord entries.
  *
  * Loads and saves through the DAL only (composition/store/shared-records.ts; a decision,
  * which moves its project, through `saveProjectNow`).

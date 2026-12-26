@@ -10,8 +10,8 @@ import type { Db } from '@/db/client';
  * test file that mocks nothing but the session. Call it once, at the top of `beforeAll`.
  */
 export async function openRouteDatabase(): Promise<{ db: Db; dal: ServerDAL }> {
-  const dir = mkdtempSync(path.join(tmpdir(), 'prismos-routes-'));
-  vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'routes.db')}`);
+  const dir = mkdtempSync(path.join(tmpdir(), 'pippin-routes-'));
+  vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'routes.db')}`);
   const { getDb, getDbClient } = await import('@/db/client');
   const { migrate } = await import('drizzle-orm/libsql/migrator');
   const db = getDb();

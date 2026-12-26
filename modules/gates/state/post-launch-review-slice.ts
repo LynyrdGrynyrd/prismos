@@ -1,5 +1,5 @@
 /**
- * PrismOS Post-Launch Review Slice — stores post-launch review records.
+ * Pippin Post-Launch Review Slice — stores post-launch review records.
  *
  * Loads and saves through the DAL only (composition/store/shared-records.ts).
  *

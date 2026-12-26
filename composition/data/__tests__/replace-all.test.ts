@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { localStorageDAL } from '@/composition/data/dal-client';
 import { setDAL } from '@/composition/store/dal-provider';
-import { PRISMOS_KEYS } from '@/platform/storage/client-storage';
+import { STORED_KEYS } from '@/platform/storage/client-storage';
 
 import { replaceAll } from '../replace-all';
 import type { ReplaceAllSnapshotInput } from '../replace-all-snapshot';
@@ -23,7 +23,7 @@ const snapshotOf = (demo: typeof first): ReplaceAllSnapshotInput => ({
 });
 
 function storedKeys(): Record<string, string | null> {
-  return Object.fromEntries(PRISMOS_KEYS.map((key) => [key, window.localStorage.getItem(key)]));
+  return Object.fromEntries(STORED_KEYS.map((key) => [key, window.localStorage.getItem(key)]));
 }
 
 describe('replaceAll (localStorage)', () => {
@@ -70,10 +70,10 @@ describe('replaceAll (localStorage)', () => {
   });
 });
 
-describe('PRISMOS_KEYS', () => {
+describe('STORED_KEYS', () => {
   // Literals that are not localStorage keys: a download name, entries inside the app-settings key,
   // and a CSS class.
-  const NOT_KEYS = new Set(['prismos-export', 'prismos-migration-done', 'prismos-demo-seeded', 'prismos-tour-popover']);
+  const NOT_KEYS = new Set(['prismos-export', 'prismos-migration-done', 'prismos-demo-seeded', 'pippin-tour-popover']);
 
   function sourceFiles(dir: string): string[] {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -118,12 +118,12 @@ describe('PRISMOS_KEYS', () => {
     expect(JSON.parse(window.localStorage.getItem('prismos-scorecards') ?? '[]')).toHaveLength(2);
   });
 
-  it('lists every prismos- key the source names', () => {
+  it('lists every storage key the source names, under either name of the app', () => {
     const root = path.resolve(__dirname, '../../..');
     const literals = ['app', 'modules', 'composition', 'platform', 'shared']
       .flatMap((dir) => sourceFiles(path.join(root, dir)))
-      .flatMap((file) => [...fs.readFileSync(file, 'utf8').matchAll(/'(prismos-[a-z0-9-]+)'/g)].map((match) => match[1]));
-    const keys: readonly string[] = PRISMOS_KEYS;
+      .flatMap((file) => [...fs.readFileSync(file, 'utf8').matchAll(/'((?:prismos|pippin)-[a-z0-9-]+)'/g)].map((match) => match[1]));
+    const keys: readonly string[] = STORED_KEYS;
 
     // A floor that proves the scan finds keys at all, not a count to keep up to date.
     expect(literals.length).toBeGreaterThan(20);

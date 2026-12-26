@@ -9,8 +9,8 @@ describe('getAuthenticatedUserForMiddleware', () => {
   it('looks the session up without renewing it', async () => {
     const fetched = vi.fn(async () => Response.json({ user: { id: 'u1', role: 'director' } }));
     vi.stubGlobal('fetch', fetched);
-    expect(await getAuthenticatedUserForMiddleware(new NextRequest('https://prismos.example/dashboard'))).toEqual({ userId: 'u1', role: 'director' });
-    expect(fetched).toHaveBeenCalledWith(new URL('https://prismos.example/api/auth/get-session?disableRefresh=true'), expect.anything());
+    expect(await getAuthenticatedUserForMiddleware(new NextRequest('https://pippin.example/dashboard'))).toEqual({ userId: 'u1', role: 'director' });
+    expect(fetched).toHaveBeenCalledWith(new URL('https://pippin.example/api/auth/get-session?disableRefresh=true'), expect.anything());
   });
 
   // Behind Caddy, Next names its own address with the visitor's protocol. Asked over https, a port that

@@ -64,7 +64,7 @@ describe('AppSidebar', () => {
         <AppSidebar />
       </SidebarProvider>,
     );
-    const brand = screen.getByRole('link', { name: 'PrismOS' });
+    const brand = screen.getByRole('link', { name: 'Pippin' });
     expect(brand.closest('[data-collapsible]')).toHaveAttribute('data-collapsible', 'icon');
     expect(brand).toHaveClass('px-2', 'group-data-[collapsible=icon]:px-0');
   });

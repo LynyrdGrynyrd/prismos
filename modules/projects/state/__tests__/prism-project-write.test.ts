@@ -537,7 +537,7 @@ describe('prism-project-write', () => {
     it.each([
       [new StorageFullError(true, null), '“Stored” could not be saved, so the change was undone. This browser\'s storage is full. To make room, delete the copy under Previous Data in Settings, Data Management.'],
       [new StorageFullError(false, null), '“Stored” could not be saved, so the change was undone. This browser\'s storage is full.'],
-      [new OutdatedPageError(), '“Stored” was not saved: a newer version of PrismOS has saved your data. Reload this page to update it.'],
+      [new OutdatedPageError(), '“Stored” was not saved: a newer version of Pippin has saved your data. Reload this page to update it.'],
     ])('says what stands in the way: %s', async (error, message) => {
       refuseWith(error);
       await editAndSave();

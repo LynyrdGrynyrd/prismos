@@ -32,7 +32,7 @@ export interface BucketAllocation {
  * dollars, otherwise person-days (with none left, dollars if any counted project
  * uses dollars). Projects in the other unit are left out and counted. Shares are always 0-100.
  *
- * Splitting resources remaining is a PrismOS convention: Cooper splits
+ * Splitting resources remaining is a Pippin convention: Cooper splits
  * "resources" across buckets without naming a field.
  *
  * @see Cooper, R.G., Edgett, S.J. & Kleinschmidt, E.J. (2001). Portfolio Management for New Products, Ch. 3.

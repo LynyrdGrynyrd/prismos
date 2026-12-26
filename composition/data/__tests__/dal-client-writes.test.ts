@@ -371,7 +371,7 @@ describe('localStorage DAL: data a newer build has saved', () => {
   it('is not saved over, by an edit, a new record, the settings or a replace', async () => {
     setDAL(localStorageDAL);
     const before = everything();
-    const older = /older version of PrismOS/;
+    const older = /older version of Pippin/;
 
     await expect(localStorageDAL.projects.update('p1', { ...RECORDS.projects, updatedAt: T1 })).rejects.toThrow(older);
     await expect(localStorageDAL.projects.create({ ...RECORDS.projects, id: 'p2' })).rejects.toThrow(older);

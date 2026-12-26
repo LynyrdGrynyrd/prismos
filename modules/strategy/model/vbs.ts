@@ -62,7 +62,7 @@ export function vbsFactorScore(factorId: VbsFactorId, scores: ScorecardScores): 
 
 /**
  * The project value score, 10 × ∛(S × R × W), out of 100: the factors multiply, so a factor of 0
- * makes the total 0. Null until all ten items are scored (a PrismOS rule, as PRISM waits for 7 of 7).
+ * makes the total 0. Null until all ten items are scored (a Pippin rule, as PRISM waits for 7 of 7).
  *
  * @see Cooper & Sommer (2023), IEEE EMR 51(1): "not a compensatory or additive model".
  */
@@ -105,7 +105,7 @@ export type VbsBand = 'below-60' | '60-65' | '65-plus';
 /**
  * The band of a total, read at one decimal as it is shown: below 60, 60 to 65, or 65 or above.
  * Cooper's 2023 case takes 60 as the minimum acceptable, and his 2025 eco-design paper calls
- * "60 or 65" acceptable; the three-way split is a PrismOS convention, and it states no go or kill.
+ * "60 or 65" acceptable; the three-way split is a Pippin convention, and it states no go or kill.
  *
  * @see Cooper, R.G. (2025). "Eco-Stage-Gate: Building Sustainability Into Product Innovation." IEEE EMR 53(5).
  */

@@ -1,5 +1,5 @@
 /**
- * PrismOS Idea entity — ideas pipeline (submit → under-review → promoted → declined).
+ * Pippin Idea entity — ideas pipeline (submit → under-review → promoted → declined).
  *
  * The ideas pipeline is the pre-gate funnel: ideas are submitted, triaged,
  * optionally PRISM-scored, then either promoted to a full project or declined.

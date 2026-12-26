@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/lynyrdgrynyrd/prismos
+  IMAGE: ghcr.io/lynyrdgrynyrd/pippin
 
 jobs:
   image:
@@ -32,7 +32,7 @@ jobs:
       - name: Start it and ask how it is
         run: |
           if [ "${{ matrix.mode }}" = team ]; then
-            settings="-e PRISMOS_DB=file:/data/prismos.db -e BETTER_AUTH_URL=http://localhost:3000 -e BETTER_AUTH_SECRET=$(openssl rand -base64 32) -e PRISMOS_OWNER_EMAIL=owner@example.test"
+            settings="-e PIPPIN_DB=file:/data/portfolio.db -e BETTER_AUTH_URL=http://localhost:3000 -e BETTER_AUTH_SECRET=$(openssl rand -base64 32) -e PIPPIN_OWNER_EMAIL=owner@example.test"
           fi
           docker run -d --name smoke -p 3000:3000 $settings "$IMAGE:$TAG"
           curl -sf --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/api/ready
@@ -82,4 +82,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" dist/prismos-mcp.mjs dist/prismos-mcp-licenses.md --clobber
+        run: gh release upload "$TAG" dist/pippin-mcp.mjs dist/pippin-mcp-licenses.md --clobber

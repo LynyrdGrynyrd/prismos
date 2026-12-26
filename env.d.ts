@@ -8,12 +8,15 @@ declare namespace NodeJS {
     // next.config.ts sets it for the build's own workers.
     NEXT_PUBLIC_BUILD_ID?: string;
     readonly NEXT_RUNTIME?: 'nodejs' | 'edge';
-    readonly PRISMOS_DB?: string;
-    readonly PRISMOS_DB_TOKEN?: string;
-    readonly PRISMOS_SITE_URL?: string;
-    readonly PRISMOS_OWNER_EMAIL?: string;
-    readonly PRISMOS_TRUSTED_IP_HEADER?: string;
-    readonly PRISMOS_HSTS?: string;
+    readonly PIPPIN_DB?: string;
+    readonly PIPPIN_DB_TOKEN?: string;
+    readonly PIPPIN_SITE_URL?: string;
+    // Netlify's, of a site it hosts.
+    readonly SITE_ID?: string;
+    readonly URL?: string;
+    readonly PIPPIN_OWNER_EMAIL?: string;
+    readonly PIPPIN_TRUSTED_IP_HEADER?: string;
+    readonly PIPPIN_HSTS?: string;
     readonly BETTER_AUTH_SECRET?: string;
     readonly BETTER_AUTH_URL?: string;
     readonly GIT_SHA?: string;

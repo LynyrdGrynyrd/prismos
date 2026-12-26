@@ -1,5 +1,5 @@
 /**
- * PrismOS Financial Slice — edits to a project's financial inputs.
+ * Pippin Financial Slice — edits to a project's financial inputs.
  *
  * Financial data is stored ON PrismProject.financials. Every action goes through
  * `updateProject`, which re-derives PV, ECV and PI for the project's gate after

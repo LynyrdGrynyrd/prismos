@@ -1,6 +1,6 @@
 /**
  * Flat project table as CSV: one row per project, the import template's columns first, then what
- * PrismOS works out from them.
+ * Pippin works out from them.
  */
 
 import { enteredCost } from '@/modules/financials/model';
@@ -53,7 +53,7 @@ const chance = (project: PrismProject, value: number) => (chancesUntouched(proje
 // CSV export
 // ---------------------------------------------------------------------------
 
-/** The columns of public/prismos-import-template.csv, by its names, so a file goes out, is edited and comes back in. */
+/** The columns of public/pippin-import-template.csv, by its names, so a file goes out, is edited and comes back in. */
 const INPUTS: readonly [header: string, cell: (project: PrismProject) => Cell][] = [
   ['name', (p) => p.name],
   ['description', (p) => p.description],

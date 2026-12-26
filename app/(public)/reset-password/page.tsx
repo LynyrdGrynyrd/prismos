@@ -7,7 +7,7 @@ import { RefusalCard } from '@/platform/auth/ui/RefusalCard';
 import { ResetPasswordForm } from '@/platform/auth/ui/ResetPasswordForm';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
-export const metadata: Metadata = { title: 'Reset Password | PrismOS' };
+export const metadata: Metadata = { title: 'Reset Password | Pippin' };
 
 /**
  * A director's password link, `/reset-password?token=…`. Any link that does not work gets the same answer,

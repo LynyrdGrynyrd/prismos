@@ -3,7 +3,7 @@ import { MethodologyHub } from '@/modules/methodology/ui/MethodologyHub';
 import { PageHeader } from '@/shared/components/PageHeader';
 
 export const metadata: Metadata = {
-  title: 'Methodology | PrismOS',
+  title: 'Methodology | Pippin',
   description:
     "Interactive reference for Cooper's NPD frameworks — PRISM, ECV, Strategic Buckets, and more.",
 };

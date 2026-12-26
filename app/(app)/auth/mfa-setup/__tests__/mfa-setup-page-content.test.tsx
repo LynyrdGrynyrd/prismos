@@ -79,7 +79,7 @@ describe('MfaSetupPageContent', () => {
   it('heads the page "Security" at the top of the page', () => {
     const { container } = render(<MfaSetupPageContent />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Security$/);
-    expect(metadata.title).toBe('Security | PrismOS');
+    expect(metadata.title).toBe('Security | Pippin');
     expect(container.querySelector('.min-h-screen, .justify-center')).toBeNull();
   });
 
@@ -153,7 +153,7 @@ describe('MfaSetupPageContent', () => {
   // Verifying the code refreshes the session, which then says two-factor is on: the dialog must stay
   // until its backup codes are closed, then hand focus to New Backup Codes, not to <body>.
   it('keeps the setup dialog through its backup codes once the session says on, then focuses New Backup Codes', async () => {
-    twoFactor.enable.mockResolvedValue({ data: { method: 'totp', totpURI: 'otpauth://totp/PrismOS?secret=JBSWY3DPEHPK3PXP', backupCodes: ['abcde-fghjk'] }, error: null });
+    twoFactor.enable.mockResolvedValue({ data: { method: 'totp', totpURI: 'otpauth://totp/Pippin?secret=JBSWY3DPEHPK3PXP', backupCodes: ['abcde-fghjk'] }, error: null });
     twoFactor.verifyTotp.mockResolvedValue({ data: { status: true }, error: null });
     const user = userEvent.setup();
     const { rerender } = render(<MfaSetupPageContent />);

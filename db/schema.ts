@@ -1,9 +1,9 @@
 /**
- * PrismOS Drizzle ORM schema — SQLite (libsql/Turso).
+ * Pippin Drizzle ORM schema — SQLite (libsql/Turso).
  *
  * Better Auth tables match Better Auth 1.7 with the passkey and two-factor plugins; it checks them
  * on the first auth request and refuses to run on a mismatch.
- * PrismOS entity tables mirror the Zod schemas in each module's model/ folder with JSON columns for
+ * Pippin entity tables mirror the Zod schemas in each module's model/ folder with JSON columns for
  * nested objects/arrays.
  */
 
@@ -103,7 +103,7 @@ export const twoFactor = sqliteTable('twoFactor', {
 });
 
 // ---------------------------------------------------------------------------
-// PrismOS entity tables
+// Pippin entity tables
 // ---------------------------------------------------------------------------
 
 export const projects = sqliteTable('projects', {

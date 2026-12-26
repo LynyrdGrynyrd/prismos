@@ -308,7 +308,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/projects/p1', {
         method: 'PATCH',
         body: json({ ...PROJECT, id: 'p1' }),
-        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': PROJECT.updatedAt },
+        headers: { 'Content-Type': 'application/json', 'x-base-version': PROJECT.updatedAt },
       }),
     ctx: makeCtx('p1'),
     expected: { director: 200, evaluator: 200, viewer: 403, anon: 401 },
@@ -348,7 +348,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/ideas/i1', {
         method: 'PATCH',
         body: json({ ...IDEA, id: 'i1' }),
-        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': IDEA.updatedAt },
+        headers: { 'Content-Type': 'application/json', 'x-base-version': IDEA.updatedAt },
       }),
     ctx: makeCtx('i1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
@@ -389,7 +389,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/gate-reviews/gr1', {
         method: 'PATCH',
         body: json({ ...GATE_REVIEW, id: 'gr1' }),
-        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': GATE_REVIEW.updatedAt },
+        headers: { 'Content-Type': 'application/json', 'x-base-version': GATE_REVIEW.updatedAt },
       }),
     ctx: makeCtx('gr1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
@@ -430,7 +430,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/scenarios/s1', {
         method: 'PATCH',
         body: json(SCENARIO),
-        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': SCENARIO.updatedAt },
+        headers: { 'Content-Type': 'application/json', 'x-base-version': SCENARIO.updatedAt },
       }),
     ctx: makeCtx('s1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
@@ -474,7 +474,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/post-launch-reviews/pl1', {
         method: 'PATCH',
         body: json({ ...POST_LAUNCH_REVIEW, id: 'pl1' }),
-        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': POST_LAUNCH_REVIEW.updatedAt },
+        headers: { 'Content-Type': 'application/json', 'x-base-version': POST_LAUNCH_REVIEW.updatedAt },
       }),
     ctx: makeCtx('pl1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
@@ -541,7 +541,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/objectives/o1', {
         method: 'PATCH',
         body: json(OBJECTIVE),
-        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': OBJECTIVE.updatedAt },
+        headers: { 'Content-Type': 'application/json', 'x-base-version': OBJECTIVE.updatedAt },
       }),
     ctx: makeCtx('o1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },

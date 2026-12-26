@@ -5,7 +5,7 @@ import { checklistSchema, type ChecklistItem } from './checklist';
 /**
  * The eco-design questions, by the stage whose work they check; 'post-launch' covers the
  * launch and after. A gate asks the questions of every stage it closes, and the post-launch review
- * asks the 'post-launch' set (PrismOS convention). The questions are PrismOS's wording of Cooper's
+ * asks the 'post-launch' set (Pippin convention). The questions are Pippin's wording of Cooper's
  * stage items, with no score; an answer informs the decision without blocking it. The UI says
  * "Eco-design", never "Eco-Stage-Gate".
  *

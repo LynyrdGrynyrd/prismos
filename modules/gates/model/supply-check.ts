@@ -4,7 +4,7 @@ import { checklistSchema } from './checklist';
 
 /**
  * The supply and vulnerability questions a gate review answers. Asking them at Gates 2, 3 and 4
- * is a PrismOS convention; there is no score, and an answer informs the decision without blocking it.
+ * is a Pippin convention; there is no score, and an answer informs the decision without blocking it.
  *
  * @see Cooper, R.G. (2026). "Managed Instability" ("backup suppliers, alternative materials, and regional
  *   sourcing options"; "explicit attention at gates to project vulnerability").
@@ -22,7 +22,7 @@ export const SUPPLY_CHECK_ITEMS = [
 
 export type SupplyCheckItem = (typeof SUPPLY_CHECK_ITEMS)[number];
 
-/** The gates whose reviews ask the questions (PrismOS convention). */
+/** The gates whose reviews ask the questions (Pippin convention). */
 const SUPPLY_CHECK_GATES: readonly number[] = [2, 3, 4];
 
 /**

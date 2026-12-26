@@ -48,7 +48,7 @@ describe('screenScore: the 1981 equation (Cooper 1981, Table III; oriented as Co
   });
 });
 
-describe('screenScore: the 1992 equation from factor percentiles (a PrismOS reading)', () => {
+describe('screenScore: the 1992 equation from factor percentiles (a Pippin reading)', () => {
   it("gives Ceram's printed product score from its factor percentiles (Cooper 1992, Fig. 3)", () => {
     const percentiles = [79, 46, 69, 43, 40, 53, 91, 93, 26];
     const z = new Map(SUCCESS_SCREEN_1992.factors.map((f, i) => [f.key, percentileToZ(percentiles[i]!)]));

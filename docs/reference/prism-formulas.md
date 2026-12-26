@@ -15,9 +15,9 @@ Terms are defined in [GLOSSARY.md](../../GLOSSARY.md).
 - A sub-factor's score is the mean over raters.
 - A criterion's score (0 to 10) weights its sub-factor scores by their sub-weights.
 - Total score = Σ (criterion score × criterion weight), so it runs from 0 to 100.
-- The project's scores, total, Ps and group stats come from human raters only. An AI rater is a second opinion, compared with the team in the AI jury, and never changes them (Cooper, CORE, 2026). A criterion is scored when every one of its sub-factors has at least one human score. The total and Ps are null until all 7 criteria are scored, and screens show "4 of 7 scored" instead. A partial total would count each missing sub-factor as 0 (PrismOS rule). Once a rater's card is complete, only complete cards count: the team's score is their mean, and a card still being filled in moves nothing. `isPrismComplete` and `currentEvaluation` (the last evaluation, the one the scoring page edits) in `modules/projects/model/prism-evaluation.ts` are how every reader checks.
+- The project's scores, total, Ps and group stats come from human raters only. An AI rater is a second opinion, compared with the team in the AI jury, and never changes them (Cooper, CORE, 2026). A criterion is scored when every one of its sub-factors has at least one human score. The total and Ps are null until all 7 criteria are scored, and screens show "4 of 7 scored" instead. A partial total would count each missing sub-factor as 0 (Pippin rule). Once a rater's card is complete, only complete cards count: the team's score is their mean, and a card still being filled in moves nothing. `isPrismComplete` and `currentEvaluation` (the last evaluation, the one the scoring page edits) in `modules/projects/model/prism-evaluation.ts` are how every reader checks.
 - The spread on a criterion is the SD over the human raters who scored all of its sub-factors, dividing by n as Cooper's Robo-Crop table does (2.24 on technological strengths). With fewer than two there is none, shown as "—", never 0.0.
-- Strengths and weaknesses rank criteria by impact = (criterion score − 5) × criterion weight, so the impacts sum to total − 50. This is a PrismOS convention: Cooper's Figure 2 shows a strengths profile, but no source gives the formula. `rankCriteriaByImpact` feeds the project card (top 3 with impact > 0, then the biggest weakness), the one-pager and ImpactChart.
+- Strengths and weaknesses rank criteria by impact = (criterion score − 5) × criterion weight, so the impacts sum to total − 50. This is a Pippin convention: Cooper's Figure 2 shows a strengths profile, but no source gives the formula. `rankCriteriaByImpact` feeds the project card (top 3 with impact > 0, then the biggest weakness), the one-pager and ImpactChart.
 
 ## Ps from the PRISM score
 
@@ -35,9 +35,9 @@ Cooper has not published his algorithm, so the UI shows this disclaimer near eve
 - Spread = sample SD of the voting models' totals (Cooper's across-model SD).
 - Gap = team total − consensus, flagged at 10 points or more (`JURY_GAP_FLAG`); per criterion, team score − agreeing models' mean, flagged above 1.5, as debate zones are.
 
-The 5- and 10-point thresholds are PrismOS conventions; Cooper gives no numbers.
+The 5- and 10-point thresholds are Pippin conventions; Cooper gives no numbers.
 
-Gate meetings typically cut off at a PRISM score of 65 (`PRISM_GATE_CUTOFF`, CORE 2026). The AI scoring prompt states that once, asks for neither a total nor Ps, and sends none of the team's judgments (PRISM score, Ps, Pc, Pt, or the ECV and PI built from them). The default Gate 3 should-meet criterion for a new portfolio is "PRISM score ≥ 65". The Ps colour bands (60 and 40, and 50 in the portfolio breakdown) are PrismOS conventions on the Ps scale.
+Gate meetings typically cut off at a PRISM score of 65 (`PRISM_GATE_CUTOFF`, CORE 2026). The AI scoring prompt states that once, asks for neither a total nor Ps, and sends none of the team's judgments (PRISM score, Ps, Pc, Pt, or the ECV and PI built from them). The default Gate 3 should-meet criterion for a new portfolio is "PRISM score ≥ 65". The Ps colour bands (60 and 40, and 50 in the portfolio breakdown) are Pippin conventions on the Ps scale.
 
 ## Present value
 
@@ -55,7 +55,7 @@ Inputs: Pc, Pd, Pv, Pf, and the costs C (commercialization), V (validation), D (
 | 2 | `S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F` |
 | 1 | none: `null`, and the PRISM scorecard stands alone |
 
-Cooper (2023, IEEE EMR 51(2), Appendix B) prints the Gate 2 payoff term as `S × Ps`, with no `Pf`, while the C, V and D terms carry `Pf` (F stands alone). PrismOS applies `Pf` to S as well, so Gate 2 equals `Pf × (Gate 3 ECV) − F` (owner's ruling, 2026-12-15). Every screen that prints the Gate 2 formula says so with `GATE_2_PAYOFF_NOTE`. Sources for every formula: `docs/research/sources/cooper-equation-registry/REGISTRY.md`.
+Cooper (2023, IEEE EMR 51(2), Appendix B) prints the Gate 2 payoff term as `S × Ps`, with no `Pf`, while the C, V and D terms carry `Pf` (F stands alone). Pippin applies `Pf` to S as well, so Gate 2 equals `Pf × (Gate 3 ECV) − F` (owner's ruling, 2026-12-15). Every screen that prints the Gate 2 formula says so with `GATE_2_PAYOFF_NOTE`. Sources for every formula: `docs/research/sources/cooper-equation-registry/REGISTRY.md`.
 
 ## Productivity index
 

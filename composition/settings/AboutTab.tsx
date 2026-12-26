@@ -12,7 +12,7 @@ export function AboutTab() {
   return (
     <Card>
       <CardHeader>
-        <SectionHeader title="About PrismOS" className="mb-0" />
+        <SectionHeader title="About Pippin" className="mb-0" />
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-3 text-sm">
@@ -34,7 +34,7 @@ export function AboutTab() {
           <div className="space-y-1">
             <p className="text-muted-foreground">Attribution</p>
             <p className="text-xs leading-relaxed">
-              PrismOS implements frameworks from Bob Cooper&apos;s published research on
+              Pippin implements frameworks from Bob Cooper&apos;s published research on
               product innovation management. PRISM, ECV, Strategic Buckets, and related
               models are based on Cooper (2019-2025). &quot;Stage-Gate&quot; is a registered
               trademark of Stage-Gate International.

@@ -10,7 +10,7 @@ import { objectiveAnchorId, objectiveProgressText } from './objective-text';
 import { ProgressBar } from './ProgressBar';
 
 const NOTES =
-  'Open projects linked to each objective or its key results. Progress is the mean of measured key results (PrismOS convention).';
+  'Open projects linked to each objective or its key results. Progress is the mean of measured key results (Pippin convention).';
 
 const LINK = 'underline underline-offset-2 hover:text-primary';
 

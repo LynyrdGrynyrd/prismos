@@ -3,7 +3,7 @@ import { HydrationGate } from '@/composition/providers/HydrationGate';
 import { FinancialModelingView } from '@/modules/financials/ui/FinancialModelingView';
 
 export const metadata: Metadata = {
-  title: 'Financials | PrismOS',
+  title: 'Financials | Pippin',
 };
 
 export default async function FinancialsPage({

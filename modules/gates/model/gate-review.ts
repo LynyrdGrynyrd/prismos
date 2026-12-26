@@ -132,7 +132,7 @@ export const GateProjectStateSchema = z.object({
 export type GateProjectState = z.output<typeof GateProjectStateSchema>;
 
 /**
- * A recorded gate decision, the only one PrismOS keeps. "Gates with teeth": a Go should
+ * A recorded gate decision, the only one Pippin keeps. "Gates with teeth": a Go should
  * commit resources (`resourcesCommitted`, with FTEs and budget).
  *
  * @see Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA.

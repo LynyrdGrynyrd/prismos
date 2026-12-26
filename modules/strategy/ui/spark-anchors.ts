@@ -1,7 +1,7 @@
 import type { SparkCriterionId } from '@/modules/strategy/model';
 
 /**
- * What 0, 5 and 10 mean on each SPARK criterion: PrismOS wording of the 2025 paper's Table 1
+ * What 0, 5 and 10 mean on each SPARK criterion: Pippin wording of the 2025 paper's Table 1
  * statements (scored for agreement, 10 = strongly agree), short enough to sit under the buttons.
  */
 export const SPARK_ANCHORS: Record<SparkCriterionId, readonly [string, string, string]> = {

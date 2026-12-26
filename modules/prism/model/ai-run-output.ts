@@ -26,21 +26,21 @@ const PASTED_SECTIONS: { [K in AiRunOutputSection]: z.ZodType<AiRunOutput[K]> } 
   recommendation: shape.recommendation.unwrap(),
 };
 
-/** Keys a run may state that PrismOS computes itself, from the scores. */
+/** Keys a run may state that Pippin computes itself, from the scores. */
 const COMPUTED_KEYS = ['ps', 'probability', 'totalScore', 'tps'] as const;
 
 export interface ParsedAiRunOutput {
   output: AiRunOutput;
   /** Sections present but invalid: each is dropped on its own. */
   dropped: AiRunOutputSection[];
-  /** Computed keys the paste stated, which PrismOS ignores. */
+  /** Computed keys the paste stated, which Pippin ignores. */
   ignored: string[];
 }
 
 /**
  * Reads the AI-PRISM sections of a pasted run. The scores are parsed apart and stay
  * required; here each optional section validates on its own, so one bad section drops only itself.
- * A stated total or Ps is never kept: PrismOS computes both.
+ * A stated total or Ps is never kept: Pippin computes both.
  *
  * @see Cooper, R.G. & Brem, A. (2026). "Stage-Gate Agentic." Table 1, tools 13 and 15.
  * @see Cooper, R.G. (2026). "Finding the CORE." The models' own SDs as uncertainty.

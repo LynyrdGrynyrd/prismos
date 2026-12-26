@@ -6,7 +6,7 @@ import { gateSnapshot, reviewGate } from './decision-outcome';
 import { conditionStatus, projectConditions } from './gate-conditions';
 import { byRecorded, isGoDecision, type GateReviewRecord, type GateSnapshot } from './gate-review';
 
-// Thresholds of the gate monitor. The band widths are PrismOS conventions (docs/specs/gates.md, G-11).
+// Thresholds of the gate monitor. The band widths are Pippin conventions (docs/specs/gates.md, G-11).
 /** ECV more than 20% below plan. */
 export const ECV_DROP_LIMIT = 0.2;
 /** PI more than 20% below plan. */

@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { cn } from '@/shared/lib/utils';
 
 /**
- * The one PrismOS mark: the favicon prism (public/icon.svg), drawn inline on a white tile, so
+ * The one Pippin mark: the favicon prism (public/icon.svg), drawn inline on a white tile, so
  * the navy prism reads on the navy sidebar and on dark pages. It is decoration; the name sits beside
  * it in text.
  */

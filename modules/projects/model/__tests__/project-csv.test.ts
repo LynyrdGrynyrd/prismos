@@ -20,9 +20,9 @@ import { applyPatch } from '@/shared/lib/patch';
 // ---------------------------------------------------------------------------
 
 describe('exportProjectsToCsv', () => {
-  it('names the inputs as the import template does, in its order, then what PrismOS works out in words', () => {
+  it('names the inputs as the import template does, in its order, then what Pippin works out in words', () => {
     const header = exportProjectsToCsv([]).split(',');
-    const template = readFileSync('public/prismos-import-template.csv', 'utf8').split(/\r?\n/)[0]!.split(',');
+    const template = readFileSync('public/pippin-import-template.csv', 'utf8').split(/\r?\n/)[0]!.split(',');
     expect(header.filter((name) => template.includes(name))).toEqual(template);
     expect(header.slice(0, 21)).toEqual([...template.slice(0, 18), 'start_date', 'next_gate_date', 'target_launch_date']);
     expect(header.slice(21, 27)).toEqual(['ECV', 'PI', 'Cost still ahead', 'Cost still ahead in', 'PRISM score', 'Ps (PRISM estimate) %']);

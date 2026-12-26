@@ -1,5 +1,5 @@
 /**
- * PrismOS import/export utilities.
+ * Pippin import/export utilities.
  *
  * Full portfolio state export/import as JSON: projects, ideas, the portfolio (with
  * its settings), gate reviews, post-launch reviews, scenarios, objectives and
@@ -39,7 +39,7 @@ import { misfits, withoutOrphans } from './replace-all-snapshot';
  * objectives on import.
  */
 const ExportEnvelopeSchema = z.object({
-  /** Identifies this as a PrismOS export for forward-compat detection. */
+  /** Identifies this as a Pippin export for forward-compat detection. */
   _type: z.literal('prismos-export'),
   /** Semver-style schema version. Increment when the shape changes. */
   _version: z.string(),
@@ -93,7 +93,7 @@ export function exportToJson(data: Omit<ImportedData, 'analytics'>): string {
 // JSON import
 // ---------------------------------------------------------------------------
 
-const NOT_AN_EXPORT = { error: 'it is not a PrismOS export.' };
+const NOT_AN_EXPORT = { error: 'it is not a Pippin export.' };
 
 const VersionSchema = z.string().regex(/^\d+\.\d+\.\d+$/);
 const HeaderSchema = z.object({ _type: z.literal('prismos-export'), _version: VersionSchema });
@@ -146,7 +146,7 @@ function findBadDate(value: unknown, path: readonly (string | number)[] = [], da
 }
 
 /**
- * Parse and validate a PrismOS JSON export string (DATA_FORMAT down to 1.0.0). An older
+ * Parse and validate a Pippin JSON export string (DATA_FORMAT down to 1.0.0). An older
  * file keeps gate decisions inside its projects (`gateDecisions`); they come
  * back as gate reviews. An older post-launch review gets its review type
  * (`withReviewType`).
@@ -168,7 +168,7 @@ export function importFromJson(json: string): { data: ImportedData; notes: strin
   if (!header.success || !isObject(parsed)) return NOT_AN_EXPORT;
   if (isNewerFormat(header.data._version)) {
     return {
-      error: `it comes from a newer version of PrismOS (export format ${header.data._version}). Reload this page to update, then try again.`,
+      error: `it comes from a newer version of Pippin (export format ${header.data._version}). Reload this page to update, then try again.`,
     };
   }
 

@@ -7,7 +7,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import type { auth as Auth } from '../auth';
 
 // Sign-in limits live in the database, so every instance on it counts the same attempts.
-const dir = mkdtempSync(path.join(tmpdir(), 'prismos-rate-'));
+const dir = mkdtempSync(path.join(tmpdir(), 'pippin-rate-'));
 const owner = { name: 'Owner', email: 'owner@example.test', password: 'correct-horse-battery-9' };
 const instances: NonNullable<typeof Auth>[] = [];
 
@@ -19,11 +19,11 @@ async function startInstance() {
 }
 
 beforeAll(async () => {
-  vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'auth.db')}`);
+  vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'auth.db')}`);
   vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
   vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
-  vi.stubEnv('PRISMOS_OWNER_EMAIL', owner.email);
-  vi.stubEnv('PRISMOS_TRUSTED_IP_HEADER', 'x-forwarded-for');
+  vi.stubEnv('PIPPIN_OWNER_EMAIL', owner.email);
+  vi.stubEnv('PIPPIN_TRUSTED_IP_HEADER', 'x-forwarded-for');
   const { runMigrations } = await import('@/db/migrate');
   await runMigrations();
   instances.push(await startInstance());
@@ -69,8 +69,8 @@ it('holds the public password page to the same limit, so nobody can try links or
   expect(statuses).toEqual([400, 400, 400, 429]);
 });
 
-it("keeps a limit per address without PRISMOS_TRUSTED_IP_HEADER: one shared limit would let anyone lock every sign-in out", async () => {
-  vi.stubEnv('PRISMOS_TRUSTED_IP_HEADER', '');
+it("keeps a limit per address without PIPPIN_TRUSTED_IP_HEADER: one shared limit would let anyone lock every sign-in out", async () => {
+  vi.stubEnv('PIPPIN_TRUSTED_IP_HEADER', '');
   const instance = await startInstance();
   for (let attempt = 0; attempt < 3; attempt++) expect((await signIn(instance, '192.0.2.1')).status).toBe(200);
   expect((await signIn(instance, '192.0.2.2')).status).toBe(200);

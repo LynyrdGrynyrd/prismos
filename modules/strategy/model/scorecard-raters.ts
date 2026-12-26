@@ -2,7 +2,7 @@
  * How a scorecard's raters combine, shared by the Value-Based Scorecard and SPARK:
  * the gatekeepers' mean is the paper's average evaluator, a sample SD above 2.0 on the 0-10 scale
  * flags no agreement, and team scores stay hidden until every gatekeeper is done. SPARK publishes
- * no flag of its own; using the VBS rule there is a PrismOS convention.
+ * no flag of its own; using the VBS rule there is a Pippin convention.
  *
  * @see Cooper, R.G. & Sommer, A.F. (2023). "Value-Based Strategy-Reward-Win Portfolio Management for
  * New Products." IEEE Engineering Management Review, 51(1).

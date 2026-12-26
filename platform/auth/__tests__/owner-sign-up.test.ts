@@ -6,13 +6,13 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 // DB mode against a throwaway SQLite file, migrated the way register() (instrumentation.ts) migrates a deployment.
-const dir = mkdtempSync(path.join(tmpdir(), 'prismos-owner-sign-up-'));
+const dir = mkdtempSync(path.join(tmpdir(), 'pippin-owner-sign-up-'));
 
 beforeAll(async () => {
-  vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'auth.db')}`);
+  vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'auth.db')}`);
   vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
   vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
-  vi.stubEnv('PRISMOS_OWNER_EMAIL', 'owner@example.test');
+  vi.stubEnv('PIPPIN_OWNER_EMAIL', 'owner@example.test');
   const { runMigrations } = await import('@/db/migrate');
   await runMigrations();
 });

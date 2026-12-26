@@ -14,7 +14,7 @@ import * as schema from '@/db/schema';
 import { CALLS_PER_MINUTE, TOKENS_PER_MEMBER, countApiCall, createApiToken, listApiTokens, revokeApiToken } from '@/platform/auth/api-tokens';
 import { removeMember } from '@/platform/auth/members';
 
-const dir = mkdtempSync(path.join(tmpdir(), 'prismos-api-'));
+const dir = mkdtempSync(path.join(tmpdir(), 'pippin-api-'));
 const client = createClient({ url: `file:${path.join(dir, 'api.db')}` });
 const db = drizzle(client, { schema });
 const configured = vi.hoisted(() => ({ on: true }));
@@ -91,7 +91,7 @@ describe('the read-only API', () => {
     const { id, token: revoked } = (await createApiToken(db, 'director', { name: 'Old', days: 30 }))!;
     expect(await revokeApiToken(db, 'director', id)).toBe(true);
     const { token: expired } = (await createApiToken(db, 'director', { name: 'Past', days: 30 }, Date.now() - 31 * 86_400_000))!;
-    for (const authorization of ['', 'Bearer nonsense', `Bearer prismos_${'a'.repeat(43)}`, `Bearer ${revoked}`, `Bearer ${expired}`]) {
+    for (const authorization of ['', 'Bearer nonsense', `Bearer pippin_${'a'.repeat(43)}`, `Bearer ${revoked}`, `Bearer ${expired}`]) {
       const response = await projects(call('projects', authorization));
       expect(response.status).toBe(401);
       expect(response.headers.get('www-authenticate')).toBe('Bearer');

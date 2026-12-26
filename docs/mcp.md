@@ -1,6 +1,6 @@
 # Ask an AI agent about your portfolio
 
-Claude, or any other app that speaks the Model Context Protocol (MCP), can read a portfolio and answer with the numbers PrismOS shows. It changes nothing.
+Claude, or any other app that speaks the Model Context Protocol (MCP), can read a portfolio and answer with the numbers Pippin shows. It changes nothing.
 
 - **In browser mode**, the free site included, your data is in your browser. The agent reads a file you export, through a small program on your computer: "Set it up" below.
 - **In team mode** the agent reads the team's data itself, with a token: "Team mode" below.
@@ -10,14 +10,14 @@ What the agent reads goes to the company that runs its model, so point it only a
 ## Set it up, from an exported file
 
 1. Install [Node.js](https://nodejs.org) 22 or later.
-2. Download `prismos-mcp.mjs` from the [latest release](https://github.com/LynyrdGrynyrd/prismos/releases/latest), 0.6.0 or later. Or build it from a clone: `npm install && npm run build:mcp` writes `dist/prismos-mcp.mjs`.
-3. In PrismOS, open Settings, Data Management, choose Export JSON, and save the file in a folder.
+2. Download `pippin-mcp.mjs` from the [latest release](https://github.com/LynyrdGrynyrd/prismos/releases/latest). Or build it from a clone: `npm install && npm run build:mcp` writes `dist/pippin-mcp.mjs`.
+3. In Pippin, open Settings, Data Management, choose Export JSON, and save the file in a folder.
 4. Tell the agent's app where both are. The last argument is the folder, or one file.
 
 Claude Code:
 
 ```bash
-claude mcp add prismos -- node /path/to/prismos-mcp.mjs /path/to/folder
+claude mcp add pippin -- node /path/to/pippin-mcp.mjs /path/to/folder
 ```
 
 Claude Desktop, in `claude_desktop_config.json`:
@@ -25,12 +25,12 @@ Claude Desktop, in `claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "prismos": { "command": "node", "args": ["/path/to/prismos-mcp.mjs", "/path/to/folder"] }
+    "pippin": { "command": "node", "args": ["/path/to/pippin-mcp.mjs", "/path/to/folder"] }
   }
 }
 ```
 
-Given a folder, it reads the newest `prismos-export-*.json` in it for every question. To bring the agent up to date, export again into the same folder.
+Given a folder, it reads the newest `pippin-export-*.json` in it for every question. To bring the agent up to date, export again into the same folder.
 
 ## Team mode
 
@@ -39,15 +39,15 @@ A token lets a program read the portfolio as you see it, and nothing else. Every
 Claude Code:
 
 ```bash
-claude mcp add --transport http prismos https://prismos.example.com/api/mcp --header "Authorization: Bearer prismos_…"
+claude mcp add --transport http pippin https://pippin.example.com/api/mcp --header "Authorization: Bearer pippin_…"
 ```
 
-Claude's web, desktop and phone apps add it as a custom connector with the same address and header. They connect from Anthropic's servers, so they reach only a PrismOS on the public internet. Claude Code connects from your own computer, so it also reaches one on your own network. On Claude's Team and Enterprise plans an owner adds a custom connector for everyone: the whole organization then reads the portfolio with that one token, whoever made it. Such a token's header cannot be edited later: when it expires, remove the connector and add it again.
+Claude's web, desktop and phone apps add it as a custom connector with the same address and header. They connect from Anthropic's servers, so they reach only a Pippin on the public internet. Claude Code connects from your own computer, so it also reaches one on your own network. On Claude's Team and Enterprise plans an owner adds a custom connector for everyone: the whole organization then reads the portfolio with that one token, whoever made it. Such a token's header cannot be edited later: when it expires, remove the connector and add it again.
 
 Scripts, spreadsheets and BI tools read the same answers as JSON:
 
 ```bash
-curl -H "Authorization: Bearer prismos_…" https://prismos.example.com/api/v1/projects?status=active
+curl -H "Authorization: Bearer pippin_…" https://pippin.example.com/api/v1/projects?status=active
 ```
 
 | Address | Answers |
@@ -71,7 +71,7 @@ An error is a JSON problem (RFC 9457): 401 for a token that does not work, 404 f
 | `list_risks` | The open risks of open projects, most severe first |
 | `list_gate_reviews` | Gate decisions with their rationale, conditions and the reason of a Kill, latest first |
 
-`killReason` is `technical`, `market`, `priorities`, `licensed-out` or `spun-out`, and null for a project killed before PrismOS asked. A licensed-out or spun-out project keeps the status `killed`.
+`killReason` is `technical`, `market`, `priorities`, `licensed-out` or `spun-out`, and null for a project killed before Pippin asked. A licensed-out or spun-out project keeps the status `killed`.
 
 A number that does not exist yet is null, with the reason beside it, as on screen. Every answer says when its data was exported.
 

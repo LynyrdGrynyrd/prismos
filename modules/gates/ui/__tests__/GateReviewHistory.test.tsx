@@ -339,7 +339,7 @@ describe('GateReviewHistory', () => {
       expect(within(latest).getByRole('button', { name: 'Undo decision' })).toBeInTheDocument();
     });
 
-    it('offers no Undo for a decision recorded before PrismOS kept the project state', () => {
+    it('offers no Undo for a decision recorded before Pippin kept the project state', () => {
       renderUndo([review({ id: 'legacy' })]);
       expect(screen.queryByRole('button', { name: 'Undo decision' })).not.toBeInTheDocument();
     });

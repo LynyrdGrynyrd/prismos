@@ -15,7 +15,7 @@ const JOBS = [
 const METHODS = ['PRISM', 'ECV', 'PI'] as const;
 
 const NOTICE =
-  'PrismOS is not affiliated with, endorsed by, or connected to Dr. Robert G. Cooper, Stage-Gate International, or ITONICS. Stage-Gate® is a registered trademark of Stage-Gate International.';
+  'Pippin is not affiliated with, endorsed by, or connected to Dr. Robert G. Cooper, Stage-Gate International, or ITONICS. Stage-Gate® is a registered trademark of Stage-Gate International.';
 
 /** For a person who runs new-product gate meetings and knows none of the methods. No client code: it loads as text. */
 export function LandingPage() {
@@ -26,7 +26,7 @@ export function LandingPage() {
       <header className="border-b">
         <div className="container flex h-14 items-center gap-2">
           <BrandMark className="h-7 w-7" />
-          <span className="text-lg font-bold text-foreground">PrismOS</span>
+          <span className="text-lg font-bold text-foreground">Pippin</span>
         </div>
       </header>
 

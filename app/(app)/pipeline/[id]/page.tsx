@@ -3,7 +3,7 @@ import { HydrationGate } from '@/composition/providers/HydrationGate';
 import { ProjectDetailView } from '@/modules/projects/ui/project-page/ProjectDetailView';
 
 export const metadata: Metadata = {
-  title: 'Project Detail | PrismOS',
+  title: 'Project Detail | Pippin',
 };
 
 export default async function ProjectDetailPage({

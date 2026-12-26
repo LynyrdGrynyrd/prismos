@@ -24,7 +24,7 @@ export interface OlderDatabase {
  * so the copy drops `migration` and every migration after it.
  */
 export async function openOlderDatabase(migration: string): Promise<OlderDatabase> {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prismos-migration-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pippin-migration-'));
   const older = path.join(dir, 'older');
   fs.cpSync(MIGRATIONS, older, { recursive: true });
   const journalPath = path.join(older, 'meta', '_journal.json');

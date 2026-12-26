@@ -375,7 +375,7 @@ test.describe('DB mode', () => {
     // Someone else renames it after this page loaded it.
     const renamed = { ...(await stored()), name: 'E2E Renamed Film', updatedAt: new Date().toISOString() };
     expect(
-      (await context.request.patch('/api/dal/projects/e2e-decision', { data: renamed, headers: { 'x-prismos-base-version': project.updatedAt } })).status(),
+      (await context.request.patch('/api/dal/projects/e2e-decision', { data: renamed, headers: { 'x-base-version': project.updatedAt } })).status(),
     ).toBe(200);
 
     await kill();
@@ -580,7 +580,7 @@ test.describe('DB mode', () => {
     const annStores = async (change: (project: Stored) => Partial<Stored>) => {
       const project = await stored();
       const data = { ...project, ...change(project), updatedAt: new Date().toISOString() };
-      expect((await ann.request.patch(url, { data, headers: { 'x-prismos-base-version': project.updatedAt } })).status()).toBe(200);
+      expect((await ann.request.patch(url, { data, headers: { 'x-base-version': project.updatedAt } })).status()).toBe(200);
     };
     const [first] = await (await ann.request.get('/api/dal/projects')).json();
     const { killedAt: _killedAt, killReason: _killReason, ...rest } = first;

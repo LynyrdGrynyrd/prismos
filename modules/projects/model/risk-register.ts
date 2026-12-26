@@ -1,7 +1,7 @@
 /**
  * A project's risk register: each risk rated on a 3 × 3 grid of likelihood by impact.
  *
- * The grid and its bands are PrismOS's convention, not Cooper's. Severity is the product of the two
+ * The grid and its bands are Pippin's convention, not Cooper's. Severity is the product of the two
  * levels (low 1, medium 2, high 3): High from 6, Medium at 3 or 4, Low below.
  */
 

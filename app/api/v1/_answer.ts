@@ -14,9 +14,9 @@ export function problem(status: number, title: string, headers: Record<string, s
 /** The answer to a call without a working token, or null for one that may go on. In browser mode the server holds no data, so there is no API. */
 export async function refusal(req: Request): Promise<Response | null> {
   const db = getDb();
-  if (!db) return problem(404, 'This PrismOS keeps its data in the browser, so it has no API.');
+  if (!db) return problem(404, 'This Pippin keeps its data in the browser, so it has no API.');
   const use = await countApiCall(db, req.headers.get('authorization'));
-  if (use === 'unknown') return problem(401, 'Send a working token: Authorization: Bearer prismos_…', { 'www-authenticate': 'Bearer' });
+  if (use === 'unknown') return problem(401, 'Send a working token: Authorization: Bearer pippin_…', { 'www-authenticate': 'Bearer' });
   return use === 'ok' ? null : problem(429, 'Too many calls this minute.', { 'retry-after': String(use.retryAfter) });
 }
 

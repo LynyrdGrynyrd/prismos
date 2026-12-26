@@ -7,7 +7,7 @@ import { PortfolioPageContent } from './portfolio-page-content';
 import { PageHeader } from '@/shared/components/PageHeader';
 
 export const metadata: Metadata = {
-  title: 'Portfolio | PrismOS',
+  title: 'Portfolio | Pippin',
 };
 
 export default function PortfolioPage() {

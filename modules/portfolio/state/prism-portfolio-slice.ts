@@ -1,5 +1,5 @@
 /**
- * PrismOS Prism Portfolio Slice — portfolio-level settings for the PrismOS data model.
+ * Pippin Prism Portfolio Slice — portfolio-level settings for the Pippin data model.
  *
  * Settings are stored on the portfolio record and saved through the DAL, revenue and the
  * gridlock threshold with the rest, so every browser on a shared portfolio reads the same.
@@ -23,7 +23,7 @@ export interface PrismPortfolioSlice {
   /** The portfolio record; null until one is stored. */
   prismPortfolio: Portfolio | null;
   /**
-   * Portfolio-level settings for PrismOS (discount rate, Ps model, strategic buckets, revenue and
+   * Portfolio-level settings for Pippin (discount rate, Ps model, strategic buckets, revenue and
    * the gridlock threshold, read through `portfolioAnalytics`). `loadPrismData` loads them from the
    * portfolio record it reads.
    */

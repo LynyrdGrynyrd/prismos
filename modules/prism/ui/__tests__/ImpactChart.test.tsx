@@ -92,7 +92,7 @@ describe('ImpactChart', () => {
     const user = userEvent.setup();
     render(<ImpactChart calculations={calc(MIXED)} />);
     const figure = screen.getByRole('figure');
-    expect(figure).toHaveAccessibleDescription('Impact = (criterion score − 5) × criterion weight (PrismOS convention).');
+    expect(figure).toHaveAccessibleDescription('Impact = (criterion score − 5) × criterion weight (Pippin convention).');
 
     await user.click(screen.getByRole('button', { name: 'Table' }));
     const rows = within(screen.getByRole('table')).getAllByRole('row');

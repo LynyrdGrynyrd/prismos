@@ -1,4 +1,4 @@
-# PrismOS roadmap
+# Pippin roadmap
 
 Updated 2026-12-11. Tier 0 and waves 1 to 5 are built and merged, and every merge to `main` deploys. Backlog items marked (done) are merged. Each item's evidence, change and checks are in its spec under `docs/specs/`; this page sets the order. The specs cite files at their paths before the module move (X-01); `docs/architecture/adr-0001-module-map.tsv` maps each to its new path. It replaces the phase plan for v0.1 to v2.0 (`git show 80889d4:docs/plans/roadmap-phases-v0.1-v2.0.md`).
 
@@ -221,7 +221,7 @@ The owner accepted every default on 2026-12-09.
 | 4 | Does a post-launch review complete the project? | Only a Final review. | G-06 |
 | 5 | Demo additions: two Conditional Go conditions and plan values on one gate snapshot. | Yes; no stage or gate changes. | G-10, G-11 |
 | 6 | Ship the flagship with a sample three-model AI jury? | Yes, named "Sample run (model)". | P-03 |
-| 7 | AI jury thresholds: agreement band 5 points, team gap flag 10 points. | Yes, as named PrismOS conventions. | P-03 |
+| 7 | AI jury thresholds: agreement band 5 points, team gap flag 10 points. | Yes, as named Pippin conventions. | P-03 |
 | 8 | Do on-hold projects count in a bucket's resource share? | No; the chart note counts them. | S-02 |
 | 9 | Add the R4 point (66.4, 59.0) to `DEFAULT_PS_MODEL`? | No. | P-09 |
 | 10 | Where objectives live. | A Strategy page in the sidebar, with bucket targets moved there. | S-06 |

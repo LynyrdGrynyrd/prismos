@@ -6,7 +6,7 @@ import { PrismDashboard } from '@/modules/portfolio/ui/PrismDashboard';
 import { PageHeader } from '@/shared/components/PageHeader';
 
 export const metadata: Metadata = {
-  title: 'Dashboard | PrismOS',
+  title: 'Dashboard | Pippin',
 };
 
 export default function DashboardPage() {

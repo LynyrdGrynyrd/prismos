@@ -4,7 +4,7 @@ import { PipelinePageContent } from '@/modules/projects/ui/PipelinePageContent';
 import { PageHeader } from '@/shared/components/PageHeader';
 
 export const metadata: Metadata = {
-  title: 'Pipeline | PrismOS',
+  title: 'Pipeline | Pippin',
 };
 
 /** The view (search, filters, sort) is in the query string, which the content reads (`readPipelineView`). */

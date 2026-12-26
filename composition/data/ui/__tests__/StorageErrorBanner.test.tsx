@@ -183,7 +183,7 @@ describe('StorageErrorBanner', () => {
     const { container } = render(<StorageErrorBanner />);
     await act(async () => onTestFinished(watchSharedData(() => {})));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('A newer version of PrismOS has saved your data, so changes on this page are not saved.');
+    expect(screen.getByRole('alert')).toHaveTextContent('A newer version of Pippin has saved your data, so changes on this page are not saved.');
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
