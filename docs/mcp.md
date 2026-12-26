@@ -1,6 +1,6 @@
 # Ask an AI agent about your portfolio
 
-Claude, or any other app that speaks the Model Context Protocol (MCP), can read a portfolio and answer with the numbers Pippin shows. In team mode it can also add ideas and risks change a project's facts and score it with PRISM, with a token made for that.
+Claude, or any other app that speaks the Model Context Protocol (MCP), can read a portfolio and answer with the numbers Pippin shows. In team mode it can also add ideas and risks, change a project's facts and score it with PRISM, with a token made for that.
 
 - **In browser mode**, the free site included, your data is in your browser. The agent reads a file you export, through a small program on your computer, and changes nothing: "Set it up" below.
 - **In team mode** the agent reads the team's data itself, with a token: "Team mode" below.
