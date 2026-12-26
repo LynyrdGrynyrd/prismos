@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - On Netlify, a shared link's card names the site's own address without a setting.
+- On a phone, every dialog fits the visible screen and scrolls to its buttons, also when it is held sideways. Stacked buttons no longer touch, and tapping a field no longer zooms the page.
+- In Settings, Team, a member's name stays in view while the table scrolls sideways.
+- In Safari, closing a dialog puts the focus back on the button that opened it. In every browser, so do Estimate Pc, Estimate Pt and the AI jury's View dialogs.
+- With a large portfolio in Safari, an import says beforehand when there is no room to keep a copy, instead of failing each time.
 
 ---
 
