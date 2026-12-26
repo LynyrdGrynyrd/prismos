@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Before you update a team server
 
-- The server does not start with a `BETTER_AUTH_SECRET` under 32 characters or with a space in it. A comment after the value in `.env` counted as part of it.
+- The server does not start with a `BETTER_AUTH_SECRET` under 32 characters or with a space in it. In `.env`, a comment after an empty value counts as the value, so a copied `.env.example` could run with a secret anyone can read.
 - `docker-compose.yml` now names its project `team-portfolio`, and the database's volume after it. A server you already run would start on an empty volume: put `COMPOSE_PROJECT_NAME=<the name of its folder>` in `.env` to keep the old one.
 - `DOMAIN` belongs in `.env`.
 

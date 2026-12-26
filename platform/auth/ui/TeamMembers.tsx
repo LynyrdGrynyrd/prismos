@@ -55,6 +55,15 @@ export function TeamMembers() {
   const { pending: busy, run } = usePending();
   const section = useRef<HTMLElement>(null);
 
+  /** Runs one change. Without an answer, only the list can tell whether it was made. */
+  const change = (task: () => Promise<void>) =>
+    run(() =>
+      task().catch((error: unknown) => {
+        console.error('[members] No answer:', error);
+        toast.error('The server did not answer. Reload the page to see whether it worked.');
+      }),
+    );
+
   /** Reloads the list; `focusRow` then focuses that row's Remove, or the table when none is left. */
   async function load(focusRow?: number) {
     const list = await fetchMembers();
@@ -70,7 +79,7 @@ export function TeamMembers() {
   }, []);
 
   function changeRole(member: Member, role: string) {
-    return run(async () => {
+    return change(async () => {
       const response = await fetch(`/api/dal/members/${member.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -83,7 +92,7 @@ export function TeamMembers() {
   }
 
   function makePasswordLink(member: Member) {
-    return run(async () => {
+    return change(async () => {
       const response = await fetch(`/api/dal/members/${member.id}/password-link`, { method: 'POST' });
       if (!response.ok) {
         toast.error(`Could not make a password link for ${member.name}.`);
@@ -97,7 +106,7 @@ export function TeamMembers() {
   }
 
   function turnOffTwoFactor(member: Member) {
-    return run(async () => {
+    return change(async () => {
       const response = await fetch(`/api/dal/members/${member.id}/two-factor`, { method: 'DELETE' });
       if (response.ok) toast.success(`Two-factor turned off for ${member.name}`);
       else toast.error(`Could not turn off two-factor for ${member.name}.`);
@@ -108,7 +117,7 @@ export function TeamMembers() {
   }
 
   function remove(member: Member, row: number) {
-    return run(async () => {
+    return change(async () => {
       const response = await fetch(`/api/dal/members/${member.id}`, { method: 'DELETE' });
       if (response.ok) {
         if (passwordLink?.member.id === member.id) setPasswordLink(null);

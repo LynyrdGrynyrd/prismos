@@ -49,6 +49,8 @@ async function usedByNewerVersion(client: Client): Promise<string> {
   const folder = await backupsFolder(client);
   // No folder means no copies.
   const names = folder === null ? [] : await readdir(folder).catch(() => []);
-  const copies = names.filter((name) => /^before-\d.*\.db$/.test(name)).map((name) => path.join(folder ?? '', name));
-  return `This database was last used by a newer PrismOS. Start that version, or restore the copy made before the update${copies.length > 0 ? `: ${copies.join(' or ')}` : ''}.`;
+  const byVersion = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
+  // The first update after this version is the one that took the database away from it.
+  const [copy] = names.filter((name) => /^before-\d.*\.db$/.test(name) && byVersion(name, `before-${packageJson.version}.db`) > 0).sort(byVersion);
+  return `This database was last used by a newer PrismOS. Start that version, or restore the copy made before the update${copy === undefined ? '' : `: ${path.join(folder ?? '', copy)}`}.`;
 }

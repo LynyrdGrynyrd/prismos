@@ -66,6 +66,22 @@ describe('ScenarioPageContent', () => {
     expect(container.querySelector('[data-editing="true"]')).not.toBeNull();
   });
 
+  it('holds the page from the first change to a new scenario', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<ScenarioPageContent />);
+    const holds = () => container.querySelector('[data-editing="true"]') !== null;
+    expect(holds()).toBe(false);
+    await user.click(screen.getByRole('checkbox', { name: /^Beta/ }));
+    expect(holds()).toBe(true);
+
+    await loadSaved(user);
+    await user.click(screen.getByRole('combobox', { name: 'Load saved scenario' }));
+    await user.click(screen.getAllByRole('option')[0]!);
+    expect(holds()).toBe(false);
+    await user.type(screen.getByLabelText('Scenario name'), ' 2');
+    expect(holds()).toBe(true);
+  });
+
   it('deletes the loaded scenario after asking, and keeps focus on the page', async () => {
     const user = userEvent.setup();
     render(<ScenarioPageContent />);

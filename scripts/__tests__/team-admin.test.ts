@@ -104,6 +104,18 @@ describe('team-admin', () => {
     expect(await users()).toEqual(['owner']);
   });
 
+  // SQLite plays a -wal file into whatever database has its name.
+  it('restores a whole database where someone deleted the old one by hand', async () => {
+    const backup = admin(['backup']).stdout;
+    await stop(await serve('CREATE TABLE filler (id integer, text text)', "INSERT INTO filler SELECT value, hex(randomblob(500)) FROM generate_series(1, 200)", addUser('later')));
+    rmSync(file);
+
+    expect(admin(['restore'], backup)).toMatchObject({ status: 0, text: 'Restored 1 account and 0 projects.\n' });
+
+    expect(admin(['check'])).toMatchObject({ status: 0, text: 'It is whole: 1 account and 0 projects.\n' });
+    expect(readdirSync(dir).filter((name) => !name.startsWith('team-replaced-'))).toEqual(['team.db']);
+  });
+
   it('keeps a damaged database with the file its last changes are in', async () => {
     const backup = admin(['backup']).stdout;
     await stop(await serve(addUser('later')));

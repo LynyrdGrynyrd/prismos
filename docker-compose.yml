@@ -48,6 +48,7 @@ services:
       - BETTER_AUTH_URL=${BETTER_AUTH_URL}
       - PRISMOS_SITE_URL=${BETTER_AUTH_URL}
       - PRISMOS_OWNER_EMAIL=${PRISMOS_OWNER_EMAIL:-}
+      - PRISMOS_HSTS=${PRISMOS_HSTS:-}
       # Caddy replaces the client's X-Forwarded-For, so the app can trust it for rate limits.
       - PRISMOS_TRUSTED_IP_HEADER=x-forwarded-for
     volumes:

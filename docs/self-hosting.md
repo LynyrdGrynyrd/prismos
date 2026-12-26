@@ -34,7 +34,7 @@ The rest of this guide is about team mode.
 
 ## Install
 
-You need a Linux machine with Docker, a domain whose DNS points at it, and ports 80 and 443 open to the people who will use it. A small rented server is enough for a team of 20. Building the image takes about 4 GB of memory; running it takes far less.
+You need a Linux machine with Docker, a domain whose DNS points at it, and ports 80 and 443 open to the people who will use it. A small rented server is enough for a team of 20. Building the image takes 2 GB of free memory; running it takes far less.
 
 ```bash
 git clone https://github.com/LynyrdGrynyrd/prismos
@@ -75,10 +75,10 @@ Open the address and sign up with the email in `PRISMOS_OWNER_EMAIL`. That first
 
 The server copies its database by itself, to `/data/backups` in the volume: every day, before all data is replaced, and before an update changes the database. It keeps 14 of each of the first two. Those copies undo a mistake. They do not survive the disk, so **one copy must leave the machine**.
 
-From another computer that is on every day, on a schedule:
+From another computer that is on every day, on a schedule such as cron:
 
 ```bash
-ssh you@server 'cd prismos && docker compose exec -T prismos node team-admin.mjs backup' > new.db && mv new.db prismos-$(date +%F).db
+ssh you@server 'cd prismos && docker compose exec -T prismos node team-admin.mjs backup' > new.db && mv new.db prismos-$(date -I).db
 ```
 
 It is a whole copy, made while people work. Keep the file as you would the data: password hashes and sessions are in it. Never copy `prismos.db` itself from a running server: its latest changes are in the files beside it.
@@ -102,8 +102,8 @@ docker compose up -d
 To take one of the server's own copies, list them and name one:
 
 ```bash
-docker compose exec prismos ls -l /data/backups
 docker compose stop prismos
+docker compose run --rm --no-deps prismos ls -l /data/backups
 docker compose run --rm --no-deps prismos sh -c 'node team-admin.mjs restore < /data/backups/daily-2027-01-15.db'
 docker compose up -d
 ```
@@ -116,20 +116,21 @@ A restore brings back that day's accounts too. Someone you removed since is a me
 
 1. Read what changed in `CHANGELOG.md`, or on the release's page.
 2. Get the new version: `git pull`, or change the version in the `image:` line of `docker-compose.yml`.
-3. `docker compose up -d --build`, or with an image `docker compose pull && docker compose up -d`.
-4. `https://<your address>/api/health` names the version that answers.
+3. `docker compose pull caddy && docker compose up -d --build`, or with an image `docker compose pull && docker compose up -d`.
+4. `https://<your address>/api/health` names the version that answers. Ask people to reload the pages they have open.
 
 The server brings the database up to date before it answers, and copies it to `/data/backups/before-<version>.db` first. Without room for that copy (the size of the database and 50 MB) it changes nothing and stops; the reason is in `docker compose logs prismos`.
 
-**To go back**, start the old version on the copy the update made: an older version refuses a database that a newer one has changed. What people stored since the update is not in it.
+**To go back**, put back the copy the update made, then start the old version, which refuses a database that a newer one has changed. What people stored since the update is not in the copy.
 
 ```bash
 docker compose stop prismos
-git checkout <the old version>     # or put the old version back in the image: line
-docker compose build prismos       # with an image: docker compose pull prismos
 docker compose run --rm --no-deps prismos sh -c 'node team-admin.mjs restore < /data/backups/before-<the new version>.db'
-docker compose up -d
+git checkout <the old version>     # or put the old version back in the image: line
+docker compose up -d --build       # with an image: docker compose pull && docker compose up -d
 ```
+
+If there is no copy of that name, the update did not change the database: leave the second line out, and never take the copy of another version.
 
 ## Move to another machine
 
@@ -165,11 +166,11 @@ A director can take over any account with a password link, so the server logs on
 - Point an uptime check at `https://<your address>/api/ready`. It answers 503 when the database does not answer, or when under 50 MB is free on its disk; `problem` says which. While it answers 503, `docker compose up` does not start Caddy: free some room first.
 - Have it alert on the text `"backups":"failing"` too. That means the last two copies failed; the reason is in the log.
 - `docker compose logs prismos` holds one JSON line for each server error: the route and the message, never what was sent. Docker keeps 30 MB of them.
-- Turn on the machine's automatic security updates, and rebuild now and then for the ones inside the image.
+- Turn on the machine's automatic security updates. For those inside the images, once a month: `docker compose pull caddy && docker compose build --pull && docker compose up -d`, or with an image `docker compose pull && docker compose up -d`.
 
 ## Settings
 
-In `.env` for Docker Compose, which sets `PRISMOS_DB`, `PRISMOS_SITE_URL` and `PRISMOS_TRUSTED_IP_HEADER` itself. Put a comment on a line of its own: Compose reads one after a value as part of it.
+In `.env` for Docker Compose, which sets `PRISMOS_DB`, `PRISMOS_SITE_URL` and `PRISMOS_TRUSTED_IP_HEADER` itself. Put a comment on a line of its own: Compose reads one after an empty value as the value.
 
 | Variable | Needed | What it is |
 |-|-|-|
@@ -207,7 +208,7 @@ PORT=3000 HOSTNAME=127.0.0.1 PRISMOS_DB=file:/var/lib/prismos/prismos.db \
 - The commands of `team-admin.mjs` are in `scripts/`. Run them as the user the server runs as, so the files stay its own:
 
 ```bash
-PRISMOS_DB=file:/var/lib/prismos/prismos.db node scripts/team-admin.mjs backup > prismos-$(date +%F).db
+PRISMOS_DB=file:/var/lib/prismos/prismos.db node scripts/team-admin.mjs backup > prismos-$(date -I).db
 ```
 
 `password-link` needs `BETTER_AUTH_URL` as well.

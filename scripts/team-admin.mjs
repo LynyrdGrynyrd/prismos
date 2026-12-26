@@ -116,7 +116,7 @@ async function restore() {
     const held = await contents(incoming).catch((error) => {
       throw error instanceof Problem ? new Problem(`Nothing was restored. ${error.message}`) : error;
     });
-    const kept = existsSync(file) ? await setAside(file) : null;
+    const kept = await setAside(file);
     renameSync(incoming, file);
     console.log(`Restored ${held}.${kept === null ? '' : ` The database it replaced is now ${kept}`}`);
   } finally {
@@ -124,19 +124,24 @@ async function restore() {
   }
 }
 
-/** Renames the database, with every change in it, and answers its new path. */
+/** Renames the database, with every change in it, and answers its new path; null when there was none. */
 async function setAside(file) {
-  try {
-    // Moves the last changes from the -wal file into the database. It needs the database to itself.
-    await open(file).execute('PRAGMA journal_mode = DELETE');
-  } catch (error) {
-    if (error.code === 'SQLITE_BUSY') throw new Problem('The server is still running on this database. Stop it, then restore.');
-    // A damaged database may be why a copy is going in. It keeps the files beside it, which hold its last changes.
-    console.error(`The database could not be read (${error.message}). It is kept as it is.`);
+  const existed = existsSync(file);
+  if (existed) {
+    try {
+      // Moves the last changes from the -wal file into the database. It needs the database to itself.
+      await open(file).execute('PRAGMA journal_mode = DELETE');
+    } catch (error) {
+      if (error.code === 'SQLITE_BUSY') throw new Problem('The server is still running on this database. Stop it, then restore.');
+      // A damaged database may be why a copy is going in. It keeps the files beside it, which hold its last changes.
+      console.error(`The database could not be read (${error.message}). It is kept as it is.`);
+    }
   }
+  // Also when only the files beside it are left, as when someone deleted the database by hand: SQLite
+  // would play that -wal file into the restored one and damage it.
   const kept = `${file.replace(/\.db$/, '')}-replaced-${new Date().toISOString().replace(/[:.]/g, '-')}.db`;
   for (const end of ['-wal', '-shm', '']) if (existsSync(file + end)) renameSync(file + end, kept + end);
-  return kept;
+  return existed ? kept : null;
 }
 
 /** Runs `work` on the database in use, which the server may have open too. */

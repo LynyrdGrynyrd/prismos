@@ -26,6 +26,12 @@ type TheirText<T> = Partial<CardText<T>>;
 /** Text waiting for a choice when its card left the page, by project and field, so coming back finds both. */
 const unresolved = new Map<string, Record<'draft' | 'theirs' | 'clash', Record<string, string>>>();
 
+/** That text is stored nowhere, so the browser asks before it goes. A project deleted since has no card left to choose in. */
+function askForUnresolved(event: BeforeUnloadEvent): void {
+  const { prismProjects } = useStore.getState();
+  if ([...unresolved.keys()].some((key) => prismProjects.some(({ id }) => key.startsWith(`${id}/`)))) event.preventDefault();
+}
+
 export interface Autosave<T> {
   /** What is on screen. */
   draft: CardText<T>;
@@ -167,6 +173,7 @@ export function useAutosave<T extends FieldValues>({
   // Before the comparison below, so text left waiting for a choice is back first.
   useEffect(() => {
     unresolved.delete(key);
+    if (unresolved.size === 0) window.removeEventListener('beforeunload', askForUnresolved);
     if (left) {
       typed.current = left.draft as CardText<T>;
       for (const name of fields) setText(name, typed.current[name]);
@@ -176,6 +183,7 @@ export function useAutosave<T extends FieldValues>({
       retryTimer.current = null;
       if (Object.keys(clashing.current).length > 0) {
         unresolved.set(key, { draft: typed.current, theirs: saved.current, clash: clashing.current as Record<string, string> });
+        window.addEventListener('beforeunload', askForUnresolved);
       }
       flush();
     };

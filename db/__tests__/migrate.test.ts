@@ -56,8 +56,10 @@ describe('runMigrations', () => {
     await expect(runMigrations(old)).resolves.toBeUndefined();
     await runMigrations(release('new', ACCOUNTS, 'CREATE TABLE extra (id text)'));
 
+    // The copies of a server updated several times: only the first update after this version has its data.
+    for (const version of ['0.1.0', '99.10.0', '99.9.0']) writeFileSync(path.join(dir, 'backups', `before-${version}.db`), '');
     await expect(runMigrations(old)).rejects.toThrow(
-      `This database was last used by a newer PrismOS. Start that version, or restore the copy made before the update: ${copy()}`,
+      `This database was last used by a newer PrismOS. Start that version, or restore the copy made before the update: ${path.join(dir, 'backups', 'before-99.9.0.db')}.`,
     );
   });
 

@@ -125,6 +125,8 @@ function onTopOfTheirs(before: PrismProject, mine: PrismProject, theirs: PrismPr
   };
   const { merged, clashes } = mergeEdits(inputsOf(before), inputsOf(mine), inputsOf(theirs));
   if (clashes.length > 0) return null;
+  // They brought the project back, so the reason I gave for its Kill would be dropped unseen.
+  if (merged.status !== 'killed' && merged.killReason !== theirs.killReason) return null;
   const { prismEvaluations } = scored(mine) ? mine : theirs;
   return settleProject({ ...merged, prismEvaluations }, theirs, new Date().toISOString(), { gateEdited: true });
 }

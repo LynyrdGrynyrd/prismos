@@ -129,6 +129,20 @@ describe('TeamMembers', () => {
     expect(screen.queryByLabelText(/^Password link for/)).toBeNull();
   });
 
+  it('says so when the server does not answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/password-link')) throw new TypeError('Failed to fetch');
+      return respond(url, init);
+    }));
+    const user = userEvent.setup();
+    render(<TeamMembers />);
+    const button = await screen.findByRole('button', { name: 'Password Link for Eve Evaluator' });
+    await user.click(button);
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('The server did not answer. Reload the page to see whether it worked.'));
+    expect(button).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
   it("turns off a member's two-factor after asking, offers it only where it is on, and keeps focus on the row", async () => {
     members = members.map((member) => (member.id === 'e1' ? { ...member, twoFactorEnabled: true } : member));
     const user = userEvent.setup();

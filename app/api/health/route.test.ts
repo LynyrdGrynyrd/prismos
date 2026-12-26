@@ -4,6 +4,7 @@ vi.mock('@/platform/runtime/env-check', () => ({
   isDbMode: () => false,
 }));
 
+import packageJson from '@/package.json';
 import { GET as healthGET } from './route';
 import { GET as readyGET } from '@/app/api/ready/route';
 
@@ -16,7 +17,7 @@ describe('runtime health routes', () => {
     expect(body).toMatchObject({
       status: 'ok',
       app: 'prismos',
-      version: '0.7.0',
+      version: packageJson.version,
       gitSha: null,
       mode: 'localStorage',
       authEnabled: false,
