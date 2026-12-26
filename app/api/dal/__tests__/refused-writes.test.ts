@@ -2,11 +2,13 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEMO_GATE_REVIEWS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
-import { BASE_VERSION_HEADER, UNREAD_HEADER } from '@/composition/data/api/base-version';
+import { BASE_VERSION_HEADER, READ_VERSIONS_HEADER, UNREAD_HEADER } from '@/composition/data/api/base-version';
 import type { ServerDAL } from '@/composition/data/dal-server';
+import { emptySnapshot } from '@/composition/data/replace-all-snapshot';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { Db } from '@/db/client';
 import { ideas as ideasTable, objectives as objectivesTable, portfolios as portfoliosTable, projects as projectsTable, scenarios as scenariosTable } from '@/db/schema';
+import { DEFAULT_PORTFOLIO_SETTINGS } from '@/modules/portfolio/model';
 import type { Objective, ScorecardRecord } from '@/modules/strategy/model';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
 import type { PostLaunchReview } from '@/modules/gates/model';
@@ -29,6 +31,7 @@ import * as objective from '@/app/api/dal/objectives/[id]/route';
 import * as scorecard from '@/app/api/dal/scorecards/[id]/route';
 import * as portfolio from '@/app/api/dal/portfolio/route';
 import * as replaceAll from '@/app/api/dal/replace-all/route';
+import * as versionsRoute from '@/app/api/dal/versions/route';
 
 const at = '2026-12-01T00:00:00.000Z';
 const SECRET = 'LOGSECRET-abc123';
@@ -185,6 +188,30 @@ describe('the portfolio', () => {
   it('a first save finds one stored since: 409', async () => {
     expect((await save({ id: 'mine' })).status).toBe(409);
     expect(await stored()).toEqual([DEMO_PORTFOLIO.id]);
+  });
+});
+
+describe('a replace of everything', () => {
+  const next = { ...emptySnapshot(DEFAULT_PORTFOLIO_SETTINGS), projects: [makeProject({ id: 'new' })] };
+  const versions = async () => JSON.stringify((await (await call(versionsRoute.GET, 'GET', 'versions')).json()).versions);
+  const replace = (read?: string) => call(replaceAll.POST, 'POST', 'replace-all', { body: next, ...(read === undefined ? {} : { headers: { [READ_VERSIONS_HEADER]: read } }) });
+  const stored = async () => (await dal.projects.list()).map(({ id, name }) => [id, name]);
+
+  // It was deleted, in no copy, and nobody was told.
+  it('is refused once a colleague has stored something since its copy was read', async () => {
+    const read = await versions();
+    await dal.projects.update('p1', { ...PROJECT, name: 'Their edit', updatedAt: '2026-12-02T00:00:00.000Z' });
+
+    expect((await replace(read)).status).toBe(409);
+    expect(await stored()).toEqual([['p1', 'Their edit']]);
+
+    expect((await replace(await versions())).status).toBe(200);
+    expect(await stored()).toEqual([['new', next.projects[0]!.name]]);
+  });
+
+  it('goes through without versions, as a page opened before the update sends it', async () => {
+    expect((await replace()).status).toBe(200);
+    expect((await stored()).map(([id]) => id)).toEqual(['new']);
   });
 });
 

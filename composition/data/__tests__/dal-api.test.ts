@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
-import { BASE_VERSION_HEADER, UNREAD_HEADER } from '@/composition/data/api/base-version';
+import { BASE_VERSION_HEADER, READ_VERSIONS_HEADER, UNREAD_HEADER } from '@/composition/data/api/base-version';
+import { DEFAULT_PORTFOLIO_SETTINGS } from '@/modules/portfolio/model';
 import { createApiDAL } from '../dal-api';
+import { emptySnapshot, ReplaceAllSnapshotSchema } from '../replace-all-snapshot';
 import { getUnreadRecords } from '../unread-records';
 
 const STORED = makeProject({ id: 'p1', updatedAt: '2026-12-01T00:00:00.000Z' });
@@ -238,6 +240,18 @@ describe('API DAL saveTogether whose answer is lost', () => {
     await expect(withLookUp(() => answer(500)).saveTogether(removal)).rejects.toThrow('Failed to fetch');
     await expect(withLookUp(() => answer(200, STORED)).saveTogether(change)).rejects.toThrow('Failed to fetch');
   });
+});
+
+it('a replace sends the versions its copy for Undo was read at, and none when it was given none', async () => {
+  const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => answer(200));
+  vi.stubGlobal('fetch', fetchMock);
+  onTestFinished(() => void vi.unstubAllGlobals());
+  const snapshot = ReplaceAllSnapshotSchema.parse(emptySnapshot(DEFAULT_PORTFOLIO_SETTINGS));
+
+  await createApiDAL().replaceAll(snapshot, undefined, '{"projects":"1 1"}');
+  await createApiDAL().replaceAll(snapshot);
+
+  expect(fetchMock.mock.calls.map(([, init]) => new Headers(init.headers).get(READ_VERSIONS_HEADER))).toEqual(['{"projects":"1 1"}', null]);
 });
 
 // The answer to a save was lost after the server had stored it: "could not be saved", and the next

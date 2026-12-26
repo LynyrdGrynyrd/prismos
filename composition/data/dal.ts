@@ -104,9 +104,11 @@ export interface DataAccessLayer {
   /**
    * Replace every shared entity, all or nothing. Call it through composition/data/replace-all.ts.
    * The localStorage adapter stores `previous` (what is replaced) in the same write, or drops the
-   * copy an earlier replace left; in DB mode the page holds it, and the adapters ignore it.
+   * copy an earlier replace left; in DB mode `previousDataReplaced` keeps it, and the adapters ignore it.
+   * There `readAt` is `TeamVersions.versions` as JSON, from before `previous` was read: a 409 when
+   * anything has been stored since.
    */
-  replaceAll(snapshot: ReplaceAllSnapshot, previous?: PreviousData): Promise<void>;
+  replaceAll(snapshot: ReplaceAllSnapshot, previous?: PreviousData, readAt?: string): Promise<void>;
   /** DB mode: how an open page finds what colleagues stored. localStorage mode hears its other tabs (`watchSharedData`). */
   team?: {
     versions(): Promise<TeamVersions>;

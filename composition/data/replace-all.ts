@@ -22,8 +22,15 @@ export interface ReplaceAllOptions {
  */
 export async function replaceAll(snapshot: ReplaceAllSnapshotInput, options: ReplaceAllOptions = {}): Promise<boolean> {
   const next = ReplaceAllSnapshotSchema.parse(snapshot);
-  const previous = options.replacedBy === undefined ? undefined : await currentData(options.replacedBy);
-  await getDAL().replaceAll(next, previous);
+  let previous: PreviousData | undefined;
+  let readAt: string | undefined;
+  if (options.replacedBy !== undefined) {
+    // Before the copy: what a colleague stores from here on may be missing from it, and the server then refuses the replace.
+    const team = await getDAL().team?.versions();
+    readAt = team && JSON.stringify(team.versions);
+    previous = await currentData(options.replacedBy);
+  }
+  await getDAL().replaceAll(next, previous, readAt);
   previousDataReplaced(previous);
   if (options.forgetBrowserData) {
     for (const key of BROWSER_DATA_KEYS) window.localStorage.removeItem(key);

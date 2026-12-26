@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { answer } from '@/app/api/dal/_answer';
+import { READ_VERSIONS_HEADER } from '@/composition/data/api/base-version';
 import { parseBody } from '@/composition/data/api/parse-body';
 import { REPLACE_ALL_BODY_LIMIT } from '@/composition/data/api/read-body';
 import { ReplaceAllSnapshotSchema } from '@/composition/data/replace-all-snapshot';
@@ -14,6 +15,7 @@ export const POST = answer(async (req: Request) => {
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
   const parsed = await parseBody(req, ReplaceAllSnapshotSchema, REPLACE_ALL_BODY_LIMIT);
   if ('error' in parsed) return parsed.error;
-  await dal.replaceAll(parsed.data);
+  // A page opened before this header existed sends none, and its replace still goes through.
+  await dal.replaceAll(parsed.data, undefined, req.headers.get(READ_VERSIONS_HEADER) ?? undefined);
   return NextResponse.json({ ok: true });
 });

@@ -198,6 +198,7 @@ function refusalOf(error: unknown, snapshot?: ReplaceAllRequest['snapshot']): st
     return `${place.charAt(0).toUpperCase()}${place.slice(1)} ${issue?.code === 'custom' ? issue.message : 'is not valid'}.`;
   }
   if (!(error instanceof DalHttpError)) return isAuthEnabled() ? 'The server could not be reached.' : 'The data could not be stored.';
+  if (error.status === 409) return 'Someone changed the data meanwhile. Try again.';
   return error.status === 401 ? 'You were signed out. Sign in again first.' : `The server refused it (error ${error.status}).`;
 }
 

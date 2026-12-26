@@ -7,7 +7,7 @@
 
 import type { DataAccessLayer, TeamRead } from './dal';
 import * as z from '@/shared/lib/zod';
-import { BASE_VERSION_HEADER, UNREAD_HEADER } from './api/base-version';
+import { BASE_VERSION_HEADER, READ_VERSIONS_HEADER, UNREAD_HEADER } from './api/base-version';
 import { DalHttpError } from './dal-http-error';
 import type { SharedData } from './shared-data';
 import { noteUnreadRecords } from './unread-records';
@@ -348,8 +348,9 @@ export function createApiDAL(): DataAccessLayer {
       },
     },
 
-    replaceAll: async (snapshot) => {
-      await apiFetch('/api/dal/replace-all', jsonRequest('POST', snapshot));
+    replaceAll: async (snapshot, _previous, readAt) => {
+      const request = jsonRequest('POST', snapshot);
+      await apiFetch('/api/dal/replace-all', readAt === undefined ? request : { ...request, headers: { ...request.headers, [READ_VERSIONS_HEADER]: readAt } });
     },
 
     team: {
