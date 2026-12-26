@@ -24,6 +24,8 @@ ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
+# Backup and restore, for whoever runs the server: docker compose exec prismos node team-admin.mjs
+COPY --from=builder /app/scripts/team-admin.mjs ./
 RUN mkdir -p /data && chown node:node /data
 USER node
 EXPOSE 3000
