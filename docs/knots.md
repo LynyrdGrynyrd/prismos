@@ -2,6 +2,15 @@
 
 Where the code fights itself, and what has been done about it. A run maps the knots from the import graph, untangles the worst one at a time on a branch, runs `npm run verify` after each, and rolls back any that fail. The next run starts from the rolled-back knots, then the left-out list below, worst first.
 
+## Lost changes in team mode, checked 2026-12-25
+
+Two rare ways a change can still get lost were found, tested and left alone. Look again only if someone reports one.
+
+### Kept, with the reason
+
+- A save that waits behind another save of the same record is not sent when the page closes (`versionedSaves`, `composition/data/dal-api.ts`). The browser asks first, so it takes the user choosing to leave, or a phone whose browser never asks. Sending it anyway would touch the order of every save in team mode.
+- A removed rater can come back (`mergeOwnScores`, `composition/data/api/own-scores.ts`). It takes a director's own score and the removal in one save, within 750 ms, from a copy older than the rater's last score. The server cannot tell that from an old copy that lacks the rater, so it keeps the scores: that is the safer mistake. The rater shows again within half a minute, and removing them again works. Never let the server guess from times, since a wrong guess deletes a colleague's scores.
+
 ## Run 3 of 2026-12-13: the fixes held for the owner (branch `claude/fixes-1797184011`, off main 5d97a77)
 
 The owner said to do all of it with the defaults proposed. Each fix has a test that failed without it.
