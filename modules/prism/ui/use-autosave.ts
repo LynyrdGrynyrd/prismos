@@ -5,6 +5,7 @@ import { useWatch, type FieldValues, type Path, type PathValue, type UseFormRetu
 import { useStore } from '@/composition/store';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { flushQueuedPrismProjectWrites, onProjectSaveRefused } from '@/modules/projects/state';
+import { useUnloadWarning } from '@/shared/hooks/use-unload-warning';
 
 /**
  * Typing rests this long before it is saved: for a team, long enough to share a request. In the browser
@@ -197,13 +198,19 @@ export function useAutosave<T extends FieldValues>({
     const onVisibilityChange = () => {
       if (document.visibilityState === 'hidden') flush();
     };
+    // Capture, so the last words are on their way before the save queue looks for saves without an answer.
+    window.addEventListener('beforeunload', flush, true);
     window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
+      window.removeEventListener('beforeunload', flush, true);
       window.removeEventListener('pagehide', flush);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [flush]);
+
+  // Text that waits for a choice or for another try is stored nowhere yet.
+  useUnloadWarning(retrying || Object.keys(clash).length > 0);
 
   const settle = (name: Field<T>) => {
     const { [name]: _settled, ...rest } = clashing.current;
