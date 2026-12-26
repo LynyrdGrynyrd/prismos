@@ -227,7 +227,7 @@ PIPPIN_DB=file:/var/lib/pippin/portfolio.db node scripts/team-admin.mjs backup >
 
 **Sign-in** allows 3 tries in 10 seconds from one address. A password has at least 12 characters. A session lasts 7 days from its last use. Emails are not verified, since there is no mail server. Two-factor is each person's own choice, under Security in the user menu. Passkeys have not been tested since the last update of the sign-in library, so keep a password as well.
 
-**API tokens** are made in Settings, API, for programs and AI agents (`docs/mcp.md`). A token reads what its maker sees. One made with "Read and change" can also add ideas and, while its maker is a director, risks; each is listed there with Undo. A token ends with its maker's account.
+**API tokens** are made in Settings, API, for programs and AI agents (`docs/mcp.md`). A token reads what its maker sees. One made with "Read and change" can also add ideas and, while its maker is a director, risks, and change a project's facts; each change is listed there with Undo. A token ends with its maker's account.
 
 **Limits.** A request may hold 2 MB, an import or a CSV update 30 MB, an idea 32 KB. A viewer or an evaluator may submit 50 ideas a day, by hand and by agent together, and the agents of one member may make 100 changes a day. Two server processes on one machine may share a database file.
 

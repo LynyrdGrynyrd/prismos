@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { and, count, eq, gt } from 'drizzle-orm';
 import { countIdea } from '@/composition/data/api/idea-limit';
 import { RefusedWrite } from '@/composition/data/api/refused-write';
@@ -13,16 +14,29 @@ import { normalizeRole } from '@/platform/auth/auth-user';
 import { hasPermission, type Permission } from '@/platform/auth/permissions';
 import { newId } from '@/shared/lib/new-id';
 import type * as z from '@/shared/lib/zod';
-import type { AddIdeaSchema, AddRiskSchema, WriteAnswer } from './agent-inputs';
+import type { AddIdeaSchema, AddRiskSchema, UpdateProjectSchema, WriteAnswer } from './agent-inputs';
+import { CHANCES_SET, FACTS, type FactField } from './project-facts';
 import { readPortfolio } from './read-portfolio';
 
 /** What an agent changed, as `agentChanges.changes` keeps it. Something added has no `before`. */
-export type FieldChange = { field: 'idea'; before: null; after: IdeaModel } | { field: 'risk'; before: null; after: ProjectRisk };
+export type FieldChange =
+  | { field: 'idea'; before: null; after: IdeaModel }
+  | { field: 'risk'; before: null; after: ProjectRisk }
+  | FactChange;
+export interface FactChange {
+  field: FactField;
+  before: unknown;
+  after: unknown;
+}
+
+/** The changes people and agents are shown: not when the chances were entered, which only Undo needs. */
+export const shown = (changes: string): FieldChange[] => (JSON.parse(changes) as FieldChange[]).filter(({ field }) => field !== CHANCES_SET);
 
 /** What each tool takes of its member's role, how a refusal says it, and what the app asks of whoever takes the change back. */
 export const AGENT_TOOLS = {
   add_idea: { takes: 'submit:ideas', does: 'add ideas', undoTakes: 'manage:ideas' },
   add_risk: { takes: 'edit:projects', does: 'add risks, which takes a director', undoTakes: 'edit:projects' },
+  update_project: { takes: 'edit:projects', does: 'change a project, which takes a director', undoTakes: 'edit:projects' },
 } as const satisfies Record<string, { takes: Permission; does: string; undoTakes: Permission }>;
 export type AgentTool = keyof typeof AGENT_TOOLS;
 
@@ -89,7 +103,7 @@ async function change(
   return {
     changeId: row.id,
     record: { id: row.recordId, name: row.recordName },
-    changed: JSON.parse(row.changes) as FieldChange[],
+    changed: shown(row.changes),
     repeated,
     undoneBy: row.undoneBy,
     project: (figures && summaries(figures.data).get(row.recordId)) ?? null,
@@ -111,6 +125,15 @@ export async function saveEdit(dal: ServerDAL, before: PrismProject, edited: Pri
   if (refused) throw new RefusedWrite(400, refused);
   const version = new Date(Math.max(Date.now(), Date.parse(before.updatedAt) + 1)).toISOString();
   await dal.projects.update(before.id, settleProject(edited, before, version), before.updatedAt);
+}
+
+/** Stores facts of a project, each as `FACTS` writes it, and refuses a launch before the start as the app's own form does. */
+export async function saveFacts(dal: ServerDAL, project: PrismProject, facts: { field: FactField; value: unknown }[]): Promise<void> {
+  const edited = facts.reduce((next, { field, value }) => FACTS[field].write(next, value), project);
+  const { startDate, targetLaunchDate } = edited;
+  const dated = facts.some(({ field }) => field === 'startDate' || field === 'targetLaunchDate');
+  if (dated && startDate !== undefined && targetLaunchDate !== undefined && targetLaunchDate < startDate) throw new RefusedWrite(400, 'The launch is before the start date.');
+  await saveEdit(dal, project, edited);
 }
 
 const sameTitle = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -139,4 +162,34 @@ export const addRisk = (db: Db, caller: ApiCaller, input: z.output<typeof AddRis
     const risk: ProjectRisk = { id: newId(), agent: caller.tokenName, ...newRisk(fields, new Date().toISOString()) };
     await saveEdit(dal, project, { ...project, risks: [...risks, risk] });
     return { record: project, changes: [{ field: 'risk', before: null, after: risk }] };
+  });
+
+/** What was sent, by the fact's name: `{ costs: { testing: 0 } }` is `['costs.testing', 0]`. */
+function factsSent({ project: _asked, version: _version, costs = {}, spent = {}, chances = {}, ...rest }: z.output<typeof UpdateProjectSchema>): [FactField, unknown][] {
+  const { cashFlows, ...others } = rest;
+  const grouped = Object.entries({ costs, spent, chances }).flatMap(([group, values]) => Object.entries(values).map(([key, value]) => [`${group}.${key}`, value]));
+  return [
+    ...Object.entries(others),
+    ...(cashFlows ? [['cashFlows', cashFlows.toSorted((a, b) => a.year - b.year)]] : []),
+    ...grouped,
+    // Every name in the schema is one of `FACTS`, which a test holds it to.
+  ] as [FactField, unknown][];
+}
+
+/** Changes facts of a project. ECV, PI and rank follow from them, as after any edit. */
+export const updateProject = (db: Db, caller: ApiCaller, input: z.output<typeof UpdateProjectSchema>): Promise<WriteAnswer> =>
+  change(db, caller, 'update_project', input, async (dal) => {
+    const project = await projectFor(dal, input.project);
+    if (Date.parse(project.updatedAt) !== Date.parse(input.version)) {
+      throw new RefusedWrite(409, `“${project.name}” has changed since that version. Call get_project again, check that your change still holds, and send its new version.`);
+    }
+    const changes: FactChange[] = factsSent(input)
+      .map(([field, after]) => ({ field, before: FACTS[field].read(project), after }))
+      .filter(({ before, after }) => !isDeepStrictEqual(before, after));
+    if (changes.length === 0) throw new RefusedWrite(400, 'That is what the project says already. Nothing was changed.');
+    if (changes.some(({ field }) => field.startsWith('chances.'))) {
+      changes.push({ field: CHANCES_SET, before: FACTS[CHANCES_SET].read(project), after: new Date().toISOString() });
+    }
+    await saveFacts(dal, project, changes.map(({ field, after }) => ({ field, value: after })));
+    return { record: project, changes };
   });

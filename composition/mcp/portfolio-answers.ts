@@ -60,6 +60,8 @@ export const ProjectSummarySchema = z.object({
   psPrismEstimate: z.string().nullable().describe('Chance of success estimated from the PRISM score'),
   nextGateDate: z.string().nullable(),
   openRisks: z.number(),
+  // Optional, as a field that joined v1 later.
+  version: z.string().optional().describe('Which copy of the project this is: a change to it names the version it was made from'),
 });
 type ProjectSummary = z.output<typeof ProjectSummarySchema>;
 
@@ -181,6 +183,7 @@ export function summaries(data: PortfolioData): Map<string, ProjectSummary> {
           psPrismEstimate: complete && formatPs(complete.ps),
           nextGateDate: project.nextGateDate ?? null,
           openRisks: (project.risks ?? []).filter((risk) => risk.status === 'open').length,
+          version: project.updatedAt,
         },
       ];
     }),

@@ -69,7 +69,7 @@ describe('the API', () => {
     expect(Object.keys(((await openapi().json()) as { paths: object }).paths)).toEqual(['/portfolio', '/projects', '/projects/{id}', '/risks', '/gate-reviews', '/ideas', '/projects/{id}/risks']);
   });
 
-  it('adds the reason of a Kill as an optional text, so a client built on the lists of statuses and decisions still reads every answer', async () => {
+  it('adds the reason of a Kill and a project’s version as optional texts, so a client built on the lists of statuses and decisions still reads every answer', async () => {
     type Shape = { properties: Record<string, { items: Shape; enum?: string[] }>; required: string[] };
     const { paths } = (await openapi().json()) as { paths: Record<string, { get: { responses: { 200: { content: { 'application/json': { schema: Shape } } } } } }> };
     const recordOf = (path: string, list: string) => paths[path]!.get.responses[200].content['application/json'].schema.properties[list]!.items;
@@ -79,6 +79,7 @@ describe('the API', () => {
       expect(properties['killReason']).toEqual({ type: ['string', 'null'], description: expect.any(String) });
       expect(required).not.toContain('killReason');
     }
+    expect(project.required).not.toContain('version');
     expect(project.properties['status']!.enum).toEqual(['active', 'on-hold', 'killed', 'completed', 'red-flag']);
     expect(review.properties['decision']!.enum).toEqual(['go', 'conditional-go', 'kill', 'hold', 'recycle']);
   });

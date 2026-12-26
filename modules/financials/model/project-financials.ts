@@ -2,6 +2,9 @@ import * as z from '@/shared/lib/zod';
 import { StoredFuzzyPayoffSchema } from './fuzzy-payoff-schema';
 import { StoredMonteCarloSchema } from './monte-carlo-schema';
 
+/** The last year of a cash flow. A calendar year (2027) would be the discount exponent and price it near $0. */
+export const LAST_CASH_FLOW_YEAR = 50;
+
 /**
  * Financial model for a Pippin project.
  *

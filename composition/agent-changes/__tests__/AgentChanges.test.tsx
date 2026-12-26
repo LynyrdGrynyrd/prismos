@@ -52,19 +52,50 @@ describe('Changed by agents', () => {
     const [idea, risk] = within(await screen.findByRole('region', { name: 'Changed by agents' })).getAllByRole('listitem');
     expect(idea).toHaveTextContent('Added the idea “A quieter motor”Dec 26, 2026 · Nightly check, for Vic');
     expect(within(idea!).queryByRole('button')).toBeNull();
-    expect(risk).toHaveTextContent('Added the risk “The gripper supplier closes” to Robo-PickerDec 26, 2026 · Claude, for Dana Reyes');
-    expect(within(risk!).getByRole('button', { name: 'Undo: Added the risk “The gripper supplier closes” to Robo-Picker' })).toBeInTheDocument();
+    expect(risk).toHaveTextContent('Added the risk “The gripper supplier closes”Robo-Picker · Dec 26, 2026 · Claude, for Dana Reyes');
+    expect(within(risk!).getByRole('button', { name: 'Undo in Robo-Picker: Added the risk “The gripper supplier closes”' })).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 
   it('undoes one, says who did, and shows what is stored again', async () => {
     render(<AgentChanges />);
-    await userEvent.dblClick(await screen.findByRole('button', { name: /^Undo: Added the risk/ }));
+    await userEvent.dblClick(await screen.findByRole('button', { name: /^Undo in Robo-Picker: Added the risk/ }));
     expect(await screen.findByText(/· Undone by Dana Reyes$/)).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByRole('region', { name: 'Changed by agents' })).toHaveFocus();
     expect(fetched.mock.calls.filter(([, init]) => init?.method === 'POST').map(([url]) => url)).toEqual(['/api/dal/agent-changes/c1/undo']);
     expect(reload).toHaveBeenCalledExactlyOnceWith(['projects', 'ideas']);
+  });
+
+  it('names each fact in words, with what it was and what it is, and what Undo left', async () => {
+    const facts: AgentChange = {
+      ...RISK, id: 'c3',
+      changes: [
+        { field: 'costs.development', before: 100_000, after: 120_000 },
+        { field: 'costs.testing', before: null, after: 0 },
+        { field: 'spent.launch', before: 5_000, after: null },
+        { field: 'chances.pc', before: null, after: 0.555 },
+        { field: 'nextGateDate', before: '2027-01-31', after: null },
+        { field: 'name', before: 'Robo', after: 'Robo-Picker' },
+        { field: 'cashFlows', before: [], after: [{ year: 0, amount: 1_000 }, { year: 1, amount: 2_500 }] },
+      ],
+    };
+    stored = [facts];
+    undoAnswer = () => Response.json({ kept: ['Development estimate', 'Pc'] });
+    render(<AgentChanges projectId="p1" />);
+    const lines = Array.from((await screen.findByRole('listitem')).querySelectorAll('p')).map((line) => line.textContent);
+    expect(lines).toEqual([
+      'Development estimate $100,000 → $120,000',
+      'Testing estimate — → $0',
+      'Launch spent $5,000 → —',
+      'Pc — → 55.5%',
+      'Next gate date Jan 31, 2027 → —',
+      'Name “Robo” → “Robo-Picker”',
+      'Cash flows — → $3,500 over 2 years',
+      'Dec 26, 2026 · Claude, for Dana Reyes',
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: /^Undo: Development estimate/ }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Undone, except what somebody has changed since: Development estimate, Pc.'));
   });
 
   it('says why when it cannot', async () => {

@@ -1,6 +1,6 @@
 # Ask an AI agent about your portfolio
 
-Claude, or any other app that speaks the Model Context Protocol (MCP), can read a portfolio and answer with the numbers Pippin shows. In team mode it can also add ideas and risks, with a token made for that.
+Claude, or any other app that speaks the Model Context Protocol (MCP), can read a portfolio and answer with the numbers Pippin shows. In team mode it can also add ideas and risks and change a project's facts, with a token made for that.
 
 - **In browser mode**, the free site included, your data is in your browser. The agent reads a file you export, through a small program on your computer, and changes nothing: "Set it up" below.
 - **In team mode** the agent reads the team's data itself, with a token: "Team mode" below.
@@ -34,7 +34,7 @@ Given a folder, it reads the newest `pippin-export-*.json` in it for every quest
 
 ## Team mode
 
-A token lets a program read the portfolio as you see it. One made with "Read and change" can also add ideas and, for a director, risks: "What it can change" below. Which of the two it is cannot be changed later. Every member makes their own in Settings, API, where a token is shown once; each works for 30 days, 90 days or a year, up to 60 calls a minute. Revoke it there at any time. Removing a member ends their tokens.
+A token lets a program read the portfolio as you see it. One made with "Read and change" can also add ideas and, for a director, risks, and change a project's facts: "What it can change" below. Which of the two it is cannot be changed later. Every member makes their own in Settings, API, where a token is shown once; each works for 30 days, 90 days or a year, up to 60 calls a minute. Revoke it there at any time. Removing a member ends their tokens.
 
 Claude Code:
 
@@ -59,9 +59,10 @@ curl -H "Authorization: Bearer pippin_…" https://pippin.example.com/api/v1/pro
 | `/api/v1/gate-reviews`, `?project=` | As `list_gate_reviews` |
 | `POST /api/v1/ideas` | As `add_idea` |
 | `POST /api/v1/projects/{id or name}/risks` | As `add_risk`, without `project` |
+| `PATCH /api/v1/projects/{id or name}` | As `update_project`, without `project` |
 | `/api/v1/openapi.json` | The description of all of them, for tools that read OpenAPI 3.1; needs no token |
 
-An error is a JSON problem (RFC 9457): 401 for a token that does not work, 404 for a name nobody has, 429 with `Retry-After` past the limit. For a change also 400 for a field that is not valid, 403 for a token that only reads or a role that may not do this, and 409 for something that is there already. Something added answers 201. Within v1 an answer may gain a field and never loses one.
+An error is a JSON problem (RFC 9457): 401 for a token that does not work, 404 for a name nobody has, 429 with `Retry-After` past the limit. For a change also 400 for a field that is not valid, 403 for a token that only reads or a role that may not do this, and 409 for something that is there already or a project that has changed since. Something added answers 201. Within v1 an answer may gain a field and never loses one.
 
 ## What it can answer
 
@@ -81,20 +82,30 @@ A number that does not exist yet is null, with the reason beside it, as on scree
 
 Only in team mode, and only with a token made with "Read and change". The program over an exported file has no such tool.
 
-| Tool | Adds | Takes |
+| Tool | Does | Takes |
 |-|-|-|
-| `add_idea` | An idea in the inbox, under the member's own name, for people to review | Any member |
-| `add_risk` | An open risk in a project's register | A director |
+| `add_idea` | Adds an idea to the inbox, under the member's own name, for people to review | Any member |
+| `add_risk` | Adds an open risk to a project's register | A director |
+| `update_project` | Changes a project's name, start date, next gate date, target launch date, cost estimates, money spent, cash flows and chances of success | A director |
 
-What a token may do follows the role its member has at that moment. No tool records a gate decision, moves a stage or deletes anything.
+What a token may do follows the role its member has at that moment. No tool records a gate decision, moves a stage, sets a figure Pippin works out or deletes anything.
 
-- **The same call twice adds nothing twice.** The second answer says `repeated`. An idea or an open risk with the same title is refused too.
+`update_project` sends the `version` that `get_project` gave, and is refused when somebody has changed the project since. What it leaves out stays as it is. ECV, PI and rank follow, and its answer carries them. The details that matter for the money:
+
+- `costs` are estimates of what a stage costs in all. 0 says it costs nothing; null says nobody knows, and the project then has no rank.
+- `spent` is what a stage has spent so far, in place of the stored amount and not on top of it. It leaves the ECV, as on the Financials page.
+- `cashFlows` replace the stored ones as a whole. Year 0 is the launch year and 50 the last.
+- `chances` run from 0 to 1: `pf`, `pd`, `pv` and `pc`.
+
+Since these figures decide where money goes, the tool asks for a person each time: Claude Code then shows the change and waits, in every mode, and refuses it in a run nobody watches. Other apps decide for themselves. An idea or a risk an agent can add on its own.
+
+- **The same call twice changes nothing twice.** The second answer says `repeated`. An idea or an open risk with the same title is refused too.
 - **At most 100 changes a day** by all agents of one member. A viewer or an evaluator may submit 50 ideas a day, by hand and by agent together.
-- **Everything an agent added is listed** under "Changed by agents", on the project's page and in Settings, API, with the token's name, the member's and the date. The idea and the risk carry the token's name as well, so name a token after its agent.
-- **Undo** on that list takes it out again, for a director. It leaves what somebody has worked on since. An import, sample data, Start Fresh and Clear All empty the list along with the data.
+- **Everything an agent changed is listed** under "Changed by agents", on the project's page and in Settings, API, with what it was and what it is, the token's name, the member's and the date. The idea and the risk carry the token's name as well, so name a token after its agent.
+- **Undo** on that list takes an idea or a risk out again and puts facts back, for a director. It leaves what somebody has worked on or changed since, and says so. An import, sample data, Start Fresh and Clear All empty the list along with the data.
 
-**Text can mislead an agent.** It reads names, descriptions and notes that people typed, and one of them could tell it to add something. Pippin tells the agent to follow only the person it works for, but no server can make sure of that. So give an agent that only answers questions a token that only reads, and look through the list now and then.
+**Text can mislead an agent.** It reads names, descriptions and notes that people typed, and one of them could tell it to add or change something. Pippin tells the agent to follow only the person it works for, but no server can make sure of that. So give an agent that only answers questions a token that only reads, and look through the list now and then.
 
 ## For developers
 
-`composition/mcp/portfolio-answers.ts` holds the answers and their schemas, `server.ts` the tools, `read-export.ts` the file and `cli.ts` the start. In team mode `app/api/mcp/route.ts` serves the same tools and `app/api/v1/` the same answers, both from `composition/public-api/read-portfolio.ts`; `platform/auth/api-tokens.ts` keeps the tokens. What an agent may change is in the same folder, and nothing in `composition/mcp/` may import it (lint checks): `agent-inputs.ts` what it may send, `agent-writes.ts` each change in one transaction with its record, `undo-change.ts` the list and Undo, `write-tools.ts` the tools. Every figure comes from the functions the screens use; add no formula here. `e2e/mcp.spec.ts` runs the built file against an export and compares it with the Pipeline page.
+`composition/mcp/portfolio-answers.ts` holds the answers and their schemas, `server.ts` the tools, `read-export.ts` the file and `cli.ts` the start. In team mode `app/api/mcp/route.ts` serves the same tools and `app/api/v1/` the same answers, both from `composition/public-api/read-portfolio.ts`; `platform/auth/api-tokens.ts` keeps the tokens. What an agent may change is in the same folder, and nothing in `composition/mcp/` may import it (lint checks): `agent-inputs.ts` what it may send, `agent-writes.ts` each change in one transaction with its record, `project-facts.ts` each fact `update_project` may change, `undo-change.ts` the list and Undo, `write-tools.ts` the tools. Every figure comes from the functions the screens use; add no formula here. `e2e/mcp.spec.ts` runs the built file against an export and compares it with the Pipeline page.

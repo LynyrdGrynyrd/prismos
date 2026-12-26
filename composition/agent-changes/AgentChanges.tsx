@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
+import { FACTS } from '@/composition/public-api/project-facts';
 import type { AgentChange } from '@/composition/public-api/undo-change';
 import { useStore } from '@/composition/store';
 import { reloadSharedData } from '@/composition/store/reload-shared-data';
@@ -11,6 +12,13 @@ import { SectionHeader } from '@/shared/components/SectionHeader';
 import { formatDate } from '@/shared/lib/format-utils';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
+
+/** What a change did, in words: `Development estimate $100,000 → $120,000`. */
+function lineOf(change: AgentChange['changes'][number]): string {
+  if (change.field === 'idea' || change.field === 'risk') return `Added the ${change.field} “${change.after.title}”`;
+  const { label, text } = FACTS[change.field];
+  return `${label} ${text(change.before)} → ${text(change.after)}`;
+}
 
 async function fetchChanges(projectId: string | undefined): Promise<AgentChange[] | null> {
   const response = await fetch(`/api/dal/agent-changes${projectId === undefined ? '' : `?record=${encodeURIComponent(projectId)}`}`).catch(() => null);
@@ -45,11 +53,10 @@ export function AgentChanges({ projectId }: { projectId?: string }) {
   function undo(change: AgentChange) {
     return run(async () => {
       const response = await fetch(`/api/dal/agent-changes/${change.id}/undo`, { method: 'POST' }).catch(() => null);
-      if (response?.ok) toast.success('Undone');
-      else {
-        const answer = (await response?.json().catch(() => null)) as { error?: string } | null | undefined;
-        toast.error(answer?.error ?? 'Could not undo the change.');
-      }
+      const answer = (await response?.json().catch(() => null)) as { error?: string; kept?: string[] } | null | undefined;
+      if (!response?.ok) toast.error(answer?.error ?? 'Could not undo the change.');
+      else if (answer?.kept?.length) toast.success(`Undone, except what somebody has changed since: ${answer.kept.join(', ')}.`);
+      else toast.success('Undone');
       const next = await fetchChanges(projectId);
       if (next) flushSync(() => setChanges(next));
       // The button that was pressed is gone.
@@ -68,12 +75,15 @@ export function AgentChanges({ projectId }: { projectId?: string }) {
       <SectionHeader title="Changed by agents" className="mb-0" />
       <ul className="flex flex-col divide-y">
         {changes.map((change) => {
-          const what = change.changes.map(({ field, after }) => `Added the ${field} “${after.title}”${field === 'risk' && projectId === undefined ? ` to ${change.recordName}` : ''}`).join(', ');
+          const lines = change.changes.map(lineOf);
+          // On the project's own page its name goes without saying, and an idea's is in its line.
+          const project = projectId === undefined && change.changes.some(({ field }) => field !== 'idea') ? change.recordName : null;
           return (
             <li key={change.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <div className="min-w-0 flex-[1_1_15rem] text-sm [overflow-wrap:anywhere]">
-                <p>{what}</p>
+                {lines.map((line) => <p key={line}>{line}</p>)}
                 <p className="text-xs text-muted-foreground">
+                  {project !== null && `${project} · `}
                   {formatDate(new Date(change.at).toISOString())} · {change.tokenName}, for {change.memberName}
                   {change.undoneBy !== null && ` · Undone by ${change.undoneBy}`}
                 </p>
@@ -83,7 +93,7 @@ export function AgentChanges({ projectId }: { projectId?: string }) {
                   size="sm"
                   variant="outline"
                   className={`h-7 text-xs print:hidden ${PENDING_CLASS}`}
-                  aria-label={`Undo: ${what}`}
+                  aria-label={`Undo${project === null ? '' : ` in ${project}`}: ${lines.join(', ')}`}
                   aria-disabled={busy}
                   onClick={() => void undo(change)}
                 >

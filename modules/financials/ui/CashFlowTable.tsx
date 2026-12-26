@@ -10,7 +10,8 @@ import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { NO_VALUE, formatCurrency } from '@/shared/lib/format-utils';
-import { cellsBelow, gridRows, LAST_YEAR, nextYear, parsePastedAmounts, withAmount, type CashFlow, type Cell, type GridRow } from './cash-flow-grid';
+import { LAST_CASH_FLOW_YEAR } from '@/modules/financials/model';
+import { cellsBelow, gridRows, nextYear, parsePastedAmounts, withAmount, type CashFlow, type Cell, type GridRow } from './cash-flow-grid';
 import { AmountField, PercentField } from './saved-field';
 
 export interface CashFlowTableProps {
@@ -75,7 +76,7 @@ export const CashFlowTable = memo(function CashFlowTable({ cashFlows, discountRa
     }
     const cells = cellsBelow(rows, index, amounts.length);
     if (cells.length < amounts.length) {
-      setPasteError(`Years stop at ${LAST_YEAR}. Paste ${cells.length} numbers or fewer here.`);
+      setPasteError(`Years stop at ${LAST_CASH_FLOW_YEAR}. Paste ${cells.length} numbers or fewer here.`);
       return;
     }
     // What was typed here first is saved now, so it can't overwrite the pasted value on the way out.

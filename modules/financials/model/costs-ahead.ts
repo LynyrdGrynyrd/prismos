@@ -47,6 +47,12 @@ export function withCost(financials: CostEstimates, field: CostField, amount: nu
   return { [field]: amount ?? 0, ...(next.length !== zeroCosts.length && { zeroCosts: next }) };
 }
 
+/** A record of amounts by stage with one set; null drops the stage, so an amount nobody entered is absent, not $0. */
+export function withStageAmount(record: Record<string, number> | undefined, stage: (typeof STAGE_COSTS)[number]['stage'], amount: number | null): Record<string, number> {
+  const { [stage]: _before, ...rest } = record ?? {};
+  return amount === null ? rest : { ...rest, [stage]: amount };
+}
+
 /** The costs still ahead at `gate` that nobody has entered. The ECV counts them as free, so it and the PI look better than they are. */
 export function costsNotEntered(financials: CostEstimates, gate: number): (typeof STAGE_COSTS)[number][] {
   return STAGE_COSTS.filter(({ field, lastGate }) => gate <= lastGate && enteredCost(financials, field) === null);
