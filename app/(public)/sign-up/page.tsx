@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getDb } from '@/db/client';
 import { findOpenInvite } from '@/platform/auth/invites';
@@ -7,9 +6,8 @@ import type { UserRole } from '@/platform/auth/permissions';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { AuthPageShell } from '@/platform/auth/ui/AuthPageShell';
 import { isOwnerSignUpOpen } from '@/platform/auth/owner-sign-up';
+import { RefusalCard } from '@/platform/auth/ui/RefusalCard';
 import { SignUpForm } from '@/platform/auth/ui/SignUpForm';
-import { Card, CardFooter, CardHeader } from '@/shared/ui/card';
-import { PageHeader } from '@/shared/components/PageHeader';
 
 export const metadata: Metadata = { title: 'Create Account | PrismOS' };
 
@@ -39,16 +37,7 @@ export default async function SignUpPage({
       {refusal === null ? (
         <SignUpForm {...(invite ? { invite } : {})} />
       ) : (
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <PageHeader title={refusal} />
-          </CardHeader>
-          <CardFooter className="justify-center">
-            <Link href="/sign-in" className="text-sm text-primary underline underline-offset-4">
-              Sign in
-            </Link>
-          </CardFooter>
-        </Card>
+        <RefusalCard title={refusal} />
       )}
     </AuthPageShell>
   );
