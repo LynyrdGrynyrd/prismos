@@ -8,7 +8,7 @@
 import { current, produce } from 'immer';
 import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
-import { decisionOutcome, gateSnapshot, reviewGate } from '@/modules/gates/model/decision-outcome';
+import { assumptionsAtGate, decisionOutcome, gateSnapshot, reviewGate } from '@/modules/gates/model/decision-outcome';
 import { byRecorded, isGoDecision, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { getStageLabel, stagesFor, type KillReason, type LcaStatus, type PrismProject, type StageGateStage } from '@/modules/projects/model';
 import type { AppStore } from '@/composition/store/index';
@@ -130,7 +130,8 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
             id: `gr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
             before: stateOf(project),
             after: stateOf(settled),
-            snapshot: gateSnapshot(settled, now, psModel),
+            // Due by the gate the meeting decided, not by the one the decision moves the project to.
+            snapshot: { ...gateSnapshot(settled, now, psModel), ...assumptionsAtGate(project, gate) },
             createdAt: now,
             updatedAt: now,
           };

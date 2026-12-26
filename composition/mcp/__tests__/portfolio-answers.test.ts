@@ -77,6 +77,26 @@ describe('what the MCP server answers', () => {
     expect(risks.map(({ title, band }) => [title, band])).toEqual([['Resin price', 'high'], ['Late tooling', 'low']]);
   });
 
+  it("tells a project's assumptions apart from its risks, and counts them in no risk figure", () => {
+    const risk = { id: 'r', title: 'Late tooling', category: 'schedule' as const, likelihood: 'high' as const, impact: 'high' as const, status: 'open' as const, createdAt: '2026-01-01T00:00:00Z' };
+    const assumptions = [
+      { id: 'a', text: 'Converters pay the premium', gate: 3, result: { held: false, note: '1 of 5 would', at: '2026-03-01T00:00:00Z' }, createdAt: '2026-01-01T00:00:00Z' },
+      { id: 'b', text: 'No new air permit', gate: 4, test: 'Ask the agency', owner: 'Kenji', createdAt: '2026-01-01T00:00:00Z' },
+      { id: 'c', text: 'The line holds its yield', gate: 3, result: { held: true, at: '2026-02-01T00:00:00Z' }, createdAt: '2026-01-02T00:00:00Z' },
+    ];
+    const data = withProjects([{ ...roboPicker, risks: [risk], assumptions }]);
+    const answer = getProject(data, roboPicker.id);
+    expect(answer.risks).toHaveLength(1);
+    expect(answer.project.openRisks).toBe(1);
+    expect(portfolioSummary(data).openRisksByBand).toEqual({ high: 1 });
+    expect(listRisks(data).risks).toHaveLength(1);
+    expect(answer.assumptions).toEqual([
+      { text: 'No new air permit', gate: 4, test: 'Ask the agency', owner: 'Kenji', result: 'untested', note: null, answeredAt: null },
+      { text: 'Converters pay the premium', gate: 3, test: null, owner: null, result: 'proved-wrong', note: '1 of 5 would', answeredAt: '2026-03-01T00:00:00Z' },
+      { text: 'The line holds its yield', gate: 3, test: null, owner: null, result: 'held-up', note: null, answeredAt: '2026-02-01T00:00:00Z' },
+    ]);
+  });
+
   it('lists the gate decisions, the latest first, for all projects or one', () => {
     const review = { projectId: 'proj-robo-picker', gateNumber: 3, attendees: [], deliverables: [], mustMeet: [], shouldMeet: [], rationale: 'Strong case', updatedAt: '' };
     const gateReviews = [

@@ -501,6 +501,8 @@ describe('replace-all actions', () => {
     expect(cards).toBeGreaterThan(0);
     expect(counts('PRISM scorecards')).toEqual([cards, 0]);
     expect(counts('Risks')).toEqual([materials.projects.flatMap((p) => p.risks ?? []).length, 0]);
+    expect(counts('Assumptions')).toEqual([materials.projects.flatMap((p) => p.assumptions ?? []).length, 0]);
+    expect(counts('Assumptions')[0]).toBeGreaterThan(0);
     expect(counts('Customer trials')[1]).toBe(0);
     expect(counts('Customer trials')[0]).toBeGreaterThan(0);
   });

@@ -678,7 +678,7 @@ The matrix identifies three zones — core (incremental), adjacent, and transfor
 
 **What is not known.** Neither study shows that a premortem makes an estimate of success more accurate, or that projects do better for it. Take its reasons as risks to rate and reduce, not as evidence for a probability.
 
-On a project page, Premortem on the Risks card takes the reasons one to a line. Each one the team keeps gets a category, a likelihood and an impact, and joins the risk register.`,
+On a project page, Premortem on the Risks and Assumptions card takes the reasons one to a line. Each one the team keeps gets a category, a likelihood and an impact, and joins the risk register.`,
     formula: {
       main: '\\text{It has failed} \\to \\text{Write why, alone} \\to \\text{Read out in turn} \\to \\text{Rate} \\to \\text{Risk register}',
       variables: [
@@ -701,6 +701,43 @@ On a project page, Premortem on the Risks card takes the reasons one to a line. 
       },
     ],
     year: 2007,
+    tryItHref: '/pipeline',
+    tryItLabel: 'Open a project',
+  },
+  {
+    id: 'discovery-driven-planning',
+    name: 'Discovery-Driven Planning: Test What Must Be True Before You Spend on It',
+    shortName: 'Discovery-Driven Planning',
+    category: 'complementary',
+    description: 'Write down what must be true for a project to work, and name the gate that tests each statement.',
+    theory: `A plan for something new rests on more assumptions than facts. Rita McGrath and Ian MacMillan (1995) propose to write the assumptions down, say how each one is measured, and let the milestones test them, so that the large spending waits until the last milestone shows it is justified. They also ask for a keeper of the assumptions, whose task is to see each one checked.
+
+**How Pippin uses it.** The Risks and Assumptions card on a project page keeps what must be true, its test, its owner and the gate that tests it. The gate review lists the ones due and still untested, and the meeting answers each: held up, or proved wrong. An assumption never blocks a Go and changes no number. One proved wrong between gates is a signal for a review, since the plan agreed at the last gate rested on it; what it does to the costs, the cash flows and the chances is for the team to enter.
+
+**An assumption is not a risk.** A risk says what could go wrong, and the team reduces it. An assumption says what must be true, and the team tests it.
+
+**What the evidence is.** The 1995 article proposes the method and does not test it. The nearest test is a randomized trial of 116 Italian startups: the founders taught to state hypotheses and test them did better, and dropped weak ideas more precisely (Camuffo et al., 2020). Startups are not materials firms, so read it as support for testing assumptions, not as proof of this method. Pippin leaves out the reverse income statement, the article's other half.`,
+    formula: {
+      main: '\\text{Must be true} \\to \\text{Test} \\to \\text{Gate} \\to (\\text{Held up} \\;|\\; \\text{Proved wrong})',
+      variables: [
+        { symbol: 'Must be true', description: 'A statement the project fails without', unit: 'text' },
+        { symbol: 'Test', description: 'How the team finds out', unit: 'text' },
+        { symbol: 'Gate', description: 'The gate that needs the answer', unit: '1–5' },
+        { symbol: 'Held up', description: 'The test showed it is true', unit: 'answer' },
+        { symbol: 'Proved wrong', description: 'The test showed it is not, so the plan needs new numbers', unit: 'answer' },
+      ],
+    },
+    citations: [
+      {
+        text: 'McGrath, R.G. & MacMillan, I.C. (1995). "Discovery-Driven Planning." Harvard Business Review, 73(4), 44–54.',
+        url: 'https://hbr.org/1995/07/discovery-driven-planning',
+      },
+      {
+        text: 'Camuffo, A., Cordova, A., Gambardella, A. & Spina, C. (2020). "A Scientific Approach to Entrepreneurial Decision Making: Evidence from a Randomized Control Trial." Management Science, 66(2), 564–586.',
+        doi: '10.1287/mnsc.2018.3249',
+      },
+    ],
+    year: 1995,
     tryItHref: '/pipeline',
     tryItLabel: 'Open a project',
   },

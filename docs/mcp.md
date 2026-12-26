@@ -67,7 +67,7 @@ An error is a JSON problem (RFC 9457): 401 for a token that does not work, 404 f
 |-|-|
 | `portfolio_summary` | Projects by stage and status, total ECV, average chance of success, open risks by band |
 | `list_projects` | Every project with its ECV, Productivity Index, rank, PRISM score and next gate, and why a killed one was killed; by status or stage |
-| `get_project` | One project in full: costs, cash flows, chances, PRISM criteria, brief, charter, risks, gate decisions |
+| `get_project` | One project in full: costs, cash flows, chances, PRISM criteria, brief, charter, risks, assumptions with what their test showed, gate decisions |
 | `list_risks` | The open risks of open projects, most severe first |
 | `list_gate_reviews` | Gate decisions with their rationale, conditions and the reason of a Kill, latest first |
 

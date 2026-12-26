@@ -131,6 +131,7 @@ Bundled code must be MIT-compatible: MIT, ISC, BSD, Apache-2.0, Unlicense or CC0
 | `trackType` | commercial, technology-development or ai-adoption (exactly when the variant is rapid) | Forgetting TD gates differ; counting an AI-adoption project in a product chart |
 | `trl` | Technology Readiness Level, 1-9; absent until someone sets it | Storing it as a string; defaulting it to 1, which reads as a claim. Show it with `readinessText` (`modules/projects/model/trl.ts`) |
 | `killReason` | Why a killed project was killed, or where it went: licensed out or spun out. Kept only while it is killed; absent when nobody said | Counting every killed project as a kill (`wentElsewhere`, `modules/projects/model/project-lifecycle.ts`), or adding a status or a decision for licensing, which breaks strict clients of the API |
+| `assumptions` | What must be true, each tested by a gate and answered held up or proved wrong (`modules/projects/model/assumptions.ts`) | Counting one as a risk, or letting it block a Go or change a number |
 | `startDate` | The day work began; absent counts from `createdAt` | Reading `createdAt` for time to market: call `projectStart` (`modules/projects/model/time-to-market.ts`) |
 
 ## Workflow

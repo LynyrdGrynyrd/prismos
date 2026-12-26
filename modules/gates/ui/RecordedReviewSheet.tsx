@@ -1,6 +1,6 @@
 import { ECO_CHECK_ITEMS } from '@/modules/gates/model/eco-design';
 import { recordedNumbers } from '@/modules/gates/model/gate-numbers';
-import type { GateReviewAttendee, GateReviewRecord } from '@/modules/gates/model/gate-review';
+import type { GateReviewAttendee, GateReviewRecord, GateSnapshot } from '@/modules/gates/model/gate-review';
 import { SUPPLY_CHECK_ITEMS } from '@/modules/gates/model/supply-check';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
 import type { PrismProject } from '@/modules/projects/model';
@@ -37,6 +37,14 @@ function SignOff({ attendees }: Pick<GateReviewRecord, 'attendees'>) {
   );
 }
 
+/** What was known of the assumptions due by the gate: the ones that did not hold up, or had no answer, by name. */
+function assumptionsText(assumptions: NonNullable<GateSnapshot['assumptions']>): string {
+  const textsOf = (held: boolean | undefined) => assumptions.filter((assumption) => assumption.held === held).map(({ text }) => text);
+  const named = (texts: string[], word: string) => (texts.length === 0 ? [] : [`${texts.length} ${word}: ${texts.join('; ')}`]);
+  const heldUp = textsOf(true).length;
+  return [...(heldUp === 0 ? [] : [`${heldUp} held up`]), ...named(textsOf(false), 'proved wrong'), ...named(textsOf(undefined), 'untested')].join('. ');
+}
+
 /**
  * One recorded gate decision to hand out and sign: that gate, the numbers it was taken on (the
  * review's snapshot, not today's), the criteria as answered, the decision with its rationale and
@@ -71,6 +79,7 @@ export function RecordedReviewSheet({ project, review }: { project: PrismProject
       term: 'Deliverables',
       value: review.deliverables.length > 0 && `${done} of ${review.deliverables.length} complete${open.length > 0 ? `. Open: ${open.join(', ')}` : ''}`,
     },
+    { term: 'Assumptions', value: review.snapshot?.assumptions && assumptionsText(review.snapshot.assumptions) },
     { term: 'Decided by', value: review.decidedBy },
     { term: 'Recorded by', value: review.recordedBy },
     { term: 'Minutes', value: review.minutesSummary && <span className="whitespace-pre-wrap">{review.minutesSummary}</span> },

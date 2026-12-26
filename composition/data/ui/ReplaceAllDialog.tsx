@@ -53,6 +53,7 @@ const WITHIN_PROJECTS: readonly { label: string; count: (project: SnapshotProjec
     count: ({ prismEvaluations }) => prismEvaluations.flatMap((e) => e.raterScores).filter((card) => card.criterionScores.some((c) => c.subFactorScores.length > 0)).length,
   },
   { label: 'Risks', count: ({ risks = [] }) => risks.length },
+  { label: 'Assumptions', count: ({ assumptions = [] }) => assumptions.length },
   { label: 'Customer trials', count: ({ customerQualifications = [] }) => customerQualifications.flatMap((q) => q.trials).length },
 ];
 

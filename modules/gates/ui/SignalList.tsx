@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarX, CircleX, CirclePause, Flag, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, CalendarX, CircleHelp, CircleX, CirclePause, Flag, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 import type { AgendaItem } from '@/modules/gates/model/gate-monitor';
 import { PRISM_GATE_CUTOFF, PS_PRISM_LABEL } from '@/modules/prism/model';
 import { SPARK_POSITIVE } from '@/modules/strategy/model';
@@ -21,9 +21,11 @@ const LOOK: Record<AgendaItem['kind'], { Icon: LucideIcon; tone: StatusTone }> =
   'conditions-overdue': { Icon: AlertTriangle, tone: 'danger' },
   'hold-age': { Icon: CirclePause, tone: 'warning' },
   'mrl-lag': { Icon: AlertTriangle, tone: 'warning' },
+  'assumptions-wrong': { Icon: CircleX, tone: 'warning' },
   budget: { Icon: TrendingUp, tone: 'danger' },
   'costs-not-entered': { Icon: AlertTriangle, tone: 'warning' },
   'trials-failed': { Icon: CircleX, tone: 'danger' },
+  'assumptions-untested': { Icon: CircleHelp, tone: 'neutral' },
 };
 
 const UNDER_PLAN = { Icon: TrendingDown, tone: 'neutral' } as const;
@@ -65,6 +67,10 @@ function itemText(item: AgendaItem): string {
       return item.missing;
     case 'trials-failed':
       return `${item.count} failed ${item.count === 1 ? 'trial' : 'trials'}, no pass since`;
+    case 'assumptions-wrong':
+      return `${item.count} ${item.count === 1 ? 'assumption' : 'assumptions'} proved wrong`;
+    case 'assumptions-untested':
+      return `${item.count} ${item.count === 1 ? 'assumption' : 'assumptions'} due by this gate untested`;
   }
 }
 

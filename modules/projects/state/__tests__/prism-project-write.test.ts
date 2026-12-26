@@ -407,6 +407,14 @@ describe('prism-project-write', () => {
         expect(toast.error).not.toHaveBeenCalled();
       });
 
+      it('keeps the assumption each of us added', async () => {
+        const assumption = (id: string) => ({ id, text: id, gate: 4, createdAt: '2026-12-01T00:00:00.000Z' });
+        changedBy(theirVersion({ assumptions: [assumption('theirs')] }));
+        expect(await save((project) => { project.assumptions = [assumption('mine')]; })).toBe(true);
+        expect(stored().assumptions).toEqual([assumption('theirs'), assumption('mine')]);
+        expect(toast.error).not.toHaveBeenCalled();
+      });
+
       it("keeps a group estimate and a colleague's cost, made at the same time", async () => {
         const estimate: GroupEstimate = { id: 'g1', probability: 'pc', people: ['Ana', 'Ben'], rounds: [[0.4, 0.5]], before: 0.6, usedAt: '2026-12-25T10:00:00.000Z' };
         changedBy(theirVersion({}, { validationCost: 111 }));

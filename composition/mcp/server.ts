@@ -62,7 +62,7 @@ export function portfolioServer(read: () => Promise<PortfolioReading>, version: 
     'get_project',
     {
       title: 'Get a project',
-      description: 'One project in full: its costs, cash flows, chances, PRISM criteria, brief, charter, risks and gate decisions.',
+      description: 'One project in full: its costs, cash flows, chances, PRISM criteria, brief, charter, risks, assumptions and gate decisions.',
       inputSchema: z.object({ project: z.string().describe('The name or the id') }),
       outputSchema: ProjectAnswerSchema.extend(AsOf),
       annotations: READ_ONLY,

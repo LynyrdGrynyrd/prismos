@@ -347,6 +347,35 @@ describe('a save that is refused', () => {
     expect(screen.getByLabelText('Mitigation')).toHaveValue('Run a nucleator ladder');
   });
 
+  it('an assumption stays in its form until it is stored, and so does its answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const user = userEvent.setup();
+    render(<RiskRegisterCard projectId="p1" />);
+    const assumptions = () => useStore.getState().prismProjects[0]!.assumptions ?? [];
+    await user.click(screen.getByRole('button', { name: 'Add assumption' }));
+    type('Must be true', 'Converters pay the premium');
+    setDAL(refusing('projects'));
+    await user.click(within(screen.getByRole('form')).getByRole('button', { name: 'Add assumption' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+    expect(assumptions()).toEqual([]);
+    expect(screen.getByLabelText('Must be true')).toHaveValue('Converters pay the premium');
+
+    setDAL(localStorageDAL);
+    await user.click(within(screen.getByRole('form')).getByRole('button', { name: 'Add assumption' }));
+    await waitFor(() => expect(screen.queryByRole('form')).toBeNull());
+    expect(assumptions()).toMatchObject([{ text: 'Converters pay the premium', gate: 4 }]);
+
+    await user.click(screen.getByRole('button', { name: 'Settle Converters pay the premium' }));
+    await user.click(screen.getByRole('button', { name: 'Held up' }));
+    type('What the test showed', '4 of 5 would');
+    setDAL(refusing('projects'));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(2));
+    expect(assumptions()[0]).not.toHaveProperty('result');
+    expect(screen.getByLabelText('What the test showed')).toHaveValue('4 of 5 would');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
   it("a premortem's reasons stay in its dialog until the risks are stored", async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const user = userEvent.setup();

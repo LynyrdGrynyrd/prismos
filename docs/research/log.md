@@ -133,3 +133,7 @@ One person types why the project failed as the team reads out what each wrote; e
 ## [2026-12-26] add | Cooper's modified Delphi as a tool, not only a description (reports 31 and 32)
 
 The Financials page has a Group estimate for Pf, Pd, Pv or Pc, after Cooper (2023, sec. 5.1): private estimates, all shown at once, up to three rounds, a plain average. Two points come from IDEA (Hemming et al. 2018): facts (the launched-product rates for Pc, the open risks) show only after the first round, and a second round is offered, not required. The questions name what is taken as given, so nobody answers Pc with the overall chance. The Success Probabilities method page says what averaging does not fix and cites the open test of IDEA (PLOS ONE 13(6), e0198468); the ecv-formulas wiki follows.
+
+## [2026-12-26] add | Assumptions tied to gates (report 31, section 5)
+
+The candidate from report 31 is built after McGrath and MacMillan (1995): what must be true, its test, its owner and the gate that tests it, answered held up or proved wrong. The method page says the article proposes the method without testing it, and names the nearest test, Camuffo et al. (2020), a trial of 116 startups. That trial is cited from lane B's summary, not read in full. The reverse income statement is not built.
