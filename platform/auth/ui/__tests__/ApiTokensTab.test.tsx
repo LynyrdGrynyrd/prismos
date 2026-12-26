@@ -58,6 +58,14 @@ describe('Settings › API', () => {
     expect(screen.getByRole('button', { name: 'Revoke Reports' })).toHaveFocus();
   });
 
+  // At 375px, scrolled to Revoke, nothing said which token it was.
+  it('keeps the name in view while the table scrolls sideways', async () => {
+    render(<ApiTokensTab />);
+    const names = [await screen.findByRole('columnheader', { name: 'Name' }), screen.getByRole('cell', { name: 'Reports' })];
+    for (const cell of names) expect(cell).toHaveClass('@[15rem]:sticky', 'left-0', 'bg-background');
+    expect(screen.getByRole('table', { name: 'Your tokens' }).parentElement).toHaveClass('@container', 'scroll-pl-28');
+  });
+
   it('makes a token that writes only when asked, one at a time', async () => {
     const user = userEvent.setup();
     const { container } = render(<main><ApiTokensTab /></main>);

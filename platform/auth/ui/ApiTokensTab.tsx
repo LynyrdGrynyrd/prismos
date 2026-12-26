@@ -11,6 +11,7 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
+import { NAME_COLUMN } from './name-column';
 import { PENDING_CLASS, usePending } from './use-pending';
 
 interface ApiToken {
@@ -194,10 +195,10 @@ export function ApiTokensTab() {
           (tokens.length === 0 ? (
             <p className="text-sm">None</p>
           ) : (
-            <Table aria-label="Your tokens">
+            <Table aria-label="Your tokens" wrapperClassName="@container scroll-pl-28">
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
+                  <TableHead className={NAME_COLUMN}>Name</TableHead>
                   <TableHead>Access</TableHead>
                   <TableHead>Expires</TableHead>
                   <TableHead>Last used</TableHead>
@@ -209,7 +210,7 @@ export function ApiTokensTab() {
               <TableBody>
                 {tokens.map((token, row) => (
                   <TableRow key={token.id}>
-                    <TableCell>
+                    <TableCell className={NAME_COLUMN}>
                       <div className="min-w-16 [overflow-wrap:anywhere]">{token.name}</div>
                     </TableCell>
                     <TableCell>{token.mayWrite ? ACCESS[1][1] : ACCESS[0][1]}</TableCell>

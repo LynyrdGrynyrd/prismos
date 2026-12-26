@@ -21,6 +21,7 @@ import {
 import { Button } from '@/shared/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
+import { NAME_COLUMN } from './name-column';
 import { OneTimeLink } from './OneTimeLink';
 import { ROLES, roleLabel } from './role-labels';
 import { PENDING_CLASS, usePending } from './use-pending';
@@ -44,9 +45,6 @@ async function fetchMembers(): Promise<Member[] | null> {
 
 const passwordLinkId = (member: Member) => `password-link-${member.id}`;
 const OneDirector = STATUS_TONE.warning;
-// The name stays in view while a phone scrolls to the buttons of its row, unless enlarged text would
-// leave no room beside it. The table's scroll-pl keeps a focused button out from under it.
-const NAME = '@[15rem]:sticky left-0 z-10 bg-background';
 
 /**
  * Settings › Team › Members: who has joined, with their role and whether two-factor is on.
@@ -145,7 +143,7 @@ export function TeamMembers() {
         <Table aria-label="Members" scrollLabel="Members table" wrapperClassName="@container scroll-pl-32">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className={NAME}>Name</TableHead>
+              <TableHead className={NAME_COLUMN}>Name</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Role</TableHead>
               <TableHead>Two-factor</TableHead>
@@ -157,7 +155,7 @@ export function TeamMembers() {
           <TableBody>
             {members.map((member, row) => (
               <TableRow key={member.id} className="hover:bg-transparent">
-                <TableCell className={cn(NAME, 'font-medium')}>{member.you ? `${member.name} (you)` : member.name}</TableCell>
+                <TableCell className={cn(NAME_COLUMN, 'font-medium')}>{member.you ? `${member.name} (you)` : member.name}</TableCell>
                 <TableCell className="[overflow-wrap:anywhere]">{member.email}</TableCell>
                 <TableCell>
                   {member.you ? (
