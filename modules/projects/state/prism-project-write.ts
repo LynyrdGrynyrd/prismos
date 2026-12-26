@@ -109,40 +109,53 @@ function refusedSave(project: PrismProject, error: unknown): void {
 /** What a project's stage, gate and status rest on: one side's change to them can rule out the other's. */
 const STANDING = ['stage', 'gateNumber', 'status', 'processVariant', 'trackType'] as const;
 
+type Evaluations = PrismProject['prismEvaluations'];
+
+/** Evaluations without these raters, and without one that holds nothing else, as an Undo of its only run leaves them. */
+function withoutRaters(evaluations: Evaluations, ids: ReadonlySet<string>): Evaluations {
+  return evaluations.flatMap((evaluation) => {
+    const raters = evaluation.raters.filter(({ id }) => !ids.has(id));
+    if (raters.length === 0 && evaluation.raters.length > 0 && !evaluation.prompts && !evaluation.stage1) return [];
+    return [{ ...evaluation, raters, raterScores: evaluation.raterScores.filter(({ raterId }) => !ids.has(raterId)) }];
+  });
+}
+
 /**
- * My scores with the AI runs somebody, or an agent, has added to theirs since `before`: a run counts in nobody's
- * score, so both stay. Null when anything else of their evaluations differs.
+ * My scores with the AI runs as theirs has them: those added since `before`, and not those of agents that were
+ * taken out since. A run counts in nobody's score, so neither side loses one. Null when anything else of their
+ * evaluations differs.
  */
-function withAddedRuns(before: PrismProject, mine: PrismProject, theirs: PrismProject): PrismProject['prismEvaluations'] | null {
-  const known = new Set(before.prismEvaluations.flatMap(({ raters }) => raters.map(({ id }) => id)));
-  const added = new Map(theirs.prismEvaluations.map(({ id, raters }) => [id, raters.filter((rater) => rater.type === 'ai-generated' && !known.has(rater.id))]));
-  const isAdded = (evaluationId: string, raterId: string) => added.get(evaluationId)?.some(({ id }) => id === raterId) ?? false;
-  const scoredBefore = theirs.prismEvaluations.map((evaluation) => ({
-    ...evaluation,
-    raters: evaluation.raters.filter(({ id }) => !isAdded(evaluation.id, id)),
-    raterScores: evaluation.raterScores.filter(({ raterId }) => !isAdded(evaluation.id, raterId)),
-  }));
-  const undated = (evaluations: PrismProject['prismEvaluations']) => withoutResults(evaluations.map((evaluation) => ({ ...evaluation, updatedAt: '' })));
-  if (undated(scoredBefore) !== undated(before.prismEvaluations)) return null;
-  return mine.prismEvaluations.map((evaluation) => {
-    const scores = theirs.prismEvaluations.find(({ id }) => id === evaluation.id)?.raterScores ?? [];
+function withTheirRuns(before: PrismProject, mine: PrismProject, theirs: PrismProject): Evaluations | null {
+  const ratersOf = ({ prismEvaluations }: PrismProject) => prismEvaluations.flatMap(({ raters }) => raters);
+  const idsOf = (raters: { id: string }[]) => new Set(raters.map(({ id }) => id));
+  const [known, stored] = [idsOf(ratersOf(before)), idsOf(ratersOf(theirs))];
+  const added = idsOf(ratersOf(theirs).filter(({ id, type }) => type === 'ai-generated' && !known.has(id)));
+  const gone = idsOf(ratersOf(before).filter(({ id, aiRun }) => aiRun?.source === 'agent' && !stored.has(id)));
+  const undated = (evaluations: Evaluations) => withoutResults(evaluations.map((evaluation) => ({ ...evaluation, updatedAt: '' })));
+  if (undated(withoutRaters(theirs.prismEvaluations, added)) !== undated(withoutRaters(before.prismEvaluations, gone))) return null;
+  const kept = withoutRaters(mine.prismEvaluations, gone);
+  const last = kept.at(-1);
+  if (!last) return theirs.prismEvaluations;
+  return kept.map((evaluation) => {
+    // A run and I each made the project's first evaluation: the run joins mine.
+    const from = theirs.prismEvaluations.filter(({ id }) => id === evaluation.id || (evaluation === last && !kept.some((other) => other.id === id)));
     return {
       ...evaluation,
-      raters: [...evaluation.raters, ...(added.get(evaluation.id) ?? [])],
-      raterScores: [...evaluation.raterScores, ...scores.filter(({ raterId }) => isAdded(evaluation.id, raterId))],
+      raters: [...evaluation.raters, ...from.flatMap(({ raters }) => raters.filter(({ id }) => added.has(id)))],
+      raterScores: [...evaluation.raterScores, ...from.flatMap(({ raterScores }) => raterScores.filter(({ raterId }) => added.has(raterId)))],
     };
   });
 }
 
 /**
  * My edits of the project stored as `before`, made again on the copy someone else stored since. Null
- * when we both changed one field, its PRISM scores (but for AI runs they added) or where it stands: then theirs
+ * when we both changed one field, its PRISM scores (but for AI runs that came or went) or where it stands: then theirs
  * is shown, and mine is refused.
  */
 function onTopOfTheirs(before: PrismProject, mine: PrismProject, theirs: PrismProject): PrismProject | null {
   const moved = (project: PrismProject) => STANDING.some((key) => project[key] !== before[key]);
   const scored = (project: PrismProject) => withoutResults(project.prismEvaluations) !== withoutResults(before.prismEvaluations);
-  const prismEvaluations = !scored(mine) ? theirs.prismEvaluations : !scored(theirs) ? mine.prismEvaluations : withAddedRuns(before, mine, theirs);
+  const prismEvaluations = !scored(mine) ? theirs.prismEvaluations : !scored(theirs) ? mine.prismEvaluations : withTheirRuns(before, mine, theirs);
   if ((moved(mine) && moved(theirs)) || prismEvaluations === null) return null;
   // Results differ on both sides without a clash: left out here, and worked out again as the project settles.
   const inputsOf = ({ financials, ...project }: PrismProject): PrismProject => {

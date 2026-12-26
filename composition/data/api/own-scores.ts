@@ -110,6 +110,8 @@ function mergeEvaluation(
   let humans = 0;
   for (const rater of sent.raters.filter(isOwn)) {
     const known = storedRater.get(rater.id);
+    // An agent's run comes in through the API alone: one in an older copy that is not stored was taken out since.
+    if (!known && !fresh && rater.aiRun?.source === 'agent') continue;
     // One person is one rater: a run cannot turn into a vote, nor a second entry add one.
     if ((known && known.type !== rater.type) || (rater.type === 'human' && ++humans > 1)) refuse();
     // The same person's other tab made its own entry before it saw this one: it is the same rater.

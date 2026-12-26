@@ -382,6 +382,24 @@ describe("a member's own agent, scoring while they do", () => {
     expect(entries(await stored())).toEqual([['r-dana', 8], ['ai-dana', 7]]);
   });
 
+  it.each([
+    ['eve', 'an evaluator'],
+    ['dana', 'a director'],
+  ] as const)('a run that Undo took out stays out when a page of %s, %s, that still shows it saves a score', async (who, _role) => {
+    signIn(who);
+    const own = { eve, dana }[who];
+    const theirs: PrismRater = { ...run, userId: who };
+    const copy = await store(evaluation([[own, 4], [theirs, 7]]));
+    await dal.projects.update('p1', { ...copy, prismEvaluations: [evaluation([[own, 4]])], updatedAt: '2026-12-01T12:00:00.000Z' });
+    expect((await save(copy, [evaluation([[own, 8], [theirs, 7]])])).status).toBe(200);
+    expect(entries(await stored())).toEqual([[own.id, 8]]);
+
+    // Undo took the evaluation out with the run that made it: the person's own first score makes it again.
+    await dal.projects.update('p1', { ...(await stored()), prismEvaluations: [], updatedAt: '2026-12-03T00:00:00.000Z' });
+    expect((await save(copy, [evaluation([[theirs, 7], [own, 5]])])).status).toBe(200);
+    expect(entries(await stored())).toEqual([[own.id, 5]]);
+  });
+
   it('but a run they pasted themselves, and take off as they score, was in their copy: the save is refused, not cut down', async () => {
     signIn('dana');
     const pasted: PrismRater = { ...run, aiRun: { ...run.aiRun!, source: 'paste' } };
