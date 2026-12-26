@@ -1,6 +1,12 @@
-import { mkdir, mkdtemp, open, rename, rm, statfs } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, open, readdir, rename, rm, statfs } from 'node:fs/promises';
 import path from 'node:path';
 import type { Client } from '@libsql/client';
+import { getDbClient } from './client';
+
+/** How many daily copies stay, and as many made before all data was replaced. */
+const KEPT = 14;
+const HOUR_MS = 60 * 60 * 1000;
 
 /** What stays free on the database's disk: on a full one every save is refused. */
 const RESERVE_BYTES = 50 * 1024 * 1024;
@@ -65,4 +71,51 @@ export async function copyDatabase(client: Client, name: string, stillWanted: ()
   } finally {
     await rm(unfinished, { recursive: true, force: true });
   }
+}
+
+/** On globalThis: Next bundles the server's start apart from its routes, and each would have its own module variable. */
+const shared = globalThis as typeof globalThis & { copiesFailedInARow?: number };
+
+/** Whether the last two copies both failed. `/api/ready` says so, since a line in the log may go unread. */
+export function copiesFail(): boolean {
+  return (shared.copiesFailedInARow ?? 0) >= 2;
+}
+
+/** Makes a copy that nothing waits for: a failure is logged and stops nothing else. */
+async function copyOrLog(client: Client, kind: 'daily' | 'before-replace', stamp: string, isWanted: (folder: string) => Promise<boolean>): Promise<void> {
+  try {
+    const folder = await backupsFolder(client);
+    if (folder === null || !(await isWanted(folder))) return;
+    await copyDatabase(client, `${kind}-${stamp}.db`);
+    const oldestFirst = (await readdir(folder)).filter((name) => name.startsWith(`${kind}-`)).sort();
+    await Promise.all(oldestFirst.slice(0, -KEPT).map((name) => rm(path.join(folder, name), { force: true })));
+    shared.copiesFailedInARow = 0;
+  } catch (error) {
+    shared.copiesFailedInARow = (shared.copiesFailedInARow ?? 0) + 1;
+    console.error(`[backup] No copy of the database was made (${kind}, ${shared.copiesFailedInARow} in a row).`, error instanceof Error ? error.message : String(error));
+  }
+}
+
+async function copyToday(client: Client): Promise<void> {
+  const today = new Date().toISOString().slice(0, 10);
+  await copyOrLog(client, 'daily', today, async (folder) => {
+    if (existsSync(path.join(folder, `daily-${today}.db`))) return false;
+    // A server started by mistake on an empty database would push out the copies of the real one.
+    return hasAccounts(client);
+  });
+}
+
+/** Copies the database once a day, from now on. Called once, as the server starts. */
+export async function keepDailyCopies(): Promise<void> {
+  const client = getDbClient();
+  if (!client || client.protocol !== 'file') return;
+  await copyToday(client);
+  // Each hour, so a copy that failed is soon tried again.
+  setInterval(() => void copyToday(client), HOUR_MS).unref();
+}
+
+/** Copies the database before every record in it is replaced. */
+export async function copyBeforeReplace(): Promise<void> {
+  const client = getDbClient();
+  if (client) await copyOrLog(client, 'before-replace', new Date().toISOString().replace(/[:.]/g, '-'), () => Promise.resolve(true));
 }

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -186,6 +186,27 @@ describe('register', () => {
     const { getDbClient } = await import('@/db/client');
     const tables = await getDbClient()?.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projects'");
     expect(tables?.rows).toHaveLength(1);
+  });
+
+  it('keeps a daily copy of a database that has accounts', async () => {
+    (await import('@/db/client')).getDbClient()?.close();
+    vi.resetModules();
+    const folder = path.join(dir, 'daily');
+    mkdirSync(folder);
+    vi.stubEnv('PRISMOS_DB', `file:${path.join(folder, 'team.db')}`);
+    vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
+    vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
+    vi.stubEnv('PRISMOS_OWNER_EMAIL', 'owner@example.test');
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    await register();
+    const { getDbClient } = await import('@/db/client');
+    await getDbClient()?.execute("INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt) VALUES ('o', 'Owner', 'owner@example.test', 0, 0, 0)");
+
+    // The owner has signed up, so the variable may go.
+    vi.stubEnv('PRISMOS_OWNER_EMAIL', '');
+    await register();
+
+    expect(readdirSync(path.join(folder, 'backups'))).toEqual([expect.stringMatching(/^daily-.*\.db$/)]);
   });
 
   it('exits on a database that a newer version has migrated', async () => {
