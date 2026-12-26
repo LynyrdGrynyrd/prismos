@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MATERIALS_SET } from '@/composition/demo/materials-set';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 
@@ -30,6 +31,17 @@ describe('PortfolioPageContent', () => {
     for (const title of Object.values(ANSWERS).flat()) {
       expect(screen.getByRole('heading', { level: 2, name: title }).parentElement, title).toHaveClass('break-inside-avoid');
     }
+  });
+
+  it('puts the stages beside their estimates after the track record, on the whole portfolio', async () => {
+    const user = userEvent.setup();
+    const { projects, gateReviews } = MATERIALS_SET;
+    useStore.setState({ isHydrated: true, isPostLaunchReviewsHydrated: true, postLaunchReviews: [], prismProjects: projects, gateReviews });
+    render(<PortfolioPageContent />);
+    expect(screen.getAllByRole('heading', { level: 2 }).slice(-2).map((h) => h.textContent)).toEqual(['Track Record', 'Estimates and Outcomes']);
+    const record = screen.getByRole('region', { name: 'Estimates and Outcomes' }).textContent;
+    await user.click(within(screen.getByRole('group', { name: 'Filter by innovation type' })).getByRole('button', { name: 'Incremental' }));
+    expect(screen.getByRole('region', { name: 'Estimates and Outcomes' })).toHaveTextContent(record!);
   });
 
   it('links each question at the top to its section', () => {

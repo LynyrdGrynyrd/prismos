@@ -18,6 +18,7 @@ import {
 } from '@/shared/ui/dialog';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { NO_VALUE, formatPercent, fractionToPercent } from '@/shared/lib/format-utils';
+import { TechnicalStageCounts } from '@/modules/gates/ui/TechnicalStageCounts';
 import { usePostLaunchReviews } from '@/modules/gates/ui/use-post-launch-reviews';
 import {
   LAUNCHED_SUCCESS_RATES,
@@ -281,6 +282,7 @@ export function EstimatePtDialog({ open, onOpenChange, pv, onUse }: {
           <DialogTitle>Estimate Pt</DialogTitle>
           <DialogDescription>Cooper (2023), {PT_TABLE_TITLE}</DialogDescription>
         </DialogHeader>
+        <TechnicalStageCounts />
         <PtEstimate scores={scores} onScore={(key, score) => setScores({ ...scores, [key]: score })} pvText={pvText} onPvText={setPvText} />
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

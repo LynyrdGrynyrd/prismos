@@ -7,6 +7,7 @@ import { MixKpiCards } from '@/modules/portfolio/ui/PortfolioKpiCards';
 import { Phase2KpiCards } from '@/modules/portfolio/ui/Phase2KpiCards';
 import { InnovationTypePieChart } from '@/modules/portfolio/ui/InnovationTypePieChart';
 import { PrismStageFunnelChart } from '@/modules/portfolio/ui/PrismStageFunnelChart';
+import { StageRecordPanel } from '@/modules/gates/ui/StageRecordPanel';
 import { ValueRealizationDashboard } from '@/modules/gates/ui/ValueRealizationDashboard';
 import { OkrCoverage } from '@/modules/strategy/ui/OkrCoverage';
 import { PortfolioBubbleChart } from '@/modules/portfolio/ui/PortfolioBubbleChart';
@@ -203,6 +204,7 @@ export function PortfolioPageContent() {
             npviLookbackYears={npviLookbackYears}
           />
         </section>
+        <StageRecordPanel />
         <ValueRealizationDashboard />
       </PortfolioSection>
     </div>
