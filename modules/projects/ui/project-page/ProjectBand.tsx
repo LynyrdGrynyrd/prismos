@@ -175,7 +175,7 @@ export function ProjectBand({
     >
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">{getStageLabel(project.stage, project.processVariant)}</Badge>
-        <ProjectStatusBadge status={project.status} />
+        <ProjectStatusBadge status={project.status} killReason={project.killReason} />
         <p className="text-sm text-muted-foreground">
           {[
             product && labelize(project.innovationType),

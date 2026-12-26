@@ -8,7 +8,8 @@
 import type { ReactNode } from 'react';
 import { Check, ListChecks, Pause, RefreshCw, X } from 'lucide-react';
 import { createElement } from 'react';
-import type { GateReviewDecision } from '@/modules/gates/model/gate-review';
+import type { GateReviewDecision, GateReviewRecord } from '@/modules/gates/model/gate-review';
+import { KILL_REASON_LABELS } from '@/modules/projects/model';
 
 export interface DecisionMeta {
   label: string;
@@ -54,6 +55,12 @@ export const GATE_REVIEW_DECISION_META: Record<GateReviewDecision, DecisionMeta>
 };
 
 export const GATE_REVIEW_DECISION_ORDER: GateReviewDecision[] = ['go', 'conditional-go', 'kill', 'hold', 'recycle'];
+
+/** A recorded decision in words. A Kill gives the reason the meeting gave: "Kill: licensed out". */
+export function decisionText({ decision, after }: Pick<GateReviewRecord, 'decision' | 'after'>): string {
+  const { label } = GATE_REVIEW_DECISION_META[decision];
+  return after?.killReason ? `${label}: ${KILL_REASON_LABELS[after.killReason].toLowerCase()}` : label;
+}
 
 /** The printed page of one recorded review, gate or post-launch, beside the sheet for the coming gate. */
 export function reviewSheetPath(projectId: string, reviewId: string): string {

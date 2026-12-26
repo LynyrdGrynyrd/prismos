@@ -3,6 +3,7 @@ import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { GateCondition } from '../gate-review';
 import {
   EMPTY_CONDITION_DRAFT,
+  ReviewDraftSchema,
   conditionLinkOptions,
   decisionEffect,
   isDraftChanged,
@@ -62,7 +63,12 @@ describe('reviewErrors', () => {
   it('asks for every must-meet before the project passes the gate, but not before it stops', () => {
     const unanswered = { mustMeet: { 'Trials passed': true } };
     expect(errors(draft(unanswered))).toEqual([['must-meet', 'Answer Yes or No to each must-meet']]);
-    expect(errors(draft({ ...unanswered, decision: 'kill' }))).toEqual([]);
+    expect(errors(draft({ ...unanswered, decision: 'kill', killReason: 'technical' }))).toEqual([]);
+  });
+
+  it('asks why on a Kill, right after the decision, and on no other', () => {
+    expect(errors(draft({ decision: 'kill', rationale: '' })).map(([, message]) => message)).toEqual(['Choose a reason', 'Rationale is required']);
+    expect(errors(draft({ decision: 'hold' }))).toEqual([]);
   });
 
   it('refuses a plain Go over a No, and takes a Conditional Go with a condition', () => {
@@ -166,6 +172,17 @@ describe('reviewDecision', () => {
     expect(recycle).not.toHaveProperty('conditions');
     expect(recycle).not.toHaveProperty('nextGateDate');
   });
+
+  it('stores the reason of a Kill, and none on a Go it was picked before', () => {
+    const picked = draft({ killReason: 'licensed-out' });
+    expect(reviewDecision(picked, 'kill', context, () => 'new').killReason).toBe('licensed-out');
+    expect(reviewDecision(picked, 'go', context, () => 'new')).not.toHaveProperty('killReason');
+  });
+});
+
+it('opens a draft kept before a Kill took a reason', () => {
+  const { killReason: _killReason, ...kept } = draft({ decision: 'kill' });
+  expect(ReviewDraftSchema.parse(kept)).toEqual({ ...kept, killReason: null });
 });
 
 it('counts a draft as changed until every entry is undone', () => {
@@ -190,6 +207,9 @@ it('says where a decision left the project', () => {
   expect(decisionEffect('go', { ...at, status: 'active' }, 'full')).toBe('Now in Development.');
   expect(decisionEffect('recycle', { ...at, status: 'active' }, 'full')).toBe('Back to Development.');
   expect(decisionEffect('kill', { ...at, status: 'killed' }, 'full')).toBe('Project killed.');
+  expect(decisionEffect('kill', { ...at, status: 'killed', killReason: 'market' }, 'full')).toBe('Project killed.');
+  expect(decisionEffect('kill', { ...at, status: 'killed', killReason: 'licensed-out' }, 'full')).toBe('Project licensed out.');
+  expect(decisionEffect('kill', { ...at, status: 'killed', killReason: 'spun-out' }, 'full')).toBe('Project spun out.');
   expect(decisionEffect('hold', { ...at, status: 'on-hold' }, 'full')).toBe('Project on hold.');
   expect(decisionEffect('go', { ...at, status: 'completed' }, 'td')).toBe('Project complete.');
 });

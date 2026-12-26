@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
 import { decisionOutcome, gateSnapshot, reviewGate } from '@/modules/gates/model/decision-outcome';
 import { byRecorded, isGoDecision, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
-import { getStageLabel, stagesFor, type LcaStatus, type PrismProject, type StageGateStage } from '@/modules/projects/model';
+import { getStageLabel, stagesFor, type KillReason, type LcaStatus, type PrismProject, type StageGateStage } from '@/modules/projects/model';
 import type { AppStore } from '@/composition/store/index';
 import { loadShared, recordWriter, withStored } from '@/composition/store/shared-records';
 import { editProject, saveProjectNow } from '@/modules/projects/state';
@@ -22,17 +22,20 @@ export type GateDecisionInput = Omit<
 > & {
   /** Recycle only: the stage to go back to (the current one when absent). */
   returnStage?: StageGateStage;
+  /** Kill only: why. */
+  killReason?: KillReason;
   /** The project's life cycle assessment status, when the review changes it. */
   lcaStatus?: LcaStatus;
 };
 
-const stateOf = ({ stage, gateNumber, status, nextGateDate, gateReviewRequestedAt, lcaStatus }: PrismProject): GateProjectState => ({
+const stateOf = ({ stage, gateNumber, status, nextGateDate, gateReviewRequestedAt, lcaStatus, killReason }: PrismProject): GateProjectState => ({
   stage,
   gateNumber,
   status,
   nextGateDate: nextGateDate ?? null,
   gateReviewRequestedAt: gateReviewRequestedAt ?? null,
   lcaStatus: lcaStatus ?? null,
+  ...(killReason === undefined ? {} : { killReason }),
 });
 
 // ---------------------------------------------------------------------------
@@ -93,7 +96,7 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
         return { gateReviews, isGateReviewsHydrated: true };
       }),
 
-    recordGateDecision: ({ returnStage, lcaStatus, ...input }, onSettled) => {
+    recordGateDecision: ({ returnStage, killReason, lcaStatus, ...input }, onSettled) => {
       let recorded: GateReviewRecord | undefined;
       let settled: PrismProject | undefined;
       // The Ps conversion in force, frozen with the decision.
@@ -113,6 +116,7 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
               project.id,
               (p) => {
                 Object.assign(p, after);
+                if (killReason !== undefined) p.killReason = killReason;
                 if (isGoDecision(input.decision) && input.nextGateDate !== undefined) p.nextGateDate = input.nextGateDate;
                 // The decision answers a requested review.
                 delete p.gateReviewRequestedAt;

@@ -97,6 +97,12 @@ describe('GateReviewHistory', () => {
     expect(screen.getByText('Recycle')).toBeInTheDocument();
   });
 
+  it('says why a Kill was made, when the review holds it', () => {
+    setReviews([review({ decision: 'kill', after: { stage: 'development', gateNumber: 3, status: 'killed', killReason: 'licensed-out' } })]);
+    render(<GateReviewHistory projectId="p1" />);
+    expect(screen.getByText('Kill: licensed out')).toBeInTheDocument();
+  });
+
   it('truncates long rationales and shows full text when expanded', () => {
     const longRationale = 'A'.repeat(200);
     setReviews([review({ rationale: longRationale })]);

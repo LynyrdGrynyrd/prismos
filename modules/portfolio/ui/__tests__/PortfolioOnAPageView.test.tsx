@@ -49,6 +49,13 @@ describe('PortfolioOnAPageView', () => {
     expect(screen.getByLabelText('killed')).toBeInTheDocument();
   });
 
+  it('names a licensed-out project so, in the killed group and not beside the open ones', () => {
+    render(<PortfolioOnAPageView projects={[project({ id: 'sold', name: 'Sold Project', status: 'killed', killReason: 'licensed-out' })]} />);
+    expect(screen.getByText('Killed')).toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: /Sold Project/ })).toHaveTextContent('Sold Project Licensed out');
+    expect(screen.queryByLabelText('killed')).toBeNull();
+  });
+
   it('opens any project from the keyboard: each row is headed by a link to it', async () => {
     const { container } = render(
       <PortfolioOnAPageView

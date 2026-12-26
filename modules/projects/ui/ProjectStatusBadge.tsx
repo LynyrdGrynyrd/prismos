@@ -1,13 +1,13 @@
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import { labelize } from '@/shared/lib/format-utils';
-import type { PrismProjectStatus } from '@/modules/projects/model';
-import { PROJECT_STATUS_ICON, PROJECT_STATUS_TONE } from './status-tone';
+import { statusText, type KillReason, type PrismProjectStatus } from '@/modules/projects/model';
+import { ELSEWHERE_ICON, PROJECT_STATUS_ICON, PROJECT_STATUS_TONE } from './status-tone';
 
-/** A project's status as its word, its own icon and its tone. */
-export function ProjectStatusBadge({ status, className }: { status: PrismProjectStatus; className?: string }) {
+/** A project's status as its word, its own icon and its tone. A killed one that was licensed or spun out says so. */
+export function ProjectStatusBadge({ status, killReason, className }: { status: PrismProjectStatus; killReason?: KillReason | undefined; className?: string }) {
+  const icon = (status === 'killed' && killReason && ELSEWHERE_ICON[killReason]) || PROJECT_STATUS_ICON[status];
   return (
-    <StatusBadge tone={PROJECT_STATUS_TONE[status]} icon={PROJECT_STATUS_ICON[status]} {...(className && { className })}>
-      {labelize(status)}
+    <StatusBadge tone={PROJECT_STATUS_TONE[status]} icon={icon} {...(className && { className })}>
+      {statusText({ status, ...(killReason && { killReason }) })}
     </StatusBadge>
   );
 }

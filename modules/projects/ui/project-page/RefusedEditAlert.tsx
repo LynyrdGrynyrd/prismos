@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { getStageLabel, PROCESS_VARIANT_LABELS, TRACK_TYPE_LABELS } from '@/modules/projects/model';
+import { getStageLabel, KILL_REASON_LABELS, PROCESS_VARIANT_LABELS, TRACK_TYPE_LABELS } from '@/modules/projects/model';
 import { signInUrlForHere } from '@/platform/auth/sign-in-url';
 import { formatDate, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
@@ -18,6 +18,7 @@ const FIELDS: Record<keyof EditFormValues, { label: string; text: (values: EditF
   description: { label: 'Description', text: (v) => v.description },
   stage: { label: 'Stage', text: (v) => getStageLabel(v.stage, v.processVariant) },
   status: { label: 'Status', text: (v) => code(v.status) },
+  killReason: { label: 'Reason', text: (v) => v.killReason && KILL_REASON_LABELS[v.killReason] },
   innovationType: { label: 'Innovation type', text: (v) => code(v.innovationType) },
   processVariant: { label: 'Process variant', text: (v) => PROCESS_VARIANT_LABELS[v.processVariant] },
   trackType: { label: 'Track type', text: (v) => TRACK_TYPE_LABELS[v.trackType] },

@@ -28,6 +28,7 @@ import {
   type ReviewField,
 } from '@/modules/gates/model/review-draft';
 import { getStageLabel, type PrismProject, type StageGateStage } from '@/modules/projects/model';
+import { KillReasonField } from '@/modules/projects/ui/KillReasonField';
 import { FieldError, RequiredMark } from '@/shared/components/FieldError';
 import { STATUS_TONE } from '@/shared/components/status-tone';
 import { useUnloadWarning } from '@/shared/hooks/use-unload-warning';
@@ -215,6 +216,10 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
               goBlocked={goBlockedBy(mustMeetGaps(criteria, draft.mustMeet).notMet)}
               error={errors.get('decision')}
             />
+
+            {decision === 'kill' && (
+              <KillReasonField value={draft.killReason} onChange={(killReason) => set({ killReason })} required error={errors.get('kill-reason')} />
+            )}
 
             {decision === 'recycle' && (
               <RequiredField id="return-stage" label="Return to stage">

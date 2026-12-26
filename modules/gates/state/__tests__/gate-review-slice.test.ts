@@ -233,6 +233,18 @@ describe('gate-review-slice', () => {
       expect(project().killedAt).toBeTruthy();
     });
 
+    it('Kill stores its reason on the project and in the review, and Undo takes it off the project', () => {
+      const review = useStore.getState().recordGateDecision({ ...makeReviewInput({ decision: 'kill' }), killReason: 'licensed-out' })!;
+      expect(project()).toMatchObject({ status: 'killed', killReason: 'licensed-out' });
+      expect(review.after?.killReason).toBe('licensed-out');
+      expect(review.before).not.toHaveProperty('killReason');
+      expect(review).not.toHaveProperty('killReason');
+
+      useStore.getState().deleteGateReview(review.id);
+      expect(project().status).toBe('active');
+      expect(project()).not.toHaveProperty('killReason');
+    });
+
     it('Recycle returns to the chosen stage at its opening gate', () => {
       useStore.getState().recordGateDecision({ ...makeReviewInput({ decision: 'recycle' }), returnStage: 'scoping' });
       expect(project()).toMatchObject({ stage: 'scoping', gateNumber: 1, status: 'active' });

@@ -86,6 +86,7 @@ const noop = () => {};
 /** Kills the project in the open review. */
 async function recordKill(user: UserEvent): Promise<void> {
   await user.click(screen.getByRole('radio', { name: 'Kill' }));
+  await user.click(screen.getByRole('radio', { name: 'Market' }));
   type(/^Rationale/, 'The market is gone, on every estimate we have.');
   await user.click(screen.getByRole('button', { name: 'Record Review' }));
 }

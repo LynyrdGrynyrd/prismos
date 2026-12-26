@@ -10,6 +10,7 @@ import {
   PrismProjectSchema,
   type PrismProject,
   type PrismProjectStatus,
+  type KillReason,
   type StageGateStage,
   type PrismStakeholder,
   type PrismTeamMember,
@@ -34,6 +35,7 @@ export interface EditFormValues {
   description: string;
   stage: StageGateStage;
   status: PrismProjectStatus;
+  killReason?: KillReason | undefined;
   innovationType: InnovationType;
   processVariant: ProcessVariant;
   trackType: TrackType;
@@ -65,6 +67,7 @@ function editValues(project: PrismProject): EditFormValues {
     description: project.description,
     stage: project.stage,
     status: project.status,
+    killReason: project.killReason,
     innovationType: project.innovationType,
     processVariant: project.processVariant,
     trackType: project.trackType,
@@ -104,6 +107,7 @@ function projectPatch(values: EditFormValues, project: Pick<PrismProject, 'proje
     description: values.description,
     stage: values.stage,
     status: values.status,
+    killReason: values.killReason,
     innovationType: values.innovationType,
     processVariant: values.processVariant,
     trackType: values.trackType,

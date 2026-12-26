@@ -2,7 +2,7 @@ export { AI_MODEL_NAME_MAX, AI_RUN_PASTE_MAX, PROMPT_RECORD_MAX, AiRunOutputSche
 export type { AiRun, AiRunOutput, CompletePrismCalculations, CriterionScore, PrismCalculations, PrismEvaluationModel, PrismPromptRecord, PrismRater, PrismRaterScores, PsModelType, RiskLevel } from './prism-evaluation';
 export { InnovationTypeSchema, KillReasonSchema, LabTrialResultSchema, LcaStatusSchema, PROJECT_NAME_MAX, PrismProjectSchema, capProjectName, PrismProjectStatusSchema, ProjectCanvasSchema, ProjectCharterSchema, QualificationStageSchema, StageGateStageSchema, trackFitsVariant } from './prism-project';
 export type { CustomerQualification, EndMarket, InnovationType, KillReason, LabTrial, LabTrialResult, LcaStatus, MarketNewness, PrismProject, PrismProjectStatus, ProcessVariant, ProjectCanvas, ProjectCharter, QualificationStage, StageGateStage, TechnologyNewness, TrackType } from './prism-project';
-export { END_MARKET_LABELS, KILL_REASON_LABELS, LCA_STATUS_LABELS, MARKET_NEWNESS_CHOICES, NEWNESS_LABELS, PROCESS_VARIANT_LABELS, PROJECT_LANE_LABELS, PROJECT_LANES, projectLane, TECHNOLOGY_NEWNESS_CHOICES, TRACK_TYPE_LABELS } from './project-labels';
+export { END_MARKET_LABELS, KILL_REASON_LABELS, LCA_STATUS_LABELS, MARKET_NEWNESS_CHOICES, NEWNESS_LABELS, PROCESS_VARIANT_LABELS, PROJECT_LANE_LABELS, PROJECT_LANES, projectLane, statusText, TECHNOLOGY_NEWNESS_CHOICES, TRACK_TYPE_LABELS } from './project-labels';
 export type { ProjectLane } from './project-labels';
 export { ACTIVE_PROJECT_STATUSES, AI_ADOPTION_NO_ECV, deriveFinancials, ecvGate, isActiveProject, noEcvReason, isProductProject, nextGateNumber, reviewedGate, statusRefusal, wentElsewhere } from './project-lifecycle';
 export { calculateBudgetVariance } from './budget-variance';
