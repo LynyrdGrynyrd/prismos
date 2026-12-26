@@ -152,7 +152,7 @@ describe('prism-project-write', () => {
 
     expect(useStore.getState().prismProjects[0]).toBe(project);
     expect(localStorage.setItem).not.toHaveBeenCalled();
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('development to launch'));
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('Moving to that stage takes a gate decision.'));
   });
 
   it('lets a gate decision move the stage across a gate, at the gate it sets', () => {
@@ -191,7 +191,7 @@ describe('prism-project-write', () => {
       }),
     );
     expect(useStore.getState().prismProjects[0]).toMatchObject({ trackType: 'commercial', processVariant: 'full' });
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('ai-adoption track does not run on the full process'));
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('AI-adoption projects, and only they, run on the RAPID process.'));
 
     useStore.setState(
       produce((state: AppStore) => {
