@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readlinkSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { sql } from 'drizzle-orm';
@@ -32,8 +32,9 @@ const pragma = async (name: string) => Object.values((await db.all<Record<string
 const stored = async () => (await db.select().from(settings)).map((row) => row.key).sort();
 
 describe('the database client', () => {
-  it('sets up every connection, the one libsql opens after a transaction too', async () => {
-    const expected = { busy_timeout: 5000, foreign_keys: 1, synchronous: 1, journal_mode: 'wal' };
+  it('keeps its connection set up, after a transaction too', async () => {
+    // synchronous 2 is FULL: a save that was answered survives a power cut.
+    const expected = { busy_timeout: 5000, foreign_keys: 1, synchronous: 2, journal_mode: 'wal' };
     const read = async () => Object.fromEntries(await Promise.all(Object.keys(expected).map(async (name) => [name, await pragma(name)])));
 
     expect(await read()).toEqual(expected);
@@ -68,6 +69,23 @@ describe('the database client', () => {
     ).rejects.toThrow('changed my mind');
     await db.insert(settings).values({ id: 'g', key: 'g' });
     expect(await stored()).toEqual(['a', 'b', 'c', 'd', 'e', 'g']);
+  });
+
+  it.runIf(process.platform === 'linux')('leaves no connection open behind a transaction', async () => {
+    const open = () => readdirSync('/proc/self/fd').filter((fd) => {
+      try {
+        return readlinkSync(`/proc/self/fd/${fd}`).startsWith(file);
+      } catch {
+        return false; // The descriptor readdir itself used is closed by now.
+      }
+    });
+    for (let i = 0; i < 50; i++) {
+      await db.transaction(async (tx) => {
+        await tx.run(sql`SELECT 1`);
+      });
+    }
+    expect(open().length).toBeGreaterThan(0);
+    expect(open().length).toBeLessThanOrEqual(5);
   });
 
   it('waits for another server process that is writing, instead of failing', async () => {
