@@ -562,7 +562,7 @@ function SetModelForm({ raterName, listId, onSet }: { raterName: string; listId:
 }
 
 /**
- * When an AI run was pasted, with read-only views of the prompt it answered and the output as
+ * When an AI run was pasted, entered or sent by an agent, with read-only views of the prompt it answered and the output as
  * pasted. A run saved before the audit trail shows a dash.
  */
 function PastedCell({
@@ -582,7 +582,8 @@ function PastedCell({
     <TableCell>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="whitespace-nowrap">
-          {run.source === 'manual' ? `Entered ${formatDate(run.pastedAt)}` : formatDate(run.pastedAt)}
+          {run.source !== 'paste' && (run.source === 'agent' ? 'Sent by an agent ' : 'Entered ')}
+          {formatDate(run.pastedAt)}
         </span>
         {prompt && (
           <Button

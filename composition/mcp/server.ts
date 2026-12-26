@@ -4,6 +4,7 @@ import { PrismProjectStatusSchema, StageGateStageSchema } from '@/modules/projec
 import {
   ProjectAnswerSchema,
   ProjectsAnswerSchema,
+  PromptAnswerSchema,
   ReviewsAnswerSchema,
   RisksAnswerSchema,
   SummaryAnswerSchema,
@@ -12,6 +13,7 @@ import {
   listProjects,
   listRisks,
   portfolioSummary,
+  scoringPrompt,
 } from './portfolio-answers';
 import type { PortfolioReading } from './read-export';
 
@@ -95,6 +97,19 @@ export function portfolioServer(read: () => Promise<PortfolioReading>, version: 
       annotations: READ_ONLY,
     },
     ({ project }) => answer((data) => listGateReviews(data, project)),
+  );
+
+  server.registerTool(
+    'get_scoring_prompt',
+    {
+      title: 'Get the PRISM scoring prompt',
+      description:
+        "How to score one project with PRISM: the 20 sub-factors, the project and its evidence. It leaves out the team's own scores, so that yours stay independent: score by it alone, without looking those up.",
+      inputSchema: z.object({ project: z.string().describe('The name or the id') }),
+      outputSchema: PromptAnswerSchema.extend(AsOf),
+      annotations: READ_ONLY,
+    },
+    ({ project }) => answer((data) => scoringPrompt(data, project)),
   );
 
   return server;

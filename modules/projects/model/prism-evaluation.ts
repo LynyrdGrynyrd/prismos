@@ -81,15 +81,16 @@ export const AI_MODEL_NAME_MAX = 80;
 export const PROMPT_RECORD_MAX = 60_000;
 
 export const AiRunSchema = z.object({
-  source: z.enum(['paste', 'manual']),
+  /** `agent`: an AI agent sent it itself, with a member's token. */
+  source: z.enum(['paste', 'manual', 'agent']),
   /** The stored prompt this run answers, or null when none was chosen. */
   promptId: z.string().nullable(),
   promptVersion: z.string().nullable(),
   /** ISO 8601, when the run was saved. */
   pastedAt: z.string(),
-  /** The output exactly as pasted; absent for manual entry. */
+  /** The output exactly as pasted; absent for a run entered by hand or sent by an agent. */
   rawOutput: z.string().max(AI_RUN_PASTE_MAX).exactOptional(),
-  /** The sections parsed from the pasted output; absent when it had none. */
+  /** The sections of the output beside its scores; absent when it had none. */
   output: AiRunOutputSchema.exactOptional(),
 });
 export type AiRun = z.output<typeof AiRunSchema>;

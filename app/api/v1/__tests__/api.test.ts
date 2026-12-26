@@ -9,7 +9,7 @@ import { migrate } from 'drizzle-orm/libsql/migrator';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createDrizzleDAL } from '@/composition/data/dal-server';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
-import { ProjectAnswerSchema, ProjectsAnswerSchema, ReviewsAnswerSchema, RisksAnswerSchema, SummaryAnswerSchema } from '@/composition/mcp/portfolio-answers';
+import { ProjectAnswerSchema, ProjectsAnswerSchema, PromptAnswerSchema, ReviewsAnswerSchema, RisksAnswerSchema, SummaryAnswerSchema } from '@/composition/mcp/portfolio-answers';
 import * as schema from '@/db/schema';
 import { CALLS_PER_MINUTE, TOKENS_PER_MEMBER, countApiCall, createApiToken, listApiTokens, revokeApiToken } from '@/platform/auth/api-tokens';
 import { removeMember } from '@/platform/auth/members';
@@ -26,6 +26,7 @@ import { GET as openapi } from '../openapi.json/route';
 import { GET as portfolio } from '../portfolio/route';
 import { GET as projects } from '../projects/route';
 import { GET as project } from '../projects/[id]/route';
+import { GET as prompt } from '../projects/[id]/scoring-prompt/route';
 import { GET as risks } from '../risks/route';
 
 const cooper = DEMO_SETS.find((set) => set.projects.some(({ id }) => id === 'proj-robo-picker'))!;
@@ -56,6 +57,7 @@ describe('the API', () => {
       [await portfolio(call('portfolio')), SummaryAnswerSchema],
       [await projects(call('projects?status=active')), ProjectsAnswerSchema],
       [await one('proj-robo-picker'), ProjectAnswerSchema],
+      [await prompt(call('projects/proj-robo-picker/scoring-prompt'), { params: Promise.resolve({ id: 'proj-robo-picker' }) }), PromptAnswerSchema],
       [await risks(call('risks')), RisksAnswerSchema],
       [await gateReviews(call('gate-reviews')), ReviewsAnswerSchema],
     ] as const;
@@ -66,7 +68,7 @@ describe('the API', () => {
       expect(Date.now() - Date.parse(asOf)).toBeLessThan(60_000);
       expect(shape.strict().safeParse(rest).error).toBeUndefined();
     }
-    expect(Object.keys(((await openapi().json()) as { paths: object }).paths)).toEqual(['/portfolio', '/projects', '/projects/{id}', '/risks', '/gate-reviews', '/ideas', '/projects/{id}/risks']);
+    expect(Object.keys(((await openapi().json()) as { paths: object }).paths)).toEqual(['/portfolio', '/projects', '/projects/{id}', '/projects/{id}/scoring-prompt', '/risks', '/gate-reviews', '/ideas', '/projects/{id}/risks', '/projects/{id}/ai-scores']);
   });
 
   it('adds the reason of a Kill and a project’s version as optional texts, so a client built on the lists of statuses and decisions still reads every answer', async () => {

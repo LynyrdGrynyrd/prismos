@@ -98,6 +98,12 @@ describe('Changed by agents', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Undone, except what somebody has changed since: Development estimate, Pc.'));
   });
 
+  it('names an AI run', async () => {
+    stored = [{ ...RISK, changes: [{ field: 'aiRun', before: null, after: { id: 'r', name: 'Claude run 1', scores: { PA1: 7 } } }] }];
+    render(<AgentChanges projectId="p1" />);
+    expect(await screen.findByText('Added the AI scores “Claude run 1”')).toBeInTheDocument();
+  });
+
   it('says why when it cannot', async () => {
     undoAnswer = () => Response.json({ error: 'Someone has changed this risk since, so it stays.' }, { status: 409 });
     render(<AgentChanges />);

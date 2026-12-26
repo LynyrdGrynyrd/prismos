@@ -1,7 +1,7 @@
 import * as z from '@/shared/lib/zod';
-import { ProjectAnswerSchema, ProjectsAnswerSchema, ReviewsAnswerSchema, RisksAnswerSchema, SummaryAnswerSchema } from '@/composition/mcp/portfolio-answers';
+import { ProjectAnswerSchema, ProjectsAnswerSchema, PromptAnswerSchema, ReviewsAnswerSchema, RisksAnswerSchema, SummaryAnswerSchema } from '@/composition/mcp/portfolio-answers';
 import { AsOf } from '@/composition/mcp/server';
-import { AddIdeaSchema, ProjectBodySchema, RiskBodySchema, WriteAnswerSchema } from './agent-inputs';
+import { AddIdeaSchema, AiScoresBodySchema, ProjectBodySchema, RiskBodySchema, WriteAnswerSchema } from './agent-inputs';
 import { PrismProjectStatusSchema, StageGateStageSchema } from '@/modules/projects/model';
 
 /** What narrows a list: a query the schema refuses gets a 400. */
@@ -24,6 +24,7 @@ const ENDPOINTS = [
     answer: ProjectAnswerSchema,
     parameters: [PROJECT_ID],
   },
+  { path: '/projects/{id}/scoring-prompt', summary: "How to score a project with PRISM, without the team's own scores", answer: PromptAnswerSchema, parameters: [PROJECT_ID] },
   { path: '/risks', summary: 'The open risks of the open projects, most severe first', answer: RisksAnswerSchema, parameters: [] },
   { path: '/gate-reviews', summary: 'Recorded gate decisions, the latest first', answer: ReviewsAnswerSchema, parameters: queryParameters(ReviewsQuerySchema) },
 ] as const;
@@ -37,6 +38,13 @@ const CHANGES = [
     path: '/projects/{id}',
     summary: 'Changes facts of a project, by its id or its name, and leaves the rest as it is. ECV, PI and rank follow. Takes a director',
     body: ProjectBodySchema,
+    parameters: [PROJECT_ID],
+  },
+  {
+    method: 'post',
+    path: '/projects/{id}/ai-scores',
+    summary: "Adds a PRISM run as an AI rater, by the wording of the project's scoring-prompt. Takes an evaluator or a director",
+    body: AiScoresBodySchema,
     parameters: [PROJECT_ID],
   },
 ] as const;

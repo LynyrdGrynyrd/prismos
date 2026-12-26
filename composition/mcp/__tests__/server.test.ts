@@ -19,7 +19,7 @@ it('offers no tool that changes anything, and says so', async () => {
     return response.text().then((text) => (text.startsWith('{') ? text : /^data: (.*)$/m.exec(text)![1]!));
   };
   const { tools } = (JSON.parse(await ask('tools/list', {})) as Listed).result;
-  expect(tools).toHaveLength(5);
+  expect(tools).toHaveLength(6);
   expect(tools.filter(({ annotations }) => !annotations.readOnlyHint)).toEqual([]);
   expect(await ask('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } })).toContain('It cannot change anything.');
 });

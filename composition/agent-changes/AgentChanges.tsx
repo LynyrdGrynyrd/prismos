@@ -16,6 +16,7 @@ import { Card } from '@/shared/ui/card';
 /** What a change did, in words: `Development estimate $100,000 → $120,000`. */
 function lineOf(change: AgentChange['changes'][number]): string {
   if (change.field === 'idea' || change.field === 'risk') return `Added the ${change.field} “${change.after.title}”`;
+  if (change.field === 'aiRun') return `Added the AI scores “${change.after.name}”`;
   const { label, text } = FACTS[change.field];
   return `${label} ${text(change.before)} → ${text(change.after)}`;
 }

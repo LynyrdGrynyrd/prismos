@@ -7,7 +7,8 @@
  * 1.2.0 added objectives, 1.3.0 the projects' key-result links, 1.4.0 the scorecards, 1.5.0 the
  * projects' risks and start date, the raters' accounts, the Yes or No of a threshold criterion, the
  * criteria a review left open, when and by whom each attendee was signed off, and the costs entered as $0,
- * 1.6.0 why a project was killed, 1.7.0 the token an AI agent added a risk or an idea with.
+ * 1.6.0 why a project was killed, 1.7.0 the token an AI agent added a risk or an
+ * idea with, and AI runs an agent sent (a new `source`, which the test cannot see).
  */
 export const DATA_FORMAT = '1.7.0';
 

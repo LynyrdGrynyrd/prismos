@@ -370,3 +370,24 @@ describe("an evaluator's save of a scorecard", () => {
     expect((await call(deleteScorecard, 'DELETE', 'scorecards/c1')).status).toBe(200);
   });
 });
+
+describe("a member's own agent, scoring while they do", () => {
+  const run: PrismRater = { ...eveRun, id: 'ai-dana', userId: 'dana', aiRun: { source: 'agent', promptId: null, promptVersion: 'v', pastedAt: V1 } };
+
+  it('adds its run, and the score they give from the copy before it is kept too', async () => {
+    signIn('dana');
+    const copy = await store(evaluation([[dana, 4]]));
+    await dal.projects.update('p1', { ...copy, prismEvaluations: [evaluation([[dana, 4], [run, 7]])], updatedAt: '2026-12-01T12:00:00.000Z' });
+    expect((await save(copy, [evaluation([[dana, 8]])])).status).toBe(200);
+    expect(entries(await stored())).toEqual([['r-dana', 8], ['ai-dana', 7]]);
+  });
+
+  it('but a run they pasted themselves, and take off as they score, was in their copy: the save is refused, not cut down', async () => {
+    signIn('dana');
+    const pasted: PrismRater = { ...run, aiRun: { ...run.aiRun!, source: 'paste' } };
+    const copy = await store(evaluation([[dana, 4], [pasted, 7]]));
+    await dal.projects.update('p1', { ...copy, updatedAt: '2026-12-01T12:00:00.000Z' });
+    expect((await save(copy, [evaluation([[dana, 8]])])).status).toBe(409);
+    expect(entries(await stored())).toEqual([['r-dana', 4], ['ai-dana', 7]]);
+  });
+});

@@ -4,17 +4,30 @@ import { and, count, eq, gt } from 'drizzle-orm';
 import { countIdea } from '@/composition/data/api/idea-limit';
 import { RefusedWrite } from '@/composition/data/api/refused-write';
 import { createDrizzleDAL, type ServerDAL } from '@/composition/data/dal-server';
-import { findProject, summaries } from '@/composition/mcp/portfolio-answers';
+import { findProject, notPrism, summaries } from '@/composition/mcp/portfolio-answers';
 import type { Db } from '@/db/client';
 import { agentChanges, apiTokens, user } from '@/db/schema';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
-import { deriveFinancials, editRefusal, newRisk, settleProject, type PrismProject, type ProjectRisk } from '@/modules/projects/model';
+import { DEFAULT_PS_MODEL, calculateAllPrism, toCriterionScores } from '@/modules/prism/model';
+import {
+  AiRunOutputSchema,
+  currentEvaluation,
+  deriveFinancials,
+  editRefusal,
+  isProductProject,
+  newRisk,
+  settleProject,
+  type PrismEvaluationModel,
+  type PrismProject,
+  type PrismRater,
+  type ProjectRisk,
+} from '@/modules/projects/model';
 import type { ApiCaller } from '@/platform/auth/api-tokens';
 import { normalizeRole } from '@/platform/auth/auth-user';
 import { hasPermission, type Permission } from '@/platform/auth/permissions';
 import { newId } from '@/shared/lib/new-id';
 import type * as z from '@/shared/lib/zod';
-import type { AddIdeaSchema, AddRiskSchema, UpdateProjectSchema, WriteAnswer } from './agent-inputs';
+import type { AddAiScoresSchema, AddIdeaSchema, AddRiskSchema, UpdateProjectSchema, WriteAnswer } from './agent-inputs';
 import { CHANCES_SET, FACTS, type FactField } from './project-facts';
 import { readPortfolio } from './read-portfolio';
 
@@ -22,6 +35,7 @@ import { readPortfolio } from './read-portfolio';
 export type FieldChange =
   | { field: 'idea'; before: null; after: IdeaModel }
   | { field: 'risk'; before: null; after: ProjectRisk }
+  | { field: 'aiRun'; before: null; after: { id: string; name: string; scores: Record<string, number> } }
   | FactChange;
 export interface FactChange {
   field: FactField;
@@ -37,6 +51,7 @@ export const AGENT_TOOLS = {
   add_idea: { takes: 'submit:ideas', does: 'add ideas', undoTakes: 'manage:ideas' },
   add_risk: { takes: 'edit:projects', does: 'add risks, which takes a director', undoTakes: 'edit:projects' },
   update_project: { takes: 'edit:projects', does: 'change a project, which takes a director', undoTakes: 'edit:projects' },
+  add_ai_scores: { takes: 'run:prism', does: 'add scores, which takes an evaluator or a director', undoTakes: 'edit:projects' },
 } as const satisfies Record<string, { takes: Permission; does: string; undoTakes: Permission }>;
 export type AgentTool = keyof typeof AGENT_TOOLS;
 
@@ -116,15 +131,14 @@ async function projectFor(dal: ServerDAL, asked: string): Promise<PrismProject> 
   return { ...project, financials: deriveFinancials(project) };
 }
 
-/**
- * Stores an edit by the rules every edit of a project follows. Always with a later version than the stored
- * one, whose time may come from a browser that runs ahead: open pages see the change by it.
- */
+/** Always later than the stored version, whose time may come from a browser that runs ahead: open pages see the change by it. */
+const versionAfter = (project: PrismProject) => new Date(Math.max(Date.now(), Date.parse(project.updatedAt) + 1)).toISOString();
+
+/** Stores an edit by the rules every edit of a project follows. */
 export async function saveEdit(dal: ServerDAL, before: PrismProject, edited: PrismProject): Promise<void> {
   const refused = editRefusal(edited, before);
   if (refused) throw new RefusedWrite(400, refused);
-  const version = new Date(Math.max(Date.now(), Date.parse(before.updatedAt) + 1)).toISOString();
-  await dal.projects.update(before.id, settleProject(edited, before, version), before.updatedAt);
+  await dal.projects.update(before.id, settleProject(edited, before, versionAfter(before)), before.updatedAt);
 }
 
 /** Stores facts of a project, each as `FACTS` writes it, and refuses a launch before the start as the app's own form does. */
@@ -192,4 +206,44 @@ export const updateProject = (db: Db, caller: ApiCaller, input: z.output<typeof 
     }
     await saveFacts(dal, project, changes.map(({ field, after }) => ({ field, value: after })));
     return { record: project, changes };
+  });
+
+/** The most runs agents keep on one project (a Pippin convention): each can hold pages of text, and a page saves the project whole. */
+export const AGENT_RUNS_MAX = 10;
+
+/**
+ * Adds a PRISM run as an AI rater beside the people. It takes the way an evaluator's own scores do, whatever
+ * the member's role, so it can change nothing else; an AI run never counts in the team's score or Ps.
+ */
+export const addAiScores = (db: Db, caller: ApiCaller, input: z.output<typeof AddAiScoresSchema>): Promise<WriteAnswer> =>
+  change(db, caller, 'add_ai_scores', input, async (dal, member) => {
+    const { project: asked, model, promptVersion, scores, ...output } = input;
+    const project = await projectFor(dal, asked);
+    if (!isProductProject(project)) throw new RefusedWrite(400, notPrism(project));
+    const now = new Date().toISOString();
+    const first = { raters: [], raterScores: [] };
+    const evaluation: PrismEvaluationModel = currentEvaluation(project) ?? {
+      id: newId(), projectId: project.id, name: 'Initial Evaluation', mode: 'individual', ...first, calculations: calculateAllPrism(first, DEFAULT_PS_MODEL), createdAt: now, updatedAt: now,
+    };
+    const { raters } = evaluation;
+    if (raters.filter((rater) => rater.aiRun?.source === 'agent').length >= AGENT_RUNS_MAX) {
+      throw new RefusedWrite(409, `“${project.name}” holds ${AGENT_RUNS_MAX} runs from agents, the most there may be. A person can remove one on its PRISM page.`);
+    }
+    const earlier = raters.filter((rater) => rater.model?.toLowerCase() === model.toLowerCase()).length;
+    const run: PrismRater = {
+      id: newId(),
+      name: `${model} run ${earlier + 1}`,
+      type: 'ai-generated',
+      userId: caller.userId,
+      model,
+      scoredAt: now,
+      aiRun: { source: 'agent', promptId: null, promptVersion, pastedAt: now, ...(Object.keys(output).length > 0 && { output: AiRunOutputSchema.parse(output) }) },
+    };
+    const scored = { ...evaluation, raters: [...raters, run], raterScores: [...evaluation.raterScores, { raterId: run.id, criterionScores: toCriterionScores(scores) }] };
+    const others = project.prismEvaluations.filter(({ id }) => id !== evaluation.id);
+    // The merge writes the scorer's name on their own card: it keeps the one it has.
+    const card = raters.find((rater) => rater.type === 'human' && rater.userId === caller.userId);
+    const scorer = { userId: caller.userId, name: card?.name ?? member.name, mayEdit: false };
+    await dal.projects.save(project.id, { ...project, prismEvaluations: [...others, scored], updatedAt: versionAfter(project) }, project.updatedAt, scorer);
+    return { record: project, changes: [{ field: 'aiRun', before: null, after: { id: run.id, name: run.name, scores } }] };
   });

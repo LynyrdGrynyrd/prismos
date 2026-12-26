@@ -11,5 +11,5 @@ export const GET = answer(async (req: Request) => {
   const db = getDb();
   if (!db) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
   const record = new URL(req.url).searchParams.get('record') ?? undefined;
-  return NextResponse.json(await listChanges(db, user.role, record));
+  return NextResponse.json(await listChanges(db, user, record));
 });

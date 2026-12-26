@@ -1,7 +1,8 @@
 import * as z from '@/shared/lib/zod';
 import { LAST_CASH_FLOW_YEAR } from '@/modules/financials/model';
 import { ProjectSummarySchema } from '@/composition/mcp/portfolio-answers';
-import { PROJECT_NAME_MAX, RiskCategorySchema, RiskLevelSchema } from '@/modules/projects/model';
+import { PRISM_CRITERIA, PRISM_PROMPT_VERSION } from '@/modules/prism/model';
+import { AiRunOutputSchema, PROJECT_NAME_MAX, PrismRaterSchema, RiskCategorySchema, RiskLevelSchema } from '@/modules/projects/model';
 import { YEAR_ERROR, hasLikelyYear } from '@/shared/lib/format-utils';
 
 /** What an agent may send, for the tools and the routes alike. A key that is not here is refused, so a misspelt one is never lost unnoticed. */
@@ -62,6 +63,26 @@ export const UpdateProjectSchema = z.strictObject({
 
 /** The facts as the route takes them: its address names the project. */
 export const ProjectBodySchema = UpdateProjectSchema.omit({ project: true });
+
+const SUB_FACTORS = PRISM_CRITERIA.flatMap(({ subFactors }) => subFactors);
+const SCORE = `Give each of the ${SUB_FACTORS.length} sub-factors a score from 0 to 10`;
+const criterionId = z.enum(PRISM_CRITERIA.map(({ id }) => id));
+const subFactorId = z.enum(SUB_FACTORS.map(({ id }) => id));
+const { factorSd, reasoning, ...sections } = AiRunOutputSchema.shape;
+
+export const AddAiScoresSchema = z.strictObject({
+  project,
+  model: PrismRaterSchema.shape.model.unwrap().describe('The AI model that scored, such as "Claude Opus 5". Each model has one vote in the AI jury, its latest run'),
+  promptVersion: z.literal(PRISM_PROMPT_VERSION, 'Call get_scoring_prompt first and score by it: it gives the promptVersion to send'),
+  // All of them: a run that leaves one out has no vote in the AI jury.
+  scores: z.strictObject(Object.fromEntries(SUB_FACTORS.map(({ id, name }) => [id, z.number(SCORE).min(0, SCORE).max(10, SCORE).describe(name)]))),
+  reasoning: z.partialRecord(subFactorId, reasoning.unwrap().valueType).exactOptional().describe('Why, for each sub-factor'),
+  factorSd: z.partialRecord(criterionId, factorSd.unwrap().valueType).exactOptional().describe('Your own uncertainty about each criterion score, as a standard deviation'),
+  ...sections,
+});
+
+/** Scores as the route takes them: its address names the project. */
+export const AiScoresBodySchema = AddAiScoresSchema.omit({ project: true });
 
 /** What every change answers. */
 export const WriteAnswerSchema = z.object({

@@ -50,9 +50,9 @@ describe('who may add what', () => {
   it('a token that only reads has no tool that adds, is told so, and is refused over REST', async () => {
     const names = async (bearer: string) => (await ask(bearer, 'tools/list', {})).tools.map(({ name }) => name);
     const reads = await token('director', false);
-    expect(await names(reads)).toEqual(['portfolio_summary', 'list_projects', 'get_project', 'list_risks', 'list_gate_reviews']);
+    expect(await names(reads)).toEqual(['portfolio_summary', 'list_projects', 'get_project', 'list_risks', 'list_gate_reviews', 'get_scoring_prompt']);
     const writes = await token('director');
-    expect((await names(writes)).slice(5)).toEqual(['add_idea', 'add_risk', 'update_project']);
+    expect((await names(writes)).slice(6)).toEqual(['add_idea', 'add_risk', 'update_project', 'add_ai_scores']);
 
     const introduce = async (bearer: string) => (await ask(bearer, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } })).instructions;
     expect(await introduce(reads)).toContain('It cannot change anything.');
