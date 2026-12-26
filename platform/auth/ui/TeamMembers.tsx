@@ -6,6 +6,7 @@ import { ShieldCheck, ShieldOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { STATUS_TONE } from '@/shared/components/status-tone';
+import { cn } from '@/shared/lib/utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,6 +44,9 @@ async function fetchMembers(): Promise<Member[] | null> {
 
 const passwordLinkId = (member: Member) => `password-link-${member.id}`;
 const OneDirector = STATUS_TONE.warning;
+// The name stays in view while a phone scrolls to the buttons of its row, unless enlarged text would
+// leave no room beside it. The table's scroll-pl keeps a focused button out from under it.
+const NAME = '@[15rem]:sticky left-0 z-10 bg-background';
 
 /**
  * Settings › Team › Members: who has joined, with their role and whether two-factor is on.
@@ -138,10 +142,10 @@ export function TeamMembers() {
         </p>
       )}
       {members !== null && (
-        <Table aria-label="Members" scrollLabel="Members table">
+        <Table aria-label="Members" scrollLabel="Members table" wrapperClassName="@container scroll-pl-32">
           <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className={NAME}>Name</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Role</TableHead>
               <TableHead>Two-factor</TableHead>
@@ -152,8 +156,8 @@ export function TeamMembers() {
           </TableHeader>
           <TableBody>
             {members.map((member, row) => (
-              <TableRow key={member.id}>
-                <TableCell className="font-medium">{member.you ? `${member.name} (you)` : member.name}</TableCell>
+              <TableRow key={member.id} className="hover:bg-transparent">
+                <TableCell className={cn(NAME, 'font-medium')}>{member.you ? `${member.name} (you)` : member.name}</TableCell>
                 <TableCell className="[overflow-wrap:anywhere]">{member.email}</TableCell>
                 <TableCell>
                   {member.you ? (
