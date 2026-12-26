@@ -78,6 +78,7 @@ describe('the service worker', () => {
   it.each([
     ['an API route', '/api/dal/projects', {}],
     ['the sign-in page', '/sign-in', {}],
+    ['a password link', '/reset-password?token=abc', {}],
     ['the account pages', '/auth/mfa-setup', {}],
     ["the router's own requests", '/pipeline', { mode: 'cors' }],
     ['a write', '/dashboard', { method: 'POST' }],

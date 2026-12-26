@@ -53,6 +53,22 @@ it('refuses the 4th sign-in in 10 seconds from one address, across two instances
   expect((await signIn(first, '198.51.100.9')).status).toBe(200);
 });
 
+it('holds the public password page to the same limit, so nobody can try links or passwords there at speed', async () => {
+  const [first] = instances as [NonNullable<typeof Auth>];
+  const statuses = [];
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const response = await first.handler(
+      new Request('http://localhost:3000/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', 'x-forwarded-for': '203.0.113.8' },
+        body: JSON.stringify({ token: `made-up-${attempt}`, newPassword: owner.password }),
+      }),
+    );
+    statuses.push(response.status);
+  }
+  expect(statuses).toEqual([400, 400, 400, 429]);
+});
+
 it("keeps a limit per address without PRISMOS_TRUSTED_IP_HEADER: one shared limit would let anyone lock every sign-in out", async () => {
   vi.stubEnv('PRISMOS_TRUSTED_IP_HEADER', '');
   const instance = await startInstance();

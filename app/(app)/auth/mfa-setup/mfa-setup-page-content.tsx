@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { authClient } from '@/platform/auth/auth-client';
+import { ChangePasswordDialog } from '@/platform/auth/ui/ChangePasswordDialog';
 import { MfaSetupDialog } from '@/platform/auth/ui/MfaSetupDialog';
 import { PasskeyEnrollDialog } from '@/platform/auth/ui/PasskeyEnrollDialog';
 import { TwoFactorPasswordDialog, type TwoFactorChangeResult } from '@/platform/auth/ui/TwoFactorPasswordDialog';
+import { PENDING_CLASS, usePending } from '@/platform/auth/ui/use-pending';
 import { Button } from '@/shared/ui/button';
-import { ShieldCheck, ShieldOff, KeyRound } from 'lucide-react';
+import { KeyRound, LogOut, RectangleEllipsis, ShieldCheck, ShieldOff } from 'lucide-react';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { PreviewNotice } from '@/platform/auth/ui/PreviewNotice';
 import { toast } from 'sonner';
@@ -26,6 +28,19 @@ export function MfaSetupPageContent() {
     focusAfterSetup.current = false;
     newCodes.current?.focus();
   }, [twoFactorOn, mfaOpen]);
+
+  const { pending: signingOut, run } = usePending();
+  function signOutElsewhere() {
+    return run(async () => {
+      try {
+        const { error } = await authClient.revokeOtherSessions();
+        if (error) toast.error('Could not sign out everywhere else.');
+        else toast.success('Signed out everywhere else');
+      } catch {
+        toast.error('Could not sign out everywhere else.');
+      }
+    });
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -107,6 +122,23 @@ export function MfaSetupPageContent() {
             </Button>
           }
         />
+        <ChangePasswordDialog
+          trigger={
+            <Button variant="outline" className="w-full justify-start gap-3">
+              <RectangleEllipsis className="h-5 w-5 shrink-0" aria-hidden="true" />
+              Change Password
+            </Button>
+          }
+        />
+        <Button
+          variant="outline"
+          className={`w-full justify-start gap-3 ${PENDING_CLASS}`}
+          aria-disabled={signingOut}
+          onClick={() => void signOutElsewhere()}
+        >
+          <LogOut className="h-5 w-5 shrink-0" aria-hidden="true" />
+          Sign Out Everywhere Else
+        </Button>
       </div>
     </div>
   );

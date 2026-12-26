@@ -147,11 +147,13 @@ describe('proxy auth protection', () => {
     },
   );
 
-  it('does not look up a session for the two-factor step, which comes before one', async () => {
+  // A password link must open in a browser that is still signed in too, as when only the password is forgotten.
+  it.each(['/sign-in/two-factor?callbackUrl=%2Fpipeline', '/reset-password?token=abc'])('shows %s to anyone, without looking a session up', async (url) => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
 
-    await proxy(new NextRequest('http://localhost/sign-in/two-factor?callbackUrl=%2Fpipeline'));
+    const response = await proxy(new NextRequest(`http://localhost${url}`));
 
+    expect(response.headers.get('x-middleware-next')).toBe('1');
     expect(mockGetAuthenticatedUser).not.toHaveBeenCalled();
   });
 

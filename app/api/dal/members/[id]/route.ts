@@ -3,20 +3,9 @@ import { answer } from '@/app/api/dal/_answer';
 import { parseBody } from '@/composition/data/api/parse-body';
 import { getDb } from '@/db/client';
 import { requirePermission } from '@/app/api/dal/_helpers';
-import { removeMember, setMemberRole, type MemberChange } from '@/platform/auth/members';
+import { answerChange, logMemberChange } from '@/app/api/dal/members/_change';
+import { removeMember, setMemberRole } from '@/platform/auth/members';
 import { RoleRequestSchema } from '@/platform/auth/auth-user';
-
-const ANSWERS: Record<Exclude<MemberChange, 'done'>, [status: number, error: string]> = {
-  'not-found': [404, 'No member has that id'],
-  'not-director': [403, 'Forbidden'],
-  'last-director': [409, 'The team needs a director.'],
-};
-
-function answerChange(change: MemberChange): NextResponse {
-  if (change === 'done') return NextResponse.json({ ok: true });
-  const [status, error] = ANSWERS[change];
-  return NextResponse.json({ error }, { status });
-}
 
 /** A member's new role, for a director; never their own. */
 export const PATCH = answer(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
@@ -39,5 +28,7 @@ export const DELETE = answer(async (req: Request, { params }: { params: Promise<
   if (!db) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
   const { id } = await params;
   if (id === user.userId) return NextResponse.json({ error: 'You cannot remove yourself.' }, { status: 409 });
-  return answerChange(await removeMember(db, user.userId, id));
+  const change = await removeMember(db, user.userId, id);
+  if (change === 'done') logMemberChange('member-removed', user.userId, id);
+  return answerChange(change);
 });

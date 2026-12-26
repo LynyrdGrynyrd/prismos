@@ -6,8 +6,9 @@ import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 // Pages for a visitor without a session; a signed-in one is sent on to where they were going.
 const SIGNED_OUT_ROUTES = new Set(['/sign-in', '/sign-up']);
-// The two-factor step comes after the password and before the session.
-const TWO_FACTOR_ROUTE = '/sign-in/two-factor';
+// Pages for anyone. The two-factor step comes after the password and before the session. A password link
+// also opens in a browser that is still signed in, whose owner may have forgotten the password.
+const OPEN_ROUTES = new Set(['/sign-in/two-factor', '/reset-password']);
 
 function createNonce() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -67,7 +68,7 @@ export default async function proxy(req: NextRequest) {
   requestHeaders.set('Content-Security-Policy', csp);
 
   const path = req.nextUrl.pathname;
-  if (!isAuthEnabled() || path === TWO_FACTOR_ROUTE) {
+  if (!isAuthEnabled() || OPEN_ROUTES.has(path)) {
     return applySecurityHeaders(NextResponse.next({ request: { headers: requestHeaders } }), csp);
   }
 

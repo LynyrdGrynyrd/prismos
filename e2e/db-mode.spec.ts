@@ -636,6 +636,42 @@ test.describe('DB mode', () => {
     await Promise.all(contexts.map((context) => context.close()));
   });
 
+  test('a password link sets a new password once, ends the old session, and leads back in', async ({ browser }) => {
+    if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
+    const contexts = await Promise.all([ownerSession, evaluatorSession].map((storageState) => browser.newContext({ storageState })));
+    const [director, member] = await Promise.all(contexts.map((context) => context.newPage()));
+    if (!director || !member) throw new Error('no pages');
+
+    await director.goto('/settings');
+    await director.getByRole('tab', { name: 'Team' }).click();
+    const panel = director.getByRole('tabpanel');
+    await expect(panel.getByText('Add a second director')).toBeVisible();
+    await panel.getByRole('button', { name: 'Password Link for E2E Evaluator' }).click();
+    const field = panel.getByLabel(/^Password link for E2E Evaluator/);
+    await expect(field).toHaveValue(/\/reset-password\?token=/);
+    const link = await field.inputValue();
+
+    // In the member's own browser, still signed in: only the password is forgotten.
+    const newPassword = `${PASSWORD}-new`;
+    await member.goto(link);
+    await member.getByLabel('New password').fill(newPassword);
+    await member.getByRole('button', { name: 'Reset Password' }).click();
+    await expect(member).toHaveURL(/\/sign-in$/);
+    expect(await (await member.request.get('/api/auth/get-session')).json()).toBeNull();
+
+    // One sign-in only: they are rate limited, and the tests after this one need theirs.
+    await member.getByLabel('Email').fill('evaluator@example.test');
+    await member.getByLabel('Password').fill(newPassword);
+    await member.getByRole('button', { name: 'Sign In', exact: true }).click();
+    await expect(member).toHaveURL(/\/dashboard/);
+    evaluatorSession = await member.context().storageState();
+
+    await member.goto(link);
+    await expect(member.getByRole('heading', { level: 1, name: 'This link is not valid.' })).toBeVisible();
+    await expect(member.getByRole('button', { name: 'Reset Password' })).toHaveCount(0);
+    await Promise.all(contexts.map((context) => context.close()));
+  });
+
   test("a director's portfolio revenue and gridlock threshold reach every member's browser", async ({ browser }) => {
     if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
     const director = await browser.newContext({ storageState: ownerSession });
