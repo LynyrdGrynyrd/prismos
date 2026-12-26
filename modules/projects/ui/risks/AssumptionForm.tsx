@@ -43,7 +43,7 @@ export function AssumptionForm({ assumption, gates, onSave, onCancel }: {
         <FormItem className="min-w-48 flex-1">
           <FormLabel className="text-xs">{label}</FormLabel>
           <FormControl>
-            <Input {...field} autoFocus={autoFocus} className="h-8 text-sm" />
+            <Input {...field} autoFocus={autoFocus} className="h-8" />
           </FormControl>
           <FormMessage />
         </FormItem>

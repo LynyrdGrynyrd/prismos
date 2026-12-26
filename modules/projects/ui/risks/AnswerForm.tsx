@@ -63,7 +63,7 @@ export function AnswerForm({ assumption: { text, result }, onSave, onClear, onCa
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-note`} className="text-xs">What the test showed</Label>
-        <Input id={`${id}-note`} value={note} onChange={(event) => setNote(event.target.value)} className="h-8 text-sm" />
+        <Input id={`${id}-note`} value={note} onChange={(event) => setNote(event.target.value)} className="h-8" />
       </div>
       <div className="flex gap-2">
         <Button type="submit" size="sm" className="h-8" disabled={saving}>Save</Button>
