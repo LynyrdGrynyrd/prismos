@@ -238,6 +238,8 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
 
 **Pv, Pf, and any probability the tables do not fit: the modified Delphi.** The project's technical people and invited experts discuss the risks and how they might be overcome, about an hour. Each writes a private estimate, the estimates are posted, and where they differ the group discusses why and votes again, no more than three times. The average is the probability used.
 
+**The group estimate on a Financials page.** Each person's estimate stays hidden until everyone's is in. The numbers then show without names, with what their average does to the ECV, and the average goes into the project only when someone uses it. An average cancels mistakes that differ, not one that everyone shares. In a test of a similar protocol, a group's average came closer to the truth than its typical member did (Hemming et al., 2018); no study found here tests the method on new-product probabilities. Pd × Pv from two averages is close to the average of each person's product, not equal to it: people who say 90% and 90%, 50% and 50%, and 70% and 70% give 49% one way and 51.7% the other.
+
 The calculator below gives both tables in Cooper's printed wording, read at 300 dpi, with three printing slips corrected ("probably Insufficient", "distributions system" and "market salesforce knowledge") and the level scores (0, 5 and 10 out of 10) left off the labels. Above Table 1 it lists published success rates of launched products, the outside view that matches Pc: 61% across industries, 56% in chemicals and 61% in other materials (PDMA, 2012; the sector rows' denominator is assumed from the study's headline measure), with this portfolio's own count from Final post-launch reviews. They set no Pc.`,
     formula: {
       main: 'P_t = 9.0 \\times \\bar{s} + 5.5 \\qquad P_d = \\frac{P_t}{P_v}',
@@ -254,6 +256,10 @@ The calculator below gives both tables in Cooper's printed wording, read at 300 
       {
         text: 'Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87. Tables 1 and 2, sec. 5.',
         doi: '10.1109/EMR.2023.3267328',
+      },
+      {
+        text: 'Hemming, V., Walshe, T.V., Hanea, A.M., Fidler, F. & Burgman, M.A. (2018). "Eliciting Improved Quantitative Judgements Using the IDEA Protocol: A Case Study in Natural Resource Management." PLOS ONE, 13(6), e0198468.',
+        doi: '10.1371/journal.pone.0198468',
       },
       {
         text: 'Castellion, G. & Markham, S.K. (2013). "Perspective: New Product Failure Rates: Influence of Argumentum ad Populum and Self-Interest." Journal of Product Innovation Management, 30(5), 976–979.',

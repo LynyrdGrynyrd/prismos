@@ -129,3 +129,7 @@ Cooper, Desai, Green and Kleinschmidt (2024) write "Typically NPVI is 25 percent
 ## [2026-12-26] add | A premortem on the Risks card, with no figure for what it achieves (report 31)
 
 One person types why the project failed as the team reads out what each wrote; every reason kept is rated and joins the risk register. Its method page cites Klein (2007), Mitchell, Russo and Pennington (1989) and Veinott, Klein and Wiggins (2010), says what none of them shows, and gives no number; a test holds the app to that. Report 31 carries a note on the row of section 5 that still prints the withdrawn figure.
+
+## [2026-12-26] add | Cooper's modified Delphi as a tool, not only a description (reports 31 and 32)
+
+The Financials page has a Group estimate for Pf, Pd, Pv or Pc, after Cooper (2023, sec. 5.1): private estimates, all shown at once, up to three rounds, a plain average. Two points come from IDEA (Hemming et al. 2018): facts (the launched-product rates for Pc, the open risks) show only after the first round, and a second round is offered, not required. The questions name what is taken as given, so nobody answers Pc with the overall chance. The Success Probabilities method page says what averaging does not fix and cites the open test of IDEA (PLOS ONE 13(6), e0198468); the ecv-formulas wiki follows.

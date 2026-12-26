@@ -58,6 +58,7 @@ One plain sentence each. `shared/lib/terms.ts` holds the same text, `Term` and `
 - **Pc**: probability of commercial success, given technical success. An input to ECV. Never put Ps where Pc belongs: that is a 2× ECV error.
 - **Pt**: probability of technical success, `Pd × Pv`.
 - **Pd, Pv, Pf**: probability that development, validation and feasibility succeed.
+- **Group estimate**: Cooper's modified Delphi for one of Pf, Pd, Pv or Pc: each person's estimate stays hidden until all are in, up to three rounds, and the average of the last one is the probability (`modules/financials/model/group-estimate.ts`). The project keeps who took part and each round's numbers without names, and the Financials page says a value came from a group only while the value stands.
 
 ## Value
 

@@ -4,6 +4,7 @@ import type { AppStore } from '@/composition/store/index';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import { localStorageDAL } from '@/composition/data/dal-client';
 import { DalHttpError, OutdatedPageError, StorageFullError } from '@/composition/data/dal-http-error';
+import type { GroupEstimate } from '@/modules/financials/model';
 import { deriveFinancials } from '@/modules/projects/model';
 import { settleProject } from '@/modules/projects/model/project-lifecycle';
 import type { PrismEvaluationModel, PrismProject, ProjectRisk } from '@/modules/projects/model';
@@ -404,6 +405,18 @@ describe('prism-project-write', () => {
         expect(stored()).toMatchObject(both);
         expect(stored().financials).toEqual(deriveFinancials(stored()));
         expect(toast.error).not.toHaveBeenCalled();
+      });
+
+      it("keeps a group estimate and a colleague's cost, made at the same time", async () => {
+        const estimate: GroupEstimate = { id: 'g1', probability: 'pc', people: ['Ana', 'Ben'], rounds: [[0.4, 0.5]], before: 0.6, usedAt: '2026-12-25T10:00:00.000Z' };
+        changedBy(theirVersion({}, { validationCost: 111 }));
+        expect(
+          await save((project) => {
+            Object.assign(project.financials, { probabilityCommercialSuccess: 0.45, probabilitiesSetAt: estimate.usedAt, groupEstimates: [estimate] });
+          }),
+        ).toBe(true);
+        expect(stored().financials).toMatchObject({ validationCost: 111, probabilityCommercialSuccess: 0.45, groupEstimates: [estimate] });
+        expect(stored().financials).toEqual(deriveFinancials(stored()));
       });
 
       it('is no clash of scores when only their results were worked out again', async () => {

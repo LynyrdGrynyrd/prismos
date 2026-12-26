@@ -10,6 +10,7 @@ import { useStore } from '@/composition/store';
 import { setDAL } from '@/composition/store/dal-provider';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { seedStore } from '@/composition/testing/seed-store';
+import { FinancialModelingView } from '@/modules/financials/ui/FinancialModelingView';
 import { GateMonitorCard } from '@/modules/gates/ui/GateMonitor';
 import { GateReviewsSection } from '@/modules/gates/ui/GateReviewsSection';
 import { PostLaunchReviewForm } from '@/modules/gates/ui/PostLaunchReviewForm';
@@ -369,6 +370,36 @@ describe('a save that is refused', () => {
     await user.click(screen.getByRole('button', { name: 'Add 1 risk' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(titles()).toEqual(['The champion left']);
+  });
+
+  it('a group estimate stays in its dialog until it is stored: the meeting cannot be held again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const user = userEvent.setup();
+    render(<FinancialModelingView projectId="p1" />);
+    const financials = () => useStore.getState().prismProjects[0]!.financials;
+    await user.click(screen.getByRole('button', { name: 'Group estimate' }));
+    await screen.findByRole('dialog', { name: 'Group Estimate' });
+    for (const [name, estimate] of [['Ana', '40'], ['Ben', '50']] as const) {
+      type('Name', name);
+      type('Estimate (%)', estimate);
+      await user.click(screen.getByRole('button', { name: 'Add' }));
+    }
+    await user.click(screen.getByRole('button', { name: 'Show estimates' }));
+
+    // A colleague typed a chance of their own at the same moment.
+    const theirs = { ...PROJECT, financials: { ...PROJECT.financials, probabilityCommercialSuccess: 0.3, probabilitiesSetAt: '2026-12-20T00:00:00.000Z' }, updatedAt: '2026-12-20T00:00:00.000Z' };
+    window.localStorage.setItem('prismos-prism-projects', JSON.stringify([theirs]));
+    await user.click(screen.getByRole('button', { name: 'Use 45.0%' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+    expect(financials().probabilityCommercialSuccess).toBe(0.3);
+    expect(financials()).not.toHaveProperty('groupEstimates');
+    expect(within(screen.getByRole('list', { name: 'Estimates, low to high' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['40%', '50%']);
+
+    await user.click(screen.getByRole('button', { name: 'Use 45.0%' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // What it replaced is their value now.
+    expect(financials()).toMatchObject({ probabilityCommercialSuccess: 0.45, groupEstimates: [{ people: ['Ana', 'Ben'], rounds: [[0.4, 0.5]], before: 0.3 }] });
+    expect(screen.getByText(/^Group estimate of 2, .* · 40% to 50% · was 30%$/)).toBeInTheDocument();
   });
 
   it('a gate decision says it is recorded, with the page to print, only once it is stored', async () => {
