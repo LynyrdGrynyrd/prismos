@@ -89,6 +89,16 @@ export function closingGate(variant: ProcessVariant, stage: StageGateStage): num
   return MAP[variant].closing[stage] ?? null;
 }
 
+/**
+ * The stage a Go at `gate` opens: the one after the stage the gate closes. Null when none follows, as at
+ * technology development's Gate 4, which hands the project on, or when the variant holds no such gate.
+ */
+export function stageOpenedBy(variant: ProcessVariant, gate: number): StageGateStage | null {
+  const stages = stagesFor(variant);
+  const closed = stages.findIndex((stage) => closingGate(variant, stage) === gate);
+  return closed === -1 ? null : (stages[closed + 1] ?? null);
+}
+
 /** The gates still ahead of a project in `stage`, from the one that closes it on. */
 export function gatesAhead(variant: ProcessVariant, stage: StageGateStage): number[] {
   const stages = stagesFor(variant);

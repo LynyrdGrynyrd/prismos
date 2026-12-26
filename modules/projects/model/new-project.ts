@@ -16,10 +16,10 @@ export const EVEN_PROBABILITIES: NewProjectProbabilities = {
 };
 
 /** Whether the four chances are the ones a new project starts with and nobody has entered any. */
-export function chancesUntouched(financials: ProjectFinancials): boolean {
+export function chancesUntouched(chances: NewProjectProbabilities & Pick<ProjectFinancials, 'probabilitiesSetAt'>): boolean {
   return (
-    financials.probabilitiesSetAt === undefined &&
-    Object.entries(EVEN_PROBABILITIES).every(([key, even]) => financials[key as keyof NewProjectProbabilities] === even)
+    chances.probabilitiesSetAt === undefined &&
+    Object.entries(EVEN_PROBABILITIES).every(([key, even]) => chances[key as keyof NewProjectProbabilities] === even)
   );
 }
 
