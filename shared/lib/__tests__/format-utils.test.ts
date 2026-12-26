@@ -9,6 +9,7 @@ import {
   formatDate,
   formatNumberWithCommas,
   labelize,
+  localDay,
   todayIso,
 } from '../format-utils';
 
@@ -108,6 +109,18 @@ describe('todayIso', () => {
       expect(todayIso()).toBe('2026-12-10');
     } finally {
       vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
+  });
+});
+
+describe('localDay', () => {
+  it("puts a timestamp on the user's day and keeps a date-only string", () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    try {
+      expect(localDay('2026-12-11T01:30:00Z')).toBe('2026-12-10');
+      expect(localDay('2026-12-11')).toBe('2026-12-11');
+    } finally {
       vi.unstubAllEnvs();
     }
   });

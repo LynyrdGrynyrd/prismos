@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
+import { MATERIALS_SET } from '@/composition/demo/materials-set';
+import { useStore } from '@/composition/store';
 import { FinancialsForm } from '../FinancialsForm';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
 
@@ -377,6 +380,26 @@ describe('FinancialsForm', () => {
       const dialog = screen.getByRole('dialog', { name: 'Estimate Pc' });
       expect(within(dialog).getAllByRole('listitem')).toHaveLength(21);
       expect(within(dialog).getByText('We have little/no market knowledge here')).toBeInTheDocument();
+    });
+
+    it('shows how this portfolio fared in Development and Testing above Table 2, once a project has finished one', async () => {
+      const user = userEvent.setup();
+      const { projects, gateReviews } = MATERIALS_SET;
+      useStore.setState({ isHydrated: true, isGateReviewsHydrated: true, isPostLaunchReviewsHydrated: true, prismProjects: [], gateReviews: [], postLaunchReviews: [] });
+      renderForm();
+      await user.click(screen.getByRole('button', { name: 'Estimate Pt' }));
+      const dialog = screen.getByRole('dialog', { name: 'Estimate Pt' });
+      expect(within(dialog).queryByText('This portfolio')).toBeNull();
+
+      act(() => useStore.setState({ prismProjects: projects, gateReviews }));
+      const counts = within(dialog).getByRole('group', { name: 'This portfolio' });
+      // Business Case has finished projects too, but Pt says nothing about it.
+      expect(within(counts).getAllByRole('term').map((term) => [term.textContent, term.nextElementSibling?.textContent])).toEqual([
+        ['Development', '4 went in: 2 got through, 2 still in it'],
+        ['Testing', '2 went in: 1 got through, 1 still in it'],
+      ]);
+      expect(counts.compareDocumentPosition(within(dialog).getByRole('toolbar', { name: 'Technical "Gap"' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(await axe(dialog)).toHaveNoViolations();
     });
 
     it('says Pv must be at least Pt, and uses nothing until it is', async () => {

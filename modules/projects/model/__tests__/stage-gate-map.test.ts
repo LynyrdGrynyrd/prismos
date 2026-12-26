@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProcessVariant } from '../prism-project';
-import { allowedStageMoves, closingGate, gatesFor, openingGate, STAGES, stagesFor } from '../stage-gate-map';
+import { allowedStageMoves, closingGate, gatesFor, openingGate, STAGES, stageOpenedBy, stagesFor } from '../stage-gate-map';
 
 /** docs/specs/gates.md, G-02: gateNumber by stage, in STAGES order. */
 const OPENING: Record<ProcessVariant, number[]> = {
@@ -44,6 +44,17 @@ describe('stage-gate map', () => {
       const next = stages[i + 1]!;
       expect(openingGate(variant, next), `${stage} -> ${next}`).toBe(closingGate(variant, stage) ?? openingGate(variant, stage));
     });
+  });
+
+  it('knows the stage a Go at each gate opens, and that TD hands the project on at Gate 4', () => {
+    expect(Object.fromEntries(VARIANTS.map((v) => [v, gatesFor(v).map((gate) => stageOpenedBy(v, gate))]))).toEqual({
+      full: ['scoping', 'business-case', 'development', 'testing', 'launch'],
+      lite: ['scoping', 'development', 'launch'],
+      xpress: ['scoping', 'development'],
+      td: ['scoping', 'business-case', 'development', null],
+      rapid: ['business-case', 'development', 'testing', 'launch'],
+    });
+    expect(stageOpenedBy('lite', 4)).toBeNull();
   });
 
   it('offers TD up to development, and gives later stages its last gate', () => {

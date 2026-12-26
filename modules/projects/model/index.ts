@@ -6,7 +6,7 @@ export { END_MARKET_LABELS, KILL_REASON_LABELS, LCA_STATUS_LABELS, MARKET_NEWNES
 export type { ProjectLane } from './project-labels';
 export { ACTIVE_PROJECT_STATUSES, AI_ADOPTION_NO_ECV, deriveFinancials, ecvGate, isActiveProject, noEcvReason, isProductProject, nextGateNumber, reviewedGate, statusRefusal, wentElsewhere } from './project-lifecycle';
 export { calculateBudgetVariance } from './budget-variance';
-export { STAGES, closingGate, gatesAhead, gatesFor, openingGate, stagesFor } from './stage-gate-map';
+export { STAGES, closingGate, gatesAhead, gatesFor, openingGate, stageOpenedBy, stagesFor } from './stage-gate-map';
 export { nextStep } from './next-step';
 export { plannedGateDates } from './planned-gates';
 export type { NextStep } from './next-step';
