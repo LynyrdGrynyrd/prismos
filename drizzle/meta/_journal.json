@@ -428,6 +428,13 @@
       "when": 1798249558695,
       "tag": "0060_add_projects_killReason",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "6",
+      "when": 1798280086495,
+      "tag": "0061_add_agent_writes",
+      "breakpoints": true
     }
   ]
 }
