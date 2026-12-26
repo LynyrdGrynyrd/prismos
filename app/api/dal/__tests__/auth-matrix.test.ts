@@ -32,6 +32,7 @@ vi.mock('@/platform/auth/auth-session', () => ({
 
 vi.mock('@/db/client', () => ({
   getDb: vi.fn(() => ({})),
+  getDbClient: () => null,
 }));
 
 // Invites run on the database; stubbed so status codes come from auth checks alone.

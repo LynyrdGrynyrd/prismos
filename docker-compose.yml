@@ -1,11 +1,23 @@
+# Fixed, since the volumes are named after it: without it a clone in another folder would start on an empty database.
+name: team-portfolio
+
+# Docker keeps every line for good unless told otherwise, until the disk is full.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    logging: *logging
     ports:
       - "80:80"
       - "443:443"
     environment:
+      # Set it in .env: given on the command line, it is gone the next time.
       - DOMAIN=${DOMAIN:-localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile
@@ -16,6 +28,9 @@ services:
 
   prismos:
     restart: unless-stopped
+    logging: *logging
+    # To run a release, put this line in place of the build block. Name the version: `team` alone would update when you don't expect it.
+    # image: ghcr.io/lynyrdgrynyrd/prismos:0.8.0-team
     build:
       context: .
       args:
@@ -32,7 +47,7 @@ services:
       - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
       - BETTER_AUTH_URL=${BETTER_AUTH_URL}
       - PRISMOS_SITE_URL=${BETTER_AUTH_URL}
-      - PRISMOS_OWNER_EMAIL=${PRISMOS_OWNER_EMAIL}
+      - PRISMOS_OWNER_EMAIL=${PRISMOS_OWNER_EMAIL:-}
       # Caddy replaces the client's X-Forwarded-For, so the app can trust it for rate limits.
       - PRISMOS_TRUSTED_IP_HEADER=x-forwarded-for
     volumes:

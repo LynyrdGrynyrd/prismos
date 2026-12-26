@@ -33,5 +33,7 @@ describe('runtime health routes', () => {
     expect(body.status).toBe('ready');
     expect(body.app).toBe('prismos');
     expect(body.mode).toBe('localStorage');
+    // Browser mode has no database to speak of.
+    expect(Object.keys(body)).toEqual(Object.keys(await (await healthGET()).json()));
   });
 });

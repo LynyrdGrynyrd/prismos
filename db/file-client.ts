@@ -1,28 +1,22 @@
 import type { Client, InArgs, InStatement, ResultSet, TransactionMode } from '@libsql/client';
 
-/** How long a write waits for another process that is writing the same file, before SQLITE_BUSY. */
-const BUSY_TIMEOUT_MS = 5_000;
-
 async function setUpConnection(client: Client): Promise<void> {
-  // First, so the settings after it wait for a writer too.
-  await client.execute(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
   await client.execute('PRAGMA foreign_keys = ON');
-  await client.execute('PRAGMA synchronous = NORMAL');
+  // NORMAL would let a power cut undo the last saves, which the person was told were stored.
+  await client.execute('PRAGMA synchronous = FULL');
+  await client.execute('PRAGMA journal_mode = WAL');
 }
 
 /**
- * A database file's client with every connection set up and one transaction open at a time.
+ * A database file's client with one connection, set up once, and one transaction open at a time.
  *
- * libsql gives its connection to each transaction and opens a bare one for what comes next, so the
- * settings are made again for that one. Its calls block the process: a write made while this
- * process has a transaction open would hold up the commit it waits for, so it queues here instead.
+ * The client is made with `concurrency: 1`: a transaction borrows its one connection and gives it back,
+ * so nothing is left open. A call made while a transaction is open would be refused, so it queues here.
  * Inside a transaction, use the transaction: a call on the client would wait for it to end.
  */
 export function fileClient(client: Client): Client {
   /** Settles when no transaction is open and the connection in use is set up. */
-  let ready: Promise<void> = setUpConnection(client).then(async () => {
-    await client.execute('PRAGMA journal_mode = WAL');
-  });
+  let ready: Promise<void> = setUpConnection(client);
   // Every call awaits `ready` and reports its failure; this only keeps one without a call from ending the process.
   ready.catch(() => undefined);
 
@@ -49,10 +43,6 @@ export function fileClient(client: Client): Client {
       try {
         await before;
         const transaction = await client.transaction(mode);
-        await setUpConnection(client).catch((error: unknown) => {
-          transaction.close();
-          throw error;
-        });
         return {
           execute: (statement) => transaction.execute(statement),
           batch: (statements) => transaction.batch(statements),

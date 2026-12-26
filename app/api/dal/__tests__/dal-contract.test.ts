@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('@/db/client', () => ({
   getDb: () => state.db,
+  getDbClient: () => null,
 }));
 
 vi.mock('@/app/api/dal/_helpers', () => ({

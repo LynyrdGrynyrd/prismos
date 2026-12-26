@@ -7,6 +7,9 @@ import * as schema from './schema';
 /** The Drizzle database over the app's schema. */
 export type Db = LibSQLDatabase<typeof schema>;
 
+/** How long a write waits for another process that is writing the same file, before SQLITE_BUSY. */
+const BUSY_TIMEOUT_MS = 5_000;
+
 let _client: Client | null = null;
 let _db: Db | null = null;
 
@@ -19,6 +22,8 @@ export function getDbClient(): Client | null {
   const authToken = process.env.PRISMOS_DB_TOKEN;
   const client = createClient({
     url: dbUrl,
+    // A file gets one connection, which db/file-client.ts sets up and queues for.
+    ...(dbUrl.startsWith('file:') ? { concurrency: 1, timeout: BUSY_TIMEOUT_MS } : {}),
     ...(authToken === undefined ? {} : { authToken }),
   });
   // A remote database (Turso) sets itself up and queues its writers.
