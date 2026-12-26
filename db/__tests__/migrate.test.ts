@@ -34,7 +34,7 @@ const copy = () => path.join(dir, 'backups', `before-${packageJson.version}.db`)
 beforeEach(async () => {
   dir = mkdtempSync(path.join(root, 'db-'));
   vi.resetModules();
-  vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'team.db')}`);
+  vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'team.db')}`);
   vi.spyOn(console, 'log').mockImplementation(() => {});
   client = (await import('@/db/client')).getDbClient()!;
   ({ runMigrations } = await import('@/db/migrate'));
@@ -59,7 +59,7 @@ describe('runMigrations', () => {
     // The copies of a server updated several times: only the first update after this version has its data.
     for (const version of ['0.1.0', '99.10.0', '99.9.0']) writeFileSync(path.join(dir, 'backups', `before-${version}.db`), '');
     await expect(runMigrations(old)).rejects.toThrow(
-      `This database was last used by a newer PrismOS. Start that version, or restore the copy made before the update: ${path.join(dir, 'backups', 'before-99.9.0.db')}.`,
+      `This database was last used by a newer Pippin. Start that version, or restore the copy made before the update: ${path.join(dir, 'backups', 'before-99.9.0.db')}.`,
     );
   });
 

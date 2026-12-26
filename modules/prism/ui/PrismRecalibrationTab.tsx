@@ -77,7 +77,7 @@ export function PrismRecalibrationTab() {
         <CardContent className="flex items-start gap-3 p-4 text-sm">
           <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           <p>
-            <span className="font-medium">PrismOS convention, not a Cooper method.</span>
+            <span className="font-medium">Pippin convention, not a Cooper method.</span>
             <span className="text-muted-foreground"> Reviewed projects: {result.reviewedProjectCount}</span>
           </p>
         </CardContent>
@@ -89,7 +89,7 @@ export function PrismRecalibrationTab() {
           <CitationLink
             citations={[
               {
-                source: 'PrismOS-original synthesis (not Cooper-published)',
+                source: 'Pippin-original synthesis (not Cooper-published)',
                 note: `Adjustment factor ${ADJUSTMENT_FACTOR}×, bucket thresholds ≥${HIGH_SCORE_THRESHOLD} / ≤${LOW_SCORE_THRESHOLD}, ${MIN_BUCKET} projects a bucket before a suggestion, weights scaled to sum to ${WEIGHT_TOTAL}.`,
               },
               {

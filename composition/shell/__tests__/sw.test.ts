@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NAV_GROUPS } from '../nav';
 
 const source = readFileSync(join(__dirname, '..', '..', '..', 'public', 'sw.js'), 'utf8');
-const ORIGIN = 'https://prismos.test';
+const ORIGIN = 'https://pippin.test';
 const page = (build: string, body = '') =>
   new Response(`<html data-build="${build}">${body}</html>`, {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "script-src 'nonce-abc'" },

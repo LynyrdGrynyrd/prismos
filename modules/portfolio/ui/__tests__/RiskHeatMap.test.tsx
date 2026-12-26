@@ -27,6 +27,13 @@ describe('RiskHeatMap', () => {
     expect(screen.getByRole('img', { name: '3 of 5 Open Risks in the High Band' })).toBeInTheDocument();
   });
 
+  it('counts no assumption, however it turned out', () => {
+    const assumption = (id: string, held?: boolean) => ({ id, text: id, gate: 3, createdAt: '2026-12-01T00:00:00.000Z', ...(held === undefined ? {} : { result: { held, at: '2026-12-02T00:00:00.000Z' } }) });
+    const [first, ...rest] = PROJECTS;
+    render(<RiskHeatMap projects={[{ ...first!, assumptions: [assumption('untested'), assumption('held', true), assumption('wrong', false)] }, ...rest]} />);
+    expect(screen.getByRole('figure', { name: '3 of 5 Open Risks in the High Band' })).toBeInTheDocument();
+  });
+
   it('counts each cell in the table, zeros included', async () => {
     const user = userEvent.setup();
     render(<RiskHeatMap projects={PROJECTS} />);

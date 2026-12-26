@@ -18,7 +18,7 @@ const MAX_D = 36;
 const MIN_D = 12;
 
 export const RISK_BAND_NOTE =
-  "Open risks of open projects. Band: likelihood × impact, each low 1, medium 2, high 3; High from 6, Medium at 3 or 4. PrismOS's convention, not Cooper's.";
+  "Open risks of open projects. Band: likelihood × impact, each low 1, medium 2, high 3; High from 6, Medium at 3 or 4. Pippin's convention, not Cooper's.";
 
 /** Where the open risks of the open projects sit on the 3 × 3 grid of likelihood by impact. */
 export function RiskHeatMap({ projects }: { projects: PrismProject[] }) {

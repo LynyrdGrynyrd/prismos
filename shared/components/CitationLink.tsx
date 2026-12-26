@@ -15,7 +15,7 @@ export interface Citation {
   source: string;
   /** Optional URL to the source if publicly accessible. */
   url?: string;
-  /** Optional note (e.g. "PrismOS interpretation, not Cooper-published"). */
+  /** Optional note (e.g. "Pippin interpretation, not Cooper-published"). */
   note?: string;
 }
 
@@ -114,7 +114,7 @@ export const CITATIONS = {
     // The Average Ps tile and the settings card add PS_DISCLAIMER as this entry's note: shared/ can't import the prism model.
     { source: 'Cooper (2025) "Predicting New-Product Success" RTM 68(4) Fig. 2' },
     {
-      source: 'PrismOS research report 14: how the Ps model was rebuilt',
+      source: 'Pippin research report 14: how the Ps model was rebuilt',
       url: 'https://github.com/LynyrdGrynyrd/prismos/blob/main/docs/research/14-ps-reconstruction.md',
     },
     {
@@ -138,13 +138,13 @@ export const CITATIONS = {
   projectedNpvi: [
     {
       source: 'Cooper, Desai, Green & Kleinschmidt (2024) "Strategies to Improve Portfolio Management of New Products" RTM 67(1), p. 61',
-      note: 'The historical NPVI; looking forward is a PrismOS extension',
+      note: 'The historical NPVI; looking forward is a Pippin extension',
     },
   ],
   strategicBuckets: [
     {
       source: 'Cooper, Edgett & Kleinschmidt (2001) "Portfolio Management for New Products" Ch. 3, Basic Books, 2nd ed.',
-      note: 'Shares of resources remaining; the balance score is a PrismOS convention',
+      note: 'Shares of resources remaining; the balance score is a Pippin convention',
     },
   ],
   killRate: [
@@ -154,7 +154,7 @@ export const CITATIONS = {
     },
     {
       source: 'Cooper & Edgett (2012) "Best Practices in the Idea-to-Launch Process" PDMA',
-      note: 'Kill weak projects before Development; the 10% mark after it is a PrismOS reading of report 03',
+      note: 'Kill weak projects before Development; the 10% mark after it is a Pippin reading of report 03',
     },
   ],
   hitRate: [
@@ -186,17 +186,17 @@ export const CITATIONS = {
   vbs: [
     {
       source: 'Cooper & Sommer (2023) "Value-Based Strategy-Reward-Win Portfolio Management for New Products" IEEE EMR 51(1), Table 2',
-      note: 'Item weights; total = 10 × ∛(S × R × W). The 0/5/10 wording is PrismOS shorthand.',
+      note: 'Item weights; total = 10 × ∛(S × R × W). The 0/5/10 wording is Pippin shorthand.',
     },
     {
       source: 'Cooper (2025) "Building Sustainability Into Product Innovation" IEEE EMR 53(5)',
-      note: '"A score of 60 or 65 is considered acceptable"; the three bands are a PrismOS convention',
+      note: '"A score of 60 or 65 is considered acceptable"; the three bands are a Pippin convention',
     },
   ],
   spark: [
     {
       source: 'Cooper (2025) "Making Go/Kill Decisions for AI in NPD: The SPARK Model" IEEE EMR 53(5), Table 1',
-      note: 'Criteria, weights and the total out of 100; 65 "typically" marks a positive project. The 0/5/10 wording and the Disagreement flag are PrismOS conventions.',
+      note: 'Criteria, weights and the total out of 100; 65 "typically" marks a positive project. The 0/5/10 wording and the Disagreement flag are Pippin conventions.',
     },
   ],
 } as const satisfies Record<string, Citation[]>;

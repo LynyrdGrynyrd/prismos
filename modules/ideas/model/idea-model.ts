@@ -1,5 +1,5 @@
 /**
- * PrismOS Idea entity — ideas pipeline (submit → under-review → promoted → declined).
+ * Pippin Idea entity — ideas pipeline (submit → under-review → promoted → declined).
  *
  * The ideas pipeline is the pre-gate funnel: ideas are submitted, triaged,
  * optionally PRISM-scored, then either promoted to a full project or declined.
@@ -34,6 +34,8 @@ export const IdeaModelSchema = z.object({
   title: z.string().min(1).max(200),
   description: z.string(),
   submittedBy: z.string(),
+  /** The name of the token an AI agent sent it with, for `submittedBy`; absent for one a person submitted. */
+  agent: z.string().exactOptional(),
   /** ISO 8601 timestamp of submission. */
   submittedAt: z.string(),
   status: IdeaStatusSchema,

@@ -1,5 +1,5 @@
 /**
- * CSV import for PrismOS projects.
+ * CSV import for Pippin projects.
  * Reads the CSV template, or any spreadsheet with some of its columns, into PrismProject objects,
  * or every cell it cannot read. A blank cell takes the default, or keeps what is stored in an update;
  * a filled one that cannot be read is reported, never skipped in silence.
@@ -74,7 +74,7 @@ const nameKey = (name: string) => capProjectName(clean(name)).normalize('NFC').r
 const isBlank = (row: readonly string[]) => row.every((cell) => cell.trim() === '');
 
 // ---------------------------------------------------------------------------
-// Template columns (public/prismos-import-template.csv), read by header name in any order and case
+// Template columns (public/pippin-import-template.csv), read by header name in any order and case
 // ---------------------------------------------------------------------------
 
 const COLUMNS = [
@@ -130,7 +130,7 @@ const TECHNICAL_SUCCESS = 'probtechnicalsuccess';
 const OLD_NAME_NOTES: Record<string, string> = {
   expectedrevenue: 'expected_revenue is read as the payoff: the present value of what the project earns, not its sales.',
   [TECHNICAL_SUCCESS]: 'prob_technical_success is read as Pt, development times validation. Development success is Pt divided by prob_market_validation.',
-  resourcesremaining: 'resources_remaining is not read: PrismOS works it out from the costs still ahead.',
+  resourcesremaining: 'resources_remaining is not read: Pippin works it out from the costs still ahead.',
 };
 const columnFor = (header: string): Column | undefined =>
   COLUMNS.find((column) => bare(column) === bare(header)) ?? OTHER_NAMES[bare(header)];
@@ -256,7 +256,7 @@ export type CsvImport =
   | { error: string };
 
 /**
- * Parse a CSV with some or all of the columns of prismos-import-template.csv into PrismProject objects.
+ * Parse a CSV with some or all of the columns of pippin-import-template.csv into PrismProject objects.
  * Columns are found by header name, in any order and case; only the name is required, and the notes say
  * which columns were not in the file and which were not read.
  * The CSV export of older versions (it has `id` and `ecv`) is refused: JSON is the restore path.
@@ -519,7 +519,7 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
     const warnings: string[] = [];
     // The export's own `updatedAt` column; a date a spreadsheet has rewritten no longer ends in Z, and is not compared.
     const exportedAt = cellAt(row, header!.indexOf('Updated'));
-    if (exportedAt.endsWith('Z') && Date.parse(exportedAt) < Date.parse(before.updatedAt)) warnings.push('Changed in PrismOS since this file was exported');
+    if (exportedAt.endsWith('Z') && Date.parse(exportedAt) < Date.parse(before.updatedAt)) warnings.push('Changed in Pippin since this file was exported');
     const flows = before.financials.cashFlows;
     if (after.financials.cashFlows !== flows && flows.some(({ year }) => year !== 0)) warnings.push(`Replaces ${flows.length} yearly cash ${flows.length === 1 ? 'flow' : 'flows'}`);
     const formerLead = after.lead === before.lead ? undefined : after.teamMembers.find((member) => member.name === before.lead);
@@ -561,7 +561,7 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
       if (same) {
         taken.add(same.id);
         unchanged++;
-      } else reportName(`${matches.length} projects have this name. Rename all but one in PrismOS first.`);
+      } else reportName(`${matches.length} projects have this name. Rename all but one in Pippin first.`);
       continue;
     }
     const twin = stored && rowOf.get(key);

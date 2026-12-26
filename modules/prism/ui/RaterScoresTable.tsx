@@ -102,7 +102,7 @@ export function RaterScoresTable({ columns, groupStats }: { columns: readonly Ra
           </TableFooter>
         </Table>
         <p className="text-xs text-muted-foreground">
-          Debate marks a criterion’s team spread above {DEBATE_ZONE_THRESHOLD}, a PrismOS convention, or totals on both sides of {PRISM_GATE_CUTOFF}. {PS_DISCLAIMER}
+          Debate marks a criterion’s team spread above {DEBATE_ZONE_THRESHOLD}, a Pippin convention, or totals on both sides of {PRISM_GATE_CUTOFF}. {PS_DISCLAIMER}
         </p>
       </CardContent>
     </Card>

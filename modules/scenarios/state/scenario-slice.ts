@@ -1,5 +1,5 @@
 /**
- * PrismOS Scenario Slice — stores scenario configurations for what-if portfolio analysis.
+ * Pippin Scenario Slice — stores scenario configurations for what-if portfolio analysis.
  *
  * Loads and saves through the DAL only (composition/store/shared-records.ts).
  */

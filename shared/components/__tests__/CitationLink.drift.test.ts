@@ -10,7 +10,7 @@
  * a verifiable Cooper paper, that source string appears verbatim in at least
  * one modules/<name>/model/*.ts JSDoc @see tag — flagging drift before it ships.
  *
- * Skips entries explicitly tagged as PrismOS-original synthesis.
+ * Skips entries explicitly tagged as Pippin-original synthesis.
  */
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -50,7 +50,7 @@ describe('CITATIONS ↔ modules/*/model/*.ts JSDoc drift guard', () => {
       const primarySource = entries[0]!.source;
       const authorYearMatch = primarySource.match(/([A-Z][a-zA-Z& ,.]+)?\s*\((\d{4})\)/);
       if (!authorYearMatch) {
-        // PrismOS-original-synthesis row — skip.
+        // Pippin-original-synthesis row — skip.
         return;
       }
       const year = authorYearMatch[2];
@@ -61,8 +61,8 @@ describe('CITATIONS ↔ modules/*/model/*.ts JSDoc drift guard', () => {
     },
   );
 
-  it('CITATIONS.killRate flags its 30-50% band as a PrismOS convention', () => {
-    expect(CITATIONS.killRate.some((c) => c.note?.includes('PrismOS'))).toBe(true);
+  it('CITATIONS.killRate flags its 30-50% band as a Pippin convention', () => {
+    expect(CITATIONS.killRate.some((c) => c.note?.includes('Pippin'))).toBe(true);
   });
 
   // Hit Rate counts launched projects; Edgett's 53.2% counts projects entering Development.

@@ -61,7 +61,7 @@ type ShownAfter = 'undone' | 'back' | 'kept';
 export function refusalText(error: unknown, name: string, now: ShownAfter): string {
   const outcome = { undone: ', so the change was undone.', back: ', so it is back.', kept: '.' }[now];
   if (error instanceof StorageClearedError) return `${capitalized(name)} was not saved: this browser's saved data was cleared.`;
-  if (error instanceof OutdatedPageError) return `${capitalized(name)} was not saved: a newer version of PrismOS has saved your data. Reload this page to update it.`;
+  if (error instanceof OutdatedPageError) return `${capitalized(name)} was not saved: a newer version of Pippin has saved your data. Reload this page to update it.`;
   switch (error instanceof DalHttpError ? error.status : undefined) {
     case 409:
       return `Someone else changed ${name}, so your change was not saved. Their version is shown.`;

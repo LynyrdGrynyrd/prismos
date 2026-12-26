@@ -10,7 +10,7 @@ interface Answer {
 /** Builds the MCP server's one file and talks to it as an agent's app does: JSON lines over its standard input and output. */
 export async function startMcpServer(source: string) {
   execFileSync('npm', ['run', '-s', 'build:mcp'], { stdio: 'pipe' });
-  const server = spawn(process.execPath, ['dist/prismos-mcp.mjs', source], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const server = spawn(process.execPath, ['dist/pippin-mcp.mjs', source], { stdio: ['pipe', 'pipe', 'inherit'] });
   const waiting = new Map<number, (answer: Answer) => void>();
   createInterface({ input: server.stdout }).on('line', (line) => {
     const answer = JSON.parse(line) as Answer;

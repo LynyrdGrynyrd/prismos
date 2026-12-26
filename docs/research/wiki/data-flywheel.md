@@ -1,6 +1,6 @@
 # Data Flywheel
 
-> Synthesized from Reports 26, 05, 21, 14 and 32. Last updated: 2026-12-15.
+> Synthesized from Reports 26, 05, 21, 14 and 32. Last updated: 2026-12-26.
 
 ## Summary
 
@@ -108,7 +108,7 @@ The OpenAI GPT-4o sycophancy incident (April 2025) demonstrated that optimizing 
 |---------|--------|-------|
 | AI-PRISM 10-run scoring | Shipped | Phase 2 |
 | Post-launch value realization tracking | Shipped | Phase 3 |
-| Decision logging (gate decisions + scores) | Started 2026-12-15: each gate decision's snapshot keeps the criterion scores, their wording version, the Ps model and when the probabilities were entered; outcomes come from Final post-launch reviews. No calibration screen until enough projects resolve | Phase 5a |
+| Decision logging (gate decisions + scores) | Started 2026-12-15: each gate decision's snapshot keeps the criterion scores, their wording version, the Ps model and when the probabilities were entered; outcomes come from Final post-launch reviews. Since 2026-12-26 Portfolio counts, for each stage, the projects that got through, stopped or are still in it, beside the range their estimates allow: counts, not a calibration. No calibration screen until enough projects resolve | Phase 5a |
 | Human edit capture (implicit feedback) | Not started | Phase 5a |
 | Debate transcripts | Not started | Phase 5b |
 | Ps calibration pipeline | Not started | Phase 5d |

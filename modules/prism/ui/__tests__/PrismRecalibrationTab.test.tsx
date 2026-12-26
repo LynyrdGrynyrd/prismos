@@ -67,9 +67,9 @@ describe('PrismRecalibrationTab', () => {
     useStore.setState({ prismProjects: [], postLaunchReviews: [], isPostLaunchReviewsHydrated: true });
   });
 
-  it('says in one line that it is a PrismOS convention', () => {
+  it('says in one line that it is a Pippin convention', () => {
     render(<PrismRecalibrationTab />);
-    expect(screen.getByText('PrismOS convention, not a Cooper method.')).toBeInTheDocument();
+    expect(screen.getByText('Pippin convention, not a Cooper method.')).toBeInTheDocument();
     expect(screen.queryByText(/Cooper has not published/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Each criterion needs/i)).not.toBeInTheDocument();
   });

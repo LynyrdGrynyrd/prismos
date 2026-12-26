@@ -17,7 +17,7 @@ const playfair = Playfair_Display({
   weight: ['400', '500', '600', '700'],
 });
 
-const title = 'PrismOS: Decide Which New Products to Fund';
+const title = 'Pippin: Decide Which New Products to Fund';
 const description =
   'Score new-product projects as a team, compare what each is likely to earn with what it still costs, and record every gate decision. Free and open source.';
 

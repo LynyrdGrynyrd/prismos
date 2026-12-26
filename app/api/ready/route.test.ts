@@ -23,7 +23,7 @@ const ready = async () => {
 let client: Client;
 
 beforeAll(async () => {
-  vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'team.db')}`);
+  vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'team.db')}`);
   client = (await import('@/db/client')).getDbClient()!;
   await client.execute('CREATE TABLE user (id text)');
 });
@@ -38,7 +38,7 @@ afterAll(() => {
 
 describe('/api/ready in DB mode', () => {
   it('is ready when the database answers and has room', async () => {
-    expect(await ready()).toMatchObject({ code: 200, body: { status: 'ready', app: 'prismos', mode: 'db', backups: 'ok' } });
+    expect(await ready()).toMatchObject({ code: 200, body: { status: 'ready', app: 'pippin', mode: 'db', backups: 'ok' } });
   });
 
   it('is not ready when the disk is nearly full, since every save would be refused', async () => {

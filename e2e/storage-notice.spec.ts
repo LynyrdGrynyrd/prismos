@@ -9,7 +9,7 @@ test("over your own projects the dashboard warns where the browser deletes a sit
 
   await page.goto('/settings');
   await page.getByRole('tab', { name: 'Data Management' }).click();
-  await page.getByTestId('import-csv-file-input').setInputFiles(path.resolve('public/prismos-import-template.csv'));
+  await page.getByTestId('import-csv-file-input').setInputFiles(path.resolve('public/pippin-import-template.csv'));
   await page.getByRole('alertdialog').getByRole('button', { name: 'Replace all data' }).click();
   await expect(page.getByText('Imported from CSV: 2 projects')).toBeVisible();
   await page.goto('/dashboard');

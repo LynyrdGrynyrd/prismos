@@ -32,7 +32,7 @@ const noRoom = { bavail: 100, blocks: 1000, bsize: 1024 } as Awaited<ReturnType<
 beforeEach(async () => {
   dir = mkdtempSync(path.join(root, 'db-'));
   vi.resetModules();
-  vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'team.db')}`);
+  vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'team.db')}`);
   logged.mockReset().mockImplementation(() => {});
   client = (await import('@/db/client')).getDbClient()!;
   backup = await import('@/db/backup');

@@ -115,7 +115,8 @@ export function PrismIdeaCard({
         <div className="flex items-center gap-1 text-xs text-muted-foreground">
           <Lightbulb className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span>
-            {idea.submittedBy} &middot; {submittedDate}
+            {idea.submittedBy}
+            {idea.agent !== undefined && `, through ${idea.agent}`} &middot; {submittedDate}
           </span>
         </div>
 

@@ -230,7 +230,28 @@ describe('the AI scores on its own against one cut-off', () => {
     expect(prompt).toContain('Development Cost (D)');
   });
 
-  it('asks for neither a total nor Ps: PrismOS computes them from the sub-factor scores', () => {
+  it('says which amounts nobody has entered, which are not $0, and counts person-days as days', () => {
+    const { financials } = makeProject();
+    const blank = generatePrismPrompt(
+      makeProject({
+        financials: {
+          ...financials, cashFlows: [], pv: 0, devCost: 0, commercializationCost: 0, zeroCosts: ['commercializationCost'],
+          resourcesRemaining: 120, resourcesRemainingUnit: 'person-days',
+        },
+      }),
+    );
+    expect(blank).toContain('Present Value (S): not entered');
+    expect(blank).toContain('Development Cost (D): not entered');
+    expect(blank).toContain('Commercialization Cost (C): $0');
+    expect(blank).toContain('Resources Remaining: 120 person-days');
+
+    const noDays = makeProject({ financials: { ...financials, resourcesRemaining: 0, resourcesRemainingUnit: 'person-days' } });
+    expect(generatePrismPrompt(noDays)).toContain('Resources Remaining: not entered');
+    const noTesting = makeProject({ financials: { ...financials, validationCost: 0, resourcesRemaining: 600_000 } });
+    expect(generatePrismPrompt(noTesting)).toContain('Resources Remaining: $600K (Testing cost not entered)');
+  });
+
+  it('asks for neither a total nor Ps: Pippin computes them from the sub-factor scores', () => {
     expect(prompt).not.toContain('**Total PRISM Score:**');
     expect(prompt).not.toContain('**Ps (Overall Success Probability):**');
   });

@@ -591,6 +591,59 @@ describe('GateReviewForm — the numbers at the gate under review', () => {
   });
 });
 
+describe('GateReviewForm — assumptions due', () => {
+  const assumption = (id: string, gate: number) => ({ id, text: `Assumption ${id}`, gate, createdAt: '2026-12-01T00:00:00.000Z' });
+  const stored = () => useStore.getState().prismProjects[0]!;
+
+  // At the business case, full process: this review is Gate 3.
+  beforeEach(() =>
+    useStore.setState({
+      recordGateDecision,
+      gateReviews: [],
+      isGateReviewsHydrated: true,
+      prismProjects: [{ ...makeProject({ gate: 2 }), id: 'p1', assumptions: [assumption('b', 3), assumption('a', 2), assumption('later', 4)] }],
+    }),
+  );
+  afterEach(() => resetPrismProjectWriteQueueForTests());
+
+  it('lists them by name, once, and settles each where it stands', async () => {
+    const { container } = render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    const section = screen.getByRole('region', { name: '2 assumptions due by Gate 3, untested' });
+    const texts = () => within(section).getAllByRole('listitem').map((item) => item.textContent);
+    expect(texts()).toEqual(['Assumption aHeld upProved wrong', 'Assumption bHeld upProved wrong']);
+    expect(screen.queryByText(/due by this gate untested/)).toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Proved wrong: Assumption a' }));
+    expect(stored().assumptions).toMatchObject([{ id: 'b' }, { id: 'a', result: { held: false } }, { id: 'later' }]);
+    // The row stays, so a second click lands on nothing.
+    expect(texts()).toEqual(['Assumption aProved wrong', 'Assumption bHeld upProved wrong']);
+    expect(within(section).getAllByRole('listitem')[0]).toHaveFocus();
+    expect(within(section).getByText('1 assumption due by Gate 3, untested')).toBeInTheDocument();
+  });
+
+  it('do not stand in the way of a Go', async () => {
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    await allMet();
+    await userEvent.click(screen.getByRole('radio', { name: 'Go' }));
+    fill(screen.getByLabelText(/Rationale/), 'Business case holds up under review.');
+    fill(screen.getByLabelText(/Next gate date/), '2027-06-30');
+    await userEvent.click(screen.getByRole('button', { name: 'Record Review' }));
+
+    await waitFor(() => expect(useStore.getState().gateReviews).toHaveLength(1));
+    expect(useStore.getState().gateReviews[0]).toMatchObject({
+      decision: 'go',
+      snapshot: { assumptions: [{ text: 'Assumption a' }, { text: 'Assumption b' }] },
+    });
+  });
+
+  it('are not mentioned when none is due', () => {
+    useStore.setState({ prismProjects: [{ ...makeProject({ gate: 2 }), id: 'p1', assumptions: [assumption('later', 4)] }] });
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    expect(screen.queryByRole('region', { name: /assumption/i })).toBeNull();
+  });
+});
+
 describe('GateReviewForm — open high risks', () => {
   const risk = (id: string, likelihood: 'low' | 'medium' | 'high', impact: 'low' | 'medium' | 'high', status: 'open' | 'closed' = 'open') => ({
     id,

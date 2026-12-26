@@ -46,7 +46,7 @@ export function DebateZonePanel({ gaps }: { gaps: JuryCriterionGap[] }) {
     <ChartFrame
       title={title}
       subtitle="Criterion score, out of 10"
-      notes={`A gap of more than ${DEBATE_ZONE_THRESHOLD} points is flagged: a PrismOS convention for surfacing discussion topics, not a statistically derived parameter.`}
+      notes={`A gap of more than ${DEBATE_ZONE_THRESHOLD} points is flagged: a Pippin convention for surfacing discussion topics, not a statistically derived parameter.`}
       table={{
         columns: [{ label: 'Criterion' }, { label: 'Team', numeric: true }, { label: 'AI consensus', numeric: true }, { label: 'Gap', numeric: true }],
         rows: gaps.map(({ criterionId, team, consensus, gap }) => [

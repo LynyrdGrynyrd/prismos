@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { axe } from 'vitest-axe';
@@ -206,6 +206,15 @@ describe('AiJuryCard audit trail', () => {
     expect(await axe(container.ownerDocument.body)).toHaveNoViolations();
   });
 
+  it('hands focus back to the button that opened a prompt', async () => {
+    const user = userEvent.setup();
+    renderWithRuns();
+    const opener = screen.getByRole('button', { name: 'View prompt for Claude' });
+    await user.click(opener);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+
   it('shows the pasted output, and offers no prompt for a run that answered none', async () => {
     renderWithRuns();
     expect(within(row('Gemini')).queryByRole('button', { name: /View prompt/ })).not.toBeInTheDocument();
@@ -239,6 +248,16 @@ describe('AiJuryCard AI-PRISM output', () => {
     expect(screen.getByRole('columnheader', { name: 'Stated SD' })).toBeInTheDocument();
     expect(within(row('Claude')).getByText('±6.5')).toBeInTheDocument();
     expect(within(row('Gemini')).queryByRole('button', { name: 'Gemini' })).not.toBeInTheDocument();
+  });
+
+  it('shows a run an agent sent, by whom it came, with its reasoning and no pasted output', async () => {
+    const sent: PrismRater = { ...ai('sent', 'Claude'), aiRun: { source: 'agent', promptId: null, promptVersion: 'prism-score/6', pastedAt: '2026-12-11T10:00:00.000Z', output } };
+    renderJury([[sent, 62.5], [ai('gemini', 'Gemini'), 67.5]]);
+    expect(within(row('Claude')).getByText('Sent by an agent Dec 11, 2026')).toBeInTheDocument();
+    expect(within(row('Claude')).queryByRole('button', { name: /View/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Claude' }));
+    expect(screen.getByText('Clear advantage.')).toBeInTheDocument();
+    expect(screen.getByText(output.bearCase)).toBeInTheDocument();
   });
 
   it('opens by keyboard: scores with stated SDs, reasoning, bear case, risk register, next steps', async () => {

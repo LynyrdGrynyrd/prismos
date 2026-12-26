@@ -7,7 +7,7 @@ import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { Db } from '@/db/client';
 import { projects as projectsTable } from '@/db/schema';
 import { calculateAllPrism, DEFAULT_PS_MODEL, PRISM_CRITERIA } from '@/modules/prism/model';
-import type { PrismEvaluationModel, PrismProject, PrismRater } from '@/modules/projects/model';
+import { settleProject, type PrismEvaluationModel, type PrismProject, type PrismRater } from '@/modules/projects/model';
 import type { ScorecardRater, ScorecardRecord } from '@/modules/strategy/model';
 import type { UserRole } from '@/platform/auth/permissions';
 import { call, openRouteDatabase } from './route-database';
@@ -194,6 +194,22 @@ describe("an evaluator's save of a project", () => {
   });
 });
 
+// A page's first edit of a project writes the gate and the ECV of a Monte Carlo summary from an older version into it.
+it.each([['eve', true], ['eve', false], ['dana', false]] as const)('takes the scores of %s on a project with an older Monte Carlo summary, made from the stored copy: %s', async (who, isFresh) => {
+  signIn(who);
+  const rater = { eve, dana }[who];
+  const range = { type: 'uniform' as const, min: 0.4, max: 0.6 };
+  const monteCarlo = { config: { iterations: 100, pcDistribution: range, pdDistribution: range, pvDistribution: range }, gateNumber: 3, p10: 1, p50: 2, p90: 3, mean: 2, probabilityPositive: 0.5, computedAt: V1 };
+  const project = makeProject({ id: 'p1', updatedAt: V1, prismEvaluations: [evaluation([[rater, 4]])] });
+  await dal.projects.create({ ...project, financials: { ...project.financials, monteCarlo } });
+  const copy = await stored();
+  if (!isFresh) await dal.projects.update('p1', { ...copy, updatedAt: '2026-12-01T12:00:00.000Z' });
+  const sent = settleProject({ ...copy, prismEvaluations: [evaluation([[rater, 8]])] }, copy, '2026-12-02T00:00:00.000Z');
+  expect(sent.financials.monteCarlo).not.toEqual(copy.financials.monteCarlo);
+  expect((await save(copy, sent.prismEvaluations, sent)).status).toBe(200);
+  expect(entries(await stored())).toEqual([[rater.id, 8]]);
+});
+
 describe('people who score one project at once', () => {
   it('both keep their first scores, in one evaluation', async () => {
     const copy = await store();
@@ -352,5 +368,44 @@ describe("an evaluator's save of a scorecard", () => {
     expect((await patch(card({ ...panel, scores: { S1: 1 } }, eveRow))).status).toBe(200);
     expect((await rows())?.[0]).toEqual(['g1', 'Ana Ruiz', undefined, { S1: 1 }]);
     expect((await call(deleteScorecard, 'DELETE', 'scorecards/c1')).status).toBe(200);
+  });
+});
+
+describe("a member's own agent, scoring while they do", () => {
+  const run: PrismRater = { ...eveRun, id: 'ai-dana', userId: 'dana', aiRun: { source: 'agent', promptId: null, promptVersion: 'v', pastedAt: V1 } };
+
+  it('adds its run, and the score they give from the copy before it is kept too', async () => {
+    signIn('dana');
+    const copy = await store(evaluation([[dana, 4]]));
+    await dal.projects.update('p1', { ...copy, prismEvaluations: [evaluation([[dana, 4], [run, 7]])], updatedAt: '2026-12-01T12:00:00.000Z' });
+    expect((await save(copy, [evaluation([[dana, 8]])])).status).toBe(200);
+    expect(entries(await stored())).toEqual([['r-dana', 8], ['ai-dana', 7]]);
+  });
+
+  it.each([
+    ['eve', 'an evaluator'],
+    ['dana', 'a director'],
+  ] as const)('a run that Undo took out stays out when a page of %s, %s, that still shows it saves a score', async (who, _role) => {
+    signIn(who);
+    const own = { eve, dana }[who];
+    const theirs: PrismRater = { ...run, userId: who };
+    const copy = await store(evaluation([[own, 4], [theirs, 7]]));
+    await dal.projects.update('p1', { ...copy, prismEvaluations: [evaluation([[own, 4]])], updatedAt: '2026-12-01T12:00:00.000Z' });
+    expect((await save(copy, [evaluation([[own, 8], [theirs, 7]])])).status).toBe(200);
+    expect(entries(await stored())).toEqual([[own.id, 8]]);
+
+    // Undo took the evaluation out with the run that made it: the person's own first score makes it again.
+    await dal.projects.update('p1', { ...(await stored()), prismEvaluations: [], updatedAt: '2026-12-03T00:00:00.000Z' });
+    expect((await save(copy, [evaluation([[theirs, 7], [own, 5]])])).status).toBe(200);
+    expect(entries(await stored())).toEqual([[own.id, 5]]);
+  });
+
+  it('but a run they pasted themselves, and take off as they score, was in their copy: the save is refused, not cut down', async () => {
+    signIn('dana');
+    const pasted: PrismRater = { ...run, aiRun: { ...run.aiRun!, source: 'paste' } };
+    const copy = await store(evaluation([[dana, 4], [pasted, 7]]));
+    await dal.projects.update('p1', { ...copy, updatedAt: '2026-12-01T12:00:00.000Z' });
+    expect((await save(copy, [evaluation([[dana, 8]])])).status).toBe(409);
+    expect(entries(await stored())).toEqual([['r-dana', 4], ['ai-dana', 7]]);
   });
 });

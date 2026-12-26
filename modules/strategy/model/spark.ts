@@ -1,7 +1,7 @@
 /**
  * SPARK: Cooper's go/kill scorecard for AI-adoption projects. Gatekeepers score seven
  * criteria 0-10, where 10 means strongly agree with the criterion's statement in Table 1 (the
- * product's 0/5/10 anchors are PrismOS wording of those statements), and the weights
+ * product's 0/5/10 anchors are Pippin wording of those statements), and the weights
  * turn the scores into a total out of 100. Kept apart from PRISM, which predicts new-product
  * success: an AI-adoption project is scored with SPARK instead.
  *
@@ -29,7 +29,7 @@ export type SparkCriterionId = (typeof SPARK_CRITERIA)[number]['id'];
 export const SPARK_ITEM_IDS: readonly SparkCriterionId[] = SPARK_CRITERIA.map((criterion) => criterion.id);
 
 /**
- * 65 out of 100 "typically" marks a positive project. Treating 65 itself as positive is a PrismOS reading.
+ * 65 out of 100 "typically" marks a positive project. Treating 65 itself as positive is a Pippin reading.
  *
  * @see Cooper (2025), IEEE EMR 53(5).
  */
@@ -37,7 +37,7 @@ export const SPARK_POSITIVE = 65;
 
 /**
  * The SPARK score, Σ weight × score out of 100 (the weights sum to 10). Null until all seven
- * criteria are scored, a PrismOS rule, as PRISM waits for 7 of 7.
+ * criteria are scored, a Pippin rule, as PRISM waits for 7 of 7.
  *
  * @see Cooper (2025), IEEE EMR 53(5): "the weights for each Factor are multiplied by the 0–10 scores and
  *   added to get the SPARK project score out of 100".
@@ -72,7 +72,7 @@ export function sparkGatekeeperMeans(raters: readonly ScoringRater[]): Scorecard
 
 /**
  * The criteria the gatekeepers disagree on (`disagreements`). The SD rule is the VBS paper's; using it
- * for SPARK is a PrismOS convention.
+ * for SPARK is a Pippin convention.
  *
  * @see Cooper (2025), IEEE EMR 53(5) (each evaluator's ratings are shown to prompt discussion).
  */

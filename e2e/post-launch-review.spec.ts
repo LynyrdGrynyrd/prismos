@@ -175,4 +175,32 @@ test.describe('Post-launch review — PCR color, a lite project at launch', () =
     await expect(portfolioRow).toContainText('1 of 1');
     expect(pageErrors).toEqual([]);
   });
+
+  test('a Final "No" answers for the market in the stage record', async ({ page }) => {
+    const record = page.getByRole('region', { name: 'Estimates and Outcomes' });
+    const market = record.getByRole('row', { name: /^Market \(Pc\)/ });
+
+    // Two sample projects are in the market with no Final review, so it has no answer and no row.
+    await page.goto('/portfolio');
+    await expect(record.getByRole('row', { name: /^Testing \(Pv\)/ })).toContainText('2 went in: 1 got through, 1 still in it');
+    await expect(market).toHaveCount(0);
+
+    await page.goto('/pipeline/proj-pcr-color-concentrate');
+    await page.getByRole('button', { name: /edit project/i }).click();
+    await page.getByRole('combobox', { name: 'Stage', exact: true }).click();
+    await page.getByRole('option', { name: 'Post-Launch' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByRole('button', { name: 'Complete Post-Launch Review' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Post-Launch Review' });
+    await dialog.getByRole('radio', { name: 'Final' }).click();
+    await dialog.getByRole('radiogroup', { name: 'Met financial objectives' }).getByRole('radio', { name: 'No' }).click();
+    await dialog.getByLabel(/reviewer name/i).fill('E2E Reviewer');
+    await dialog.getByRole('button', { name: 'Submit Review' }).click();
+    await expect(page.getByText('Post-launch review submitted. Project complete.')).toBeVisible();
+
+    await page.goto('/portfolio');
+    await expect(market).toContainText('2 went in: 1 did not meet its objectives, 1 has no Final review yet');
+    await page.reload();
+    await expect(market).toContainText('2 went in: 1 did not meet its objectives, 1 has no Final review yet');
+  });
 });

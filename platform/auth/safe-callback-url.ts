@@ -1,4 +1,4 @@
-const BASE = 'https://prismos.invalid';
+const BASE = 'https://pippin.invalid';
 
 /**
  * Where sign-in goes next: a path of this app, or the dashboard. The value is resolved as a

@@ -87,7 +87,7 @@ Pt (%) = 9.0 x Mean Score + 5.5
 ```
 Factors: Technical Gap, Project Complexity, Technology Skill Base, Availability of People & Facilities. Anchors: a mean of 1 gives 14.5%, 4 gives 41.5%, 7 gives 68.5%, 10 gives 95.5%. Pt covers development and validation together, so **Pd = Pt / Pv** (the case: 0.50 / 0.80 = 62.5%).
 
-**Pv and Pf:** no published table or formula. Cooper's method is the modified Delphi: the team and invited experts discuss the risks, each writes a private estimate, the estimates are posted and discussed, up to three votes, and the average is used.
+**Pv and Pf:** no published table or formula. Cooper's method is the modified Delphi: the team and invited experts discuss the risks, each writes a private estimate, the estimates are posted and discussed, up to three votes, and the average is used. The Financials page runs it on one screen (Group estimate): estimates stay hidden until all are in, the ECV shows before and after, and the average goes in when someone uses it.
 
 **Limits from outside Cooper** (report 31). Table 1's corner cells (3.1%, 88.5%) are the model's endpoints, not observed rates: studies since 1977 put launched-product failure at 40% or less (Castellion & Markham 2013). Success is U-shaped in innovativeness (Kleinschmidt & Cooper 1991), so the table's steady familiarity gradient is a simplification. No peer-reviewed estimator for Pf or Pv exists anywhere; the defensible routes are the Delphi or the firm's own stage-attrition history (Boer 2003).
 
@@ -182,6 +182,7 @@ They are complementary: ECV for gate-level portfolio ranking, FPOM as a suppleme
 | Robo-Picker test fixture | Shipped | Mandatory regression guard: Gate 3 $1,112,500 and Gate 4 $2,740,000 |
 | Pc vs. Ps field separation | Shipped | Separate `ProjectFinancials` fields |
 | Pc and Pt estimators (Cooper's Tables 1 and 2) | Shipped | Financials tab: Estimate Pc, Estimate Pt (Pd = Pt / Pv); the Success Probabilities calculator |
+| Group estimate (Cooper's modified Delphi) for Pf, Pd, Pv or Pc | Shipped | Financials tab: up to three rounds on one screen; the project keeps the numbers without names. Estimates from each person's own computer are not built |
 | Launched-product success rates beside Table 1 | Shipped | This portfolio (k of n from Final post-launch reviews; a percent from 30) and PDMA 2012 all industries, chemicals, other materials; no band or default (report 32) |
 | Dynamic ECV tracking over time | Planned | Gate-snapshot ECV evolution |
 | Portfolio-level FPOM with correlations | Not built | Future Phase 5 |

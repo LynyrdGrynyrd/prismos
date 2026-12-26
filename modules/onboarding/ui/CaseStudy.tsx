@@ -62,7 +62,7 @@ const ecvVariables = (METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'ecv-gate-spec
 );
 
 /**
- * The case-study page: what PrismOS does, the Cooper methods it implements and
+ * The case-study page: what Pippin does, the Cooper methods it implements and
  * the flagship worked through at Gate 4. Every number is computed here from the
  * project's inputs, never typed.
  *
@@ -99,9 +99,9 @@ export function CaseStudy({ project, reviews }: { project: PrismProject; reviews
       <PageHeader title={`Case Study: ${project.name}`} />
 
       <section aria-labelledby="case-what">
-        <SectionHeader id="case-what" title="What PrismOS Does" />
+        <SectionHeader id="case-what" title="What Pippin Does" />
         <p>
-          PrismOS is an open-source portfolio tool for new-product projects. A team scores each project with
+          Pippin is an open-source portfolio tool for new-product projects. A team scores each project with
           Cooper&apos;s PRISM model, values it with the expected commercial value (ECV) formula for its gate, ranks
           projects by productivity index and records each gate decision of the stage-gate process. The project below
           comes from the sample data: its company, customers and people are fictional.
@@ -109,7 +109,7 @@ export function CaseStudy({ project, reviews }: { project: PrismProject; reviews
       </section>
 
       <section aria-labelledby="case-methods">
-        <SectionHeader id="case-methods" title="Cooper's Methods in PrismOS" />
+        <SectionHeader id="case-methods" title="Cooper's Methods in Pippin" />
         <dl className="flex flex-col gap-3">
           {METHODS.map(({ name, text, citation }) => (
             <div key={name}>

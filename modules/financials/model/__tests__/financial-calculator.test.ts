@@ -647,7 +647,7 @@ describe('GATE_ECV_FORMULA: the formulas the screens print', () => {
   });
 });
 
-describe('piBand (PrismOS convention)', () => {
+describe('piBand (Pippin convention)', () => {
   it.each([
     [0.49, 'poor'],
     [0.5, 'fair'],

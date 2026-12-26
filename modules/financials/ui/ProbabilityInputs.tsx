@@ -1,14 +1,18 @@
 'use client';
 
-import { memo, useState } from 'react';
+import { lazy, memo, Suspense, useRef, useState } from 'react';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { Button } from '@/shared/ui/button';
 import { Label } from '@/shared/ui/label';
-import { formatPercent } from '@/shared/lib/format-utils';
-import { PS_PC_PT_LABEL, derivedSuccess, type ProjectFinancials } from '@/modules/financials/model';
+import { formatDate, formatPercent, fractionToPercent } from '@/shared/lib/format-utils';
+import { PS_PC_PT_LABEL, derivedSuccess, estimateSource, type GroupEstimate, type ProjectFinancials } from '@/modules/financials/model';
+import { isProductProject } from '@/modules/projects/model';
+import type { EstimatedProject } from './GroupEstimateDialog';
 import { EstimatePcDialog, EstimatePtDialog } from './ProbabilityEstimators';
 import { PercentField } from './saved-field';
+
+const GroupEstimateDialog = lazy(() => import('./GroupEstimateDialog').then((mod) => ({ default: mod.GroupEstimateDialog })));
 
 /** The ECV probabilities, in the order the stages come. */
 const PROBABILITIES = [
@@ -17,6 +21,13 @@ const PROBABILITIES = [
   { name: 'probabilityValidationSuccess', id: 'pv', label: 'Pv (validation success, %)' },
   { name: 'probabilityCommercialSuccess', id: 'pc', label: 'Pc (commercial success, not Ps, %)' },
 ] as const;
+
+/** What a probability rests on, beside its field: how many people, when, their range and the value before. */
+function groupEstimateText({ rounds, usedAt, before }: GroupEstimate): string {
+  const last = rounds.at(-1)!;
+  const [low, high] = [last[0]!, last.at(-1)!].map((estimate) => `${fractionToPercent(estimate)}%`);
+  return `Group estimate of ${last.length}, ${formatDate(usedAt)} · ${low === high ? low : `${low} to ${high}`} · was ${fractionToPercent(before)}%`;
+}
 
 type Probabilities = Partial<Pick<ProjectFinancials, (typeof PROBABILITIES)[number]['name']>>;
 
@@ -27,12 +38,15 @@ type Probabilities = Partial<Pick<ProjectFinancials, (typeof PROBABILITIES)[numb
  *
  * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
-export const ProbabilityInputs = memo(function ProbabilityInputs({ financials, onUpdate }: {
-  financials: ProjectFinancials;
+export const ProbabilityInputs = memo(function ProbabilityInputs({ project, onUpdate, onUpdateStored }: {
+  project: EstimatedProject;
   onUpdate: (patch: Partial<ProjectFinancials>) => void;
+  onUpdateStored: (patch: Partial<ProjectFinancials>) => Promise<boolean>;
 }) {
+  const { financials } = project;
   // Cooper's Tables 1 and 2 (2023): each dialog starts afresh, from the project's current Pv.
-  const [estimating, setEstimating] = useState<'pc' | 'pt' | null>(null);
+  const [estimating, setEstimating] = useState<'pc' | 'pt' | 'group' | null>(null);
+  const groupButton = useRef<HTMLButtonElement>(null);
   /** Records when an estimate was entered, so a later check can tell one from a new project's default. */
   const enter = (probabilities: Probabilities) => onUpdate({ ...probabilities, probabilitiesSetAt: new Date().toISOString() });
 
@@ -55,16 +69,26 @@ export const ProbabilityInputs = memo(function ProbabilityInputs({ financials, o
           <Button type="button" variant="outline" size="sm" onClick={() => setEstimating('pt')}>
             Estimate Pt
           </Button>
+          {/* Without an ECV, the number would go nowhere. */}
+          {isProductProject(project) && (
+            <Button ref={groupButton} type="button" variant="outline" size="sm" onClick={() => setEstimating('group')}>
+              Group estimate
+            </Button>
+          )}
         </div>
         <div className="grid gap-4 @sm:grid-cols-2">
-          {PROBABILITIES.map(({ name, id, label }) => (
-            <div key={name} className="flex flex-col gap-1.5">
-              <Label htmlFor={id}>{label}</Label>
-              <div>
-                <PercentField id={id} value={financials[name]} isDefault={financials.probabilitiesSetAt === undefined} onSave={(probability) => enter({ [name]: probability })} className="tabular-nums" />
+          {PROBABILITIES.map(({ name, id, label }) => {
+            const source = estimateSource(financials, id);
+            return (
+              <div key={name} className="flex flex-col gap-1.5">
+                <Label htmlFor={id}>{label}</Label>
+                <div>
+                  <PercentField id={id} value={financials[name]} isDefault={financials.probabilitiesSetAt === undefined} onSave={(probability) => enter({ [name]: probability })} className="tabular-nums" />
+                </div>
+                {source && <p className="text-xs text-muted-foreground">{groupEstimateText(source)}</p>}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
         <dl className="grid gap-3 rounded-lg border bg-muted/50 p-4 @sm:grid-cols-2">
           <div>
@@ -90,6 +114,16 @@ export const ProbabilityInputs = memo(function ProbabilityInputs({ financials, o
             pv={financials.probabilityValidationSuccess}
             onUse={({ pd, pv }) => enter({ probabilityDevelopmentSuccess: pd, probabilityValidationSuccess: pv })}
           />
+        )}
+        {estimating === 'group' && (
+          <Suspense fallback={null}>
+            <GroupEstimateDialog
+              project={project}
+              onUse={onUpdateStored}
+              onClose={() => setEstimating(null)}
+              returnFocus={() => groupButton.current?.focus()}
+            />
+          </Suspense>
         )}
       </CardContent>
     </Card>

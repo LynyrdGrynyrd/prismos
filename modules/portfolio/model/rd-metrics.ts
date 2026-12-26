@@ -15,7 +15,7 @@ export interface Share {
   of: number;
 }
 
-/** A rate on fewer cases than this gets no verdict: one more case could turn it. A PrismOS convention. */
+/** A rate on fewer cases than this gets no verdict: one more case could turn it. A Pippin convention. */
 export const MIN_CASES = 5;
 
 /** The share as a whole percent, the one a screen shows and a mark is read against; null with no cases. */
@@ -33,7 +33,7 @@ export function sharePercent({ count, of }: Share): number | null {
  * Read from the stage: a kill keeps the stage, so a kill at the gate into Development counts as
  * early. A stored gate number can predate the per-variant map.
  * A project licensed out or spun out (`wentElsewhere`) is no kill: the work goes on. It still counts among
- * the projects, and those that reached Development, so a good deal raises neither rate (PrismOS convention).
+ * the projects, and those that reached Development, so a good deal raises neither rate (Pippin convention).
  *
  * @see Edgett, S.J. (2011). New Product Development: Process Benchmarks and Performance Metrics. PDI / APQC. (The average business kills 20.3% of the projects that enter Development; the top quartile 5.0%.)
  * @see docs/research/03-stage-gate-process.md §"Kill Rates and Portfolio Health"
@@ -50,7 +50,7 @@ export function calculateKillRates(projects: readonly PrismProject[]): { beforeD
 }
 
 /**
- * Kills in Development or later above this whole percent are flagged: a PrismOS reading of
+ * Kills in Development or later above this whole percent are flagged: a Pippin reading of
  * report 03 (under 10% beyond Gate 3), between PDI/APQC's top quartile (5%) and average (20%).
  */
 export const LATE_KILL_MARK = 10;
@@ -76,7 +76,7 @@ export const AVERAGE_HIT_RATE = 61;
 /**
  * On-time gate rate: the share of gate arrivals on or before their projected date.
  * Arrival at Gate G is the review date of the project's latest Go or Conditional Go at G
- * (PrismOS convention). A gate the project has not reached counts late once its
+ * (Pippin convention). A gate the project has not reached counts late once its
  * projected date is before `today`, unless the project is killed or completed; any other
  * gate is skipped. Whether it has reached a gate is read from its stage, like the kill split:
  * a stored gate number can predate the per-variant map. Dates are

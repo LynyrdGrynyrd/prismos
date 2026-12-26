@@ -116,10 +116,10 @@ test.describe('Fifty projects', () => {
       await expect(tab.getByRole('heading', { level: 1 })).toHaveText(/^Compound 0[26]$/);
       // The route's own title arrives after the page: the name must outlast it.
       await tab.waitForLoadState('networkidle');
-      await expect(tab).toHaveTitle(/^Compound 0[26] \| PrismOS$/);
+      await expect(tab).toHaveTitle(/^Compound 0[26] \| Pippin$/);
       await tab.reload();
       await tab.waitForLoadState('networkidle');
-      await expect(tab).toHaveTitle(/^Compound 0[26] \| PrismOS$/);
+      await expect(tab).toHaveTitle(/^Compound 0[26] \| Pippin$/);
     }
     await expect(page).toHaveURL(/\/pipeline$/);
   });

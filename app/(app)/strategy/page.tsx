@@ -4,7 +4,7 @@ import { SectionErrorBoundary } from '@/shared/components/error-boundary';
 import { PageHeader } from '@/shared/components/PageHeader';
 
 export const metadata = {
-  title: 'Strategy | PrismOS',
+  title: 'Strategy | Pippin',
   description: 'Portfolio objectives, key results and strategic bucket targets.',
 };
 

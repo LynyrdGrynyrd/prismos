@@ -3,7 +3,7 @@ import { encode, renderSVG } from 'uqr';
 import { describe, expect, it } from 'vitest';
 import { TotpQrCode } from '../TotpQrCode';
 
-const URI = 'otpauth://totp/PrismOS:dana%40example.test?secret=JBSWY3DPEHPK3PXP&issuer=PrismOS';
+const URI = 'otpauth://totp/Pippin:dana%40example.test?secret=JBSWY3DPEHPK3PXP&issuer=Pippin';
 
 // The setup step's QR code holds exactly the modules of the URI, dark on a white quiet zone.
 describe('TotpQrCode', () => {

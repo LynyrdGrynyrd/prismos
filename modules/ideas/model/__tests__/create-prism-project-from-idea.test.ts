@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { chancesUntouched } from '@/modules/projects/model';
 import { createPrismProjectFromIdea } from '../create-prism-project-from-idea';
 
 const OPTIONS = {
@@ -14,7 +15,7 @@ const OPTIONS = {
 };
 
 describe('createPrismProjectFromIdea', () => {
-  it('opens Gate 1 discovery led by the submitter, with no sponsor or TRL claimed, and the idea odds', () => {
+  it('opens Gate 1 discovery led by the submitter, with no sponsor or TRL claimed, and chances nobody has entered', () => {
     const project = createPrismProjectFromIdea(OPTIONS);
     expect(project).toMatchObject({
       id: 'p-idea',
@@ -31,13 +32,8 @@ describe('createPrismProjectFromIdea', () => {
       updatedAt: OPTIONS.createdAt,
     });
     expect(project).not.toHaveProperty('trl');
-    expect(project.financials).toMatchObject({
-      discountRate: 0.07,
-      probabilityFeasibilitySuccess: 0.7,
-      probabilityDevelopmentSuccess: 0.7,
-      probabilityValidationSuccess: 0.8,
-      probabilityCommercialSuccess: 0.6,
-    });
+    expect(project.financials.discountRate).toBe(0.07);
+    expect(chancesUntouched(project.financials)).toBe(true);
   });
 
   it('leaves the brief empty for a blank description', () => {

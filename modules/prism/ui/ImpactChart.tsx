@@ -93,7 +93,7 @@ export const ImpactChart = memo(function ImpactChart({ calculations }: ImpactCha
         <ChartFrame
           title={title}
           subtitle="Impact on the PRISM score, by criterion"
-          notes="Impact = (criterion score − 5) × criterion weight (PrismOS convention)."
+          notes="Impact = (criterion score − 5) × criterion weight (Pippin convention)."
           table={{
             columns: [
               { label: 'Criterion' },

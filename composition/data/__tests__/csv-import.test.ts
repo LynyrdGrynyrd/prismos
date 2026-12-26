@@ -8,7 +8,7 @@ import { PROJECT_NAME_MAX } from '@/modules/projects/model';
 
 import { importProjectsFromCsv } from '../csv-import';
 
-const TEMPLATE = fs.readFileSync(path.resolve(process.cwd(), 'public/prismos-import-template.csv'), 'utf-8');
+const TEMPLATE = fs.readFileSync(path.resolve(process.cwd(), 'public/pippin-import-template.csv'), 'utf-8');
 
 function projectsOf(text: string) {
   const result = importProjectsFromCsv(text, 'portfolio-1', 0.05);
@@ -43,7 +43,7 @@ describe('importProjectsFromCsv', () => {
       expect(calculateAllFinancials(project!.financials, 3).ecv).toBeCloseTo(1_112_500, 0);
       expect(result.notes).toEqual([
         'expected_revenue is read as the payoff: the present value of what the project earns, not its sales.',
-        'resources_remaining is not read: PrismOS works it out from the costs still ahead.',
+        'resources_remaining is not read: Pippin works it out from the costs still ahead.',
         'prob_technical_success is read as Pt, development times validation. Development success is Pt divided by prob_market_validation.',
       ]);
     });

@@ -1,8 +1,8 @@
 /**
- * Applies the Drizzle migrations in ./drizzle to the database in PRISMOS_DB.
+ * Applies the Drizzle migrations in ./drizzle to the database in PIPPIN_DB.
  * The server also applies them as it starts (register() in instrumentation.ts); this applies them without one.
  *
- * Usage: PRISMOS_DB=file:./data/prismos.db npm run db:migrate
+ * Usage: PIPPIN_DB=file:./data/portfolio.db npm run db:migrate
  */
 
 import { runMigrations } from './migrate';

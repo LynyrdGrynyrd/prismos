@@ -799,7 +799,7 @@ describe('ProjectDetailView', () => {
   it('titles its cards as sections, and shows — for an unset date', () => {
     render(<ProjectDetailView projectId="proj-1" />);
 
-    for (const name of ['Schedule', 'Details', 'Risks', 'Gate Reviews']) {
+    for (const name of ['Schedule', 'Details', 'Risks and Assumptions', 'Gate Reviews']) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
     expect(fact('Target launch')).toBe('—');

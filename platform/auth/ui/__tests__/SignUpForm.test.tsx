@@ -69,7 +69,7 @@ describe('SignUpForm', () => {
     await waitFor(() => expect(mockSignUpEmail).toHaveBeenCalledTimes(1));
     expect(mockSignUpEmail).toHaveBeenCalledWith(
       { name: 'Second', email: 'second@example.com', password: 'password-1234' },
-      { headers: { 'x-prismos-invite': 'link-token' } },
+      { headers: { 'x-invite': 'link-token' } },
     );
   });
 

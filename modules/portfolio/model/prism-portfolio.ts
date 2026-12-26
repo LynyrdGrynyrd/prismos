@@ -1,5 +1,5 @@
 /**
- * PrismOS Portfolio types — top-level portfolio container and settings.
+ * Pippin Portfolio types — top-level portfolio container and settings.
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." Research-Technology Management.
  */
 
@@ -117,9 +117,12 @@ export function portfolioAnalytics(settings: PortfolioSettings): { portfolioReve
 // Portfolio
 // ---------------------------------------------------------------------------
 
+/** The name a portfolio starts with. No screen changes it, so one that started under the app's first name reads as this. */
+export const DEFAULT_PORTFOLIO_NAME = 'Pippin Portfolio';
+
 export const PortfolioSchema = z.object({
   id: z.string(),
-  name: z.string(),
+  name: z.string().transform((name) => (name === 'PrismOS Portfolio' ? DEFAULT_PORTFOLIO_NAME : name)),
   description: z.string(),
   createdAt: z.string(), // ISO 8601
   updatedAt: z.string(),
@@ -138,7 +141,7 @@ export function makeEmptyPortfolio(settings: Portfolio['settings']): Portfolio {
 
   return {
     id: DEFAULT_PORTFOLIO_ID,
-    name: 'PrismOS Portfolio',
+    name: DEFAULT_PORTFOLIO_NAME,
     description: '',
     createdAt: now,
     updatedAt: now,

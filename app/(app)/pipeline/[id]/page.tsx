@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
+import { AgentChanges } from '@/composition/agent-changes/AgentChanges';
 import { HydrationGate } from '@/composition/providers/HydrationGate';
 import { ProjectDetailView } from '@/modules/projects/ui/project-page/ProjectDetailView';
 
 export const metadata: Metadata = {
-  title: 'Project Detail | PrismOS',
+  title: 'Project Detail | Pippin',
 };
 
 export default async function ProjectDetailPage({
@@ -14,7 +15,7 @@ export default async function ProjectDetailPage({
   const { id } = await params;
   return (
     <HydrationGate>
-      <ProjectDetailView projectId={id} />
+      <ProjectDetailView projectId={id} agentChanges={<AgentChanges projectId={id} />} />
     </HydrationGate>
   );
 }

@@ -3,13 +3,15 @@ import { FIELD_LABELS, PS_DISCLAIMER, getCanvasCompletionStatus, hasBriefRequire
 import { isProductProject, openRisksBySeverity, riskBand, type PrismProject } from '@/modules/projects/model';
 import { STATUS_TONE } from '@/shared/components/status-tone';
 import { cn } from '@/shared/lib/utils';
+import { DueAssumptions } from './DueAssumptions';
 import { SignalList } from './SignalList';
 import { useGateMonitor } from './use-gate-monitor';
 
-/** What the gate meeting looks at before it decides: the numbers, why the project is here, the open high risks and a brief with gaps. */
+/** What the gate meeting looks at before it decides: the numbers, why the project is here, the open high risks, the assumptions due and a brief with gaps. */
 export function GateFacts({ project, gate }: { project: PrismProject; gate: number }) {
   const note = gateValueNote(project, gate);
-  const agenda = useGateMonitor(project)?.agenda ?? [];
+  // The list under the numbers says the untested assumptions by name.
+  const agenda = (useGateMonitor(project)?.agenda ?? []).filter(({ kind }) => kind !== 'assumptions-untested');
   const highRisks = openRisksBySeverity(project.risks ?? []).filter((risk) => riskBand(risk) === 'high');
   const brief = getCanvasCompletionStatus(project, gate);
   const { danger, warning } = STATUS_TONE;
@@ -48,6 +50,8 @@ export function GateFacts({ project, gate }: { project: PrismProject; gate: numb
           </ul>
         </section>
       )}
+
+      <DueAssumptions project={project} gate={gate} />
 
       {hasBriefRequirements(brief) && !brief.complete && (
         <div role="status" className={cn('flex items-start gap-2 rounded-md border p-3 text-sm', warning.callout, warning.text)}>

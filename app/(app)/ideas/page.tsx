@@ -3,7 +3,7 @@ import { HydrationGate } from '@/composition/providers/HydrationGate';
 import { StoredIdeasPageContent } from '@/composition/data/ui/StoredIdeasPageContent';
 import { PageHeader } from '@/shared/components/PageHeader';
 
-export const metadata: Metadata = { title: 'Ideas | PrismOS' };
+export const metadata: Metadata = { title: 'Ideas | Pippin' };
 
 export default function IdeasPage() {
   return (

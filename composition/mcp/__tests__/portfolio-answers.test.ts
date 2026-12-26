@@ -27,7 +27,7 @@ describe('what the MCP server answers', () => {
     expect(byId['adoption']).toMatchObject({ ecv: null, noEcvReason: 'Not computed for AI-adoption projects', productivityIndex: null, prismScore: null });
     expect(byId['uncosted']).toMatchObject({ rank: null, noRankReason: 'Testing cost not entered' });
     expect(byId['killed']).toMatchObject({ rank: null, noRankReason: 'Not an open project' });
-    expect(getProject(withProjects([uncosted]), 'uncosted').project.costs).toContainEqual({ name: 'Testing', estimate: null });
+    expect(getProject(withProjects([uncosted]), 'uncosted').project.costs).toContainEqual({ name: 'Testing', estimate: null, spent: null });
   });
 
   it('says why a project was killed, or where it went, and still calls it killed', () => {
@@ -75,6 +75,26 @@ describe('what the MCP server answers', () => {
     const risky = { ...roboPicker, risks: [risk, { ...risk, id: 's', title: 'Resin price', likelihood: 'high' as const, impact: 'high' as const }, { ...risk, id: 't', title: 'Solved', status: 'closed' as const }] };
     const { risks } = listRisks(withProjects([risky, { ...risky, id: 'killed', status: 'killed' }]));
     expect(risks.map(({ title, band }) => [title, band])).toEqual([['Resin price', 'high'], ['Late tooling', 'low']]);
+  });
+
+  it("tells a project's assumptions apart from its risks, and counts them in no risk figure", () => {
+    const risk = { id: 'r', title: 'Late tooling', category: 'schedule' as const, likelihood: 'high' as const, impact: 'high' as const, status: 'open' as const, createdAt: '2026-01-01T00:00:00Z' };
+    const assumptions = [
+      { id: 'a', text: 'Converters pay the premium', gate: 3, result: { held: false, note: '1 of 5 would', at: '2026-03-01T00:00:00Z' }, createdAt: '2026-01-01T00:00:00Z' },
+      { id: 'b', text: 'No new air permit', gate: 4, test: 'Ask the agency', owner: 'Kenji', createdAt: '2026-01-01T00:00:00Z' },
+      { id: 'c', text: 'The line holds its yield', gate: 3, result: { held: true, at: '2026-02-01T00:00:00Z' }, createdAt: '2026-01-02T00:00:00Z' },
+    ];
+    const data = withProjects([{ ...roboPicker, risks: [risk], assumptions }]);
+    const answer = getProject(data, roboPicker.id);
+    expect(answer.risks).toHaveLength(1);
+    expect(answer.project.openRisks).toBe(1);
+    expect(portfolioSummary(data).openRisksByBand).toEqual({ high: 1 });
+    expect(listRisks(data).risks).toHaveLength(1);
+    expect(answer.assumptions).toEqual([
+      { text: 'No new air permit', gate: 4, test: 'Ask the agency', owner: 'Kenji', result: 'untested', note: null, answeredAt: null },
+      { text: 'Converters pay the premium', gate: 3, test: null, owner: null, result: 'proved-wrong', note: '1 of 5 would', answeredAt: '2026-03-01T00:00:00Z' },
+      { text: 'The line holds its yield', gate: 3, test: null, owner: null, result: 'held-up', note: null, answeredAt: '2026-02-01T00:00:00Z' },
+    ]);
   });
 
   it('lists the gate decisions, the latest first, for all projects or one', () => {

@@ -35,6 +35,7 @@ import { newId } from '@/shared/lib/new-id';
 import { AI_MODEL_NAME_MAX, newRisk, type AiRunOutput, type PrismEvaluationModel, type PrismRater, type PrismRaterScores, type ProjectRisk, type RiskLevel } from '@/modules/projects/model';
 import { allows } from '@/platform/auth/permissions';
 import { STATUS_TONE } from '@/shared/components/status-tone';
+import { useOpenerFocus } from '@/shared/hooks/use-opener-focus';
 
 export interface AiJuryCardProps {
   projectId: string;
@@ -122,7 +123,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
       className="@container"
       title={title}
       subtitle="PRISM total score, out of 100"
-      notes={`One vote per model: its latest run scored on every sub-factor. A model agrees when it is less than ${JURY_AGREEMENT_BAND} points from the median model, and a team gap of ${JURY_GAP_FLAG} points or more is flagged (PrismOS conventions). The line at ${PRISM_GATE_CUTOFF} is the gate cut-off Cooper reports. ${PS_DISCLAIMER}`}
+      notes={`One vote per model: its latest run scored on every sub-factor. A model agrees when it is less than ${JURY_AGREEMENT_BAND} points from the median model, and a team gap of ${JURY_GAP_FLAG} points or more is flagged (Pippin conventions). The line at ${PRISM_GATE_CUTOFF} is the gate cut-off Cooper reports. ${PS_DISCLAIMER}`}
       {...(jury.votes.length >= 2 && {
         table: {
           columns: [{ label: 'Rater' }, { label: 'Total', numeric: true }],
@@ -552,7 +553,7 @@ function SetModelForm({ raterName, listId, onSet }: { raterName: string; listId:
         value={model}
         maxLength={AI_MODEL_NAME_MAX}
         onChange={(e) => setModel(e.target.value)}
-        className="h-7 w-36 text-xs"
+        className="h-7 w-36 md:text-xs"
       />
       <Button type="submit" size="sm" variant="outline" className="h-7 text-xs" disabled={model.trim() === ''}>
         Set model
@@ -562,7 +563,7 @@ function SetModelForm({ raterName, listId, onSet }: { raterName: string; listId:
 }
 
 /**
- * When an AI run was pasted, with read-only views of the prompt it answered and the output as
+ * When an AI run was pasted, entered or sent by an agent, with read-only views of the prompt it answered and the output as
  * pasted. A run saved before the audit trail shows a dash.
  */
 function PastedCell({
@@ -582,7 +583,8 @@ function PastedCell({
     <TableCell>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="whitespace-nowrap">
-          {run.source === 'manual' ? `Entered ${formatDate(run.pastedAt)}` : formatDate(run.pastedAt)}
+          {run.source !== 'paste' && (run.source === 'agent' ? 'Sent by an agent ' : 'Entered ')}
+          {formatDate(run.pastedAt)}
         </span>
         {prompt && (
           <Button
@@ -615,9 +617,10 @@ function PastedCell({
 /** A stored prompt or pasted output, read-only, with a copy button. */
 function ReadOnlyTextDialog({ title, text, onClose }: { title: string; text: string; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
+  const { focusHandlers: openerFocus } = useOpenerFocus();
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col" aria-describedby={undefined}>
+      <DialogContent className="flex max-w-2xl flex-col" aria-describedby={undefined} {...openerFocus}>
         <DialogHeader className="flex-row items-center justify-between gap-3 pr-8">
           <DialogTitle className="text-base">{title}</DialogTitle>
           <Button

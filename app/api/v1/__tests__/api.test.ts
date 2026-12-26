@@ -9,12 +9,12 @@ import { migrate } from 'drizzle-orm/libsql/migrator';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createDrizzleDAL } from '@/composition/data/dal-server';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
-import { ProjectAnswerSchema, ProjectsAnswerSchema, ReviewsAnswerSchema, RisksAnswerSchema, SummaryAnswerSchema } from '@/composition/mcp/portfolio-answers';
+import { ProjectAnswerSchema, ProjectsAnswerSchema, PromptAnswerSchema, ReviewsAnswerSchema, RisksAnswerSchema, SummaryAnswerSchema } from '@/composition/mcp/portfolio-answers';
 import * as schema from '@/db/schema';
 import { CALLS_PER_MINUTE, TOKENS_PER_MEMBER, countApiCall, createApiToken, listApiTokens, revokeApiToken } from '@/platform/auth/api-tokens';
 import { removeMember } from '@/platform/auth/members';
 
-const dir = mkdtempSync(path.join(tmpdir(), 'prismos-api-'));
+const dir = mkdtempSync(path.join(tmpdir(), 'pippin-api-'));
 const client = createClient({ url: `file:${path.join(dir, 'api.db')}` });
 const db = drizzle(client, { schema });
 const configured = vi.hoisted(() => ({ on: true }));
@@ -26,6 +26,7 @@ import { GET as openapi } from '../openapi.json/route';
 import { GET as portfolio } from '../portfolio/route';
 import { GET as projects } from '../projects/route';
 import { GET as project } from '../projects/[id]/route';
+import { GET as prompt } from '../projects/[id]/scoring-prompt/route';
 import { GET as risks } from '../risks/route';
 
 const cooper = DEMO_SETS.find((set) => set.projects.some(({ id }) => id === 'proj-robo-picker'))!;
@@ -50,12 +51,13 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-describe('the read-only API', () => {
+describe('the API', () => {
   it('answers each endpoint in the shape its description gives', async () => {
     const answers = [
       [await portfolio(call('portfolio')), SummaryAnswerSchema],
       [await projects(call('projects?status=active')), ProjectsAnswerSchema],
       [await one('proj-robo-picker'), ProjectAnswerSchema],
+      [await prompt(call('projects/proj-robo-picker/scoring-prompt'), { params: Promise.resolve({ id: 'proj-robo-picker' }) }), PromptAnswerSchema],
       [await risks(call('risks')), RisksAnswerSchema],
       [await gateReviews(call('gate-reviews')), ReviewsAnswerSchema],
     ] as const;
@@ -66,10 +68,10 @@ describe('the read-only API', () => {
       expect(Date.now() - Date.parse(asOf)).toBeLessThan(60_000);
       expect(shape.strict().safeParse(rest).error).toBeUndefined();
     }
-    expect(Object.keys(((await openapi().json()) as { paths: object }).paths)).toEqual(['/portfolio', '/projects', '/projects/{id}', '/risks', '/gate-reviews']);
+    expect(Object.keys(((await openapi().json()) as { paths: object }).paths)).toEqual(['/portfolio', '/projects', '/projects/{id}', '/projects/{id}/scoring-prompt', '/risks', '/gate-reviews', '/ideas', '/projects/{id}/risks', '/projects/{id}/ai-scores']);
   });
 
-  it('adds the reason of a Kill as an optional text, so a client built on the lists of statuses and decisions still reads every answer', async () => {
+  it('adds the reason of a Kill and a project’s version as optional texts, so a client built on the lists of statuses and decisions still reads every answer', async () => {
     type Shape = { properties: Record<string, { items: Shape; enum?: string[] }>; required: string[] };
     const { paths } = (await openapi().json()) as { paths: Record<string, { get: { responses: { 200: { content: { 'application/json': { schema: Shape } } } } } }> };
     const recordOf = (path: string, list: string) => paths[path]!.get.responses[200].content['application/json'].schema.properties[list]!.items;
@@ -79,8 +81,19 @@ describe('the read-only API', () => {
       expect(properties['killReason']).toEqual({ type: ['string', 'null'], description: expect.any(String) });
       expect(required).not.toContain('killReason');
     }
+    expect(project.required).not.toContain('version');
     expect(project.properties['status']!.enum).toEqual(['active', 'on-hold', 'killed', 'completed', 'red-flag']);
     expect(review.properties['decision']!.enum).toEqual(['go', 'conditional-go', 'kill', 'hold', 'recycle']);
+  });
+
+  it('adds what an agent reads before it changes a project as optional too', async () => {
+    type Shape = { properties: Record<string, Shape>; items?: Shape; required: string[] };
+    const { paths } = (await openapi().json()) as { paths: Record<string, { get: { responses: { 200: { content: { 'application/json': { schema: Shape } } } } } }> };
+    const one = paths['/projects/{id}']!.get.responses[200].content['application/json'].schema.properties['project']!;
+    const added = ['version', 'startDate', 'targetLaunchDate', 'chancesEntered'];
+    expect(Object.keys(one.properties)).toEqual(expect.arrayContaining(added));
+    expect(one.required.filter((field) => added.includes(field))).toEqual([]);
+    expect(one.properties['costs']!.items!.required).toEqual(['name', 'estimate']);
   });
 
   it("gives Cooper's Robo-Picker its $1,112,500", async () => {
@@ -91,7 +104,7 @@ describe('the read-only API', () => {
     const { id, token: revoked } = (await createApiToken(db, 'director', { name: 'Old', days: 30 }))!;
     expect(await revokeApiToken(db, 'director', id)).toBe(true);
     const { token: expired } = (await createApiToken(db, 'director', { name: 'Past', days: 30 }, Date.now() - 31 * 86_400_000))!;
-    for (const authorization of ['', 'Bearer nonsense', `Bearer prismos_${'a'.repeat(43)}`, `Bearer ${revoked}`, `Bearer ${expired}`]) {
+    for (const authorization of ['', 'Bearer nonsense', `Bearer pippin_${'a'.repeat(43)}`, `Bearer ${revoked}`, `Bearer ${expired}`]) {
       const response = await projects(call('projects', authorization));
       expect(response.status).toBe(401);
       expect(response.headers.get('www-authenticate')).toBe('Bearer');
@@ -110,11 +123,11 @@ describe('the read-only API', () => {
   it('stops a token at its limit, says how long to wait, and lets it go on after', async () => {
     const bearer = `Bearer ${token}`;
     const start = Date.now();
-    for (let i = 0; i < CALLS_PER_MINUTE; i++) expect(await countApiCall(db, bearer, start + i)).toBe('ok');
+    for (let i = 0; i < CALLS_PER_MINUTE; i++) expect(await countApiCall(db, bearer, start + i)).toMatchObject({ userId: 'director' });
     const response = await projects(call('projects'));
     expect(response.status).toBe(429);
     expect(Number(response.headers.get('retry-after'))).toBeGreaterThan(50);
-    expect(await countApiCall(db, bearer, start + 60_001)).toBe('ok');
+    expect(await countApiCall(db, bearer, start + 60_001)).toMatchObject({ userId: 'director', tokenName: 'Test', mayWrite: false });
   });
 
   it('names what it does not know: a project, a query', async () => {
@@ -148,7 +161,7 @@ describe('a member’s tokens', () => {
   it('are their own: another member sees and revokes none of them, and nobody sees a hash', async () => {
     await addMember('other', 'evaluator');
     const [mine] = await listApiTokens(db, 'director');
-    expect(Object.keys(mine!)).toEqual(['id', 'name', 'createdAt', 'expiresAt', 'lastUsedAt']);
+    expect(Object.keys(mine!)).toEqual(['id', 'name', 'mayWrite', 'createdAt', 'expiresAt', 'lastUsedAt']);
     expect(await listApiTokens(db, 'other')).toEqual([]);
     expect(await revokeApiToken(db, 'other', mine!.id)).toBe(false);
     expect((await client.execute('select * from apiTokens')).rows.some((row) => JSON.stringify(row).includes(token))).toBe(false);

@@ -194,7 +194,8 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
 
   return (
     <form ref={form} onSubmit={record} noValidate className="flex min-h-0 flex-1 flex-col" aria-label={`Gate ${gate} review form`}>
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-6 pt-1">
+      {/* relative: a checkbox's hidden input is placed absolutely, and would scroll the dialog around this area. */}
+      <div className="relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-6 pt-1">
         <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-5">
             <GateFacts project={project} gate={gate} />

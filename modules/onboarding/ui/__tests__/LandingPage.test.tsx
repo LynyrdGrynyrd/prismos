@@ -56,7 +56,7 @@ describe('LandingPage', () => {
   it('keeps the trademark notice and the non-affiliation line', () => {
     render(<LandingPage />);
     const footer = screen.getByRole('contentinfo');
-    expect(footer).toHaveTextContent('PrismOS is not affiliated with, endorsed by, or connected to Dr. Robert G. Cooper, Stage-Gate International, or ITONICS.');
+    expect(footer).toHaveTextContent('Pippin is not affiliated with, endorsed by, or connected to Dr. Robert G. Cooper, Stage-Gate International, or ITONICS.');
     expect(footer).toHaveTextContent('Stage-Gate® is a registered trademark of Stage-Gate International.');
     expect(within(footer).getByRole('link', { name: 'Source code (MIT License)' })).toHaveAttribute(
       'href',

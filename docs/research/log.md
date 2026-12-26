@@ -125,3 +125,15 @@ Report 04's build note put ECV on the reward axis and named the quadrants Stars 
 ## [2026-12-24] correct | The NPVI range is typical, not best in class; panel spread divides by n
 
 Cooper, Desai, Green and Kleinschmidt (2024) write "Typically NPVI is 25 percent to 32 percent" (registry row 28). Report 04 and the app had called that range best in class and colored it. The app now names it as typical for a five-year window and gives no verdict, and the ecv-formulas wiki follows. The spread between PRISM raters divides by n, which gives the 2.24 and 1.50 Cooper printed for Robo-Crop; the app had divided by n - 1. Nagji and Tuff's 2012 article was listed twice on a method page, once under garbled names.
+
+## [2026-12-26] add | A premortem on the Risks card, with no figure for what it achieves (report 31)
+
+One person types why the project failed as the team reads out what each wrote; every reason kept is rated and joins the risk register. Its method page cites Klein (2007), Mitchell, Russo and Pennington (1989) and Veinott, Klein and Wiggins (2010), says what none of them shows, and gives no number; a test holds the app to that. Report 31 carries a note on the row of section 5 that still prints the withdrawn figure.
+
+## [2026-12-26] add | Cooper's modified Delphi as a tool, not only a description (reports 31 and 32)
+
+The Financials page has a Group estimate for Pf, Pd, Pv or Pc, after Cooper (2023, sec. 5.1): private estimates, all shown at once, up to three rounds, a plain average. Two points come from IDEA (Hemming et al. 2018): facts (the launched-product rates for Pc, the open risks) show only after the first round, and a second round is offered, not required. The questions name what is taken as given, so nobody answers Pc with the overall chance. The Success Probabilities method page says what averaging does not fix and cites the open test of IDEA (PLOS ONE 13(6), e0198468); the ecv-formulas wiki follows.
+
+## [2026-12-26] add | Assumptions tied to gates (report 31, section 5)
+
+The candidate from report 31 is built after McGrath and MacMillan (1995): what must be true, its test, its owner and the gate that tests it, answered held up or proved wrong. The method page says the article proposes the method without testing it, and names the nearest test, Camuffo et al. (2020), a trial of 116 startups. That trial is cited from lane B's summary, not read in full. The reverse income statement is not built.

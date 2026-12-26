@@ -6,7 +6,7 @@ import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { PageHeader } from '@/shared/components/PageHeader';
 
 export const metadata: Metadata = {
-  title: 'Settings | PrismOS',
+  title: 'Settings | Pippin',
 };
 
 export default function SettingsPage() {

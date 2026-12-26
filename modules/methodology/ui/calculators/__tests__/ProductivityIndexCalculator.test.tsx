@@ -28,9 +28,9 @@ describe('ProductivityIndexCalculator', () => {
     expect(rating()?.querySelector('svg')).not.toBeNull();
   });
 
-  it('labels its rating scale a PrismOS convention, each band with its icon', () => {
+  it('labels its rating scale a Pippin convention, each band with its icon', () => {
     render(<ProductivityIndexCalculator />);
-    const scale = screen.getByRole('list', { name: 'Rating scale (PrismOS convention)' });
+    const scale = screen.getByRole('list', { name: 'Rating scale (Pippin convention)' });
     expect(scale.querySelectorAll('li svg')).toHaveLength(4);
   });
 });

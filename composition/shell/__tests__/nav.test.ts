@@ -17,7 +17,7 @@ describe('the main navigation', () => {
 
   it.each(screens)('names $href the same in the sidebar and the browser tab', ({ title, href }) => {
     const page = readFileSync(join(__dirname, '..', '..', '..', 'app', '(app)', href, 'page.tsx'), 'utf8');
-    expect(page).toContain(`title: '${title} | PrismOS'`);
+    expect(page).toContain(`title: '${title} | Pippin'`);
   });
 
   it('marks one screen, the closest to the address', () => {

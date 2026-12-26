@@ -11,10 +11,10 @@ import packageJson from '../../../package.json' with { type: 'json' };
 
 const dir = mkdtempSync(path.join(tmpdir(), 'release-dump-'));
 Object.assign(process.env, {
-  PRISMOS_DB: `file:${path.join(dir, 'release.db')}`,
+  PIPPIN_DB: `file:${path.join(dir, 'release.db')}`,
   BETTER_AUTH_SECRET: 'only-for-the-database-of-this-test',
   BETTER_AUTH_URL: 'http://localhost:3000',
-  PRISMOS_OWNER_EMAIL: 'owner@example.test',
+  PIPPIN_OWNER_EMAIL: 'owner@example.test',
 });
 
 async function dump(): Promise<void> {

@@ -51,6 +51,12 @@ vi.mock('@/platform/auth/api-tokens', async (importOriginal) => ({
   revokeApiToken: vi.fn().mockResolvedValue(true),
 }));
 
+// So is what agents changed: which role may undo what is in app/api/v1/__tests__/agent-writes.test.ts.
+vi.mock('@/composition/public-api/undo-change', () => ({
+  listChanges: vi.fn().mockResolvedValue({ changes: [], older: false }),
+  undoChange: vi.fn().mockResolvedValue({ kept: [] }),
+}));
+
 // Members too.
 vi.mock('@/platform/auth/members', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/platform/auth/members')>()),
@@ -190,6 +196,8 @@ import {
 import { DELETE as inviteByIdDELETE } from '@/app/api/dal/invites/[id]/route';
 import { GET as apiTokensGET, POST as apiTokensPOST } from '@/app/api/dal/api-tokens/route';
 import { DELETE as apiTokenByIdDELETE } from '@/app/api/dal/api-tokens/[id]/route';
+import { GET as agentChangesGET } from '@/app/api/dal/agent-changes/route';
+import { POST as undoChangePOST } from '@/app/api/dal/agent-changes/[id]/undo/route';
 import { GET as membersGET } from '@/app/api/dal/members/route';
 import { DELETE as memberByIdDELETE, PATCH as memberByIdPATCH } from '@/app/api/dal/members/[id]/route';
 import { POST as passwordLinkPOST } from '@/app/api/dal/members/[id]/password-link/route';
@@ -308,7 +316,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/projects/p1', {
         method: 'PATCH',
         body: json({ ...PROJECT, id: 'p1' }),
-        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': PROJECT.updatedAt },
+        headers: { 'Content-Type': 'application/json', 'x-base-version': PROJECT.updatedAt },
       }),
     ctx: makeCtx('p1'),
     expected: { director: 200, evaluator: 200, viewer: 403, anon: 401 },
@@ -348,7 +356,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/ideas/i1', {
         method: 'PATCH',
         body: json({ ...IDEA, id: 'i1' }),
-        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': IDEA.updatedAt },
+        headers: { 'Content-Type': 'application/json', 'x-base-version': IDEA.updatedAt },
       }),
     ctx: makeCtx('i1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
@@ -389,7 +397,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/gate-reviews/gr1', {
         method: 'PATCH',
         body: json({ ...GATE_REVIEW, id: 'gr1' }),
-        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': GATE_REVIEW.updatedAt },
+        headers: { 'Content-Type': 'application/json', 'x-base-version': GATE_REVIEW.updatedAt },
       }),
     ctx: makeCtx('gr1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
@@ -430,7 +438,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/scenarios/s1', {
         method: 'PATCH',
         body: json(SCENARIO),
-        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': SCENARIO.updatedAt },
+        headers: { 'Content-Type': 'application/json', 'x-base-version': SCENARIO.updatedAt },
       }),
     ctx: makeCtx('s1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
@@ -474,7 +482,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/post-launch-reviews/pl1', {
         method: 'PATCH',
         body: json({ ...POST_LAUNCH_REVIEW, id: 'pl1' }),
-        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': POST_LAUNCH_REVIEW.updatedAt },
+        headers: { 'Content-Type': 'application/json', 'x-base-version': POST_LAUNCH_REVIEW.updatedAt },
       }),
     ctx: makeCtx('pl1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
@@ -541,7 +549,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/objectives/o1', {
         method: 'PATCH',
         body: json(OBJECTIVE),
-        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': OBJECTIVE.updatedAt },
+        headers: { 'Content-Type': 'application/json', 'x-base-version': OBJECTIVE.updatedAt },
       }),
     ctx: makeCtx('o1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
@@ -626,6 +634,19 @@ const MATRIX: RouteCase[] = [
   },
 
   // ── API tokens: every member has their own ───────────────────────────────
+  {
+    label: 'GET /agent-changes  (all authenticated)',
+    handler: agentChangesGET,
+    buildReq: () => new Request('http://localhost/api/dal/agent-changes'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
+  {
+    label: 'POST /agent-changes/[id]/undo  (what undoing that change by hand requires)',
+    handler: undoChangePOST,
+    buildReq: () => new Request('http://localhost/api/dal/agent-changes/c1/undo', { method: 'POST' }),
+    ctx: makeCtx('c1'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
   {
     label: 'GET /api-tokens  (all authenticated)',
     handler: apiTokensGET,

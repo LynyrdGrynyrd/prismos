@@ -86,7 +86,7 @@ function breakEven(inputs: EcvInputs, gate: number, input: 'pc' | 's'): number |
 /**
  * What the answer rests on: how low the chance of commercial success and the payoff can go before the
  * ECV is 0, and what waiting a year costs. A year's wait moves the payoff and the launch cost, which the
- * ECV values at launch, one more year away. A PrismOS reading of the gate formula, not a Cooper method.
+ * ECV values at launch, one more year away. A Pippin reading of the gate formula, not a Cooper method.
  *
  * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B (the gate formulas).
  */

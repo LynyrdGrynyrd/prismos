@@ -1,3 +1,3 @@
-# PrismOS
+# Pippin
 
 @AGENTS.md

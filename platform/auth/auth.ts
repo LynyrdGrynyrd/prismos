@@ -17,7 +17,7 @@ const db = getDb();
 
 // DB mode stops here without a usable public URL; passkeys are bound to its host.
 const url = db ? readAuthUrl() : null;
-const trustedIpHeader = process.env.PRISMOS_TRUSTED_IP_HEADER?.trim();
+const trustedIpHeader = process.env.PIPPIN_TRUSTED_IP_HEADER?.trim();
 
 export const auth = db && url
   ? betterAuth({
@@ -29,7 +29,7 @@ export const auth = db && url
       // the database holds no link that works.
       verification: { storeIdentifier: { default: 'plain', overrides: { 'reset-password:': 'hashed' } } },
       // Limits live in the database, so every instance on it counts the same attempts. The
-      // client's address is read from PRISMOS_TRUSTED_IP_HEADER, the header the proxy in front sets;
+      // client's address is read from PIPPIN_TRUSTED_IP_HEADER, the header the proxy in front sets;
       // unset, Better Auth reads a single-address x-forwarded-for, as it did before. A shared limit
       // for every client would let anyone lock all sign-ins out. get-session is never limited: the
       // proxy reads it for every page and prefetch, and a 429 there reads as signed out. /reset-password
@@ -66,7 +66,7 @@ export const auth = db && url
       databaseHooks: {
         user: {
           create: {
-            // The first account is the owner's (PRISMOS_OWNER_EMAIL) and becomes the director,
+            // The first account is the owner's (PIPPIN_OWNER_EMAIL) and becomes the director,
             // so whoever reaches a fresh deployment first cannot take it; two sign-ups with that
             // email at once meet the unique email index. After it, an account comes only through a
             // director's invite link: its token arrives in a header, and claiming it is one
@@ -76,7 +76,7 @@ export const auth = db && url
               const [row] = await db.select({ n: count() }).from(user);
               if (!row) throw new APIError('FORBIDDEN', { message: 'Sign-up is closed.' });
               if (row.n === 0) {
-                const owner = process.env.PRISMOS_OWNER_EMAIL?.trim().toLowerCase();
+                const owner = process.env.PIPPIN_OWNER_EMAIL?.trim().toLowerCase();
                 if (!owner || newUser.email.trim().toLowerCase() !== owner) {
                   throw new APIError('FORBIDDEN', { message: 'Sign-up is closed.' });
                 }
@@ -115,9 +115,9 @@ export const auth = db && url
       plugins: [
         passkey({
           rpID: url.hostname,
-          rpName: 'PrismOS',
+          rpName: 'Pippin',
         }),
-        twoFactor({ issuer: 'PrismOS', backupCodeOptions: { customBackupCodesGenerate: generateBackupCodes } }),
+        twoFactor({ issuer: 'Pippin', backupCodeOptions: { customBackupCodesGenerate: generateBackupCodes } }),
       ],
     })
   : null;

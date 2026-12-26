@@ -14,9 +14,9 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { frameworkId } = await params;
   const framework = getFrameworkById(frameworkId);
-  if (!framework) return { title: 'Not Found | PrismOS' };
+  if (!framework) return { title: 'Not Found | Pippin' };
   return {
-    title: `${framework.shortName} | Methodology | PrismOS`,
+    title: `${framework.shortName} | Methodology | Pippin`,
     description: framework.description,
   };
 }

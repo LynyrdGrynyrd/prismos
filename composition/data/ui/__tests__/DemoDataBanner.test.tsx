@@ -53,7 +53,7 @@ describe('DemoDataBanner, the first-visit strip', () => {
     }
     expect(within(strip).getByRole('link', { name: 'Case Study' })).toHaveAttribute('href', '/case-study');
     // The name starts with the visible label and says what the template is for.
-    expect(within(strip).getByRole('link', { name: 'Template for CSV import' })).toHaveAttribute('href', '/prismos-import-template.csv');
+    expect(within(strip).getByRole('link', { name: 'Template for CSV import' })).toHaveAttribute('href', '/pippin-import-template.csv');
     expect(screen.queryByText('Explore Demo Data')).not.toBeInTheDocument();
     expect(strip).toHaveClass('print:hidden');
   });

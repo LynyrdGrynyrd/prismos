@@ -32,7 +32,7 @@ export default function GlobalError({ error }: { error: unknown }) {
           fontFamily: 'system-ui, sans-serif',
         }}
       >
-        <title>Something went wrong | PrismOS</title>
+        <title>Something went wrong | Pippin</title>
         <main
           style={{
             minHeight: '100vh',

@@ -34,7 +34,7 @@ export function PipelinePageContent() {
   const prismProjects = useStore((s) => s.prismProjects);
 
   const handleExportCsv = useCallback(() => {
-    downloadCsv('prismos-pipeline.csv', exportProjectsToCsv(prismProjects));
+    downloadCsv('pippin-pipeline.csv', exportProjectsToCsv(prismProjects));
   }, [prismProjects]);
 
   const search = useRef<HTMLInputElement>(null);

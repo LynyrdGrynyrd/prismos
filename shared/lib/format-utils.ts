@@ -62,10 +62,19 @@ export function formatCurrencyCompact(amount: number): string {
   return COMPACT_USD.format(amount);
 }
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+const dayOf = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
 /** Today in the user's time zone, as YYYY-MM-DD, the form date-only fields are stored in. */
 export function todayIso(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return dayOf(new Date());
+}
+
+/** The day of a timestamp on the user's calendar, as YYYY-MM-DD; a date-only string is that day already. */
+export function localDay(iso: string): string {
+  return DATE_ONLY.test(iso) ? iso : dayOf(new Date(iso));
 }
 
 /** Said beside a date field whose year cannot be meant. */
@@ -78,7 +87,7 @@ export function hasLikelyYear(day: string): boolean {
 
 export function formatDate(iso: string): string {
   // A date-only string parses as UTC midnight, which is the day before west of UTC: read it as local.
-  const timestamp = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso);
+  const timestamp = Date.parse(DATE_ONLY.test(iso) ? `${iso}T00:00:00` : iso);
 
   if (Number.isNaN(timestamp)) {
     return iso;

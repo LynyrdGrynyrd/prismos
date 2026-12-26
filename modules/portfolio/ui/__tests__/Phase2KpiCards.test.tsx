@@ -340,7 +340,7 @@ describe('every tile shows what it rests on, and gives no verdict on fewer than 
     expect(tile('Pipeline Balance')).toHaveTextContent('6 projects against 2 targets');
     for (const title of ['On-Time Gate Rate', 'Pipeline Balance']) {
       expect(tile(title)).toHaveClass('border-l-muted-foreground/40');
-      expect(tile(title)).not.toHaveTextContent(/PrismOS convention|floor|mark/);
+      expect(tile(title)).not.toHaveTextContent(/Pippin convention|floor|mark/);
     }
   });
 });

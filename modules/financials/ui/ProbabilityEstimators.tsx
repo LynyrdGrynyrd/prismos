@@ -17,7 +17,9 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
+import { useOpenerFocus } from '@/shared/hooks/use-opener-focus';
 import { NO_VALUE, formatPercent, fractionToPercent } from '@/shared/lib/format-utils';
+import { TechnicalStageCounts } from '@/modules/gates/ui/TechnicalStageCounts';
 import { usePostLaunchReviews } from '@/modules/gates/ui/use-post-launch-reviews';
 import {
   LAUNCHED_SUCCESS_RATES,
@@ -233,10 +235,10 @@ export function EstimatePcDialog({ open, onOpenChange, onUse }: {
 }) {
   const [choice, setChoice] = useState<PcChoice>({ advantage: null, leverage: null });
   const pc = pcOf(choice);
+  const { focusHandlers: openerFocus } = useOpenerFocus();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {/* Table 1's 21 bullets run past a phone's height: the dialog scrolls, as Estimate Pt's does. */}
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent {...openerFocus}>
         <DialogHeader>
           <DialogTitle>Estimate Pc</DialogTitle>
           <DialogDescription>Cooper (2023), {PC_TABLE_TITLE}</DialogDescription>
@@ -274,13 +276,15 @@ export function EstimatePtDialog({ open, onOpenChange, pv, onUse }: {
   const pt = ptOf(scores);
   const pvValue = pvOf(pvText);
   const pd = pt === null || pvValue === null ? null : developmentProbability(pt, pvValue);
+  const { focusHandlers: openerFocus } = useOpenerFocus();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl" {...openerFocus}>
         <DialogHeader>
           <DialogTitle>Estimate Pt</DialogTitle>
           <DialogDescription>Cooper (2023), {PT_TABLE_TITLE}</DialogDescription>
         </DialogHeader>
+        <TechnicalStageCounts />
         <PtEstimate scores={scores} onScore={(key, score) => setScores({ ...scores, [key]: score })} pvText={pvText} onPvText={setPvText} />
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

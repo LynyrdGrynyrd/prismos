@@ -5,7 +5,7 @@ import { AuthPageShell } from '@/platform/auth/ui/AuthPageShell';
 import { TwoFactorForm } from '@/platform/auth/ui/TwoFactorForm';
 import { Toaster } from '@/shared/ui/sonner';
 
-export const metadata: Metadata = { title: 'Two-Factor Sign-In | PrismOS' };
+export const metadata: Metadata = { title: 'Two-Factor Sign-In | Pippin' };
 
 export default function TwoFactorPage() {
   if (!isAuthEnabled()) notFound();

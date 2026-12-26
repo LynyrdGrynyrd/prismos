@@ -1,12 +1,12 @@
 /**
- * PRISM weight recalibration — PrismOS-original feedback-loop analysis.
+ * PRISM weight recalibration — Pippin-original feedback-loop analysis.
  *
- * IMPORTANT: This is a PrismOS-original synthesis. Cooper has NOT published
+ * IMPORTANT: This is a Pippin-original synthesis. Cooper has NOT published
  * a weight-recalibration formula. The approach below is a defensible heuristic
  * derived from the principle that a PRISM criterion's weight should reflect
  * how predictive it is of actual post-launch outcomes — but the specific
  * numeric bucketing thresholds, the floor and the adjustment factor are
- * PrismOS UX choices, not Cooper-published parameters.
+ * Pippin UX choices, not Cooper-published parameters.
  *
  * Surfaced in the UI as informational suggestions. NEVER auto-applied — the
  * user reviews the suggestion and decides. See `modules/prism/ui/PrismRecalibrationTab.tsx`.
@@ -16,7 +16,7 @@
  *      in: an Initial review resolves nothing) AND a complete current PRISM evaluation.
  *   2. Bucket by criterion mainScore: high = score ≥ 7, low = score ≤ 4.
  *      (Mid-range 4-7 is excluded from the comparison so the signal is
- *      cleaner. This is a PrismOS UX choice.)
+ *      cleaner. This is a Pippin UX choice.)
  *   3. Only with at least MIN_BUCKET projects in each bucket: predictive accuracy =
  *      highHitRate − lowHitRate, range [-1, 1]. Below that a difference is noise: at 10 a
  *      bucket its 95% interval is still about ±0.44.
@@ -33,17 +33,17 @@ import { PRISM_CRITERIA } from './prism-criteria';
 import { currentEvaluation, isPrismComplete } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
 
-/** PrismOS UX choice (not Cooper-published). High-score bucket cutoff. See file header. */
+/** Pippin UX choice (not Cooper-published). High-score bucket cutoff. See file header. */
 export const HIGH_SCORE_THRESHOLD = 7;
-/** PrismOS UX choice (not Cooper-published). Low-score bucket cutoff. See file header. */
+/** Pippin UX choice (not Cooper-published). Low-score bucket cutoff. See file header. */
 export const LOW_SCORE_THRESHOLD = 4;
-/** PrismOS UX choice (not Cooper-published). Conservative smoothing on per-criterion weight delta. See file header. */
+/** Pippin UX choice (not Cooper-published). Conservative smoothing on per-criterion weight delta. See file header. */
 export const ADJUSTMENT_FACTOR = 0.5;
-/** PrismOS UX choice. Floor on each raw suggestion, before the set is scaled to 10, so noisy data cannot zero a criterion. */
+/** Pippin UX choice. Floor on each raw suggestion, before the set is scaled to 10, so noisy data cannot zero a criterion. */
 const WEIGHT_MIN = 0.1;
-/** PrismOS UX choice. Ceiling on each raw suggestion, before the set is scaled to 10. */
+/** Pippin UX choice. Ceiling on each raw suggestion, before the set is scaled to 10. */
 const WEIGHT_MAX = 5.0;
-/** PrismOS UX choice. Projects each bucket needs before a criterion gets a difference or a suggestion. */
+/** Pippin UX choice. Projects each bucket needs before a criterion gets a difference or a suggestion. */
 export const MIN_BUCKET = 10;
 /** Cooper's PRISM weights sum to 10.0; suggestions are scaled to the same total. */
 export const WEIGHT_TOTAL = 10;

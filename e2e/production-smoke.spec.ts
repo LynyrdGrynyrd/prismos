@@ -95,7 +95,7 @@ test.describe('Production smoke', () => {
 
   test('the share card has an absolute URL and no large image', async ({ page }) => {
     await page.goto('/');
-    // A deployment sets PRISMOS_SITE_URL; unset, the card points at http://localhost:3000.
+    // A deployment sets PIPPIN_SITE_URL; unset, the card points at http://localhost:3000.
     const pattern = process.env.PLAYWRIGHT_BASE_URL ? /^https:\/\/[^/]+\/?$/ : /^https?:\/\/[^/]+\/?$/;
     expect(await page.locator('meta[property="og:url"]').getAttribute('content')).toMatch(pattern);
     expect(await page.locator('meta[name="twitter:card"]').getAttribute('content')).toBe('summary');

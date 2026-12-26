@@ -15,7 +15,7 @@ describe('CopyErrorDetails', () => {
     copyToClipboard.mockResolvedValue(true);
     render(<CopyErrorDetails error={new Error('boom')} />);
     await userEvent.click(screen.getByRole('button', { name: 'Copy details' }));
-    expect(copyToClipboard.mock.calls[0]?.[0]).toMatch(/^PrismOS \d+\.\d+\.\d+\n[\s\S]*Error: boom/);
+    expect(copyToClipboard.mock.calls[0]?.[0]).toMatch(/^Pippin \d+\.\d+\.\d+\n[\s\S]*Error: boom/);
     expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
     expect(fetched).not.toHaveBeenCalled();
     fetched.mockRestore();

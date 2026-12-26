@@ -375,7 +375,7 @@ test.describe('DB mode', () => {
     // Someone else renames it after this page loaded it.
     const renamed = { ...(await stored()), name: 'E2E Renamed Film', updatedAt: new Date().toISOString() };
     expect(
-      (await context.request.patch('/api/dal/projects/e2e-decision', { data: renamed, headers: { 'x-prismos-base-version': project.updatedAt } })).status(),
+      (await context.request.patch('/api/dal/projects/e2e-decision', { data: renamed, headers: { 'x-base-version': project.updatedAt } })).status(),
     ).toBe(200);
 
     await kill();
@@ -580,7 +580,7 @@ test.describe('DB mode', () => {
     const annStores = async (change: (project: Stored) => Partial<Stored>) => {
       const project = await stored();
       const data = { ...project, ...change(project), updatedAt: new Date().toISOString() };
-      expect((await ann.request.patch(url, { data, headers: { 'x-prismos-base-version': project.updatedAt } })).status()).toBe(200);
+      expect((await ann.request.patch(url, { data, headers: { 'x-base-version': project.updatedAt } })).status()).toBe(200);
     };
     const [first] = await (await ann.request.get('/api/dal/projects')).json();
     const { killedAt: _killedAt, killReason: _killReason, ...rest } = first;
@@ -739,6 +739,57 @@ test.describe('DB mode', () => {
     expect((await program.post('/api/mcp', { data: {} })).status()).toBe(401);
     await program.dispose();
     await context.close();
+  });
+
+  test("an agent adds a risk with a director's token, it shows on a colleague's open page, and Undo takes it out there too", async ({ browser, playwright, baseURL }) => {
+    if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
+    const contexts = await Promise.all([ownerSession, evaluatorSession].map((storageState) => browser.newContext({ storageState })));
+    const [director, colleague] = await Promise.all(contexts.map((context) => context.newPage()));
+    if (!director || !colleague) throw new Error('no pages');
+    const [first] = await (await director.request.get('/api/dal/projects')).json();
+    expect((await director.request.post('/api/dal/projects', { data: { ...first, id: 'e2e-agent', name: 'E2E Agent Film', risks: [] } })).status()).toBe(201);
+
+    await director.goto('/settings');
+    await director.getByRole('tab', { name: 'API', exact: true }).click();
+    await director.getByLabel('Name', { exact: true }).fill('E2E agent');
+    await director.getByRole('radio', { name: 'Read and change' }).click();
+    await director.getByRole('button', { name: 'Create token' }).click();
+    const token = await director.getByLabel(/^Token for E2E agent/).inputValue();
+    await expect(director.getByRole('row', { name: /^E2E agent/ })).toContainText('Read and change');
+    await expect(director.getByRole('region', { name: 'Changed by agents' })).toHaveCount(0);
+
+    await colleague.goto('/pipeline/e2e-agent');
+    await expect(colleague.getByRole('heading', { level: 1, name: 'E2E Agent Film' })).toBeVisible();
+    const program = await playwright.request.newContext({ baseURL: baseURL!, extraHTTPHeaders: { authorization: `Bearer ${token}`, accept: 'application/json, text/event-stream' } });
+    const risk = { project: 'E2E Agent Film', title: 'The resin supplier closes', category: 'supply', likelihood: 'medium', impact: 'high' };
+    const addRisk = async () => (await program.post('/api/mcp', { data: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'add_risk', arguments: risk } } })).text();
+    expect(await addRisk()).toContain('"repeated":false');
+    expect(await addRisk()).toContain('"repeated":true');
+
+    // The colleague's page takes it in without a reload; an evaluator gets no Undo.
+    const added = colleague.getByRole('listitem').filter({ hasText: 'Added through E2E agent' });
+    await expect.poll(async () => (await look(colleague), added.count())).toBe(1);
+    const theirs = colleague.getByRole('region', { name: 'Changed by agents' });
+    await expect(theirs).toContainText('E2E agent, for E2E Owner');
+    await expect(theirs.getByRole('button')).toHaveCount(0);
+
+    await director.goto('/pipeline/e2e-agent');
+    const list = director.getByRole('region', { name: 'Changed by agents' });
+    await list.getByRole('button', { name: 'Undo: Added the risk “The resin supplier closes”' }).click();
+    await expect(list).toContainText('Undone by E2E Owner');
+    await expect(director.getByText('Added through E2E agent')).toHaveCount(0);
+    await expect.poll(async () => (await look(colleague), added.count())).toBe(0);
+    await expect(theirs).toContainText('Undone by E2E Owner');
+
+    // A page keeps to the gates; the server holds any other program with a session to them too.
+    const stored = await (await director.request.get('/api/dal/projects/e2e-agent')).json();
+    const [stage, gateNumber] = stored.stage === 'discovery' ? ['development', 3] : ['discovery', 1];
+    const jump = await director.request.patch('/api/dal/projects/e2e-agent', { data: { ...stored, stage, gateNumber, updatedAt: new Date().toISOString() }, headers: { 'x-base-version': stored.updatedAt } });
+    expect([jump.status(), await jump.json()]).toEqual([400, { error: 'Moving to that stage takes a gate decision.' }]);
+
+    expect((await director.request.delete('/api/dal/projects/e2e-agent')).status()).toBe(200);
+    await program.dispose();
+    await Promise.all(contexts.map((context) => context.close()));
   });
 
   test("a director changes a member's role, then removes them, and their session ends", async ({ browser }) => {

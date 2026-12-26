@@ -71,7 +71,7 @@ vi.mock('@/composition/store', () => {
 // Mock import-export to avoid file system issues in tests
 vi.mock('@/composition/data/import-export', () => ({
   exportToJson: vi.fn(() => '{}'),
-  importFromJson: vi.fn(() => ({ error: 'it is not a PrismOS export.' })),
+  importFromJson: vi.fn(() => ({ error: 'it is not a Pippin export.' })),
 }));
 
 vi.mock('@/modules/projects/model/project-csv', () => ({
@@ -197,7 +197,7 @@ describe('SettingsTabs', () => {
   it.each([
     ['Data Management', ['Export', 'Import', 'Demo Data', 'Danger Zone']],
     ['Display', ['Theme']],
-    ['About', ['About PrismOS']],
+    ['About', ['About Pippin']],
   ])('gives the %s tab a heading per section', async (tab, headings) => {
     const user = userEvent.setup();
     render(<SettingsTabs />);

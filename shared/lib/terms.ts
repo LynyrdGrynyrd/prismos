@@ -17,6 +17,7 @@ export const TERMS = {
   VBS: "Value-Based Scorecard: Cooper and Sommer's ten items on strategy, reward and the odds of winning, scored out of 100.",
   LCA: "Life cycle assessment: a study of a product's effects on the environment from raw material to disposal.",
   'Red flag': 'A project raised for attention between two gates because its plan no longer holds.',
+  Premortem: 'A meeting that supposes the project has already failed, where each person writes down why before anyone speaks.',
   Incremental: 'A modification, a cost reduction or a line extension of a product you already sell.',
   Adjacent: 'A product line that is new to your company, in a market or a technology close to what you know.',
   Transformational: 'A product that takes your company into a new market with a new technology.',

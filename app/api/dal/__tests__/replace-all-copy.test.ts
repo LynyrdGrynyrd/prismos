@@ -24,7 +24,7 @@ it('copies the database before all of it is replaced', async () => {
   expect((await call(POST, 'POST', 'replace-all', { body })).status).toBe(200);
 
   expect(await dal.projects.list()).toEqual([]);
-  const backups = path.join(path.dirname((process.env.PRISMOS_DB ?? '').replace('file:', '')), 'backups');
+  const backups = path.join(path.dirname((process.env.PIPPIN_DB ?? '').replace('file:', '')), 'backups');
   const names = existsSync(backups) ? readdirSync(backups) : [];
   expect(names).toEqual([expect.stringMatching(/^before-replace-\d{4}-.*\.db$/)]);
   const copy = createClient({ url: `file:${path.join(backups, names[0] ?? '')}` });

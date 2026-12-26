@@ -36,7 +36,7 @@ async function addMember(role: 'director' | 'evaluator' | 'viewer' = 'evaluator'
   const { createInvite } = await import('../invites');
   const email = `member-${(n += 1)}@example.test`;
   const { token } = await createInvite(db, role, null);
-  const { user } = await auth.api.signUpEmail({ body: { name: email, email, password: OLD }, headers: new Headers({ 'x-prismos-invite': token }) });
+  const { user } = await auth.api.signUpEmail({ body: { name: email, email, password: OLD }, headers: new Headers({ 'x-invite': token }) });
   return { id: user.id, email };
 }
 async function link(actorId: string | null, id: string, now?: number) {
@@ -49,11 +49,11 @@ let director: { id: string; email: string };
 let member: { id: string; email: string };
 
 beforeAll(async () => {
-  vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'auth.db')}`);
+  vi.stubEnv('PIPPIN_DB', `file:${path.join(dir, 'auth.db')}`);
   vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
   vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
-  vi.stubEnv('PRISMOS_OWNER_EMAIL', 'owner@example.test');
-  vi.stubEnv('PRISMOS_TRUSTED_IP_HEADER', 'x-forwarded-for');
+  vi.stubEnv('PIPPIN_OWNER_EMAIL', 'owner@example.test');
+  vi.stubEnv('PIPPIN_TRUSTED_IP_HEADER', 'x-forwarded-for');
   const { runMigrations } = await import('@/db/migrate');
   await runMigrations();
   auth = (await import('../auth')).auth!;

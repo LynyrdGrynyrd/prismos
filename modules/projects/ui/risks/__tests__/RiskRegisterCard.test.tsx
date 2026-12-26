@@ -4,7 +4,7 @@ import { axe } from 'vitest-axe';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
-import type { PrismProject, ProjectRisk } from '@/modules/projects/model';
+import type { PrismProject, ProjectAssumption, ProjectRisk } from '@/modules/projects/model';
 import { applyPatch } from '@/shared/lib/patch';
 import { RiskRegisterCard } from '../RiskRegisterCard';
 
@@ -63,6 +63,18 @@ describe('RiskRegisterCard', () => {
     expect(items[2]).toHaveTextContent(/^Closed.*Pilot line unavailable/);
   });
 
+  it('says which risk an agent added, and an edit of it still says so', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    useStore.setState({ prismProjects: [project([{ ...RISKS[0]!, agent: 'Claude' }])] });
+    render(<RiskRegisterCard projectId="proj-1" />);
+    expect(screen.getByRole('listitem')).toHaveTextContent('Impact Low · Added through Claude');
+
+    await user.click(screen.getByRole('button', { name: `Edit ${RISKS[0]!.title}` }));
+    await user.type(screen.getByRole('textbox', { name: 'Owner' }), 'Sam');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(savedRisks()).toEqual([{ ...RISKS[0]!, agent: 'Claude', owner: 'Sam' }]));
+  });
+
   it('marks a review date that has come as due', () => {
     render(<RiskRegisterCard projectId="proj-1" />);
     expect(screen.getByText('Review due Dec 10, 2026')).toBeInTheDocument();
@@ -76,8 +88,8 @@ describe('RiskRegisterCard', () => {
     expect(screen.getByText('Review Dec 17, 2026')).toBeInTheDocument();
   });
 
-  it('says so when the register is empty', () => {
-    useStore.setState({ prismProjects: [project()] });
+  it('says so when the register is empty, to someone who cannot add to it', () => {
+    useStore.setState({ prismProjects: [project()], viewerRole: 'viewer' });
     render(<RiskRegisterCard projectId="proj-1" />);
     expect(screen.getByText('None recorded')).toBeInTheDocument();
   });
@@ -219,5 +231,128 @@ describe('RiskRegisterCard', () => {
     vi.useRealTimers();
     const { container } = render(<RiskRegisterCard projectId="proj-1" />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  describe('assumptions', () => {
+    const PRICE: ProjectAssumption = { id: 'price', text: 'Converters pay the premium', test: 'Price interviews', owner: 'Priya', gate: 4, createdAt: CREATED };
+    const YIELD: ProjectAssumption = { id: 'yield', text: 'The pilot line holds its yield', gate: 5, createdAt: CREATED };
+    const PERMIT: ProjectAssumption = { id: 'permit', text: 'No new air permit', gate: 3, result: { held: true, note: 'Confirmed in writing', at: CREATED }, createdAt: CREATED };
+    const savedAssumptions = () => (update().mock.calls.at(-1)![1] as Pick<PrismProject, 'assumptions'>).assumptions;
+    const user = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+
+    /** In Development, full process: Gates 4 and 5 are ahead. */
+    const show = (change: Partial<PrismProject> = {}) => {
+      useStore.setState({ prismProjects: [{ ...project(), stage: 'development', gateNumber: 3, ...change }] });
+      return render(<RiskRegisterCard projectId="proj-1" />);
+    };
+
+    it('take one line of the page with the risks when there are neither', () => {
+      const { container } = show();
+      expect(screen.queryByText('None recorded')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Add assumption' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
+      expect(container.querySelector('.hidden')).not.toBeNull();
+    });
+
+    it('list the untested by gate, and fold the settled into a line', () => {
+      show({ assumptions: [YIELD, PERMIT, PRICE] });
+      const untested = within(screen.getByRole('list', { name: 'Untested assumptions' })).getAllByRole('listitem');
+      expect(untested.map((item) => item.textContent)).toEqual([
+        'UntestedConverters pay the premiumSettleEditRemoveBy Gate 4 · Price interviews · Priya',
+        'UntestedThe pilot line holds its yieldSettleEditRemoveBy Gate 5',
+      ]);
+      expect(screen.getByText('1 settled')).toBeInTheDocument();
+      // A list with nothing in it has no heading.
+      expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Assumptions']);
+    });
+
+    it('are added for the next gate unless another ahead is picked', async () => {
+      const typing = user();
+      show({ risks: RISKS });
+      await typing.click(screen.getByRole('button', { name: 'Add assumption' }));
+      const form = screen.getByRole('form', { name: 'Add assumption' });
+      await typing.click(within(form).getByRole('button', { name: 'Add assumption' }));
+      expect(await within(form).findByText('Enter what must be true')).toBeInTheDocument();
+      await typing.type(within(form).getByRole('textbox', { name: 'Must be true' }), 'Converters pay the premium');
+      expect(within(form).getByRole('combobox', { name: 'Tested by' })).toHaveTextContent('Gate 4');
+      await typing.click(within(form).getByRole('combobox', { name: 'Tested by' }));
+      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Gate 4', 'Gate 5']);
+      await typing.click(screen.getByRole('option', { name: 'Gate 5' }));
+      await typing.click(within(form).getByRole('button', { name: 'Add assumption' }));
+
+      await waitFor(() => expect(savedAssumptions()).toEqual([{ id: expect.any(String), text: 'Converters pay the premium', gate: 5, createdAt: expect.any(String) }]));
+      // The risks are not part of it.
+      expect(update().mock.lastCall![1]).not.toHaveProperty('risks');
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Add assumption' })).toHaveFocus());
+    });
+
+    it('are settled with an answer and what the test showed, and leave the open list', async () => {
+      const typing = user();
+      show({ assumptions: [PRICE, YIELD] });
+      update().mockImplementation((_id: string, patch: Partial<PrismProject>) => useStore.setState({ prismProjects: [{ ...useStore.getState().prismProjects[0]!, ...patch }] }));
+      await typing.click(screen.getByRole('button', { name: 'Settle Converters pay the premium' }));
+      await typing.click(screen.getByRole('button', { name: 'Save' }));
+      expect(screen.getByRole('group', { name: 'Answer' })).toHaveAccessibleDescription('Pick an answer');
+      expect(update()).not.toHaveBeenCalled();
+      await typing.click(screen.getByRole('button', { name: 'Proved wrong' }));
+      await typing.type(screen.getByLabelText('What the test showed'), '1 of 5 would');
+      await typing.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(savedAssumptions()).toEqual([{ ...PRICE, result: { held: false, note: '1 of 5 would', at: expect.any(String) } }, YIELD]));
+      await waitFor(() => expect(within(screen.getByRole('list', { name: 'Untested assumptions' })).getAllByRole('listitem')).toHaveLength(1));
+      expect(screen.getByText('1 settled, 1 proved wrong')).toHaveFocus();
+    });
+
+    it('can have an answer changed or taken back', async () => {
+      const typing = user();
+      show({ assumptions: [PERMIT] });
+      await typing.click(screen.getByText('1 settled'));
+      await typing.click(screen.getByRole('button', { name: 'Edit No new air permit' }));
+      expect(screen.getByRole('button', { name: 'Held up' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByLabelText('What the test showed')).toHaveValue('Confirmed in writing');
+      await typing.click(screen.getByRole('button', { name: 'Clear answer' }));
+      const { result: _result, ...untested } = PERMIT;
+      await waitFor(() => expect(savedAssumptions()).toEqual([untested]));
+    });
+
+    it('get their focus back from a form that is cancelled, and from a remove', async () => {
+      const typing = user();
+      show({ assumptions: [PRICE] });
+      await typing.click(screen.getByRole('button', { name: 'Edit Converters pay the premium' }));
+      await typing.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(screen.getByRole('button', { name: 'Edit Converters pay the premium' })).toHaveFocus();
+      await typing.click(screen.getByRole('button', { name: 'Remove Converters pay the premium' }));
+      await typing.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
+      expect(savedAssumptions()).toEqual([]);
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Add assumption' })).toHaveFocus());
+    });
+
+    it('keep an open form, and what was typed in it, while the others wait', async () => {
+      const typing = user();
+      show({ assumptions: [PRICE, YIELD], risks: RISKS });
+      await typing.click(screen.getByRole('button', { name: 'Settle Converters pay the premium' }));
+      await typing.type(screen.getByLabelText('What the test showed'), '1 of 5 would');
+      await typing.click(screen.getByRole('button', { name: 'Settle The pilot line holds its yield' }));
+      expect(screen.getByLabelText('What the test showed')).toHaveValue('1 of 5 would');
+
+      const [first, second] = screen.getAllByRole('button', { name: /^Edit .*/ }).filter((button) => within(screen.getByRole('list', { name: 'Risks' })).queryAllByRole('button').includes(button));
+      await typing.click(first!);
+      expect(second).toBeDisabled();
+    });
+
+    it('take no new one once no gate is ahead to test it', () => {
+      show({ stage: 'launch', gateNumber: 5, assumptions: [PRICE] });
+      expect(screen.queryByRole('button', { name: 'Add assumption' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Settle Converters pay the premium' })).toBeInTheDocument();
+    });
+
+    it('show without controls to a viewer, and have no axe violations', async () => {
+      useStore.setState({ viewerRole: 'viewer' });
+      const { container } = show({ assumptions: [PRICE, PERMIT] });
+      expect(screen.getByText('Converters pay the premium')).toBeInTheDocument();
+      expect(screen.queryByRole('button')).toBeNull();
+      vi.useRealTimers();
+      expect(await axe(container)).toHaveNoViolations();
+    });
   });
 });

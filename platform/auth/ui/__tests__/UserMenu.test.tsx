@@ -33,7 +33,7 @@ vi.mock('@/platform/auth/auth-client', () => ({
 }));
 
 vi.mock('@/platform/storage/client-storage', () => ({
-  clearSharedPrismosData: mockClearSharedData,
+  clearSharedData: mockClearSharedData,
 }));
 
 

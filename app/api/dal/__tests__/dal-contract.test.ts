@@ -286,6 +286,17 @@ const fullProject: PrismProject = {
       ],
     },
   ],
+  assumptions: [
+    {
+      id: 'assumption-1',
+      text: 'Converters pay the premium',
+      test: 'Price interviews with 5 converters',
+      owner: 'Sales lead',
+      gate: 4,
+      result: { held: false, note: '1 of 5 would', at: '2026-04-20T00:00:00.000Z' },
+      createdAt: '2026-02-01T00:00:00.000Z',
+    },
+  ],
   risks: [
     {
       id: 'risk-1',
@@ -297,6 +308,7 @@ const fullProject: PrismProject = {
       mitigation: 'Qualify a second grade in Q2',
       reviewDate: '2026-04-15',
       status: 'open',
+      agent: 'Claude',
       createdAt: '2026-02-01T00:00:00.000Z',
     },
   ],
@@ -314,6 +326,7 @@ const fullIdea: IdeaModel = {
   title: 'Low-haze recycled film',
   description: 'A recycled-content grade at virgin clarity',
   submittedBy: 'Lee Park',
+  agent: 'Claude',
   submittedAt: '2026-04-01T08:00:00.000Z',
   status: 'declined',
   score: 7.5,
@@ -415,7 +428,7 @@ function normalizePortfolio(portfolio: Portfolio | null) {
   };
 }
 
-const dbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'prismos-dal-contract-'));
+const dbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pippin-dal-contract-'));
 afterAll(() => fs.rmSync(dbDir, { recursive: true, force: true }));
 
 /**

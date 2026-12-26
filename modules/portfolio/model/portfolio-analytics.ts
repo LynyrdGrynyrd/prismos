@@ -1,5 +1,5 @@
 /**
- * PrismOS Portfolio Analytics — pure functions for portfolio-level analysis.
+ * Pippin Portfolio Analytics — pure functions for portfolio-level analysis.
  *
  * All functions are pure: no side effects, no React/Zustand/repo imports.
  * Empty arrays return zeroed results, never throw.
@@ -7,8 +7,8 @@
  *
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
  * @see Cooper, R.G., Edgett, S.J., Kleinschmidt, E.J. (2001). "Portfolio Management for New Products." Basic Books, 2nd ed.
- * Note: PrismOS-original UX heuristics (e.g., risk-tone bands, KPI cut-offs)
- * are flagged inline as "PrismOS interpretation" and should not be attributed to Cooper.
+ * Note: Pippin-original UX heuristics (e.g., risk-tone bands, KPI cut-offs)
+ * are flagged inline as "Pippin interpretation" and should not be attributed to Cooper.
  */
 
 import type { EndMarket, PrismProject } from '@/modules/projects/model';
@@ -59,7 +59,7 @@ export function rankByProductivityIndex(projects: PrismProject[]): {
  * Only reviews with a snapshot whose ECV is not null are included. Results are
  * sorted by gate number ascending (earliest gate first).
  *
- * Note: PrismOS visualization concept. Cooper has not published a "Dynamic ECV"
+ * Note: Pippin visualization concept. Cooper has not published a "Dynamic ECV"
  * paper; the underlying ECV-per-gate snapshot pattern is implied by the
  * gate-specific ECV formulas (see Cooper 2023 PDMA).
  *
@@ -138,7 +138,7 @@ export function generateBubbleChartData(
 
 /**
  * The line between low and high reward on the risk-reward diagram: the median of the projects on it,
- * never below $0; null for fewer than two, which have nothing to compare. A PrismOS convention:
+ * never below $0; null for fewer than two, which have nothing to compare. A Pippin convention:
  * Cooper's diagram names the quadrants but prints no boundary.
  */
 export function rewardLine(rewards: readonly number[]): number | null {
@@ -176,7 +176,7 @@ export function quadrantOf({ x: ps, y: reward, ecv }: { x: number; y: number; ec
  *   totalPipelineValue — sum of ECV across open projects
  *   avgPs              — mean Ps (%) across active product projects (not AI adoption) with a complete (7 of 7) PRISM evaluation; null when none
  *   scoredProjects     — how many projects that mean rests on
- *   lowPsCount         — of those, Ps < 40 (i.e. < 40%) — PrismOS UX threshold, not Cooper-published
+ *   lowPsCount         — of those, Ps < 40 (i.e. < 40%) — Pippin UX threshold, not Cooper-published
  *   valuedProjects     — the open projects with an ECV, which totalPipelineValue adds
  *   unranked           — of those, how many the ranking refuses (`noRank`: chances nobody entered, a stage over its estimate, person-days) and what they add
  *   redFlags, onHold   — open projects with that status

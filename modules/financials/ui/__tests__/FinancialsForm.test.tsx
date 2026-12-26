@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
+import { MATERIALS_SET } from '@/composition/demo/materials-set';
+import { useStore } from '@/composition/store';
 import { FinancialsForm } from '../FinancialsForm';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
 
@@ -28,6 +31,8 @@ const baseFinancials: ProjectFinancials = {
   ecv: 0,
 };
 
+const projectWith = (financials: ProjectFinancials) => ({ gateNumber: 3, stage: 'development' as const, trackType: 'commercial' as const, financials });
+
 /** The form over financials that take each edit, as the store does. */
 function renderForm(overrides: Partial<ProjectFinancials> = {}) {
   const onUpdate = vi.fn();
@@ -35,12 +40,13 @@ function renderForm(overrides: Partial<ProjectFinancials> = {}) {
     const [financials, setFinancials] = useState<ProjectFinancials>({ ...baseFinancials, ...overrides });
     return (
       <FinancialsForm
-        financials={financials}
+        project={projectWith(financials)}
         gate={3}
         onUpdate={(patch) => {
           onUpdate(patch);
           setFinancials((current) => ({ ...current, ...patch }));
         }}
+        onUpdateStored={vi.fn()}
         onEditCashFlows={vi.fn()}
       />
     );
@@ -123,13 +129,13 @@ describe('FinancialsForm', () => {
   // The save of one field comes back as new financials while the next field is being typed.
   it('keeps a field being typed when new financials come in', async () => {
     const user = userEvent.setup();
-    const props = { gate: 3, onUpdate: vi.fn(), onEditCashFlows: vi.fn() };
-    const { rerender } = render(<FinancialsForm financials={baseFinancials} {...props} />);
+    const props = { gate: 3, onUpdate: vi.fn(), onUpdateStored: vi.fn(), onEditCashFlows: vi.fn() };
+    const { rerender } = render(<FinancialsForm project={projectWith(baseFinancials)} {...props} />);
     const devCost = screen.getByLabelText('Development estimate (D, $)');
     await user.clear(devCost);
     await user.type(devCost, '2,000,000');
 
-    rerender(<FinancialsForm financials={{ ...baseFinancials, commercializationCost: 750000 }} {...props} />);
+    rerender(<FinancialsForm project={projectWith({ ...baseFinancials, commercializationCost: 750000 })} {...props} />);
 
     expect(devCost).toHaveValue('2,000,000');
     expect(screen.getByLabelText('Launch estimate (C, $)')).toHaveValue('750,000');
@@ -173,16 +179,16 @@ describe('FinancialsForm', () => {
 
   it('takes a later stored value into a field that was edited and saved', async () => {
     const user = userEvent.setup();
-    const props = { gate: 3, onUpdate: vi.fn(), onEditCashFlows: vi.fn() };
-    const { rerender } = render(<FinancialsForm financials={baseFinancials} {...props} />);
+    const props = { gate: 3, onUpdate: vi.fn(), onUpdateStored: vi.fn(), onEditCashFlows: vi.fn() };
+    const { rerender } = render(<FinancialsForm project={projectWith(baseFinancials)} {...props} />);
     const pd = screen.getByLabelText('Pd (development success, %)');
     await user.clear(pd);
     await user.type(pd, '50');
     await user.tab();
     expect(props.onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ probabilityDevelopmentSuccess: 0.5 }));
 
-    rerender(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.5 }} {...props} />);
-    rerender(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.3 }} {...props} />);
+    rerender(<FinancialsForm project={projectWith({ ...baseFinancials, probabilityDevelopmentSuccess: 0.5 })} {...props} />);
+    rerender(<FinancialsForm project={projectWith({ ...baseFinancials, probabilityDevelopmentSuccess: 0.3 })} {...props} />);
 
     expect(pd).toHaveValue(30);
   });
@@ -358,6 +364,17 @@ describe('FinancialsForm', () => {
       );
     });
 
+    it.each(['Estimate Pc', 'Estimate Pt'])('%s hands focus back to its button', async (name) => {
+      const user = userEvent.setup();
+      renderForm();
+
+      await user.click(screen.getByRole('button', { name }));
+      expect(screen.getByRole('dialog', { name })).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+
+      await waitFor(() => expect(screen.getByRole('button', { name })).toHaveFocus());
+    });
+
     it("lists each Table 1 level's printed bullets", async () => {
       const user = userEvent.setup();
       renderForm();
@@ -366,6 +383,26 @@ describe('FinancialsForm', () => {
       const dialog = screen.getByRole('dialog', { name: 'Estimate Pc' });
       expect(within(dialog).getAllByRole('listitem')).toHaveLength(21);
       expect(within(dialog).getByText('We have little/no market knowledge here')).toBeInTheDocument();
+    });
+
+    it('shows how this portfolio fared in Development and Testing above Table 2, once a project has finished one', async () => {
+      const user = userEvent.setup();
+      const { projects, gateReviews } = MATERIALS_SET;
+      useStore.setState({ isHydrated: true, isGateReviewsHydrated: true, isPostLaunchReviewsHydrated: true, prismProjects: [], gateReviews: [], postLaunchReviews: [] });
+      renderForm();
+      await user.click(screen.getByRole('button', { name: 'Estimate Pt' }));
+      const dialog = screen.getByRole('dialog', { name: 'Estimate Pt' });
+      expect(within(dialog).queryByText('This portfolio')).toBeNull();
+
+      act(() => useStore.setState({ prismProjects: projects, gateReviews }));
+      const counts = within(dialog).getByRole('group', { name: 'This portfolio' });
+      // Business Case has finished projects too, but Pt says nothing about it.
+      expect(within(counts).getAllByRole('term').map((term) => [term.textContent, term.nextElementSibling?.textContent])).toEqual([
+        ['Development', '4 went in: 2 got through, 2 still in it'],
+        ['Testing', '2 went in: 1 got through, 1 still in it'],
+      ]);
+      expect(counts.compareDocumentPosition(within(dialog).getByRole('toolbar', { name: 'Technical "Gap"' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(await axe(dialog)).toHaveNoViolations();
     });
 
     it('says Pv must be at least Pt, and uses nothing until it is', async () => {

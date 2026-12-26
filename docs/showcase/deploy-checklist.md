@@ -4,7 +4,7 @@ The demo is the localStorage build on Netlify, with no auth and no database. Tic
 
 ## 1. Build
 
-- [ ] No auth or database variables: `env | grep -E '^(PRISMOS_DB|NEXT_PUBLIC_AUTH_ENABLED|BETTER_AUTH_)'` prints nothing.
+- [ ] No auth or database variables: `env | grep -E '^(PIPPIN_DB|NEXT_PUBLIC_AUTH_ENABLED|BETTER_AUTH_)'` prints nothing.
 - [ ] `npm ci && npm run verify` passes.
 - [ ] `npm run test:e2e` passes. It builds the app and serves it with `npm start`.
 
@@ -13,13 +13,13 @@ The demo is the localStorage build on Netlify, with no auth and no database. Tic
 Start a local production build, then set `BASE`:
 
 ```bash
-npm run build && PORT=3000 PRISMOS_SITE_URL=http://localhost:3000 npm start
+npm run build && PORT=3000 PIPPIN_SITE_URL=http://localhost:3000 npm start
 BASE=http://localhost:3000
 ```
 
 | Done | Check (pre-launch finding, roadmap item) | Command | Expect |
 |-|-|-|-|
-| [ ] | Auth is on only for `true`; `.env.example` keeps auth and database lines commented (F4, X-10) | `grep -c "=== 'true'" platform/runtime/auth-flag.ts; grep -cE '^(PRISMOS_DB\|NEXT_PUBLIC_AUTH_ENABLED)=' .env.example` | `1`, then `0` |
+| [ ] | Auth is on only for `true`; `.env.example` keeps auth and database lines commented (F4, X-10) | `grep -c "=== 'true'" platform/runtime/auth-flag.ts; grep -cE '^(PIPPIN_DB\|NEXT_PUBLIC_AUTH_ENABLED)=' .env.example` | `1`, then `0` |
 | [ ] | HSTS, no `X-Powered-By`, no echoed nonce (F5, X-10) | `curl -sI $BASE/dashboard \| grep -iE '^(strict-transport-security\|x-powered-by\|x-nonce):'` | only `strict-transport-security: max-age=63072000; includeSubDomains` (on Netlify: its own `max-age=31536000; includeSubDomains; preload`) |
 | [ ] | Zod runs jitless, so the CSP sees no eval (F6, X-10) | `grep -c 'jitless: true' shared/lib/zod.ts` | `1`; `e2e/production-smoke.spec.ts` passed in step 1 |
 | [ ] | Auth pages answer 404 (F7, X-10) | `for p in sign-in sign-up auth/mfa-setup; do curl -s -o /dev/null -w "$p %{http_code}\n" $BASE/$p; done` | three `404` |
@@ -28,7 +28,7 @@ BASE=http://localhost:3000
 | [ ] | sharp and libvips left out of the output, licences logged (F10, X-11) | `find .next/standalone -path '*@img*' -o -path '*node_modules/sharp*' \| wc -l; grep -cE 'sharp\|caniuse-lite' docs/architecture/dependency-audit.md` | `0`, then `2` |
 | [ ] | The data-in-browser notice (F12, X-08) | `grep -c 'Your data stays in this browser' composition/data/ui/DemoDataBanner.tsx` | `1`; `e2e/first-visit.spec.ts` passed in step 1 |
 | [ ] | Clear All removes the reviewer name (F13, X-08) | `npx vitest run composition/data/__tests__/replace-all.test.ts -t 'reviewer name'` | 1 passed |
-| [ ] | No indexing, absolute share URL, plain card (F14, X-11) | `curl -s $BASE/robots.txt; curl -s $BASE/ \| grep -oE '(og:url\|twitter:card)" content="[^"]*"'` | `Disallow: /`; og:url is `PRISMOS_SITE_URL`; card `summary` |
+| [ ] | No indexing, absolute share URL, plain card (F14, X-11) | `curl -s $BASE/robots.txt; curl -s $BASE/ \| grep -oE '(og:url\|twitter:card)" content="[^"]*"'` | `Disallow: /`; og:url is `PIPPIN_SITE_URL`; card `summary` |
 | [ ] | `.observer.lock` untracked (F16, X-11) | `git ls-files .observer.lock` | nothing |
 | [ ] | Dependency advisories (F17, X-11) | `npm audit --omit=dev --audit-level=high; ls .github/dependabot.yml` | `found 0 vulnerabilities`; the file |
 | [ ] | Startup work off the first paint (PERF-2, X-12) | `e2e/first-paint.spec.ts` in step 1 | passed |
@@ -48,7 +48,7 @@ BASE=http://localhost:3000
 The owner sets up the Netlify site:
 
 - [ ] The build comes from `netlify.toml`: `npm run build` with the Next.js plugin.
-- [ ] The only environment variable is `PRISMOS_SITE_URL`: the site's URL with `https://` and no trailing slash.
+- [ ] The only environment variable is `PIPPIN_SITE_URL`: the site's URL with `https://` and no trailing slash.
 - [ ] The team has a spend cap or usage alert, so a traffic spike cannot run up a bill (F9).
 - [ ] An external uptime check calls `/api/health` and alerts unless it gets 200 with `"mode":"localStorage"` (F8).
 

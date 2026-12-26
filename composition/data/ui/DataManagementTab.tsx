@@ -46,7 +46,7 @@ function exportCsv(): void {
     toast.error(`Nothing was exported. ${problem}`);
     return;
   }
-  downloadCsv(`prismos-projects-${todayIso()}.csv`, exportProjectsToCsv(useStore.getState().prismProjects));
+  downloadCsv(`pippin-projects-${todayIso()}.csv`, exportProjectsToCsv(useStore.getState().prismProjects));
   toast.success('Projects exported as CSV');
 }
 
@@ -187,7 +187,7 @@ export function DataManagementTab() {
                   Replace All with JSON
                 </Button>
                 <Button variant="ghost" size="sm" asChild>
-                  <a href="/prismos-import-template.csv" download="prismos-import-template.csv">
+                  <a href="/pippin-import-template.csv" download="pippin-import-template.csv">
                     <Download className="mr-2 h-4 w-4" />
                     Download Template
                   </a>

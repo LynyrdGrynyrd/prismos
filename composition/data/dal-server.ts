@@ -29,10 +29,10 @@ import { scorecardCodec, scorecardRaterCodec } from './db-codec/scorecard';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
-import type { GateReviewRecord } from '@/modules/gates/model';
+import { byRecorded, type GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { IdeaModel } from '@/modules/ideas/model';
 import type { Portfolio } from '@/modules/portfolio/model';
-import type { PrismProject } from '@/modules/projects/model';
+import { editRefusal, type PrismProject } from '@/modules/projects/model';
 import type { KeyResult, Objective, ScorecardRater, ScorecardRecord } from '@/modules/strategy/model';
 
 // ---------------------------------------------------------------------------
@@ -79,6 +79,16 @@ const ROWS_PER_INSERT = 100;
 /** A write that matched no row: the record was never stored, or someone deleted it. */
 function requireRow({ rowsAffected }: ResultSet): void {
   if (rowsAffected === 0) throw new RefusedWrite(404, 'Not found');
+}
+
+/**
+ * Whether `sent` is back in the stage the project left with its latest decision: the first half of an
+ * Undo, which then deletes the decision. One already put back may still have its review on the way out.
+ */
+async function undoesDecision(dal: ServerDAL, stored: PrismProject, sent: PrismProject): Promise<boolean> {
+  const latestFirst = (await dal.gateReviews.listByProject(stored.id)).toSorted(byRecorded).reverse();
+  const last = latestFirst.find(({ before }) => before?.stage !== stored.stage);
+  return last?.before?.stage === sent.stage;
 }
 
 /**
@@ -298,7 +308,14 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
           const stored = await dal.projects.get(id);
           if (!stored) throw new RefusedWrite(404, 'Not found');
           const fresh = Date.parse(stored.updatedAt) === Date.parse(base);
-          if (scorer.mayEdit && fresh) return dal.projects.update(id, sent, base);
+          if (scorer.mayEdit && fresh) {
+            // One save can hold two edits: a change of process, then a move the new process opens no gate for.
+            const refused =
+              editRefusal(sent, stored) &&
+              editRefusal(sent, { stage: stored.stage, processVariant: sent.processVariant }, { viaGateDecision: await undoesDecision(dal, stored, sent) });
+            if (refused) throw new RefusedWrite(400, refused);
+            return dal.projects.update(id, sent, base);
+          }
           const psModel = (await dal.portfolio.get())?.settings.psModel ?? DEFAULT_PS_MODEL;
           const merged = mergeOwnScores(stored, sent, { scorer, fresh, psModel });
           if (merged !== stored) await dal.projects.update(id, merged, stored.updatedAt);
@@ -309,10 +326,25 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
       async saveTogether(writes) {
         const { projects: table, scenarioProjects, scorecards, gateReviews, postLaunchReviews } = schema;
         await db.transaction(async (tx) => {
-          const stored = await tx.select({ id: table.id, updatedAt: table.updatedAt }).from(table).where(inArray(table.id, writes.map(({ id }) => id)));
-          const versions = new Map(stored.map(({ id, updatedAt }) => [id, updatedAt]));
-          const isCurrent = ({ id, base }: ProjectWrite) => (base === null ? !versions.has(id) : versions.get(id) === Date.parse(base));
+          const { id: rowId, updatedAt, stage, processVariant } = table;
+          const rowsNow = await tx.select({ id: rowId, updatedAt, stage, processVariant }).from(table).where(inArray(rowId, writes.map(({ id }) => id)));
+          const stored = new Map(rowsNow.map((row) => [row.id, row]));
+          const isCurrent = ({ id, base }: ProjectWrite) => (base === null ? !stored.has(id) : stored.get(id)?.updatedAt === Date.parse(base));
           if (!writes.every(isCurrent)) throw new RefusedWrite(409, CHANGED);
+
+          const moved = writes.flatMap(({ id, project }) => {
+            const row = stored.get(id);
+            return project && row && (row.stage !== project.stage || row.processVariant !== project.processVariant) ? [project] : [];
+          });
+          if (moved.length > 0) {
+            const before = new Map(decodeRows(projectCodec, await tx.select().from(table).where(inArray(rowId, moved.map(({ id }) => id)))).map((project) => [project.id, project]));
+            for (const project of moved) {
+              const from = before.get(project.id);
+              const refused = from && editRefusal(project, from);
+              // An update's Undo goes back the way the update came, through stages no gate closes.
+              if (refused && editRefusal(from, project)) throw new RefusedWrite(400, refused);
+            }
+          }
 
           const removed = writes.filter(({ project }) => project === null).map(({ id }) => id);
           if (removed.length > 0) {
@@ -580,7 +612,7 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
       },
     },
 
-    /** One transaction: delete every shared row, then insert the snapshot. Users, invites and settings stay. */
+    /** One transaction: delete every shared row, and what agents changed in them, then insert the snapshot. Users, invites and settings stay. */
     async replaceAll(snapshot, _previous, readAt) {
       await db.transaction(async (tx) => {
         const dal = createDrizzleDAL(tx);
@@ -596,6 +628,8 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
         await tx.delete(schema.ideas);
         await tx.delete(schema.projects);
         await tx.delete(schema.portfolios);
+        // Its records are gone, so there is nothing to undo, and the same idea sent again is a new one.
+        await tx.delete(schema.agentChanges);
         await dal.portfolio.upsert(snapshot.portfolio);
         for (const project of snapshot.projects) await dal.projects.create(project);
         for (const idea of snapshot.ideas) await dal.ideas.create(idea);

@@ -3,7 +3,7 @@ import { CalculatorIndex } from '@/modules/methodology/ui/calculators/Calculator
 import { PageHeader } from '@/shared/components/PageHeader';
 
 export const metadata: Metadata = {
-  title: 'Calculators | PrismOS',
+  title: 'Calculators | Pippin',
   description: "Calculators for Cooper's PRISM, ECV, productivity index, NPVI and Fuzzy Pay-Off.",
 };
 

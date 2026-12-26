@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { useStore } from '@/composition/store';
 import { setDAL } from '@/composition/store/dal-provider';
-import { clearSharedPrismosData, PREVIOUS_DATA_KEY, REVIEWER_NAME_KEY, SHARED_DATA_KEYS } from '@/platform/storage/client-storage';
+import { clearSharedData, PREVIOUS_DATA_KEY, REVIEWER_NAME_KEY, SHARED_DATA_KEYS } from '@/platform/storage/client-storage';
 import { localStorageDAL, resetStorageFailuresForTests } from '../dal-client';
 import { deletePreviousData, getPreviousDataInfo, hasRoomForCopy, readPreviousData, subscribePreviousData } from '../previous-data';
 import { replaceAll } from '../replace-all';
@@ -174,7 +174,7 @@ describe('the copy in DB mode', () => {
   it('goes when the member signs out', async () => {
     await replaceAll(nothing, { replacedBy: 'a.json' });
     expect(window.sessionStorage).toHaveLength(1);
-    clearSharedPrismosData();
+    clearSharedData();
     expect(window.sessionStorage).toHaveLength(0);
   });
 
@@ -198,14 +198,22 @@ describe('the copy in DB mode', () => {
   });
 });
 
-// jsdom keeps 5,000,000 characters per site, close to the 5.2 million of a browser.
+// jsdom keeps 5,000,000 characters per site, close to the 5.2 million of a browser. Safari holds as many
+// only of plain text: half once a text has one character past U+00FF.
 describe('hasRoomForCopy', () => {
   const big = (length: number) => ({
     ...demoSnapshot(materials),
     projects: materials.projects.map((project, i) => (i ? project : { ...project, description: 'd'.repeat(length) })),
   });
 
+  /** jsdom names itself Safari's vendor, and counts characters as Chrome does. */
+  function madeBy(vendor: string): void {
+    const spy = vi.spyOn(navigator, 'vendor', 'get').mockReturnValue(vendor);
+    onTestFinished(() => spy.mockRestore());
+  }
+
   it('says whether the new data and the copy fit together, as the replace then finds', async () => {
+    madeBy('Google Inc.');
     await replaceAll(big(2_000_000));
     expect(hasRoomForCopy(big(1_500_000))).toBe(true);
     expect(hasRoomForCopy(big(3_500_000))).toBe(false);
@@ -213,5 +221,45 @@ describe('hasRoomForCopy', () => {
 
     await expect(replaceAll(big(3_500_000), { replacedBy: 'a.json' })).rejects.toThrow();
     expect(await replaceAll(big(1_500_000), { replacedBy: 'a.json' })).toBe(true);
+  });
+
+  /** Storage that holds what Safari's does: 5 MB, at 2 bytes a character in a text with one past U+00FF, else 1. */
+  function asSafari(): void {
+    const bytes = (text: string) => text.length * (/[\u0100-\uffff]/.test(text) ? 2 : 1);
+    const original = Storage.prototype.setItem;
+    madeBy('Apple Computer, Inc.');
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      const others = Object.entries(this).filter(([stored]) => stored !== key);
+      if ([...others, [key, value]].flat().reduce((sum, text) => sum + bytes(text), 0) > 5 * 1024 * 1024) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      original.call(this, key, value);
+    });
+    onTestFinished(() => setItem.mockRestore());
+  }
+  // The demo set holds a "Δ" and a "≥".
+  const plain = (snapshot: ReturnType<typeof big>) => JSON.parse(JSON.stringify(snapshot).replace(/[\u0100-\uffff]/g, '-')) as typeof snapshot;
+
+  it('in Safari counts a text with one wide character twice', async () => {
+    asSafari();
+    await replaceAll(big(1_500_000));
+    expect(hasRoomForCopy(big(1_500_000))).toBe(false);
+    await expect(replaceAll(big(1_500_000), { replacedBy: 'a.json' })).rejects.toThrow();
+
+    expect(hasRoomForCopy(big(500_000))).toBe(true);
+    expect(await replaceAll(big(500_000), { replacedBy: 'a.json' })).toBe(true);
+  });
+
+  it('in Safari counts plain text once', async () => {
+    asSafari();
+    await replaceAll(plain(big(1_500_000)));
+    expect(hasRoomForCopy(plain(big(1_500_000)))).toBe(true);
+    expect(await replaceAll(plain(big(1_500_000)), { replacedBy: 'a.json' })).toBe(true);
+  });
+
+  it('in Safari counts plain projects twice in the copy, one text with what is not plain', async () => {
+    asSafari();
+    const mixed = { ...demoSnapshot(materials), projects: plain(big(1_800_000)).projects };
+    await replaceAll(mixed);
+    expect(hasRoomForCopy(mixed)).toBe(false);
+    await expect(replaceAll(mixed, { replacedBy: 'a.json' })).rejects.toThrow();
   });
 });

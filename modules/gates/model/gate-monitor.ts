@@ -1,12 +1,12 @@
 import { PRISM_GATE_CUTOFF } from '@/modules/prism/model';
 import { beforeSpending, isOverEstimate } from '@/modules/financials/model';
-import { calculateBudgetVariance, deriveFinancials, getStageLabel, isProductProject, missingCosts, mrlLag, noEcvReason, type PrismProject } from '@/modules/projects/model';
+import { assumptionsDue, calculateBudgetVariance, deriveFinancials, getStageLabel, isProductProject, missingCosts, mrlLag, noEcvReason, type PrismProject } from '@/modules/projects/model';
 import { latestSparkResult, sparkPositive, type ScorecardRecord } from '@/modules/strategy/model';
 import { gateSnapshot, reviewGate } from './decision-outcome';
 import { conditionStatus, projectConditions } from './gate-conditions';
 import { byRecorded, isGoDecision, type GateReviewRecord, type GateSnapshot } from './gate-review';
 
-// Thresholds of the gate monitor. The band widths are PrismOS conventions (docs/specs/gates.md, G-11).
+// Thresholds of the gate monitor. The band widths are Pippin conventions (docs/specs/gates.md, G-11).
 /** ECV more than 20% below plan. */
 export const ECV_DROP_LIMIT = 0.2;
 /** PI more than 20% below plan. */
@@ -38,7 +38,9 @@ export type GateSignal =
   | { kind: 'gate-date-passed'; gate: number; date: string }
   | { kind: 'conditions-overdue'; count: number }
   | { kind: 'hold-age'; since: string }
-  | { kind: 'mrl-lag'; lag: number };
+  | { kind: 'mrl-lag'; lag: number }
+  /** Assumptions proved wrong since the latest decision: the plan it agreed rests on them. */
+  | { kind: 'assumptions-wrong'; count: number };
 
 /** One line a gate meeting reads before it decides: a signal, or a fact that is no call for a review by itself. */
 export type AgendaItem =
@@ -48,7 +50,9 @@ export type AgendaItem =
   /** `missing` says which ("Testing cost not entered"): the ECV counts them as free. */
   | { kind: 'costs-not-entered'; missing: string }
   /** Trials failed at customers that have passed none since. */
-  | { kind: 'trials-failed'; count: number };
+  | { kind: 'trials-failed'; count: number }
+  /** Assumptions the coming gate was to have an answer to. */
+  | { kind: 'assumptions-untested'; count: number };
 
 export interface GateMonitorReading {
   /** The plan agreed at the gate that opened the current stage: its latest Go or Conditional Go with a snapshot. */
@@ -60,7 +64,7 @@ export interface GateMonitorReading {
   /** Whether money has been spent since, so that `now` and `fromToday` differ. */
   spentCounted: boolean;
   signals: GateSignal[];
-  /** The one list the project page, the gate review form and the one-pager show: the signals, the budget and the failed trials. */
+  /** The one list the project page, the gate review form and the one-pager show: the signals, then the facts. */
   agenda: AgendaItem[];
 }
 
@@ -70,7 +74,7 @@ function dropBelow(plan: number | null, now: number | null, limit: number): numb
   return now < plan * (1 - limit) ? (now - plan) / plan : null;
 }
 
-/** The costs the ECV at `gate` lacks, the budget off plan, and the trials failed since each customer last passed one. */
+/** The costs the ECV at `gate` lacks, the budget off plan, the trials failed since each customer last passed one, and the assumptions still untested. */
 function meetingFacts(project: PrismProject, gate: number): AgendaItem[] {
   const facts: AgendaItem[] = [];
   const missing = noEcvReason(project, gate) === null ? missingCosts(project) : null;
@@ -84,6 +88,8 @@ function meetingFacts(project: PrismProject, gate: number): AgendaItem[] {
     return trials.filter((t) => t.result === 'fail' && t.date > passed);
   });
   if (failed.length > 0) facts.push({ kind: 'trials-failed', count: failed.length });
+  const untested = assumptionsDue(project, gate).length;
+  if (untested > 0) facts.push({ kind: 'assumptions-untested', count: untested });
   return facts;
 }
 
@@ -166,6 +172,10 @@ export function monitorProject(
   }
   const lag = mrlLag(project);
   if (lag !== null) signals.push({ kind: 'mrl-lag', lag });
+  const wrong = (project.assumptions ?? []).filter(
+    ({ result }) => result?.held === false && (latest === undefined || Date.parse(result.at) > Date.parse(latest.createdAt)),
+  ).length;
+  if (wrong > 0) signals.push({ kind: 'assumptions-wrong', count: wrong });
 
   return { plan, now, fromToday: { ecv: ecvToday, pi: piToday ?? null }, spentCounted, signals, agenda: [...signals, ...meetingFacts(project, gate)] };
 }

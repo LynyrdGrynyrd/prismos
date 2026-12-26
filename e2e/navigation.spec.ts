@@ -12,7 +12,7 @@ test('every screen has one name: in the sidebar, in its heading and in the brows
     await page.goto(href);
     // The case study's heading goes on with its project.
     await expect(page.getByRole('heading', { level: 1 }), href).toHaveText(href === '/case-study' ? new RegExp(`^${name}: `) : name);
-    await expect(page, href).toHaveTitle(`${name} | PrismOS`);
+    await expect(page, href).toHaveTitle(`${name} | Pippin`);
     await expect(sidebar.locator('[aria-current="page"]'), href).toHaveText(name);
   }
 });

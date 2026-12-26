@@ -112,6 +112,8 @@ export const GateSnapshotSchema = EcvSnapshotSchema.extend({
   psModel: PsModelConfigSchema.exactOptional(),
   /** When the probability inputs were last entered; absent when they never were. */
   probabilitiesSetAt: z.string().exactOptional(),
+  /** The assumptions due by the gate and any already proved wrong, in the words they had, with their answer; without `held`, untested. */
+  assumptions: z.array(z.object({ text: z.string(), held: z.boolean().exactOptional() })).exactOptional(),
 });
 export type GateSnapshot = z.output<typeof GateSnapshotSchema>;
 
@@ -132,7 +134,7 @@ export const GateProjectStateSchema = z.object({
 export type GateProjectState = z.output<typeof GateProjectStateSchema>;
 
 /**
- * A recorded gate decision, the only one PrismOS keeps. "Gates with teeth": a Go should
+ * A recorded gate decision, the only one Pippin keeps. "Gates with teeth": a Go should
  * commit resources (`resourcesCommitted`, with FTEs and budget).
  *
  * @see Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA.

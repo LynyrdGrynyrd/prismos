@@ -16,7 +16,7 @@ function safeGitSha() {
 export function getRuntimeHealth(status: 'ok' | 'ready' | 'not-ready') {
   return {
     status,
-    app: 'prismos',
+    app: 'pippin',
     version: packageJson.version,
     gitSha: safeGitSha(),
     mode: isDbMode() ? 'db' : 'localStorage',

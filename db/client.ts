@@ -19,7 +19,7 @@ export function getDbClient(): Client | null {
   const dbUrl = databaseUrl();
   if (!dbUrl) return null;
 
-  const authToken = process.env.PRISMOS_DB_TOKEN;
+  const authToken = process.env.PIPPIN_DB_TOKEN;
   const client = createClient({
     url: dbUrl,
     // A file gets one connection, which db/file-client.ts sets up and queues for.

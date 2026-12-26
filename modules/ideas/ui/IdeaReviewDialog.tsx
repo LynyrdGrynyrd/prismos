@@ -215,7 +215,7 @@ function ReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus, signedInName
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-2xl max-h-[90vh] overflow-y-auto"
+        className="max-w-2xl"
         aria-describedby={undefined}
         onCloseAutoFocus={onCloseAutoFocus}
       >
@@ -228,7 +228,8 @@ function ReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus, signedInName
         <div className="space-y-5 py-2">
           {/* Idea summary */}
           <p className="text-xs text-muted-foreground">
-            Submitted by <span className="font-medium">{idea.submittedBy}</span> &middot; {submittedDate}
+            Submitted by <span className="font-medium">{idea.submittedBy}</span>
+            {idea.agent !== undefined && `, through ${idea.agent}`} &middot; {submittedDate}
           </p>
 
           {/* Title */}
@@ -334,7 +335,7 @@ function ReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus, signedInName
           )}
         </div>
 
-        <DialogFooter className="flex-col sm:flex-row gap-2 pt-2">
+        <DialogFooter className="flex-col pt-2">
           {/* Promote warning if no score */}
           {score === undefined && (
             <p className="flex items-center gap-1.5 text-xs text-warning w-full sm:w-auto sm:mr-auto">

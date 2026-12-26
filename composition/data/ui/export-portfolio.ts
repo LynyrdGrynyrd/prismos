@@ -30,7 +30,7 @@ export async function exportPortfolio(): Promise<boolean> {
     toast.error(`Nothing was exported. ${problem}`);
     return false;
   }
-  downloadFile(`prismos-export-${todayIso()}.json`, new Blob([exportToJson(storeSnapshot())], { type: 'application/json' }));
+  downloadFile(`pippin-export-${todayIso()}.json`, new Blob([exportToJson(storeSnapshot())], { type: 'application/json' }));
   toast.success('Portfolio exported as JSON');
   return true;
 }

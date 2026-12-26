@@ -52,5 +52,5 @@ async function usedByNewerVersion(client: Client): Promise<string> {
   const byVersion = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
   // The first update after this version is the one that took the database away from it.
   const [copy] = names.filter((name) => /^before-\d.*\.db$/.test(name) && byVersion(name, `before-${packageJson.version}.db`) > 0).sort(byVersion);
-  return `This database was last used by a newer PrismOS. Start that version, or restore the copy made before the update${copy === undefined ? '' : `: ${path.join(folder ?? '', copy)}`}.`;
+  return `This database was last used by a newer Pippin. Start that version, or restore the copy made before the update${copy === undefined ? '' : `: ${path.join(folder ?? '', copy)}`}.`;
 }

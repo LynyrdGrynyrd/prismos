@@ -344,6 +344,16 @@ const antimicrobial: PrismProject = {
   endMarkets: ['healthcare'],
   okrIds: ['okr-healthcare'],
   keyResultIds: ['okr-healthcare-kr-1'],
+  assumptions: [
+    {
+      id: 'assume-am-premium', text: 'Device makers pay a premium for wipe resistance', test: 'Price interviews with 5 device makers', gate: 3, owner: 'Lena Fischer',
+      result: { held: true, note: '4 of 5 accept it for a grade with biocompatibility data', at: '2026-05-08T09:00:00Z' }, createdAt: '2025-12-15T09:00:00Z',
+    },
+    {
+      id: 'assume-am-wipes', text: 'Molded housings pass 1,000 wipe cycles without cracking', test: 'Wipe-and-stress test on the lead customer\'s part', gate: 4,
+      owner: 'Ravi Menon', createdAt: '2026-05-15T09:00:00Z',
+    },
+  ],
 };
 
 const bioTpe: PrismProject = {

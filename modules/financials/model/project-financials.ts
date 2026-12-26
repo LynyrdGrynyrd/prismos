@@ -1,9 +1,13 @@
 import * as z from '@/shared/lib/zod';
 import { StoredFuzzyPayoffSchema } from './fuzzy-payoff-schema';
+import { GroupEstimateSchema } from './group-estimate';
 import { StoredMonteCarloSchema } from './monte-carlo-schema';
 
+/** The last year of a cash flow. A calendar year (2027) would be the discount exponent and price it near $0. */
+export const LAST_CASH_FLOW_YEAR = 50;
+
 /**
- * Financial model for a PrismOS project.
+ * Financial model for a Pippin project.
  *
  * CRITICAL PROBABILITY NAMING:
  *   Pc  = probabilityCommercialSuccess  — market success GIVEN technical success (ECV input)
@@ -84,6 +88,8 @@ export const ProjectFinancialsSchema = z.object({
    * later check of the estimates can tell an estimate from a default.
    */
   probabilitiesSetAt: z.string().exactOptional(),
+  /** The group estimates put in the probabilities, oldest first. `estimateSource` says which a value still rests on. */
+  groupEstimates: z.array(GroupEstimateSchema).exactOptional(),
 
   // -------------------------------------------------------------------------
   // Derived probabilities — computed, not entered directly by user

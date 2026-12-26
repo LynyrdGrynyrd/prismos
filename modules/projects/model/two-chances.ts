@@ -3,7 +3,7 @@ import { currentEvaluation, isPrismComplete } from './prism-evaluation';
 import type { PrismProject } from './prism-project';
 import { ecvGate, noEcvReason } from './project-lifecycle';
 
-/** Ps from this whole percent up is likely. A PrismOS convention: Cooper prints no line. */
+/** Ps from this whole percent up is likely. A Pippin convention: Cooper prints no line. */
 export const LIKELY_PS = 50;
 
 /**

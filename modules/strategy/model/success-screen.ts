@@ -21,7 +21,7 @@ interface ScreenForm<K extends string> {
 }
 
 /**
- * The 1992 equation: nine factors, each a standardized score. Names are PrismOS wording of
+ * The 1992 equation: nine factors, each a standardized score. Names are Pippin wording of
  * Cooper's factor descriptions.
  *
  * @see Cooper, R.G. (1992). "The NewProd System: The Industry Experience." JPIM 9, 113-127, Table 1, p.117.
@@ -82,8 +82,8 @@ const SCORE_DEGREES_OF_FREEDOM = 186;
 /**
  * Probability of success for a product score: Student's t at PS / 2.73. Cooper's 1981 footnote
  * reads "the computed t value, using a prediction interval of 2.73, yields the probabilities" and
- * names no degrees of freedom; PrismOS takes the regression's 186. A normal curve would differ by
- * under 0.09 points. Applying the 1981 rule to the 1992 model is a PrismOS reading (the 1992
+ * names no degrees of freedom; Pippin takes the regression's 186. A normal curve would differ by
+ * under 0.09 points. Applying the 1981 rule to the 1992 model is a Pippin reading (the 1992
  * paper prints none), which gives four of its five printed Ceram probabilities exactly and the
  * fifth within 0.8 points.
  *
@@ -107,7 +107,7 @@ const tail = (q: number) =>
 /**
  * A factor's percentile among new-product projects (strictly between 0 and 100) read as a normal
  * z-score. Cooper rated 30 questions and reduced them to factor scores with a matrix he never
- * published, so PrismOS takes each factor's percentile instead (a PrismOS reading): it gives
+ * published, so Pippin takes each factor's percentile instead (a Pippin reading): it gives
  * Ceram's printed score within rounding (report 32).
  *
  * @see Cooper, R.G. (1992). JPIM 9, 113-127, Fig. 3 (factor percentiles against the database).

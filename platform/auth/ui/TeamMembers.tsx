@@ -6,6 +6,7 @@ import { ShieldCheck, ShieldOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { STATUS_TONE } from '@/shared/components/status-tone';
+import { cn } from '@/shared/lib/utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,6 +21,7 @@ import {
 import { Button } from '@/shared/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
+import { NAME_COLUMN } from './name-column';
 import { OneTimeLink } from './OneTimeLink';
 import { ROLES, roleLabel } from './role-labels';
 import { PENDING_CLASS, usePending } from './use-pending';
@@ -138,10 +140,10 @@ export function TeamMembers() {
         </p>
       )}
       {members !== null && (
-        <Table aria-label="Members" scrollLabel="Members table">
+        <Table aria-label="Members" scrollLabel="Members table" wrapperClassName="@container scroll-pl-32">
           <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className={NAME_COLUMN}>Name</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Role</TableHead>
               <TableHead>Two-factor</TableHead>
@@ -152,8 +154,8 @@ export function TeamMembers() {
           </TableHeader>
           <TableBody>
             {members.map((member, row) => (
-              <TableRow key={member.id}>
-                <TableCell className="font-medium">{member.you ? `${member.name} (you)` : member.name}</TableCell>
+              <TableRow key={member.id} className="hover:bg-transparent">
+                <TableCell className={cn(NAME_COLUMN, 'font-medium')}>{member.you ? `${member.name} (you)` : member.name}</TableCell>
                 <TableCell className="[overflow-wrap:anywhere]">{member.email}</TableCell>
                 <TableCell>
                   {member.you ? (

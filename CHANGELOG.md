@@ -1,9 +1,53 @@
 # Changelog
 
-All notable changes to PrismOS are documented here.
+All notable changes to Pippin are documented here. Until 0.9.0 it was called PrismOS, and the entries below that version still say so.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [0.10.0] — 2026-12-26
+
+### Added
+
+- **Group estimate**, beside the chances of success on Financials: each person's estimate goes in unseen, then all of them show at once with the average and what it does to the ECV. Up to three rounds, after Cooper's modified Delphi. The project keeps who took part and each round's numbers, without saying whose is whose.
+- **Premortem**, on a project's risks: suppose the project has failed, type why, one reason per line, and rate each. They join the risk register.
+- **Assumptions**: what must be true for a project to work, and which gate tests it. The gate review lists the untested ones, and the recorded review keeps what was known.
+- **Estimates and Outcomes**, on Portfolio: for each stage, how many projects went in, got through, stopped or are still there, beside what your estimates allow once five have an answer. Estimate Pt shows the same for Development and Testing.
+- In team mode, an AI agent can add ideas and risks with a token made with "Read and change". A director's agent can also change a project's name, dates, costs, money spent, cash flows and chances; Claude Code asks a person each time. ECV, PI and rank follow.
+- An agent can score a project with PRISM, as an AI rater. Its scores never count in the team's score or in Ps.
+- What agents changed is listed on the project's page and in Settings, API, each with Undo.
+- The MCP server also gives the PRISM scoring prompt.
+
+### Changed
+
+- An export from this version does not open in an older one, which would drop the assumptions and the group estimates.
+- A project made from an idea starts with chances nobody has entered, like any other, and has no rank until someone does. Before, it started at 70, 70, 80 and 60% and was ranked on them.
+
+### Fixed
+
+- In team mode the server refuses a project saved past a gate without a recorded decision. Before, only the page checked.
+- The prompt for an AI said $0 for a cost or a cash flow that nobody had entered, and counted person-days as dollars.
+- In team mode an evaluator's scores are no longer refused on a project whose Monte Carlo summary is from an older version.
+
+---
+
+## [0.9.0] — 2026-12-26
+
+### Changed
+
+- **PrismOS is now called Pippin.** Your data stays where it is: the browser keeps it under the same hidden names, at the same address, and every backup file you have still opens. New ones are named `pippin-export-<date>.json`.
+- The MCP server's file is `pippin-mcp.mjs`. It finds exports of either name, and answers from the newest.
+- For a team server: every setting that began with `PRISMOS_` begins with `PIPPIN_`, and tokens begin with `pippin_`. The Compose service is `app`, its volume `data`, and the database `/data/portfolio.db`. A server that is given `PRISMOS_DB` stops and says so. The Docker image is `ghcr.io/lynyrdgrynyrd/pippin`.
+
+### Fixed
+
+- On Netlify, a shared link's card names the site's own address without a setting.
+- On a phone, every dialog fits the visible screen and scrolls to its buttons, also when it is held sideways. Stacked buttons no longer touch, and tapping a field no longer zooms the page.
+- In Settings, Team, a member's name stays in view while the table scrolls sideways.
+- In Safari, closing a dialog puts the focus back on the button that opened it. In every browser, so do Estimate Pc, Estimate Pt and the AI jury's View dialogs.
+- With a large portfolio in Safari, an import says beforehand when there is no room to keep a copy, instead of failing each time.
 
 ---
 

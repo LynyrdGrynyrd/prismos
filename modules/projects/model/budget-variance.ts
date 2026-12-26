@@ -2,7 +2,7 @@ import { STAGES } from './stage-gate-map';
 import type { PrismProject } from './prism-project';
 import type { BudgetVarianceSummary } from './budget-tracking';
 
-/** Within 5% of plan is on budget (PrismOS convention). */
+/** Within 5% of plan is on budget (Pippin convention). */
 const ON_BUDGET_PERCENT = 5;
 
 /**

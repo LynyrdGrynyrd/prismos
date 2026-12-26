@@ -4,8 +4,8 @@ import * as z from '@/shared/lib/zod';
 import { importFromJson } from '@/composition/data/import-export';
 import { settled, type PortfolioData } from './portfolio-answers';
 
-/** Export JSON's file name, with the " (1)" a browser adds to a second one. */
-const EXPORT_NAME = /^prismos-export-.*\.json$/;
+/** Export JSON's file name, with the " (1)" a browser adds to a second one. The app was called PrismOS until 0.9.0. */
+const EXPORT_NAME = /^(pippin|prismos)-export-.*\.json$/;
 
 export interface PortfolioReading {
   data: PortfolioData;
@@ -19,7 +19,7 @@ async function newestExport(place: string): Promise<string> {
   const names = (await readdir(place)).filter((name) => EXPORT_NAME.test(name));
   const files = await Promise.all(names.map(async (name) => ({ file: path.join(place, name), at: (await stat(path.join(place, name))).mtimeMs })));
   const [newest] = files.sort((a, b) => b.at - a.at);
-  if (!newest) throw new Error(`No PrismOS export is in ${place}. In PrismOS, use Export JSON and save the file there.`);
+  if (!newest) throw new Error(`No Pippin export is in ${place}. In Pippin, use Export JSON and save the file there.`);
   return newest.file;
 }
 

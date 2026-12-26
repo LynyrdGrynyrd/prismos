@@ -101,7 +101,7 @@ export function DistributionConfigForm({
   const field = (key: string, name: string, stored: number, save: (next: number) => void, min?: number, max?: number) => {
     const id = `${idSlug}-${key}`;
     const bounds = min === undefined || max === undefined ? {} : { min, max };
-    const className = 'h-8 px-2 text-xs tabular-nums';
+    const className = 'h-8 px-2 tabular-nums md:text-xs';
     return (
       <div className="flex flex-col gap-1">
         <Label htmlFor={id} className="text-xs">{name} {unit === 'percent' ? '(%)' : '($)'}</Label>

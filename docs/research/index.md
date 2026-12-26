@@ -1,7 +1,8 @@
 # Research Index
 
 > LLM-scannable catalog of all research reports and source materials.
-> Read this file FIRST when answering questions about PrismOS's research base.
+> Read this file FIRST when answering questions about Pippin's research base.
+> The app was called PrismOS until 2026-12-26, and the reports below still say so.
 
 ## Innovation Frameworks & Scoring
 

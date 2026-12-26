@@ -4,6 +4,7 @@ import type { AppStore } from '@/composition/store/index';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import { localStorageDAL } from '@/composition/data/dal-client';
 import { DalHttpError, OutdatedPageError, StorageFullError } from '@/composition/data/dal-http-error';
+import type { GroupEstimate } from '@/modules/financials/model';
 import { deriveFinancials } from '@/modules/projects/model';
 import { settleProject } from '@/modules/projects/model/project-lifecycle';
 import type { PrismEvaluationModel, PrismProject, ProjectRisk } from '@/modules/projects/model';
@@ -152,7 +153,7 @@ describe('prism-project-write', () => {
 
     expect(useStore.getState().prismProjects[0]).toBe(project);
     expect(localStorage.setItem).not.toHaveBeenCalled();
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('development to launch'));
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('Moving to that stage takes a gate decision.'));
   });
 
   it('lets a gate decision move the stage across a gate, at the gate it sets', () => {
@@ -191,7 +192,7 @@ describe('prism-project-write', () => {
       }),
     );
     expect(useStore.getState().prismProjects[0]).toMatchObject({ trackType: 'commercial', processVariant: 'full' });
-    expect(error).toHaveBeenCalledWith(expect.stringContaining('ai-adoption track does not run on the full process'));
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('AI-adoption projects, and only they, run on the RAPID process.'));
 
     useStore.setState(
       produce((state: AppStore) => {
@@ -406,6 +407,26 @@ describe('prism-project-write', () => {
         expect(toast.error).not.toHaveBeenCalled();
       });
 
+      it('keeps the assumption each of us added', async () => {
+        const assumption = (id: string) => ({ id, text: id, gate: 4, createdAt: '2026-12-01T00:00:00.000Z' });
+        changedBy(theirVersion({ assumptions: [assumption('theirs')] }));
+        expect(await save((project) => { project.assumptions = [assumption('mine')]; })).toBe(true);
+        expect(stored().assumptions).toEqual([assumption('theirs'), assumption('mine')]);
+        expect(toast.error).not.toHaveBeenCalled();
+      });
+
+      it("keeps a group estimate and a colleague's cost, made at the same time", async () => {
+        const estimate: GroupEstimate = { id: 'g1', probability: 'pc', people: ['Ana', 'Ben'], rounds: [[0.4, 0.5]], before: 0.6, usedAt: '2026-12-25T10:00:00.000Z' };
+        changedBy(theirVersion({}, { validationCost: 111 }));
+        expect(
+          await save((project) => {
+            Object.assign(project.financials, { probabilityCommercialSuccess: 0.45, probabilitiesSetAt: estimate.usedAt, groupEstimates: [estimate] });
+          }),
+        ).toBe(true);
+        expect(stored().financials).toMatchObject({ validationCost: 111, probabilityCommercialSuccess: 0.45, groupEstimates: [estimate] });
+        expect(stored().financials).toEqual(deriveFinancials(stored()));
+      });
+
       it('is no clash of scores when only their results were worked out again', async () => {
         await save((project) => { project.prismEvaluations = [evaluation('e1')]; });
         const derived = { ...evaluation('e1'), calculations: { ...evaluation('e1').calculations, scoredCriteria: 1 } };
@@ -537,7 +558,7 @@ describe('prism-project-write', () => {
     it.each([
       [new StorageFullError(true, null), '“Stored” could not be saved, so the change was undone. This browser\'s storage is full. To make room, delete the copy under Previous Data in Settings, Data Management.'],
       [new StorageFullError(false, null), '“Stored” could not be saved, so the change was undone. This browser\'s storage is full.'],
-      [new OutdatedPageError(), '“Stored” was not saved: a newer version of PrismOS has saved your data. Reload this page to update it.'],
+      [new OutdatedPageError(), '“Stored” was not saved: a newer version of Pippin has saved your data. Reload this page to update it.'],
     ])('says what stands in the way: %s', async (error, message) => {
       refuseWith(error);
       await editAndSave();

@@ -10,7 +10,7 @@ import { DEBATE_ZONE_THRESHOLD, type PsModelConfig } from './ps-model';
 
 /**
  * A model agrees when its total is less than this many points from the median model
- * total. PrismOS convention: Cooper says to average the models that "broadly agree"
+ * total. Pippin convention: Cooper says to average the models that "broadly agree"
  * and gives no number.
  *
  * @see Cooper, R.G. (2026). "Finding the CORE Truth: How a Consensus of AI Models Sharpens
@@ -20,7 +20,7 @@ export const JURY_AGREEMENT_BAND = 5;
 
 /**
  * A team total this many points or more from the consensus is flagged for discussion.
- * PrismOS convention: Cooper says to "probe the gaps" where management's scores diverge
+ * Pippin convention: Cooper says to "probe the gaps" where management's scores diverge
  * sharply from the AI consensus, and gives no number.
  *
  * @see Cooper, R.G. (2026). "Finding the CORE: How an AI Meta-Construct Sharpens

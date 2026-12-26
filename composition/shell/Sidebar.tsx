@@ -42,13 +42,13 @@ export function AppSidebar() {
             3rem: the 2rem tile fits only without the link's side padding. */}
         <Link
           href="/dashboard"
-          aria-label="PrismOS"
+          aria-label="Pippin"
           onClick={closeSheet}
           className="flex items-center gap-2 px-2 py-2 group-data-[collapsible=icon]:px-0"
         >
           <BrandMark className="h-8 w-8" />
           <span className="font-semibold text-sm group-data-[collapsible=icon]:hidden">
-            PrismOS
+            Pippin
           </span>
         </Link>
       </SidebarHeader>

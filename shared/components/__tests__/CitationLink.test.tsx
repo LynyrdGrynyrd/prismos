@@ -96,9 +96,9 @@ describe('CITATIONS library', () => {
     }
   });
 
-  it('kill rate cites the PDI/APQC benchmark and marks its 10% line as a PrismOS reading', () => {
+  it('kill rate cites the PDI/APQC benchmark and marks its 10% line as a Pippin reading', () => {
     expect(CITATIONS.killRate[0]!.note).toMatch(/20\.3%.*5\.0%/);
-    expect(CITATIONS.killRate.some((c) => c.note?.includes('PrismOS reading'))).toBe(true);
+    expect(CITATIONS.killRate.some((c) => c.note?.includes('Pippin reading'))).toBe(true);
   });
 
   // The Cooper equation registry places the gate formulas in the 2023 ECV paper's Appendix B, not in

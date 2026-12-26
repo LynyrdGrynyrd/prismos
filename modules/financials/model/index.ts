@@ -4,10 +4,12 @@ export { calculateAllFinancials, calculateEcvForGate, ecvInputs, calculateEcvSta
 export { commercialProbabilityFromTable, developmentProbability, LAUNCHED_SUCCESS_RATES, LEVERAGE, LEVERAGE_LEVELS, PC_TABLE_TITLE, PRODUCT_ADVANTAGE, PRODUCT_ADVANTAGE_LEVELS, PT_TABLE_TITLE, TECH_ANCHOR_SCORES, TECH_FACTORS } from './probability-tables';
 export type { LeverageLevel, ProductAdvantageLevel, TechFactorKey } from './probability-tables';
 export { calculateFuzzyPayoff, isFuzzyRangeOrdered } from './fuzzy-payoff';
+export { GROUP_PROBABILITIES, EstimatedProbabilitySchema, MAX_ROUNDS, MIN_PEOPLE, estimateSource, groupAverage, lowToHigh } from './group-estimate';
+export type { EstimatedProbability, GroupEstimate } from './group-estimate';
 export { currentMonteCarlo } from './monte-carlo';
-export { STAGE_COSTS, beforeSpending, costsAhead, costsNotEntered, enteredCost, isOverEstimate, withCost } from './costs-ahead';
+export { STAGE_COSTS, beforeSpending, costsAhead, costsNotEntered, enteredCost, isOverEstimate, withCost, withStageAmount } from './costs-ahead';
 export { chanceOfGain, chanceOfLoss, chanceOfSuccess, ecvOutcomes, ecvSensitivity, formatChance } from './ecv-outcomes';
 export type { EcvOutcome } from './ecv-outcomes';
-export { ProjectFinancialsSchema } from './project-financials';
+export { LAST_CASH_FLOW_YEAR, ProjectFinancialsSchema } from './project-financials';
 export type { ProjectFinancials } from './project-financials';
 export type { PiBand } from './financial-calculator';

@@ -1,7 +1,7 @@
 import type { VbsItemId } from '@/modules/strategy/model';
 
 /**
- * What 0, 5 and 10 mean on each VBS item: PrismOS wording of the 2023 paper's Table 2, short enough
+ * What 0, 5 and 10 mean on each VBS item: Pippin wording of the 2023 paper's Table 2, short enough
  * to sit under the buttons.
  */
 export const VBS_ANCHORS: Record<VbsItemId, readonly [string, string, string]> = {

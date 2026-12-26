@@ -47,8 +47,8 @@ function createCsp(nonce: string) {
 function applySecurityHeaders(response: NextResponse, csp: string) {
   response.headers.set('Content-Security-Policy', csp);
   // It binds every port of the host, so on a home server it would shut out the server's own http pages:
-  // PRISMOS_HSTS=off leaves it out. Read at run time, which a header in next.config.ts is not.
-  if (process.env.PRISMOS_HSTS !== 'off') response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
+  // PIPPIN_HSTS=off leaves it out. Read at run time, which a header in next.config.ts is not.
+  if (process.env.PIPPIN_HSTS !== 'off') response.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
   return response;
 }
 
@@ -95,7 +95,7 @@ export default async function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
-    // Exclude: auth API, DAL API (has its own auth), the read-only API and MCP (tokens), health and readiness probes, and the files in public/,
+    // Exclude: auth API, DAL API (has its own auth), the API and MCP (tokens), health and readiness probes, and the files in public/,
     // which all sit at the root: an extension deeper down is a project id, and that page needs both checks.
     '/((?!api/auth|api/dal|api/v1|api/mcp|api/health|api/ready|_next|[^/?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
   ],

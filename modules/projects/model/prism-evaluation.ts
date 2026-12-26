@@ -1,5 +1,5 @@
 /**
- * PrismOS PRISM evaluation types — evaluation sessions, raters, scores, and calculations.
+ * Pippin PRISM evaluation types — evaluation sessions, raters, scores, and calculations.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." Research-Technology Management, 68(4).
  * @see Cooper, R.G. (2025). "AI-PRISM." PDMA kHUB.
@@ -34,14 +34,14 @@ export type PsModelType = z.infer<typeof PsModelTypeSchema>;
 
 const AiOutputText = z.string().trim().min(1).max(4_000);
 
-/** Likelihood and impact. Cooper names no scale, so three levels is a PrismOS convention. */
+/** Likelihood and impact. Cooper names no scale, so three levels is a Pippin convention. */
 export const RiskLevelSchema = z.enum(['low', 'medium', 'high']);
 export type RiskLevel = z.output<typeof RiskLevelSchema>;
 
 /**
  * What an AI run said beyond its scores, in the AI-PRISM shape: its own uncertainty as
  * standard deviations, the reasoning per sub-factor, strengths, weaknesses, a bear case, a risk
- * register and next steps. A run never states the total or Ps: PrismOS computes both.
+ * register and next steps. A run never states the total or Ps: Pippin computes both.
  *
  * @see Cooper, R.G. & Brem, A. (2026). Table 1, tools 13 (Risk Registry) and 15 (AI-PRISM).
  */
@@ -81,15 +81,16 @@ export const AI_MODEL_NAME_MAX = 80;
 export const PROMPT_RECORD_MAX = 60_000;
 
 export const AiRunSchema = z.object({
-  source: z.enum(['paste', 'manual']),
+  /** `agent`: an AI agent sent it itself, with a member's token. */
+  source: z.enum(['paste', 'manual', 'agent']),
   /** The stored prompt this run answers, or null when none was chosen. */
   promptId: z.string().nullable(),
   promptVersion: z.string().nullable(),
   /** ISO 8601, when the run was saved. */
   pastedAt: z.string(),
-  /** The output exactly as pasted; absent for manual entry. */
+  /** The output exactly as pasted; absent for a run entered by hand or sent by an agent. */
   rawOutput: z.string().max(AI_RUN_PASTE_MAX).exactOptional(),
-  /** The sections parsed from the pasted output; absent when it had none. */
+  /** The sections of the output beside its scores; absent when it had none. */
   output: AiRunOutputSchema.exactOptional(),
 });
 export type AiRun = z.output<typeof AiRunSchema>;
@@ -194,9 +195,9 @@ export const PrismCalculationsSchema = z.object({
       /** Per-criterion standard deviation across raters. Key = criterionId; absent where fewer than two scored it. */
       standardDeviations: z.record(z.string(), z.number()),
       /**
-       * Criterion IDs where σ > 1.5 (PrismOS convention — debate zone threshold).
+       * Criterion IDs where σ > 1.5 (Pippin convention — debate zone threshold).
        * Cooper specifies "high standard deviation items" without a numeric threshold.
-       * 1.5 is the PrismOS default; not a Cooper specification.
+       * 1.5 is the Pippin default; not a Cooper specification.
        */
       debateZones: z.array(z.string()),
     })

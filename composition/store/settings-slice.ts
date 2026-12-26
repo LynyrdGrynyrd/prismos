@@ -1,5 +1,5 @@
 /**
- * PrismOS Settings Slice — UI preferences persisted to localStorage.
+ * Pippin Settings Slice — UI preferences persisted to localStorage.
  *
  * Handles theme (light/dark) and the dashboard's first-visit strip.
  * Persists to localStorage key `prismos-ui-settings` independently from

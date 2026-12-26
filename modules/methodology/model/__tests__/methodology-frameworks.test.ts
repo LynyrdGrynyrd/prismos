@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GATE_2_PAYOFF_NOTE } from '@/modules/financials/model';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
@@ -18,9 +20,9 @@ describe('the PRISM methodology entry', () => {
     expect(theory).toContain('relative index');
   });
 
-  // Cooper's conversion is undisclosed (registry): the fitted table is PrismOS's, not part of his model.
-  it("names PrismOS, not Cooper's model, as what converts the score through the fitted table", () => {
-    expect(theory).toContain("PrismOS makes that conversion through a lookup table fitted to Cooper's published examples");
+  // Cooper's conversion is undisclosed (registry): the fitted table is Pippin's, not part of his model.
+  it("names Pippin, not Cooper's model, as what converts the score through the fitted table", () => {
+    expect(theory).toContain("Pippin makes that conversion through a lookup table fitted to Cooper's published examples");
   });
 
   it('shows Ps as a whole percent', () => {
@@ -126,5 +128,24 @@ describe('Cooper (1981) citation', () => {
       .filter((citation) => citation.text.includes('An Empirically Derived New Product Project Selection Model'));
     expect(citations.length).toBeGreaterThan(1);
     for (const citation of citations) expect(citation.doi).toBe('10.1109/TEM.1981.6448587');
+  });
+});
+
+// Report 31, section 5: no study gives a figure for what a premortem achieves, and the popular one is a misquote.
+describe('the premortem', () => {
+  const FIGURE = /\d\s*(%|per ?cent|times\b)/i;
+
+  it('has a method page with no figure for what it achieves', () => {
+    expect(JSON.stringify(getFrameworkById('premortem'))).not.toMatch(FIGURE);
+  });
+
+  it('is named beside no figure anywhere in the app', () => {
+    const lines = ['app', 'modules', 'composition', 'shared']
+      .flatMap((root) => fs.readdirSync(root, { recursive: true, encoding: 'utf8' }).map((file) => path.join(root, file)))
+      .filter((file) => /\.tsx?$/.test(file) && !file.includes('__tests__'))
+      .flatMap((file) => fs.readFileSync(file, 'utf8').split('\n'))
+      .filter((line) => /pre-?mortem/i.test(line));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) expect(line).not.toMatch(FIGURE);
   });
 });

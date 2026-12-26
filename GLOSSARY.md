@@ -1,6 +1,6 @@
 # Glossary
 
-Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; the code in the modules' `model/` folders is the source of truth.
+Terms as Pippin uses them. Formulas are in `docs/reference/prism-formulas.md`; the code in the modules' `model/` folders is the source of truth.
 
 ## Terms the screens define
 
@@ -18,6 +18,7 @@ One plain sentence each. `shared/lib/terms.ts` holds the same text, `Term` and `
 - **VBS**: Value-Based Scorecard: Cooper and Sommer's ten items on strategy, reward and the odds of winning, scored out of 100.
 - **LCA**: Life cycle assessment: a study of a product's effects on the environment from raw material to disposal.
 - **Red flag**: A project raised for attention between two gates because its plan no longer holds.
+- **Premortem**: A meeting that supposes the project has already failed, where each person writes down why before anyone speaks.
 - **Incremental**: A modification, a cost reduction or a line extension of a product you already sell.
 - **Adjacent**: A product line that is new to your company, in a market or a technology close to what you know.
 - **Transformational**: A product that takes your company into a new market with a new technology.
@@ -32,7 +33,7 @@ One plain sentence each. `shared/lib/terms.ts` holds the same text, `Term` and `
 - **Must-meet, should-meet**: a gate's own criteria, set per gate in Settings. A must-meet is Yes or No, and a Go needs every one at Yes; a should-meet scores 1 to 10, or takes Yes or No when it states a threshold such as "MRL ≥ 4", and never blocks (`modules/gates/model/gate-criteria.ts`).
 - **Recycle**: send a project back to an earlier stage.
 - **Conditional Go**: a Go subject to conditions, each with an owner and a due date (`modules/gates/model/gate-conditions.ts`). The next Go needs each open condition met or restated.
-- **Gate monitor**: signals between gates that advise a gate review, such as ECV drifting from the plan agreed at the last Go, a stage over its estimate, or a gate date passed (`modules/gates/model/gate-monitor.ts`). They decide nothing. The project page, the gate review form and the one-pager show them in one list, with the budget and failed trials.
+- **Gate monitor**: signals between gates that advise a gate review, such as ECV drifting from the plan agreed at the last Go, a stage over its estimate, or a gate date passed (`modules/gates/model/gate-monitor.ts`). They decide nothing. The project page, the gate review form and the one-pager show them in one list, with the budget, failed trials and untested assumptions.
 - **Process variant** (`processVariant`): full (gates 1-5), lite (3: gates 1, 3, 5), xpress (2: gates 1, 3), td (technology development, 4: gates 1-4) or rapid (AI adoption, 4: gates 1-4). Gate criteria differ per variant (`modules/prism/model/canvas-validation.ts`; RAPID's are fixed in `modules/gates/model/rapid-criteria.ts`).
 - **Track** (`trackType`): commercial, technology-development or ai-adoption. An AI-adoption project runs on RAPID, and only it does (`trackFitsVariant`).
 - **RAPID**: Cooper's process for adopting an AI tool (Roadmap for AI Procurement, Implementation, and Deployment): four stages (Due Diligence and Business Case, Acquisition and Testing, Pilot, Scale to Production) and four gates. RAPID reuses the stored stages under its own names (`getStageLabel`). An AI-adoption project has no ECV or PI (`deriveFinancials`), and the product charts leave it out (`isProductProject`).
@@ -47,7 +48,7 @@ One plain sentence each. `shared/lib/terms.ts` holds the same text, `Term` and `
 
 - **PRISM**: Cooper's scorecard for predicting new-product success: 7 criteria and 20 sub-factors (`modules/prism/model/prism-criteria.ts`).
 - **Evaluation**: one scoring session on a project. It has raters, and each rater scores every sub-factor out of 10 with discrete buttons, never a slider.
-- **Debate zone**: a criterion where raters disagree (σ above 1.5, a PrismOS convention). It goes on the discussion agenda.
+- **Debate zone**: a criterion where raters disagree (σ above 1.5, a Pippin convention). It goes on the discussion agenda.
 - **PRISM score**: the weighted total, from 0 to 100.
 - **AI jury**: AI-PRISM runs from several models, one vote per model, compared with the team and never averaged into its score. The **consensus** is the mean of 2 or more models less than 5 points from the median model (Cooper's CORE, 2026); when they disagree there is none.
 
@@ -57,6 +58,7 @@ One plain sentence each. `shared/lib/terms.ts` holds the same text, `Term` and `
 - **Pc**: probability of commercial success, given technical success. An input to ECV. Never put Ps where Pc belongs: that is a 2× ECV error.
 - **Pt**: probability of technical success, `Pd × Pv`.
 - **Pd, Pv, Pf**: probability that development, validation and feasibility succeed.
+- **Group estimate**: Cooper's modified Delphi for one of Pf, Pd, Pv or Pc: each person's estimate stays hidden until all are in, up to three rounds, and the average of the last one is the probability (`modules/financials/model/group-estimate.ts`). The project keeps who took part and each round's numbers without names, and the Financials page says a value came from a group only while the value stands.
 
 ## Value
 
@@ -75,11 +77,12 @@ One plain sentence each. `shared/lib/terms.ts` holds the same text, `Term` and `
 ## Portfolio
 
 - **Scenario**: a what-if selection of projects, read against a budget. One optimizer fits the selection to the budget, by PI (Cooper's method) or as the exact set with the highest ECV. Either way it funds only projects with an ECV above $0 and a cost in dollars, and names the rest with the reason.
-- **Portfolio Map**: Cooper's risk-reward bubble diagram. Ps (PRISM estimate) runs across and the **value if it succeeds** up: the payoff less the costs still ahead, not weighed by its chance, so risk sits on one axis only. The lines, Ps 50% and the portfolio's median value, are PrismOS conventions; Cooper prints none (`quadrantOf`, `rewardLine`).
+- **Portfolio Map**: Cooper's risk-reward bubble diagram. Ps (PRISM estimate) runs across and the **value if it succeeds** up: the payoff less the costs still ahead, not weighed by its chance, so risk sits on one axis only. The lines, Ps 50% and the portfolio's median value, are Pippin conventions; Cooper prints none (`quadrantOf`, `rewardLine`).
 - **Pearl, Oyster, Bread & Butter, White Elephant**: the map's quadrants: likely with a high reward, unlikely with a high one, likely with a low one, unlikely with a low one. A project with a negative ECV gets none of the four names.
 - **Post-launch review**: projected versus actual results after launch, compared with the ECV the Gate 3 Go approved. It sets the project's hit-rate flag and actual launch date. An Initial review comes early; the Final review completes the project.
 - **Risk register**: a project's risks, each with a category, likelihood, impact, owner, mitigation, review date and status, open or closed (`modules/projects/model/risk-register.ts`). It is stored on the project, shown on its page, on the gate review form (open High risks) and the one-pager (top 3), and across the portfolio as a heat map and a top-risks list.
-- **Risk band**: likelihood × impact on a 3 × 3 grid, each level low 1, medium 2, high 3: High from 6, Medium at 3 or 4, Low below (`riskBand`). This is PrismOS's convention, not Cooper's, and the band is never stored.
+- **Risk band**: likelihood × impact on a 3 × 3 grid, each level low 1, medium 2, high 3: High from 6, Medium at 3 or 4, Low below (`riskBand`). This is Pippin's convention, not Cooper's, and the band is never stored.
+- **Assumption**: what must be true for a project to work, tested by a named gate (`modules/projects/model/assumptions.ts`), after McGrath and MacMillan's discovery-driven planning. It ends in an answer: held up, or proved wrong. It has no likelihood or impact and counts in no risk figure, blocks no Go and changes no number. The gate review form lists the untested ones due by its gate, and the review keeps what was known of them.
 - **Sample data**: 11 specialty-materials projects seeded on first visit (`composition/demo/demo-materials.ts`). A second set, Cooper Case Studies (`composition/demo/demo-portfolio.ts`), loads from Settings → Data Management: Robo-Crop carries Cooper's published PRISM scores. Robo-Picker is the ECV fixture: $1,112,500 at Gate 3.
 
 ## Code

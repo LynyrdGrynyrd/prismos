@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -16,7 +16,7 @@ import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { useStore } from '@/composition/store';
 import { DalHttpError, setDAL, StorageFullError } from '@/composition/store/dal-provider';
 import { noteUnreadRecords } from '@/composition/data/unread-records';
-import { PRISMOS_KEYS } from '@/platform/storage/client-storage';
+import { STORED_KEYS } from '@/platform/storage/client-storage';
 import { DEFAULT_PORTFOLIO_SETTINGS, portfolioAnalytics } from '@/modules/portfolio/model';
 
 
@@ -128,13 +128,13 @@ const EVERY_OTHER_ENTITY = {
   ],
 };
 const CSV_FILE = new File(
-  [fs.readFileSync(path.resolve(process.cwd(), 'public/prismos-import-template.csv'), 'utf-8')],
+  [fs.readFileSync(path.resolve(process.cwd(), 'public/pippin-import-template.csv'), 'utf-8')],
   'projects.csv',
   { type: 'text/csv' },
 );
 
 function storedKeys(): Record<string, string | null> {
-  return Object.fromEntries(PRISMOS_KEYS.map((key) => [key, window.localStorage.getItem(key)]));
+  return Object.fromEntries(STORED_KEYS.map((key) => [key, window.localStorage.getItem(key)]));
 }
 
 async function loadStore(): Promise<void> {
@@ -351,6 +351,21 @@ describe('replace-all actions', () => {
     expect(opener).toHaveFocus();
   });
 
+  // fireEvent.click moves no focus, as a click in Safari: <body> is no opener to go back to.
+  it('Escape hands focus to the page heading when the click left the button without it', async () => {
+    render(
+      <>
+        <h1>Settings</h1>
+        <DataManagementTab />
+      </>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load Cooper Case Studies' }));
+    fireEvent.keyDown(await screen.findByRole('alertdialog'), { key: 'Escape' });
+
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
+  });
+
   it('Clear All confirms with a destructive button, then hands focus back to Clear All', async () => {
     const user = userEvent.setup();
     render(<DataManagementTab />);
@@ -405,7 +420,7 @@ describe('replace-all actions', () => {
     await user.click(screen.getByTestId('export-csv-btn'));
     await user.click(screen.getByTestId('export-json-btn'));
 
-    await waitFor(() => expect(names).toEqual(['prismos-projects-2026-12-14.csv', 'prismos-export-2026-12-14.json']));
+    await waitFor(() => expect(names).toEqual(['pippin-projects-2026-12-14.csv', 'pippin-export-2026-12-14.json']));
   });
 
   it('counts stored records that no page has loaded yet', async () => {
@@ -501,6 +516,8 @@ describe('replace-all actions', () => {
     expect(cards).toBeGreaterThan(0);
     expect(counts('PRISM scorecards')).toEqual([cards, 0]);
     expect(counts('Risks')).toEqual([materials.projects.flatMap((p) => p.risks ?? []).length, 0]);
+    expect(counts('Assumptions')).toEqual([materials.projects.flatMap((p) => p.assumptions ?? []).length, 0]);
+    expect(counts('Assumptions')[0]).toBeGreaterThan(0);
     expect(counts('Customer trials')[1]).toBe(0);
     expect(counts('Customer trials')[0]).toBeGreaterThan(0);
   });
@@ -897,7 +914,7 @@ describe('while part of the data could not be read', () => {
 });
 
 describe('what an import dialog lists', () => {
-  const template = fs.readFileSync(path.resolve(process.cwd(), 'public/prismos-import-template.csv'), 'utf-8');
+  const template = fs.readFileSync(path.resolve(process.cwd(), 'public/pippin-import-template.csv'), 'utf-8');
   const csv = (change: (text: string) => string) => new File([change(template)], 'projects.csv', { type: 'text/csv' });
 
   beforeEach(async () => {

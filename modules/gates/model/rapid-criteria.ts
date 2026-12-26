@@ -1,7 +1,7 @@
 /**
  * What each RAPID gate reviews an AI-adoption project on. Fixed here rather than set in
  * Settings: the portfolio's gate templates are keyed by gate number and written for product
- * projects. The wording is PrismOS's reading of the paper.
+ * projects. The wording is Pippin's reading of the paper.
  *
  * @see Cooper, R.G. (2026). "Driving Business Value: A Strategic Framework for AI Adoption and Deployment Success." IEEE EMR, early access
  *   (Gate 1, Screen AI Ideas: strategic fit, economic value, technical feasibility; Gate 2, Decision to Acquire AI Solution: the

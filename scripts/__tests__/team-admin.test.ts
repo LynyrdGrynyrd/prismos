@@ -47,7 +47,7 @@ async function stop(server: ChildProcess) {
 }
 
 function admin(args: string[], input?: Buffer, database = `file:${file}`) {
-  const { status, stdout, stderr } = spawnSync(process.execPath, ['scripts/team-admin.mjs', ...args], { input: input ?? '', env: { ...process.env, PRISMOS_DB: database, BETTER_AUTH_URL: 'https://team.example.test/' }, maxBuffer: 1e9 });
+  const { status, stdout, stderr } = spawnSync(process.execPath, ['scripts/team-admin.mjs', ...args], { input: input ?? '', env: { ...process.env, PIPPIN_DB: database, BETTER_AUTH_URL: 'https://team.example.test/' }, maxBuffer: 1e9 });
   return { status, stdout, text: `${args[0] === 'backup' ? '' : stdout.toString()}${stderr.toString()}` };
 }
 
@@ -185,7 +185,7 @@ describe('team-admin', () => {
     rmSync(file);
     expect(admin(['backup'])).toMatchObject({ status: 1, text: `There is no database at ${file}.\n` });
     expect(existsSync(file)).toBe(false);
-    expect(admin(['backup'], undefined, 'libsql://team.example.test')).toMatchObject({ status: 1, text: expect.stringContaining('PRISMOS_DB') });
+    expect(admin(['backup'], undefined, 'libsql://team.example.test')).toMatchObject({ status: 1, text: expect.stringContaining('PIPPIN_DB') });
   });
 
   describe('lets someone in again, while the server runs', () => {

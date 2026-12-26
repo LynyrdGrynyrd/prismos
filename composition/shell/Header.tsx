@@ -117,7 +117,7 @@ export function Header({ frameworkNames }: { frameworkNames: Readonly<Record<str
       <Separator orientation="vertical" className="mr-1 h-4" />
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <span className="text-lg font-semibold tracking-tight text-primary md:hidden">
-          PrismOS
+          Pippin
         </span>
         <div className="hidden min-w-0 md:block">
           <Breadcrumbs frameworkNames={frameworkNames} />

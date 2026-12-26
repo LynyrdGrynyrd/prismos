@@ -1,9 +1,9 @@
 /**
- * PrismOS Drizzle ORM schema — SQLite (libsql/Turso).
+ * Pippin Drizzle ORM schema — SQLite (libsql/Turso).
  *
  * Better Auth tables match Better Auth 1.7 with the passkey and two-factor plugins; it checks them
  * on the first auth request and refuses to run on a mismatch.
- * PrismOS entity tables mirror the Zod schemas in each module's model/ folder with JSON columns for
+ * Pippin entity tables mirror the Zod schemas in each module's model/ folder with JSON columns for
  * nested objects/arrays.
  */
 
@@ -103,7 +103,7 @@ export const twoFactor = sqliteTable('twoFactor', {
 });
 
 // ---------------------------------------------------------------------------
-// PrismOS entity tables
+// Pippin entity tables
 // ---------------------------------------------------------------------------
 
 export const projects = sqliteTable('projects', {
@@ -171,6 +171,8 @@ export const projects = sqliteTable('projects', {
   customerQualifications: text('customerQualifications'),
   /** JSON: ProjectRisk[] */
   risks: text('risks'),
+  /** JSON: ProjectAssumption[] */
+  assumptions: text('assumptions'),
   /** Manufacturing Readiness Level, 1-10 */
   mrl: integer('mrl'),
   /** ScaleUpStage */
@@ -189,6 +191,8 @@ export const ideas = sqliteTable('ideas', {
   description: text('description'),
   status: text('status').default('submitted'),
   submittedBy: text('submittedBy'),
+  /** The name of the token an AI agent sent it with */
+  agent: text('agent'),
   submittedAt: integer('submittedAt'),
   promotedToProjectId: text('promotedToProjectId'),
   /** JSON: string[] */
@@ -407,7 +411,7 @@ export const settings = sqliteTable('settings', {
   value: text('value'),
 });
 
-/** A member's tokens for the read-only API. Revoking one deletes its row, and so does removing the member. */
+/** A member's tokens for the API. Revoking one deletes its row, and so does removing the member. */
 export const apiTokens = sqliteTable('apiTokens', {
   id: text('id').primaryKey(),
   userId: text('userId')
@@ -419,9 +423,35 @@ export const apiTokens = sqliteTable('apiTokens', {
   createdAt: integer('createdAt').notNull(),
   expiresAt: integer('expiresAt').notNull(),
   lastUsedAt: integer('lastUsedAt'),
+  /** Whether it may also add things, as far as its member's role may. Chosen as the token is made, never later. */
+  mayWrite: integer('mayWrite', { mode: 'boolean' }).notNull().default(false),
   /** The rate limit's current minute: when it began, and the calls since. */
   windowStart: integer('windowStart').notNull().default(0),
   windowCount: integer('windowCount').notNull().default(0),
+});
+
+/**
+ * What agents changed: the list people see, what Undo takes back, and what a repeated call is answered
+ * from. A row outlives its token, its member and its record, so it names all three itself.
+ */
+export const agentChanges = sqliteTable('agentChanges', {
+  id: text('id').primaryKey(),
+  /** SHA-256 (hex) of the token's id, the tool and its input: the same call again adds nothing. */
+  requestKey: text('requestKey').unique().notNull(),
+  /** Epoch ms */
+  at: integer('at').notNull(),
+  userId: text('userId').references(() => user.id, { onDelete: 'set null' }),
+  memberName: text('memberName').notNull(),
+  tokenName: text('tokenName').notNull(),
+  tool: text('tool').notNull(),
+  /** The project or the idea */
+  recordId: text('recordId').notNull(),
+  recordName: text('recordName').notNull(),
+  /** JSON: FieldChange[] */
+  changes: text('changes').notNull(),
+  /** Epoch ms */
+  undoneAt: integer('undoneAt'),
+  undoneBy: text('undoneBy'),
 });
 
 export const inviteTokens = sqliteTable('inviteTokens', {

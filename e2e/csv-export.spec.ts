@@ -34,7 +34,7 @@ test('the pipeline exports one tidy row per project, with the template’s colum
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV' }).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toBe('prismos-pipeline.csv');
+  expect(download.suggestedFilename()).toBe('pippin-pipeline.csv');
 
   const bytes = await readFile((await download.path())!);
   expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
@@ -65,7 +65,7 @@ test('the import template comes back out of the pipeline export with its stage, 
   await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
   await page.goto('/settings');
   await page.getByRole('tab', { name: 'Data Management' }).click();
-  await page.getByTestId('import-csv-file-input').setInputFiles(path.resolve('public/prismos-import-template.csv'));
+  await page.getByTestId('import-csv-file-input').setInputFiles(path.resolve('public/pippin-import-template.csv'));
   await page.getByRole('alertdialog').getByRole('button', { name: 'Replace all data' }).click();
   await expect(page.getByText('Imported from CSV: 2 projects')).toBeVisible();
 
@@ -96,7 +96,7 @@ test('an exported file is imported again after an edit in a spreadsheet', { tag:
   };
   await page.goto('/dashboard');
   await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
-  await importFile(path.resolve('public/prismos-import-template.csv'));
+  await importFile(path.resolve('public/pippin-import-template.csv'));
 
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV' }).click();

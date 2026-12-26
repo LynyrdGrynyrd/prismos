@@ -78,7 +78,7 @@ export function ChecklistFieldset({
                 placeholder="Note"
                 value={given.note}
                 onChange={(event) => onChange({ ...value, [id]: { ...given, note: event.target.value } })}
-                className="h-8 text-xs sm:col-span-2"
+                className="h-8 md:text-xs sm:col-span-2"
               />
             )}
           </div>

@@ -29,7 +29,7 @@ export function issueUrl(error: unknown): string {
 export function errorDetails(error: unknown, now = new Date()): string {
   const { digest, stack } = error instanceof Error ? (error as Error & { digest?: string }) : {};
   return [
-    `PrismOS ${APP_BUILD}`,
+    `Pippin ${APP_BUILD}`,
     `Page: ${window.location.pathname}`,
     `Time: ${now.toISOString()}`,
     `Browser: ${navigator.userAgent}`,

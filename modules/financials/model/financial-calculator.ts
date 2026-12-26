@@ -1,5 +1,5 @@
 /**
- * PrismOS Financial Calculator — pure functions for ECV, PI, Risk-Return, and related metrics.
+ * Pippin Financial Calculator — pure functions for ECV, PI, Risk-Return, and related metrics.
  *
  * All functions are pure: no side effects, no React/Zustand/repo imports.
  * Division by zero always returns null, never NaN or Infinity.
@@ -66,14 +66,14 @@ export const GATE_ECV_FORMULA: Record<2 | 3 | 4 | 5, string> = {
 };
 
 /**
- * Shown wherever the Gate 2 formula is printed: PrismOS's payoff term differs from Cooper's print
+ * Shown wherever the Gate 2 formula is printed: Pippin's payoff term differs from Cooper's print
  * (the Gate 2 case of calculateEcvForGate; owner's ruling, 2026-12-15).
  *
  * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B, journal p.86.
  * @see docs/research/sources/cooper-equation-registry/EXACT-READINGS-2023.md (the printed Gate 2 line)
  */
 export const GATE_2_PAYOFF_NOTE =
-  'Cooper (2023, p.86) prints the Gate 2 payoff term as S × Ps, without Pf. PrismOS applies Pf to it, as Cooper does to the C, V and D terms.';
+  'Cooper (2023, p.86) prints the Gate 2 payoff term as S × Ps, without Pf. Pippin applies Pf to it, as Cooper does to the C, V and D terms.';
 
 /**
  * The ECV's derived probabilities: technical success Pt = Pd × Pv, and overall success
@@ -155,7 +155,7 @@ export function calculateEcvForGate(
     case 2:
       // ECV = S × Ps × Pf - C × Pt × Pf - V × Pd × Pf - D × Pf - F
       // Cooper (2023, Appendix B) prints the payoff term as S × Ps, with no Pf, while the C, V and D terms
-      // carry Pf (F stands alone); that reads as a typesetting slip. PrismOS applies Pf to S as well, the form that
+      // carry Pf (F stands alone); that reads as a typesetting slip. Pippin applies Pf to S as well, the form that
       // equals Pf × (the Gate 3 ECV) − F (owner's ruling, 2026-12-15).
       return s * ps * pf - c * pt * pf - v * pd * pf - d * pf - f;
 
@@ -424,10 +424,10 @@ export function calculateProductivityIndex(
   return ecv / resourcesRemaining;
 }
 
-/** PI rating bands for the PI calculator: a PrismOS convention, as Cooper publishes no PI bands. */
+/** PI rating bands for the PI calculator: a Pippin convention, as Cooper publishes no PI bands. */
 export type PiBand = 'poor' | 'fair' | 'good' | 'best-in-class';
 
-/** Below 0.5 poor, below 1.0 fair, up to 3.0 good, above that best-in-class (PrismOS convention). */
+/** Below 0.5 poor, below 1.0 fair, up to 3.0 good, above that best-in-class (Pippin convention). */
 export function piBand(pi: number): PiBand {
   if (pi < 0.5) return 'poor';
   if (pi < 1) return 'fair';

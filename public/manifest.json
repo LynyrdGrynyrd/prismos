@@ -1,6 +1,6 @@
 {
-  "name": "PrismOS",
-  "short_name": "PrismOS",
+  "name": "Pippin",
+  "short_name": "Pippin",
   "description": "Score new-product projects, compare their value and record gate decisions",
   "start_url": "/dashboard",
   "display": "standalone",

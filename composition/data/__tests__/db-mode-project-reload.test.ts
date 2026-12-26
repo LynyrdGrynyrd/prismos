@@ -16,7 +16,7 @@ import {
 } from '@/modules/projects/state/prism-project-write';
 
 // DB mode as the app runs it: the store saves through the Drizzle DAL to a migrated SQLite file.
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prismos-reload-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pippin-reload-'));
 const client = createClient({ url: `file:${path.join(dir, 'reload.db')}` });
 
 beforeAll(async () => {

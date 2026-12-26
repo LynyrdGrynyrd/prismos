@@ -5,7 +5,9 @@ import {
   isActiveProject,
   isPrismComplete,
   nextGateNumber,
+  settledAssumptions,
   stagesFor,
+  untestedAssumptions,
 } from '@/modules/projects/model';
 import type { PrismProject, StageGateStage } from '@/modules/projects/model';
 import type { PsModelConfig } from '@/modules/prism/model';
@@ -94,4 +96,10 @@ export function gateSnapshot(project: PrismProject, capturedAt: string, psModel?
     ...(prism && psModel ? { psModel } : {}),
     ...(financials.probabilitiesSetAt === undefined ? {} : { probabilitiesSetAt: financials.probabilitiesSetAt }),
   };
+}
+
+/** What the meeting at `gate` knew of the assumptions due by it, and of any already proved wrong, for the decision's snapshot; nothing when there was none. */
+export function assumptionsAtGate({ assumptions = [] }: Pick<PrismProject, 'assumptions'>, gate: number): Pick<GateSnapshot, 'assumptions'> {
+  const due = [...settledAssumptions(assumptions), ...untestedAssumptions(assumptions)].filter(({ gate: testedBy, result }) => testedBy <= gate || result?.held === false);
+  return due.length === 0 ? {} : { assumptions: due.map(({ text, result }) => ({ text, ...(result && { held: result.held }) })) };
 }

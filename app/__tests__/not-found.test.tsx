@@ -8,7 +8,7 @@ describe('NotFound', () => {
     const { container } = render(<NotFound />);
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Return to dashboard' })).toHaveAttribute('href', '/dashboard');
-    expect(metadata.title).toBe('Not Found | PrismOS');
+    expect(metadata.title).toBe('Not Found | Pippin');
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -16,6 +16,6 @@ describe('NotFound', () => {
     render(<NotFound />);
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
     expect(screen.getByRole('banner')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'PrismOS' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Pippin' })).toHaveAttribute('href', '/');
   });
 });

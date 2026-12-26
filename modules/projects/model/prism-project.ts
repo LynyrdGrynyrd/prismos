@@ -1,7 +1,7 @@
 /**
- * PrismOS Project types — the core project entity with all Cooper framework fields.
+ * Pippin Project types — the core project entity with all Cooper framework fields.
  *
- * This is the authoritative project model for PrismOS. The legacy PIC `Project` type
+ * This is the authoritative project model for Pippin. The legacy PIC `Project` type
  * (in project.ts) is preserved for backward compatibility with existing components.
  * New code should use `PrismProject` from this file.
  *
@@ -11,6 +11,7 @@
 
 import * as z from '@/shared/lib/zod';
 import { PrismEvaluationModelSchema } from './prism-evaluation';
+import { ProjectAssumptionSchema } from './assumptions';
 import { ProjectRiskSchema } from './risk-register';
 import { ProjectFinancialsSchema } from '@/modules/financials/model';
 
@@ -269,7 +270,7 @@ export function capProjectName(name: string): string {
 }
 
 /**
- * The PrismOS project entity — all Cooper framework fields included.
+ * The Pippin project entity — all Cooper framework fields included.
  *
  * Key fields that are commonly misused:
  * - gateNumber (1-5): determines WHICH ECV formula applies. Always check before computing ECV.
@@ -365,6 +366,8 @@ export const PrismProjectSchema = z.object({
   customerQualifications: z.array(CustomerQualificationSchema).exactOptional(),
   /** The project's risk register. */
   risks: z.array(ProjectRiskSchema).exactOptional(),
+  /** What must be true for the project to work, each tested by a gate. */
+  assumptions: z.array(ProjectAssumptionSchema).exactOptional(),
   /**
    * Manufacturing Readiness Level (1-10), the manufacturing counterpart of TRL.
    * @see U.S. Department of Defense, Manufacturing Readiness Level (MRL) Deskbook.

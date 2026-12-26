@@ -24,7 +24,7 @@ interface VariantMap {
 
 /**
  * The stage-to-gate map per process variant. Full is Cooper's five gates. Cooper names Lite's
- * Gate 3; the Lite set {1, 3, 5}, the XPress set {1, 3} and the TD stage fit are PrismOS
+ * Gate 3; the Lite set {1, 3, 5}, the XPress set {1, 3} and the TD stage fit are Pippin
  * readings (docs/specs/gates.md, G-02).
  *
  * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. (Lite, XPress and the technology-development process).
@@ -87,6 +87,16 @@ export function openingGate(variant: ProcessVariant, stage: StageGateStage): num
 /** The gate that closes `stage`, the project's next review; null when the stage moves on without one. */
 export function closingGate(variant: ProcessVariant, stage: StageGateStage): number | null {
   return MAP[variant].closing[stage] ?? null;
+}
+
+/**
+ * The stage a Go at `gate` opens: the one after the stage the gate closes. Null when none follows, as at
+ * technology development's Gate 4, which hands the project on, or when the variant holds no such gate.
+ */
+export function stageOpenedBy(variant: ProcessVariant, gate: number): StageGateStage | null {
+  const stages = stagesFor(variant);
+  const closed = stages.findIndex((stage) => closingGate(variant, stage) === gate);
+  return closed === -1 ? null : (stages[closed + 1] ?? null);
 }
 
 /** The gates still ahead of a project in `stage`, from the one that closes it on. */
