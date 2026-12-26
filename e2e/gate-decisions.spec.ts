@@ -17,6 +17,7 @@ test.describe('Gate decisions', () => {
     await page.getByRole('button', { name: 'New Review' }).click();
     const dialog = page.getByRole('dialog', { name: 'Gate 5 Review' });
     await dialog.getByRole('radio', { name: 'Kill' }).click();
+    await dialog.getByRole('radio', { name: 'Technical', exact: true }).click();
     await dialog.getByLabel(/Rationale/).fill('Glow-wire retest failed; the customer moved to a PBT grade.');
     await dialog.getByRole('button', { name: 'Record Review' }).click();
     await expect(page.getByText('Gate 5: Kill. Project killed.')).toBeVisible();
@@ -27,6 +28,7 @@ test.describe('Gate decisions', () => {
 
     await page.reload();
     await expect(main.getByText('Killed', { exact: true }).first()).toBeVisible();
+    await expect(main.getByText('Kill: technical', { exact: true })).toBeVisible();
     await expect(main.getByText(/Glow-wire retest failed/)).toBeVisible();
 
     // Out of the pipeline's first view, and one click away.
@@ -36,6 +38,32 @@ test.describe('Gate decisions', () => {
     await expect(row).toHaveCount(0);
     await page.getByRole('button', { name: /^Show \d+ killed or completed$/ }).click();
     await expect(row.getByText('Killed', { exact: true }).filter({ visible: true })).toBeVisible();
+  });
+
+  test('a project licensed out at Gate 5 says so after a reload, and is no late kill', async ({ page }) => {
+    const lateKills = page.getByText('0 of 6 projects that reached it');
+    await page.goto('/portfolio');
+    await expect(lateKills).toBeVisible();
+
+    await page.goto('/pipeline/proj-hffr-pa6');
+    await page.getByRole('button', { name: 'New Review' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Gate 5 Review' });
+    await dialog.getByRole('radio', { name: 'Kill' }).click();
+    await dialog.getByLabel(/Rationale/).fill('A compounder buys the grade for a yearly fee.');
+    await dialog.getByRole('button', { name: 'Record Review' }).click();
+    await expect(dialog.getByText('Choose a reason')).toBeVisible();
+    await expect(dialog.getByRole('radio', { name: 'Technical', exact: true })).toBeFocused();
+    await dialog.getByRole('radio', { name: 'Licensed out' }).click();
+    await dialog.getByRole('button', { name: 'Record Review' }).click();
+    await expect(page.getByText('Gate 5: Kill. Project licensed out.')).toBeVisible();
+
+    await page.reload();
+    const main = page.getByRole('main');
+    await expect(main.getByText('Licensed out', { exact: true })).toBeVisible();
+    await expect(main.getByText('Kill: licensed out', { exact: true })).toBeVisible();
+
+    await page.goto('/portfolio');
+    await expect(lateKills).toBeVisible();
   });
 
   // The form reports a draft as it changes. Escape pressed right after typing, before a
