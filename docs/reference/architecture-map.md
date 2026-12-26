@@ -29,7 +29,7 @@ Every app page is a thin `page.tsx` that renders one component. The `(app)` layo
 | `/sign-in`, `/sign-up` | `platform/auth/ui/SignInForm.tsx`, `platform/auth/ui/SignUpForm.tsx` (DB mode); the sign-up page checks an invite link's token first (`platform/auth/invites.ts`) |
 | `/reset-password` | `platform/auth/ui/ResetPasswordForm.tsx` (DB mode): a director's password link, checked first with `findPasswordLink` (`platform/auth/members.ts`); open to anyone, signed in or not |
 | `/sign-in/two-factor` | `platform/auth/ui/TwoFactorForm.tsx` (DB mode): the code step of a two-factor sign-in |
-| `/auth/mfa-setup` | `platform/auth/ui/MfaSetupDialog.tsx`, `platform/auth/ui/PasskeyEnrollDialog.tsx` (DB mode) |
+| `/auth/mfa-setup` | The Security page (DB mode): `platform/auth/ui/MfaSetupDialog.tsx`, `platform/auth/ui/PasskeyEnrollDialog.tsx`, `platform/auth/ui/ChangePasswordDialog.tsx`, and signing out everywhere else |
 
 The four `/pipeline/[id]` views each open with `modules/projects/ui/ProjectHeader.tsx`: the Pipeline link, the project name as the h1, the Project nav (Overview, PRISM, Financials, One-pager) and that page's actions. It is screen only; each view still handles an unknown id itself.
 

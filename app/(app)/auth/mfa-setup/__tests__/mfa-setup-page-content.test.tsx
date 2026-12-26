@@ -2,13 +2,14 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { session, twoFactor, toast } = vi.hoisted(() => ({
+const { session, twoFactor, revokeOtherSessions, toast } = vi.hoisted(() => ({
   session: { data: { user: { twoFactorEnabled: false } } as { user: { twoFactorEnabled: boolean } } | null, refetch: vi.fn() },
   twoFactor: { enable: vi.fn(), verifyTotp: vi.fn(), disable: vi.fn(), generateBackupCodes: vi.fn() },
+  revokeOtherSessions: vi.fn(),
   toast: { error: vi.fn(), success: vi.fn() },
 }));
 vi.mock('@/platform/auth/auth-client', () => ({
-  authClient: { useSession: () => session, twoFactor, passkey: { addPasskey: vi.fn() } },
+  authClient: { useSession: () => session, twoFactor, passkey: { addPasskey: vi.fn() }, changePassword: vi.fn(), revokeOtherSessions },
 }));
 vi.mock('sonner', () => ({ toast }));
 
@@ -33,6 +34,7 @@ describe('MfaSetupPageContent', () => {
     [/turn off two-factor/i, 'Cancel', true],
     [/passkeys/i, 'Escape', false],
     [/passkeys/i, 'Close', false],
+    [/change password/i, 'Cancel', false],
   ])('returns focus to the %s button after %s', async (opener, how, enabled) => {
     session.data = { user: { twoFactorEnabled: enabled } };
     const user = userEvent.setup();
@@ -133,6 +135,19 @@ describe('MfaSetupPageContent', () => {
     expect(screen.getByRole('dialog', { name: 'Save Your New Backup Codes' })).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it.each([
+    ['done', () => Promise.resolve({ data: { status: true }, error: null }), 'success', 'Signed out everywhere else'],
+    ['refused', () => Promise.resolve({ data: null, error: { message: 'Unauthorized' } }), 'error', 'Could not sign out everywhere else.'],
+    ['not answered', () => Promise.reject(new TypeError('Failed to fetch')), 'error', 'Could not sign out everywhere else.'],
+  ] as const)('signs out everywhere else, and says when it is %s', async (_what, answer, kind, text) => {
+    revokeOtherSessions.mockImplementation(answer);
+    const user = userEvent.setup();
+    render(<MfaSetupPageContent />);
+    await user.click(screen.getByRole('button', { name: 'Sign Out Everywhere Else' }));
+    await waitFor(() => expect(toast[kind]).toHaveBeenCalledWith(text));
+    expect(revokeOtherSessions).toHaveBeenCalledTimes(1);
   });
 
   // Verifying the code refreshes the session, which then says two-factor is on: the dialog must stay
