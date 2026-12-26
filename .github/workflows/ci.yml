@@ -98,8 +98,8 @@ jobs:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
     env:
-      # The address people type: Caddy's, as docs/self-hosting.md sets it up.
-      BETTER_AUTH_URL: https://localhost
+      # The address people type: Caddy's, as docs/self-hosting.md sets it up, but for the port.
+      BETTER_AUTH_URL: https://localhost:8443
       PIPPIN_OWNER_EMAIL: owner@example.test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -108,6 +108,10 @@ jobs:
           secret=$(openssl rand -base64 32)
           echo "::add-mask::$secret"
           echo "BETTER_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
+      # GitHub's ARM machines sometimes have something on 443 already.
+      - name: Give Caddy a port of its own
+        run: |
+          printf 'services:\n  caddy:\n    ports: !override ["8443:443"]\n' > docker-compose.override.yml
       - name: Build and start the image
         run: docker compose up -d --build --wait --wait-timeout 300 app
       - name: Sign up the owner and create a project
@@ -120,7 +124,7 @@ jobs:
       - name: Sign in through Caddy and HTTPS, as a browser does
         run: |
           docker compose up -d caddy
-          scripts/https-smoke.sh
+          scripts/https-smoke.sh "$BETTER_AUTH_URL"
       - name: Back up and restore, as docs/self-hosting.md says
         run: |
           docker compose exec -T app node team-admin.mjs backup > copy.db
