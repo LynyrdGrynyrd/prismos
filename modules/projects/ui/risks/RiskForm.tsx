@@ -10,6 +10,7 @@ import { Textarea } from '@/shared/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { YEAR_ERROR, hasLikelyYear, labelize } from '@/shared/lib/format-utils';
 import { RiskCategorySchema, RiskLevelSchema, type ProjectRisk, type RiskFields } from '@/modules/projects/model';
+import { LevelChoice } from './LevelChoice';
 
 const RiskFormSchema = z.object({
   title: z.string().trim().min(1, 'Enter the risk'),
@@ -21,30 +22,10 @@ const RiskFormSchema = z.object({
   reviewDate: z.union([z.literal(''), z.iso.date('Enter a date').refine(hasLikelyYear, YEAR_ERROR)]),
 });
 
-/**
- * Low, Medium and High as pressed buttons. A missed pick is named on the group, and a submit that
- * misses it focuses the first button.
- */
-function LevelChoice({ label, value, onChange, firstRef }: { label: string; value: string; onChange: (level: string) => void; firstRef: RefCallBack }) {
+/** A level field's buttons, its missed pick named on the group. */
+function LevelField({ label, field }: { label: string; field: { value: string; onChange: (level: string) => void; ref: RefCallBack } }) {
   const { error, formMessageId } = useFormField();
-  return (
-    <div role="group" aria-label={label} aria-describedby={error ? formMessageId : undefined} className="flex gap-1">
-      {RiskLevelSchema.options.map((level, index) => (
-        <Button
-          key={level}
-          ref={index === 0 ? firstRef : undefined}
-          type="button"
-          size="sm"
-          variant={value === level ? 'default' : 'outline'}
-          aria-pressed={value === level}
-          className="h-8"
-          onClick={() => onChange(level)}
-        >
-          {labelize(level)}
-        </Button>
-      ))}
-    </div>
-  );
+  return <LevelChoice label={label} value={field.value} onChange={field.onChange} firstRef={field.ref} errorId={error ? formMessageId : undefined} />;
 }
 
 /** Adds a risk, or edits `risk` when given. Likelihood and impact start unpicked: each is a judgment. */
@@ -79,7 +60,7 @@ export function RiskForm({
           <FormLabel asChild className="text-xs">
             <span>{labelize(name)}</span>
           </FormLabel>
-          <LevelChoice label={labelize(name)} value={field.value} onChange={field.onChange} firstRef={field.ref} />
+          <LevelField label={labelize(name)} field={field} />
           <FormMessage />
         </FormItem>
       )}

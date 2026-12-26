@@ -47,10 +47,10 @@ describe('MethodologyHub', () => {
     }
   });
 
-  it('renders all 4 complementary framework cards', () => {
+  it('renders the complementary framework cards', () => {
     render(<MethodologyHub />);
     for (const f of COMPLEMENTARY_FRAMEWORKS) {
-      expect(screen.getByText(f.shortName)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: f.shortName })).toBeInTheDocument();
     }
   });
 

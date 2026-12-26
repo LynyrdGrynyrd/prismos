@@ -346,6 +346,31 @@ describe('a save that is refused', () => {
     expect(screen.getByLabelText('Mitigation')).toHaveValue('Run a nucleator ladder');
   });
 
+  it("a premortem's reasons stay in its dialog until the risks are stored", async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const user = userEvent.setup();
+    render(<RiskRegisterCard projectId="p1" />);
+    const titles = () => useStore.getState().prismProjects[0]!.risks?.map(({ title }) => title) ?? [];
+    await user.click(screen.getByRole('button', { name: 'Premortem' }));
+    await screen.findByRole('dialog', { name: 'Premortem' });
+    type(/^The project has failed/, 'The champion left');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    for (const rating of ['Likelihood', 'Impact']) {
+      await user.click(within(screen.getByRole('group', { name: `${rating} of The champion left` })).getByRole('button', { name: 'High' }));
+    }
+
+    setDAL(refusing('projects'));
+    await user.click(screen.getByRole('button', { name: 'Add 1 risk' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+    expect(titles()).toEqual([]);
+    expect(within(screen.getByRole('group', { name: 'Impact of The champion left' })).getByRole('button', { name: 'High' })).toHaveAttribute('aria-pressed', 'true');
+
+    setDAL(localStorageDAL);
+    await user.click(screen.getByRole('button', { name: 'Add 1 risk' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(titles()).toEqual(['The champion left']);
+  });
+
   it('a gate decision says it is recorded, with the page to print, only once it is stored', async () => {
     let land: () => void = noop;
     const record = vi.fn(() => new Promise<void>((resolve) => { land = resolve; }));

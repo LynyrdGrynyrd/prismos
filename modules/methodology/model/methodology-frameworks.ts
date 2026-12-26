@@ -489,7 +489,7 @@ Cooper and colleagues (2024) call 25-32% typical for a five-year window, and the
 ];
 
 // ---------------------------------------------------------------------------
-// 4 Complementary Frameworks
+// Complementary frameworks
 // ---------------------------------------------------------------------------
 
 const complementaryFrameworks: MethodologyFramework[] = [
@@ -659,6 +659,44 @@ The matrix identifies three zones — core (incremental), adjacent, and transfor
     year: 2012,
     tryItHref: '/pipeline',
     tryItLabel: 'View strategic buckets',
+  },
+  {
+    id: 'premortem',
+    name: 'Premortem: Ask Why the Project Failed Before It Does',
+    shortName: 'Premortem',
+    category: 'complementary',
+    description: 'The team supposes the project has failed and writes down why; the reasons join the risk register.',
+    theory: `Gary Klein's premortem (2007) opens with a statement, not a question: the project has failed. Each person writes down why, alone, for a few minutes. Then each reads out one reason in turn until every reason is recorded. It gives people who see a problem a way to say so before the money is spent.
+
+**What is known.** Mitchell, Russo and Pennington (1989) found that people explaining an outcome they were told was certain gave longer explanations with more specific events in them. A small study of the premortem itself (Veinott, Klein and Wiggins, 2010) found that it lowered confidence in a plan.
+
+**What is not known.** Neither study shows that a premortem makes an estimate of success more accurate, or that projects do better for it. Take its reasons as risks to rate and reduce, not as evidence for a probability.
+
+On a project page, Premortem on the Risks card takes the reasons one to a line. Each one the team keeps gets a category, a likelihood and an impact, and joins the risk register.`,
+    formula: {
+      main: '\\text{It has failed} \\to \\text{Write why, alone} \\to \\text{Read out in turn} \\to \\text{Rate} \\to \\text{Risk register}',
+      variables: [
+        { symbol: 'Reason', description: 'Why the project failed, in the words of whoever wrote it', unit: 'text' },
+        { symbol: 'Likelihood', description: 'How likely the team thinks it is', unit: 'Low to High' },
+        { symbol: 'Impact', description: 'How much it would cost the project', unit: 'Low to High' },
+      ],
+    },
+    citations: [
+      {
+        text: 'Klein, G. (2007). "Performing a Project Premortem." Harvard Business Review, 85(9), 18–19.',
+        url: 'https://hbr.org/2007/09/performing-a-project-premortem',
+      },
+      {
+        text: 'Mitchell, D.J., Russo, J.E. & Pennington, N. (1989). "Back to the Future: Temporal Perspective in the Explanation of Events." Journal of Behavioral Decision Making, 2(1), 25–38.',
+        doi: '10.1002/bdm.3960020103',
+      },
+      {
+        text: 'Veinott, B., Klein, G.A. & Wiggins, S.L. (2010). "Evaluating the Effectiveness of the PreMortem Technique on Plan Confidence." Proceedings of the 7th International ISCRAM Conference.',
+      },
+    ],
+    year: 2007,
+    tryItHref: '/pipeline',
+    tryItLabel: 'Open a project',
   },
 ];
 

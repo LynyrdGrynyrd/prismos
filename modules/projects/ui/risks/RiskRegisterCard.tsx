@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { Plus } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
@@ -28,6 +28,8 @@ import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { RiskBandBadge } from './RiskBandBadge';
 import { RiskForm } from './RiskForm';
 
+const PremortemDialog = lazy(() => import('./PremortemDialog').then((mod) => ({ default: mod.PremortemDialog })));
+
 /** The project's risk register: open risks, most severe first, then the closed ones. Every change saves at once. */
 export function RiskRegisterCard({ projectId }: { projectId: string }) {
   const { project, updatePrismProject } = useStore(
@@ -39,6 +41,7 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
   // Every change saves the project, which takes edit:projects, as the API has it.
   const canEdit = useStore((state) => allows(state.viewerRole, 'edit:projects'));
   const [adding, setAdding] = useState(false);
+  const [premortem, setPremortem] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [removing, setRemoving] = useState<ProjectRisk | null>(null);
   // An action that removes the focused control sends focus to the control named by its data-focus-key.
@@ -63,6 +66,10 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
   const empty = risks.length === 0 && !adding;
 
   const save = (next: ProjectRisk[]) => updatePrismProject(projectId, { risks: next });
+  const closePremortem = () => {
+    focusNext('premortem');
+    setPremortem(false);
+  };
   /** Closes a form once its risk is stored. One a refused save took off the screen stays in the form, to save again. */
   const saveForm = async (next: ProjectRisk[], close: () => void) => {
     save(next);
@@ -78,6 +85,11 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
       <CardHeader className={cn('flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-4', !empty && 'pb-2')}>
         <SectionHeader title="Risks" className="mb-0 flex-1" />
         {empty && <p className="text-sm text-muted-foreground">None recorded</p>}
+        {canEdit && (
+          <Button data-focus-key="premortem" size="sm" variant="outline" onClick={() => setPremortem(true)}>
+            Premortem
+          </Button>
+        )}
         {canEdit && !adding && (
           <Button data-focus-key="add-risk" size="sm" variant="outline" onClick={() => setAdding(true)}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
@@ -219,6 +231,17 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
           )}
         </AlertDialog>
       </CardContent>
+      {premortem && (
+        <Suspense fallback={null}>
+          <PremortemDialog
+            onClose={closePremortem}
+            onAdd={(found) => {
+              const now = new Date().toISOString();
+              return saveForm([...risks, ...found.map((fields) => ({ id: newId(), ...newRisk(fields, now) }))], closePremortem);
+            }}
+          />
+        </Suspense>
+      )}
     </Card>
   );
 }

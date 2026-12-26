@@ -4,11 +4,12 @@ import { useState, type FormEvent } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
-import { criteriaFromLines, repeatedCriterion } from '@/modules/gates/model/gate-criteria';
+import { repeatedCriterion } from '@/modules/gates/model/gate-criteria';
 import { DEFAULT_PORTFOLIO_SETTINGS } from '@/modules/portfolio/model';
 import { allows } from '@/platform/auth/permissions';
 import { FieldError } from '@/shared/components/FieldError';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+import { linesOf } from '@/shared/lib/lines';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Label } from '@/shared/ui/label';
@@ -43,7 +44,7 @@ export function GateCriteriaSettings() {
   const [tried, setTried] = useState(false);
   const shown = (gate: string) => edits[gate] ?? textOf(templates[gate]);
   const errorOf = (text: string) => {
-    const repeated = repeatedCriterion(criteriaFromLines(text));
+    const repeated = repeatedCriterion(linesOf(text));
     return repeated === null ? undefined : `“${repeated}” is listed twice.`;
   };
 
@@ -58,7 +59,7 @@ export function GateCriteriaSettings() {
     const next = Object.fromEntries(
       Object.entries(edits).map(([gate, text]) => [
         gate,
-        { mustMeet: criteriaFromLines(text!.mustMeet), shouldMeet: criteriaFromLines(text!.shouldMeet) },
+        { mustMeet: linesOf(text!.mustMeet), shouldMeet: linesOf(text!.shouldMeet) },
       ]),
     );
     void updateGateTemplates({ ...templates, ...next }).then((saved) => {

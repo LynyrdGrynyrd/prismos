@@ -125,3 +125,7 @@ Report 04's build note put ECV on the reward axis and named the quadrants Stars 
 ## [2026-12-24] correct | The NPVI range is typical, not best in class; panel spread divides by n
 
 Cooper, Desai, Green and Kleinschmidt (2024) write "Typically NPVI is 25 percent to 32 percent" (registry row 28). Report 04 and the app had called that range best in class and colored it. The app now names it as typical for a five-year window and gives no verdict, and the ecv-formulas wiki follows. The spread between PRISM raters divides by n, which gives the 2.24 and 1.50 Cooper printed for Robo-Crop; the app had divided by n - 1. Nagji and Tuff's 2012 article was listed twice on a method page, once under garbled names.
+
+## [2026-12-26] add | A premortem on the Risks card, with no figure for what it achieves (report 31)
+
+One person types why the project failed as the team reads out what each wrote; every reason kept is rated and joins the risk register. Its method page cites Klein (2007), Mitchell, Russo and Pennington (1989) and Veinott, Klein and Wiggins (2010), says what none of them shows, and gives no number; a test holds the app to that. Report 31 carries a note on the row of section 5 that still prints the withdrawn figure.

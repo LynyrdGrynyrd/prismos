@@ -57,7 +57,7 @@ One Zustand store (`composition/store/index.ts`) joins these slices. A slice tha
 
 The root store adds what crosses slices: `deleteProject`, `loadFailures`, `isHydrated`, and the signed-in `viewer` and `viewerRole`.
 
-**The risk register** is the project's `risks` (`modules/projects/model/risk-register.ts`). `RiskRegisterCard` (`modules/projects/ui/risks/RiskRegisterCard.tsx`) edits it through `updatePrismProject`, and a form closes only once its risk is stored. The AI jury card adds a run's risks to it; the gate form, the gate sheet, the one-pager and the Portfolio page read it.
+**The risk register** is the project's `risks` (`modules/projects/model/risk-register.ts`). `RiskRegisterCard` (`modules/projects/ui/risks/RiskRegisterCard.tsx`) edits it through `updatePrismProject`, and a form closes only once its risk is stored. A premortem (`modules/projects/ui/risks/PremortemDialog.tsx`) and the AI jury card add risks to it; the gate form, the gate sheet, the one-pager and the Portfolio page read it.
 
 **Promote an idea.** `IdeaReviewDialog` (`modules/ideas/ui/IdeaReviewDialog.tsx`) marks the idea promoted first, so two people cannot promote it twice, then adds the project `createPrismProjectFromIdea` makes. A refused project gives the idea its old status back.
 

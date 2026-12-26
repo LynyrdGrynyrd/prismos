@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criteriaFromLines, gateCriteria, goBlockedBy, isThreshold, mustMeetGaps, recordedCriteria, repeatedCriterion } from '../gate-criteria';
+import { gateCriteria, goBlockedBy, isThreshold, mustMeetGaps, recordedCriteria, repeatedCriterion } from '../gate-criteria';
 import { ShouldMeetCriterionSchema } from '../gate-review';
 
 const TEMPLATES = { '3': { mustMeet: ['Prototype meets spec', 'Lead customer agreed'], shouldMeet: ['Margin target met', 'Team in place'] } };
@@ -75,8 +75,7 @@ describe('a should-meet that states a threshold', () => {
   });
 });
 
-it('reads criteria one to a line, without blanks, and finds a repeat', () => {
-  expect(criteriaFromLines('  Margin target met \n\n Team in place\n')).toEqual(['Margin target met', 'Team in place']);
+it('finds a criterion listed twice', () => {
   expect(repeatedCriterion(['A', 'B', 'A'])).toBe('A');
   expect(repeatedCriterion(['A', 'B'])).toBeNull();
 });
