@@ -65,6 +65,20 @@ describe('calculateKillRates: split where Development starts', () => {
     expect(calculateKillRates(scoping).inDevelopment.of).toBe(0);
   });
 
+  it.each([
+    ['licensed-out', 0],
+    ['spun-out', 0],
+    ['market', 1],
+    [undefined, 1],
+  ] as const)('counts a project killed with the reason %s as %i kill, and still as one that got there', (killReason, count) => {
+    const open = (id: string, stage: PrismProject['stage']) => makeProject({ id, status: 'active', processVariant: 'full', stage });
+    const inDevelopment = Array.from({ length: 7 }, (_, i) => open(`dev-${i}`, 'development'));
+    const left = makeProject({ id: 'left', status: 'killed', processVariant: 'full', stage: 'testing', ...(killReason && { killReason }) });
+    // One of 8 is 13%, over the 10% mark: a good deal must not raise the alarm.
+    expect(calculateKillRates([...inDevelopment, left])).toEqual({ beforeDevelopment: { count: 0, of: 8 }, inDevelopment: { count, of: 8 } });
+    expect(calculateKillRates([open('idea', 'scoping'), { ...left, stage: 'scoping' }])).toEqual({ beforeDevelopment: { count, of: 2 }, inDevelopment: { count: 0, of: 0 } });
+  });
+
   it('reads the materials demo: 1 of 11 killed before Development, none of the 6 that reached it', () => {
     expect(calculateKillRates(MATERIALS_PROJECTS)).toEqual({ beforeDevelopment: { count: 1, of: 11 }, inDevelopment: { count: 0, of: 6 } });
   });

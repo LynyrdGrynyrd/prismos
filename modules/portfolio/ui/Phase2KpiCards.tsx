@@ -104,7 +104,7 @@ export function Phase2KpiCards({
       title: 'Killed Before Development',
       value: formatPercent(early, 0),
       citations: CITATIONS.killRate,
-      definition: 'The share of all projects killed before Development started.',
+      definition: 'The share of all projects killed before Development started. One licensed out or spun out does not count as killed.',
     });
   }
   if (late !== null) {
@@ -112,7 +112,7 @@ export function Phase2KpiCards({
       title: 'Killed in Development or Later',
       value: formatPercent(late, 0),
       citations: CITATIONS.killRate,
-      definition: 'The share of projects that reached Development and were killed there or later.',
+      definition: 'The share of projects that reached Development and were killed there or later. One licensed out or spun out does not count as killed.',
     });
   }
   if (hits !== null) {

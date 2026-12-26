@@ -69,6 +69,20 @@ describe('the read-only API', () => {
     expect(Object.keys(((await openapi().json()) as { paths: object }).paths)).toEqual(['/portfolio', '/projects', '/projects/{id}', '/risks', '/gate-reviews']);
   });
 
+  it('adds the reason of a Kill as an optional text, so a client built on the lists of statuses and decisions still reads every answer', async () => {
+    type Shape = { properties: Record<string, { items: Shape; enum?: string[] }>; required: string[] };
+    const { paths } = (await openapi().json()) as { paths: Record<string, { get: { responses: { 200: { content: { 'application/json': { schema: Shape } } } } } }> };
+    const recordOf = (path: string, list: string) => paths[path]!.get.responses[200].content['application/json'].schema.properties[list]!.items;
+    const project = recordOf('/projects', 'projects');
+    const review = recordOf('/gate-reviews', 'gateReviews');
+    for (const { properties, required } of [project, review]) {
+      expect(properties['killReason']).toEqual({ type: ['string', 'null'], description: expect.any(String) });
+      expect(required).not.toContain('killReason');
+    }
+    expect(project.properties['status']!.enum).toEqual(['active', 'on-hold', 'killed', 'completed', 'red-flag']);
+    expect(review.properties['decision']!.enum).toEqual(['go', 'conditional-go', 'kill', 'hold', 'recycle']);
+  });
+
   it("gives Cooper's Robo-Picker its $1,112,500", async () => {
     expect(await (await one('proj-robo-picker')).json()).toMatchObject({ project: { ecv: 1_112_500 } });
   });

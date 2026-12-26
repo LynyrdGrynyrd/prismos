@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
+import type { GateReviewRecord } from '@/modules/gates/model';
 import type { PrismProject } from '@/modules/projects/model';
 import { getProject, listGateReviews, listProjects, listRisks, portfolioSummary, settled, type PortfolioData } from '../portfolio-answers';
 
@@ -27,6 +28,24 @@ describe('what the MCP server answers', () => {
     expect(byId['uncosted']).toMatchObject({ rank: null, noRankReason: 'Testing cost not entered' });
     expect(byId['killed']).toMatchObject({ rank: null, noRankReason: 'Not an open project' });
     expect(getProject(withProjects([uncosted]), 'uncosted').project.costs).toContainEqual({ name: 'Testing', estimate: null });
+  });
+
+  it('says why a project was killed, or where it went, and still calls it killed', () => {
+    const sold = { ...roboPicker, id: 'sold', name: 'Sold', status: 'killed' as const, killReason: 'licensed-out' as const };
+    const old = { ...roboPicker, id: 'old', name: 'Old', status: 'killed' as const };
+    const after = { stage: 'development', gateNumber: 3, status: 'killed', killReason: 'market' } as const;
+    const review: GateReviewRecord = { id: 'a', projectId: 'sold', gateNumber: 4, decision: 'kill', rationale: 'No buyer yet', reviewDate: '2026-01-05', attendees: [], deliverables: [], mustMeet: [], shouldMeet: [], createdAt: '2026-01-05T00:00:00Z', updatedAt: '' };
+    const data = withProjects([sold, old, roboPicker], { gateReviews: [{ ...review, after }, { ...review, id: 'b', projectId: 'old' }] });
+
+    const { projects } = listProjects(data, {});
+    expect(Object.fromEntries(projects.map(({ id, status, killReason }) => [id, [status, killReason]]))).toEqual({
+      sold: ['killed', 'licensed-out'], old: ['killed', null], 'proj-robo-picker': ['active', null],
+    });
+    expect(listProjects(data, { status: 'killed' }).projects).toHaveLength(2);
+    expect(portfolioSummary(data).byStatus).toEqual({ killed: 2, active: 1 });
+    // The review keeps what the meeting decided; the project was licensed out since.
+    expect(getProject(data, 'sold').gateReviews).toMatchObject([{ decision: 'kill', killReason: 'market' }]);
+    expect(getProject(data, 'old').gateReviews).toMatchObject([{ decision: 'kill', killReason: null }]);
   });
 
   it('puts the best rank first and narrows by status and stage', () => {
