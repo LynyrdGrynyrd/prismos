@@ -37,13 +37,13 @@ export function CsvUpdateContent({ update, onConfirm, ...focus }: { update: CsvU
   });
   const isNothing = changes.length + added.length === 0;
   return (
-    <AlertDialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto" {...focus}>
+    <AlertDialogContent className="max-w-2xl" {...focus}>
       <AlertDialogHeader>
         <AlertDialogTitle className="wrap-anywhere">{isNothing ? `${file} changes nothing` : `Add and update from ${file}?`}</AlertDialogTitle>
         <AlertDialogDescription>{countsText([[changes.length, 'to update'], [added.length, 'to add'], [unchanged, 'unchanged']])}</AlertDialogDescription>
       </AlertDialogHeader>
       {!isNothing && (
-        <ScrollRegion label="Project changes" className="max-h-[45vh]">
+        <ScrollRegion label="Project changes" className="max-h-[45dvh]">
           <table className="w-full table-fixed text-xs tabular-nums sm:text-sm">
             <thead>
               <tr className="text-left">

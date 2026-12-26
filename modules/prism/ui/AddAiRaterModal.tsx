@@ -241,7 +241,7 @@ export function AddAiRaterModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-0 overflow-hidden p-0"
+        className="flex w-full max-w-2xl flex-col gap-0 overflow-hidden p-0"
         {...openerFocus}
       >
         <DialogHeader className="border-b px-6 py-4">
@@ -267,7 +267,7 @@ export function AddAiRaterModal({
               list="ai-rater-models"
               value={model}
               onChange={(e) => setModel(e.target.value)}
-              className="h-8 text-sm"
+              className="h-8"
               maxLength={AI_MODEL_NAME_MAX}
               required
               aria-required="true"
@@ -284,7 +284,7 @@ export function AddAiRaterModal({
               id="ai-rater-name"
               value={raterName}
               onChange={(e) => setRaterName(e.target.value)}
-              className="h-8 text-sm"
+              className="h-8"
               placeholder={defaultName}
             />
             <Label htmlFor="ai-rater-prompt" className="text-sm font-medium">
@@ -330,7 +330,7 @@ export function AddAiRaterModal({
                   value={jsonText}
                   onChange={(e) => handleJsonChange(e.target.value)}
                   placeholder={'{"scores": {"PA1": 8, "PA2": 7, ...}, "reasoning": {...}}'}
-                  className="min-h-[160px] font-mono text-xs"
+                  className="min-h-[160px] font-mono md:text-xs"
                   aria-describedby="ai-json-status"
                 />
               </div>

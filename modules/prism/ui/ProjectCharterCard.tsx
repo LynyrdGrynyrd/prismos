@@ -139,7 +139,7 @@ export function ProjectCharterCard({ projectId, defaultOpen }: Props) {
                               {...rhfField}
                               rows={3}
                               placeholder={field.placeholder}
-                              className="resize-none text-sm"
+                              className="resize-none"
                             />
                           </FormControl>
                           {clash[field.name] !== undefined && (

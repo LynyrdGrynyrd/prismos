@@ -123,13 +123,13 @@ export function PromptGeneratorModal({ open, onOpenChange, project, evaluationId
               role="region"
               aria-label="Prompt text"
               tabIndex={0}
-              className="max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-md border bg-muted p-3 font-mono text-sm leading-relaxed text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="max-h-[55dvh] overflow-auto whitespace-pre-wrap rounded-md border bg-muted p-3 font-mono text-sm leading-relaxed text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               {prompt}
             </div>
           </TabsContent>
           {evaluationId !== null && (
-            <TabsContent value="stage1" className="max-h-[65vh] overflow-y-auto pr-1">
+            <TabsContent value="stage1" className="max-h-[65dvh] overflow-y-auto pr-1">
               <Stage1ResearchPanel project={project} evaluationId={evaluationId} />
             </TabsContent>
           )}

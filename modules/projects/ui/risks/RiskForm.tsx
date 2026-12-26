@@ -108,7 +108,7 @@ export function RiskForm({
             <FormItem>
               <FormLabel className="text-xs">Risk</FormLabel>
               <FormControl>
-                <Input {...field} autoFocus className="h-8 text-sm" />
+                <Input {...field} autoFocus className="h-8" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -150,7 +150,7 @@ export function RiskForm({
               <FormItem className="min-w-48 flex-1">
                 <FormLabel className="text-xs">Owner</FormLabel>
                 <FormControl>
-                  <Input {...field} className="h-8 text-sm" />
+                  <Input {...field} className="h-8" />
                 </FormControl>
               </FormItem>
             )}
@@ -162,7 +162,7 @@ export function RiskForm({
               <FormItem>
                 <FormLabel className="text-xs">Review date</FormLabel>
                 <FormControl>
-                  <Input {...field} type="date" className="h-8 w-44 text-sm" />
+                  <Input {...field} type="date" className="h-8 w-44" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -176,7 +176,7 @@ export function RiskForm({
             <FormItem>
               <FormLabel className="text-xs">Mitigation</FormLabel>
               <FormControl>
-                <Textarea {...field} rows={2} className="text-sm" />
+                <Textarea {...field} rows={2} />
               </FormControl>
             </FormItem>
           )}

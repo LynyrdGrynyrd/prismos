@@ -124,7 +124,7 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
       >
         {trigger}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>
+      <DialogContent className="sm:max-w-2xl" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{objective ? 'Edit Objective' : 'New Objective'}</DialogTitle>
         </DialogHeader>

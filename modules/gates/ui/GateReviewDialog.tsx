@@ -53,7 +53,7 @@ export function GateReviewDialog({
         </DialogTrigger>
         <DialogContent
           ref={content}
-          className="flex max-h-[95dvh] max-w-6xl flex-col gap-0 p-0"
+          className="flex max-w-6xl flex-col gap-0 p-0"
           // Not on the first button, All met: a second Enter would answer every must-meet.
           onOpenAutoFocus={(event) => {
             event.preventDefault();
