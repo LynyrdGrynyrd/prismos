@@ -217,7 +217,7 @@ export function GroupEstimateDialog({ project, onUse, onClose, returnFocus }: {
           {average === null ? (
             <>
               <form noValidate onSubmit={add} className="flex flex-wrap items-start gap-3">
-                <div className="flex min-w-40 flex-1 flex-col gap-1.5">
+                <div className="flex min-w-24 flex-1 flex-col gap-1.5">
                   <Label htmlFor={`${id}-name`}>Name</Label>
                   <Input
                     id={`${id}-name`}
@@ -231,7 +231,7 @@ export function GroupEstimateDialog({ project, onUse, onClose, returnFocus }: {
                   />
                   {errors.name && <FieldError id={`${id}-name-error`}>{errors.name}</FieldError>}
                 </div>
-                <div className="flex w-32 flex-col gap-1.5">
+                <div className="flex w-28 flex-col gap-1.5">
                   <Label htmlFor={`${id}-estimate`}>Estimate (%)</Label>
                   <Input
                     id={`${id}-estimate`}

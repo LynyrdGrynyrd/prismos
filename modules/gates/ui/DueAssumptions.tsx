@@ -40,22 +40,24 @@ export function DueAssumptions({ project, gate }: { project: PrismProject; gate:
             {assumption.result ? (
               <AssumptionBadge assumption={assumption} />
             ) : (
-              [true, false].map((held) => (
-                <Button
-                  key={String(held)}
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-6 px-2 text-xs"
-                  aria-label={`${held ? 'Held up' : 'Proved wrong'}: ${assumption.text}`}
-                  onClick={(event) => {
-                    event.currentTarget.closest('li')?.focus();
-                    settle(assumption.id, held);
-                  }}
-                >
-                  {held ? 'Held up' : 'Proved wrong'}
-                </Button>
-              ))
+              <span className="flex gap-2">
+                {[true, false].map((held) => (
+                  <Button
+                    key={String(held)}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-6 px-2 text-xs"
+                    aria-label={`${held ? 'Held up' : 'Proved wrong'}: ${assumption.text}`}
+                    onClick={(event) => {
+                      event.currentTarget.closest('li')?.focus();
+                      settle(assumption.id, held);
+                    }}
+                  >
+                    {held ? 'Held up' : 'Proved wrong'}
+                  </Button>
+                ))}
+              </span>
             )}
           </li>
         ))}

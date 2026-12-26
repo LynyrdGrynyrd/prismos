@@ -76,8 +76,8 @@ describe('RiskRegisterCard', () => {
     expect(screen.getByText('Review Dec 17, 2026')).toBeInTheDocument();
   });
 
-  it('says so when the register is empty', () => {
-    useStore.setState({ prismProjects: [project()] });
+  it('says so when the register is empty, to someone who cannot add to it', () => {
+    useStore.setState({ prismProjects: [project()], viewerRole: 'viewer' });
     render(<RiskRegisterCard projectId="proj-1" />);
     expect(screen.getByText('None recorded')).toBeInTheDocument();
   });
@@ -236,7 +236,8 @@ describe('RiskRegisterCard', () => {
 
     it('take one line of the page with the risks when there are neither', () => {
       const { container } = show();
-      expect(screen.getByText('None recorded')).toBeInTheDocument();
+      expect(screen.queryByText('None recorded')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Add assumption' })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
       expect(container.querySelector('.hidden')).not.toBeNull();
     });

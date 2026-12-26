@@ -101,23 +101,26 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
       {/* An empty register is its title row alone, so it takes one line of the page. */}
       <CardHeader className={cn('flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-4', !empty && 'pb-2')}>
         <SectionHeader title="Risks and Assumptions" className="mb-0 flex-1" />
-        {empty && <p className="text-sm text-muted-foreground">None recorded</p>}
+        {/* The buttons say it to whoever may add one. */}
+        {empty && !canEdit && <p className="text-sm text-muted-foreground">None recorded</p>}
         {canEdit && (
-          <Button data-focus-key="premortem" size="sm" variant="outline" onClick={() => setPremortem(true)}>
-            Premortem
-          </Button>
-        )}
-        {canEdit && !adding && (
-          <Button data-focus-key="add-risk" size="sm" variant="outline" onClick={() => setAdding(true)}>
-            <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-            Add risk
-          </Button>
-        )}
-        {canEdit && !assuming && gates.length > 0 && (
-          <Button data-focus-key="add-assumption" size="sm" variant="outline" onClick={() => setAssuming(true)}>
-            <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-            Add assumption
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button data-focus-key="premortem" size="sm" variant="outline" onClick={() => setPremortem(true)}>
+              Premortem
+            </Button>
+            {!adding && (
+              <Button data-focus-key="add-risk" size="sm" variant="outline" onClick={() => setAdding(true)}>
+                <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+                Add risk
+              </Button>
+            )}
+            {!assuming && gates.length > 0 && (
+              <Button data-focus-key="add-assumption" size="sm" variant="outline" onClick={() => setAssuming(true)}>
+                <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+                Add assumption
+              </Button>
+            )}
+          </div>
         )}
       </CardHeader>
       <CardContent className={empty ? 'hidden' : 'flex flex-col gap-4 p-4 pt-0'}>
