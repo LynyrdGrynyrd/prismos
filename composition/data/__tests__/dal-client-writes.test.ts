@@ -173,7 +173,7 @@ describe('localStorage DAL: gateReviews.record', () => {
   });
 });
 
-// jsdom keeps 5,000,000 characters per site, close to the 5.2 million of a browser.
+// jsdom keeps 5,000,000 characters per site, close to the 5.2 million of a browser (in Safari only of plain text).
 describe('localStorage DAL: replaceAll with storage nearly full', () => {
   const plr = (length: number) => ({ ...RECORDS.postLaunchReviews, projectId: demo.projects[0]!.id, lessonsLearned: 'l'.repeat(length) });
   const bigProjects = (length: number) => demo.projects.map((project, i) => (i ? project : { ...project, description: 'd'.repeat(length) }));
