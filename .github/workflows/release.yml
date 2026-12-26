@@ -26,7 +26,7 @@ jobs:
     env:
       TAG: build-${{ github.sha }}-${{ matrix.mode }}-${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Build the image
         run: docker build --build-arg GIT_SHA=${{ github.sha }} --build-arg NEXT_PUBLIC_AUTH_ENABLED=${{ matrix.mode == 'team' }} -t "$IMAGE:$TAG" .
       - name: Start it and ask how it is
@@ -55,7 +55,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Name both machines' images with the version
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
@@ -70,8 +70,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '^22.22.2'
           cache: npm

@@ -110,7 +110,7 @@ Urban Institute and Jonathan Schwabish practice. Bar lists (`BarList`, `shared/c
 
 ## Dependencies
 
-Bundled code must be MIT-compatible: MIT, ISC, BSD, Apache-2.0, Unlicense or CC0. GPL, AGPL, statically linked LGPL and CC-BY-NC are out. Check with `npm view <pkg> license`, and log each decision in `docs/architecture/dependency-audit.md`. Known rejections: shepherd.js (AGPL, so the tour uses driver.js), glpk.js (GPL, so the optimizer uses yalps), and jest-axe (the project uses vitest-axe). Lint rejects them. Bump the `@radix-ui/*` primitives together: mixed versions ship two copies of their shared internals, and a Select inside a dialog stops working from the keyboard.
+Bundled code must be MIT-compatible: MIT, ISC, BSD, Apache-2.0, Unlicense or CC0. GPL, AGPL, statically linked LGPL and CC-BY-NC are out. Check with `npm view <pkg> license`, and log each decision in `docs/architecture/dependency-audit.md`. Known rejections: shepherd.js (AGPL, so the tour uses driver.js), glpk.js (GPL, so the optimizer uses yalps), and jest-axe (the project uses vitest-axe). Lint rejects them. A GitHub action is pinned to a commit, with its version in a comment, since a tag can be moved to other code; Dependabot raises both. Bump the `@radix-ui/*` primitives together: mixed versions ship two copies of their shared internals, and a Select inside a dialog stops working from the keyboard.
 
 ## Must never happen
 
