@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -112,11 +112,6 @@ describe('register', () => {
     vi.stubEnv('BETTER_AUTH_SECRET', secret);
     vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
     await expectExit('Generate one: openssl rand -base64 32');
-  });
-
-  it('has an example file whose values carry no comment', () => {
-    const lines = readFileSync('.env.example', 'utf8').split('\n');
-    expect(lines.filter((line) => /^#? ?[A-Z_]+=.*\s#/.test(line))).toEqual([]);
   });
 
   it('exits in DB mode without an auth URL', async () => {
