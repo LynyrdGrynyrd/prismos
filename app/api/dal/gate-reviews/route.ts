@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { answer } from '@/app/api/dal/_answer';
 import { parseRecord, readJson } from '@/composition/data/api/parse-body';
 import { withSigners } from '@/composition/data/api/sign-offs';
-import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
+import { GateReviewRecordSchema } from '@/modules/gates/model';
 import { PrismProjectSchema } from '@/modules/projects/model';
 import * as z from '@/shared/lib/zod';
 import { baseVersion, missingBase } from '@/app/api/dal/_base-version';

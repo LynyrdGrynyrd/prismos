@@ -17,7 +17,7 @@ describe('FinancialModelingView', () => {
     for (const label of ['Development estimate (D, $)', 'Development plan ($)', 'Development spent ($)', 'Cash flow in year 1', 'Discount rate (risk-free, %)', 'Pc (commercial success, not Ps, %)']) {
       expect(screen.getByLabelText(label)).toBeDisabled();
     }
-    for (const button of ['Add year 6', 'Remove year 1', 'Estimate Pc', 'Names like this one']) expect(screen.getByRole('button', { name: button })).toBeDisabled();
+    for (const button of ['Add year 6', 'Remove year 1', 'Estimate Pc']) expect(screen.getByRole('button', { name: button })).toBeDisabled();
     expect(screen.getByRole('radio', { name: 'Person-days' })).toBeDisabled();
   });
 

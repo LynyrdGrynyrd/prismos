@@ -12,14 +12,15 @@
  * at a gate decision and the budget and method that selected a scenario's projects. 1.9.0 adds
  * portfolio snapshots, per-field estimates, Hold terms, promotion choices and funding rules. 1.10.0 was the
  * browser's alone, for compressed histories, so 1.11.0 is the next of both: "Names like this one".
- * 1.13.0 adds a project's discussion at each gate.
  * 1.12.0 adds weekly staffing in the portfolio settings and import evidence in financials.
+ * 1.13.0 adds a project's discussion at each gate.
+ * 1.14.0 adds stage deliverable URL links on projects and industry preset in portfolio settings.
  */
-export const DATA_FORMAT = '1.13.0';
+export const DATA_FORMAT = '1.14.0';
 
 // The version on what this browser holds. It is ahead of the export's when only the way of storing changed, as in
 // 1.10.0. The next field addition must advance both numbers past this one.
-export const BROWSER_FORMAT = '1.13.0';
+export const BROWSER_FORMAT = '1.14.0';
 
 /** Whether a version has parts this build does not know: a later major or minor number. */
 function newerThan(version: string, current: string): boolean {

@@ -6,6 +6,7 @@ import { useWatch } from 'react-hook-form';
 import type { UseFormReturn } from 'react-hook-form';
 import { Button } from '@/shared/ui/button';
 import { useStore } from '@/composition/store';
+import { effectiveIndustryPreset, industryFeatures } from '@/modules/portfolio/model';
 import { END_MARKET_LABELS, LCA_STATUS_LABELS, SUSTAINABILITY_LABELS } from '@/modules/projects/model/project-labels';
 import { EndMarketSchema, LcaStatusSchema, SustainabilityAttributeSchema } from '@/modules/projects/model/prism-project';
 import { servesObjective } from '@/modules/strategy/model';
@@ -132,6 +133,8 @@ function SingleChoice<T extends string>({
 /** The edit form's end markets, sustainability attributes, LCA status and OKRs. An AI tool has only goals. */
 export function ProjectTagFields({ product, form }: { product: boolean; form: UseFormReturn<EditFormValues> }) {
   const objectives = useStore((state) => state.objectives);
+  const preset = useStore((state) => effectiveIndustryPreset(state.portfolioSettings));
+  const features = industryFeatures(preset);
   const [watchedEndMarkets, watchedSustainability, watchedOkrIds, watchedKeyResultIds, watchedLcaStatus] = useWatch({
     control: form.control,
     name: ['endMarkets', 'sustainability', 'okrIds', 'keyResultIds', 'lcaStatus'],
@@ -160,18 +163,22 @@ export function ProjectTagFields({ product, form }: { product: boolean; form: Us
             selected={watchedEndMarkets}
             onChange={(next) => form.setValue('endMarkets', next, { shouldDirty: true })}
           />
-          <TagToggles
-            label="Sustainability"
-            options={SUSTAINABILITY_OPTIONS}
-            selected={watchedSustainability}
-            onChange={(next) => form.setValue('sustainability', next, { shouldDirty: true })}
-          />
-          <SingleChoice
-            label="LCA status"
-            options={LCA_OPTIONS}
-            value={watchedLcaStatus}
-            onChange={(next) => form.setValue('lcaStatus', next, { shouldDirty: true })}
-          />
+          {features.materialsSustainability && (
+            <>
+              <TagToggles
+                label="Sustainability"
+                options={SUSTAINABILITY_OPTIONS}
+                selected={watchedSustainability}
+                onChange={(next) => form.setValue('sustainability', next, { shouldDirty: true })}
+              />
+              <SingleChoice
+                label="LCA status"
+                options={LCA_OPTIONS}
+                value={watchedLcaStatus}
+                onChange={(next) => form.setValue('lcaStatus', next, { shouldDirty: true })}
+              />
+            </>
+          )}
         </>
       )}
       {objectives.length > 0 ? (

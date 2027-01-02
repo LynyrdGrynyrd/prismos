@@ -18,7 +18,7 @@ COPY . .
 RUN npm run build
 
 FROM node:22-slim AS runner
-LABEL org.opencontainers.image.source=https://github.com/LynyrdGrynyrd/prismos org.opencontainers.image.licenses=MIT
+LABEL org.opencontainers.image.source=https://github.com/LynyrdGrynyrd/pippin org.opencontainers.image.licenses=MIT
 WORKDIR /app
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=builder --chown=node:node /app/.next/standalone ./

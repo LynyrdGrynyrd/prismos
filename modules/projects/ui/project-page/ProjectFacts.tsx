@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { useStore } from '@/composition/store';
+import { effectiveIndustryPreset, industryFeatures } from '@/modules/portfolio/model';
 import {
   END_MARKET_LABELS,
   isProductProject,
@@ -21,6 +22,8 @@ import { Card, CardContent } from '@/shared/ui/card';
 /** What the band leaves out, in one list: the project's people, newness, readiness, markets and goals. */
 export function ProjectFacts({ project }: { project: PrismProject }) {
   const objectives = useStore((state) => state.objectives);
+  const preset = useStore((state) => effectiveIndustryPreset(state.portfolioSettings));
+  const features = industryFeatures(preset);
   const product = isProductProject(project);
   const newness = (value: PrismProject['technologyNewness']) => value && NEWNESS_LABELS[value];
   const people = (list: readonly { name: string }[]) => list.map((person) => person.name).join(', ');
@@ -37,15 +40,25 @@ export function ProjectFacts({ project }: { project: PrismProject }) {
           ['Market newness', newness(project.marketNewness)],
           [
             'Readiness',
-            <>
-              {readinessText(project)}
-              <MrlLagFlag project={project} />
-            </>,
+            features.mrl ? (
+              <>
+                {readinessText(project)}
+                <MrlLagFlag project={project} />
+              </>
+            ) : project.trl !== undefined ? (
+              `TRL ${project.trl}`
+            ) : (
+              ''
+            ),
           ],
-          ['Scale-up', project.scaleUpStage && labelize(project.scaleUpStage)],
+          ...(features.scaleUp ? ([['Scale-up', project.scaleUpStage && labelize(project.scaleUpStage)]] satisfies [string, ReactNode][]) : []),
           ['End markets', (project.endMarkets ?? []).map((m) => END_MARKET_LABELS[m]).join(' · ')],
-          ['Sustainability', (project.sustainability ?? []).map((a) => SUSTAINABILITY_LABELS[a]).join(' · ')],
-          ['LCA status', project.lcaStatus && LCA_STATUS_LABELS[project.lcaStatus]],
+          ...(features.materialsSustainability
+            ? ([
+                ['Sustainability', (project.sustainability ?? []).map((a) => SUSTAINABILITY_LABELS[a]).join(' · ')],
+                ['LCA status', project.lcaStatus && LCA_STATUS_LABELS[project.lcaStatus]],
+              ] satisfies [string, ReactNode][])
+            : []),
         ] satisfies [string, ReactNode][])
       : []),
     [

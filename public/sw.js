@@ -14,7 +14,7 @@ const STAND_IN = 'offline-project';
 const PROJECT_PAGE = /^\/pipeline\/([\w-]{1,128})(\/prism|\/financials|\/one-pager)?$/;
 const PAGES = [
   '/dashboard', '/pipeline', '/portfolio', '/portfolio/review', '/ideas', '/strategy', '/scenarios', '/settings',
-  '/calculators', '/methodology', '/case-study', '/capacity', '/migration', '/enterprise',
+  '/calculators', '/methodology', '/case-study', '/capacity', '/migration',
   ...['', '/prism', '/financials', '/one-pager'].map((view) => `/pipeline/${STAND_IN}${view}`),
 ];
 const NOT_SAVED = /^\/(?:api|sign-in|sign-up|reset-password|auth)(?:\/|$)/;

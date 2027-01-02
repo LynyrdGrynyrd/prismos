@@ -13,6 +13,41 @@ import { OkrSchema, StrategicBucketSchema } from '@/modules/strategy/model';
 // Portfolio Settings
 // ---------------------------------------------------------------------------
 
+export const PORTFOLIO_NAME_MAX = 120;
+
+export const IndustryPresetSchema = z.enum(['specialty-materials', 'industrial-hardware', 'general-digital']);
+export type IndustryPreset = z.output<typeof IndustryPresetSchema>;
+
+export const DEFAULT_INDUSTRY_PRESET: IndustryPreset = 'specialty-materials';
+
+export const INDUSTRY_PRESET_LABELS: Record<IndustryPreset, string> = {
+  'specialty-materials': 'Specialty materials & chemicals',
+  'industrial-hardware': 'Industrial & physical hardware',
+  'general-digital': 'General / software & digital',
+};
+
+export interface IndustryFeatures {
+  customerQualification: boolean;
+  scaleUp: boolean;
+  mrl: boolean;
+  materialsSustainability: boolean;
+}
+
+export function effectiveIndustryPreset(settings?: Pick<PortfolioSettings, 'industryPreset'>): IndustryPreset {
+  return settings?.industryPreset ?? DEFAULT_INDUSTRY_PRESET;
+}
+
+export function industryFeatures(preset: IndustryPreset): IndustryFeatures {
+  switch (preset) {
+    case 'specialty-materials':
+      return { customerQualification: true, scaleUp: true, mrl: true, materialsSustainability: true };
+    case 'industrial-hardware':
+      return { customerQualification: false, scaleUp: true, mrl: true, materialsSustainability: false };
+    case 'general-digital':
+      return { customerQualification: false, scaleUp: false, mrl: false, materialsSustainability: false };
+  }
+}
+
 export const PortfolioSettingsSchema = z.object({
   /**
    * Risk-free discount rate for PV calculations (not WACC — Cooper specifies probabilities carry risk).
@@ -43,6 +78,8 @@ export const PortfolioSettingsSchema = z.object({
   /** Open projects past which the dashboard warns of gridlock; absent reads as 10. */
   gridlockThreshold: z.number().int().min(1).exactOptional(),
   capacityPlan: CapacityPlanSchema.exactOptional(),
+  /** Industry preset controlling which specialty-materials UI sections are shown; absent defaults to specialty-materials. */
+  industryPreset: IndustryPresetSchema.exactOptional(),
 });
 
 export type PortfolioSettings = z.output<typeof PortfolioSettingsSchema>;
@@ -120,7 +157,7 @@ export function portfolioAnalytics(settings: PortfolioSettings): { portfolioReve
 // Portfolio
 // ---------------------------------------------------------------------------
 
-/** The name a portfolio starts with. No screen changes it, so one that started under the app's first name reads as this. */
+/** The name a portfolio starts with; one that started under the app's first name reads as this. */
 export const DEFAULT_PORTFOLIO_NAME = 'Pippin Portfolio';
 
 export const PortfolioSchema = z.object({

@@ -1,5 +1,5 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/LynyrdGrynyrd/prismos/actions/workflows/ci.yml/badge.svg)](https://github.com/LynyrdGrynyrd/prismos/actions/workflows/ci.yml)
+[![CI](https://github.com/LynyrdGrynyrd/pippin/actions/workflows/ci.yml/badge.svg)](https://github.com/LynyrdGrynyrd/pippin/actions/workflows/ci.yml)
 
 # Pippin
 
@@ -24,7 +24,7 @@ Pippin implements Dr. Robert G. Cooper's published methods: PRISM scoring (RTM 2
 ## Run it yourself
 
 ```bash
-git clone https://github.com/LynyrdGrynyrd/prismos.git pippin
+git clone https://github.com/LynyrdGrynyrd/pippin.git pippin
 cd pippin
 npm install
 npm run dev

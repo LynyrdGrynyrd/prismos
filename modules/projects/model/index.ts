@@ -26,6 +26,19 @@ export type { NoRank } from './pi-ranking';
 export type { NewProjectProbabilities } from './new-project';
 export { STAGE1_PASTED_MAX, STAGE1_REVIEWED_MAX, STAGE1_STEPS, Stage1FindingSchema, Stage1ResearchSchema } from './stage1-research';
 export type { Stage1Finding, Stage1Research, Stage1Step, Stage1StepId } from './stage1-research';
-export { csvRow } from './project-csv';
+export { changedCells, csvRow, exportedCell, exportProjectsToCsv } from './project-csv';
 export { sourceComparison } from './source-comparison';
 export { DiscussionEntrySchema, type DiscussionEntry, type DiscussionPerson } from './gate-discussion';
+export {
+  DELIVERABLES_MAX,
+  DELIVERABLE_OWNER_MAX,
+  DELIVERABLE_STATUS_LABELS,
+  DELIVERABLE_TITLE_MAX,
+  DELIVERABLE_URL_MAX,
+  DeliverableStatusSchema,
+  ProjectDeliverableSchema,
+  deliverablesForStage,
+  isSafeDeliverableUrl,
+  type DeliverableStatus,
+  type ProjectDeliverable,
+} from './deliverables';

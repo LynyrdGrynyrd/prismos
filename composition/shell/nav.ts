@@ -1,7 +1,6 @@
 import {
   BookOpen,
   BookOpenCheck,
-  Building2,
   CalendarRange,
   Calculator,
   FileInput,
@@ -47,28 +46,32 @@ export const NAV_GROUPS: readonly { label?: string; items: readonly NavItem[] }[
   {
     label: 'Reference',
     items: [
-      { title: 'Case Study', href: '/case-study', icon: BookOpenCheck },
       { title: 'Methodology', href: '/methodology', icon: BookOpen },
-      { title: 'Calculators', href: '/calculators', icon: Calculator },
-    ],
-  },
-  {
-    items: [
-      { title: 'Migration', href: '/migration', icon: FileInput, keywords: 'import sources' },
-      { title: 'Enterprise', href: '/enterprise', icon: Building2 },
-      { title: 'Settings', href: '/settings', icon: Settings },
     ],
   },
 ];
 
-const ITEMS = NAV_GROUPS.flatMap((group) => group.items);
+/** Settings lives in the sidebar footer, apart from the main workflow list. */
+export const SETTINGS_NAV: NavItem = { title: 'Settings', href: '/settings', icon: Settings };
+
+/** Screens reached from Methodology, Settings or Quick Find rather than the top-level sidebar. */
+export const EXTRA_SCREENS: readonly NavItem[] = [
+  { title: 'Case Study', href: '/case-study', icon: BookOpenCheck },
+  { title: 'Calculators', href: '/calculators', icon: Calculator },
+  { title: 'Migration', href: '/migration', icon: FileInput, keywords: 'import sources' },
+];
+
+const SIDEBAR_ITEMS: readonly NavItem[] = [...NAV_GROUPS.flatMap((group) => group.items), SETTINGS_NAV];
+
+/** Every top-level app screen for breadcrumbs and Quick Find. */
+export const ALL_SCREENS: readonly NavItem[] = [...SIDEBAR_ITEMS, ...EXTRA_SCREENS];
 
 /** A screen's name by its path. */
-export const SCREEN_TITLES: Readonly<Record<string, string>> = Object.fromEntries(ITEMS.map(({ href, title }) => [href, title]));
+export const SCREEN_TITLES: Readonly<Record<string, string>> = Object.fromEntries(ALL_SCREENS.map(({ href, title }) => [href, title]));
 
 /** The screen the sidebar marks: the one whose path is the longest start of this one. */
 export function activeHref(pathname: string): string | undefined {
-  return ITEMS.map(({ href }) => href)
+  return SIDEBAR_ITEMS.map(({ href }) => href)
     .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
     .sort((a, b) => b.length - a.length)[0];
 }

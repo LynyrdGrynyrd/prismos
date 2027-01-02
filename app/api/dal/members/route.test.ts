@@ -22,7 +22,7 @@ import { GET } from './route';
 
 const list = async () => (await (await GET(new Request('http://localhost/api/dal/members'))).json()) as { id: string; role: string }[];
 const patch = (id: string, body: unknown) =>
-  PATCH(new Request(`http://localhost/api/dal/members/${id}`, { method: 'PATCH', body: JSON.stringify(body) }), { params: Promise.resolve({ id }) });
+  PATCH(new Request(`http://localhost/api/dal/members/${id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), { params: Promise.resolve({ id }) });
 const remove = (id: string) => DELETE(new Request(`http://localhost/api/dal/members/${id}`, { method: 'DELETE' }), { params: Promise.resolve({ id }) });
 
 const makeLink = (id: string) => POST_LINK(new Request(`http://localhost/api/dal/members/${id}/password-link`, { method: 'POST' }), { params: Promise.resolve({ id }) });
@@ -175,7 +175,10 @@ describe('the team keeps a director', () => {
         controller.close();
       },
     });
-    const request = new Request(`http://localhost/api/dal/members/${id}`, { method, ...(method === 'PATCH' ? { body, duplex: 'half' } : {}) } as RequestInit);
+    const request = new Request(`http://localhost/api/dal/members/${id}`, {
+      method,
+      ...(method === 'PATCH' ? { headers: { 'content-type': 'application/json' }, body, duplex: 'half' } : {}),
+    } as RequestInit);
     return (method === 'PATCH' ? PATCH : DELETE)(request, { params: Promise.resolve({ id }) });
   }
 

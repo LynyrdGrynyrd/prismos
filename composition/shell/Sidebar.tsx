@@ -24,7 +24,7 @@ import { BrandMark } from '@/shared/components/BrandMark';
 import { APP_VERSION } from '@/shared/lib/app-version';
 import { useStore } from '@/composition/store';
 import { tourProjectId } from '@/modules/onboarding/ui/GuidedTour';
-import { activeHref, NAV_GROUPS } from './nav';
+import { activeHref, NAV_GROUPS, SETTINGS_NAV } from './nav';
 
 // Its auth client sets up plugins when imported, so it loads only when auth is on and it renders.
 const UserMenu = dynamic(() => import('@/platform/auth/ui/UserMenu').then((mod) => mod.UserMenu), { ssr: false });
@@ -86,8 +86,26 @@ export function AppSidebar() {
         </nav>
       </SidebarContent>
       <SidebarFooter>
-        {canTour && (
-          <SidebarMenu>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
+              isActive={SETTINGS_NAV.href === current}
+              className="data-[active=true]:font-semibold"
+              {...(isMobile ? {} : { tooltip: SETTINGS_NAV.title })}
+              aria-label={SETTINGS_NAV.title}
+            >
+              <Link
+                href={SETTINGS_NAV.href}
+                onClick={closeSheet}
+                {...(SETTINGS_NAV.href === current && { 'aria-current': pathname === SETTINGS_NAV.href ? ('page' as const) : true })}
+              >
+                <SETTINGS_NAV.icon />
+                <span>{SETTINGS_NAV.title}</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          {canTour && (
             <SidebarMenuItem>
               <SidebarMenuButton asChild {...(isMobile ? {} : { tooltip: 'Take a Tour' })} aria-label="Take a Tour">
                 <Link href="/dashboard?tour" onClick={closeSheet}>
@@ -96,8 +114,8 @@ export function AppSidebar() {
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-          </SidebarMenu>
-        )}
+          )}
+        </SidebarMenu>
         {isAuthEnabled() && (
           <div className="px-2 pb-1">
             <UserMenu />
@@ -109,7 +127,7 @@ export function AppSidebar() {
           </p>
           <div className="flex items-center gap-2">
             <a
-              href="https://github.com/LynyrdGrynyrd/prismos"
+              href="https://github.com/LynyrdGrynyrd/pippin"
               target="_blank"
               rel="noopener noreferrer"
               className="underline underline-offset-2 text-sidebar-foreground/70 hover:text-sidebar-foreground"

@@ -278,6 +278,17 @@ const fullProject: PrismProject = {
   gateReviewRequestedAt: '2026-04-25',
   // A project copy carries the words, but importing it cannot authenticate the signers.
   gateDiscussion: [{ ...proposal, imported: true }, { ...approval, imported: true }],
+  deliverables: [
+    {
+      id: 'del-contract-1',
+      stage: 'development',
+      title: 'Gate 3 Business Case',
+      url: 'https://example.com/business-case',
+      status: 'ready',
+      owner: 'Ada',
+      updatedAt: '2026-04-25T10:00:00.000Z',
+    },
+  ],
   targetLaunchDate: '2027-03-01',
   actualLaunchDate: '2027-03-15',
   projectedGateDates: { '4': '2026-09-01', '5': '2027-01-15' },
@@ -1139,7 +1150,7 @@ describe('Drizzle DAL objectives', () => {
     state.db = db;
     await createDrizzleDAL(db).objectives.create(clone(objectiveA));
     const response = await objectivePatchById(
-      new Request('http://localhost/api/dal/objectives/contract-objective-a', { method: 'PATCH', body: JSON.stringify({ ...clone(objectiveA), id: 'contract-objective-z' }) }),
+      new Request('http://localhost/api/dal/objectives/contract-objective-a', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...clone(objectiveA), id: 'contract-objective-z' }) }),
       routeContext('contract-objective-a'),
     );
     expect(response.status).toBe(400);
@@ -1151,7 +1162,7 @@ describe('Drizzle DAL objectives', () => {
     const db = await createTestDb();
     state.db = db;
     const response = await objectivesPost(
-      new Request('http://localhost/api/dal/objectives', { method: 'POST', body: JSON.stringify({ ...clone(objectiveA), title: '  ' }) }),
+      new Request('http://localhost/api/dal/objectives', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...clone(objectiveA), title: '  ' }) }),
     );
     expect(response.status).toBe(400);
     expect(await createDrizzleDAL(db).objectives.list()).toEqual([]);
@@ -1205,7 +1216,7 @@ describe('Drizzle DAL scorecards', () => {
     await createDrizzleDAL(db).projects.create(clone(projectA));
     await createDrizzleDAL(db).scorecards.create(clone(scorecardA));
     const response = await scorecardPatchById(
-      new Request('http://localhost/api/dal/scorecards/contract-scorecard-a', { method: 'PATCH', body: JSON.stringify({ ...clone(scorecardA), id: 'contract-scorecard-z' }) }),
+      new Request('http://localhost/api/dal/scorecards/contract-scorecard-a', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...clone(scorecardA), id: 'contract-scorecard-z' }) }),
       routeContext('contract-scorecard-a'),
     );
     expect(response.status).toBe(400);
@@ -1221,6 +1232,7 @@ describe('Drizzle DAL scorecards', () => {
     const response = await scorecardsPost(
       new Request('http://localhost/api/dal/scorecards', {
         method: 'POST',
+        headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ ...clone(scorecardA), raters: [{ ...clone(gatekeeper!), scores: { S1: 8, X9: 4 } }] }),
       }),
     );

@@ -20,7 +20,8 @@ vi.mock('@/app/api/dal/_helpers', () => ({
 import { DELETE } from './[id]/route';
 import { GET, POST } from './route';
 
-const post = (body: unknown) => POST(new Request('http://localhost/api/dal/invites', { method: 'POST', body: JSON.stringify(body) }));
+const post = (body: unknown) =>
+  POST(new Request('http://localhost/api/dal/invites', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }));
 const remove = (id: string) => DELETE(new Request(`http://localhost/api/dal/invites/${id}`, { method: 'DELETE' }), { params: Promise.resolve({ id }) });
 
 beforeAll(async () => {

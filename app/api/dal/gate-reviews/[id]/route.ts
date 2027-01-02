@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { answer } from '@/app/api/dal/_answer';
 import { parseBody } from '@/composition/data/api/parse-body';
 import { withSigners } from '@/composition/data/api/sign-offs';
-import { GateReviewRecordSchema, byRecorded } from '@/modules/gates/model/gate-review';
+import { GateReviewRecordSchema, byRecorded } from '@/modules/gates/model';
 import { baseVersion, missingBase } from '@/app/api/dal/_base-version';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { routeDal } from '@/app/api/dal/_route-dal';

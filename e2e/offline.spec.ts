@@ -23,10 +23,14 @@ test.describe('Without a network', () => {
     await context.setOffline(true);
 
     const sidebar = page.getByRole('navigation', { name: 'Main navigation' });
-    for (const name of ['Pipeline', 'Portfolio Review', 'Portfolio', 'Scenarios', 'Strategy', 'Ideas', 'Methodology', 'Calculators', 'Settings']) {
+    for (const name of ['Pipeline', 'Portfolio Review', 'Portfolio', 'Capacity', 'Scenarios', 'Strategy', 'Ideas', 'Methodology']) {
       await sidebar.getByRole('link', { name, exact: true }).click();
       await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
     }
+    await page.getByRole('link', { name: /Calculators/ }).first().click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Calculators', exact: true })).toBeVisible();
+    await page.getByRole('complementary', { name: 'Sidebar' }).getByRole('link', { name: 'Settings', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
 
     await sidebar.getByRole('link', { name: 'Pipeline', exact: true }).click();
     await page.getByRole('row').filter({ hasText: FLAGSHIP }).getByText(FLAGSHIP).click();

@@ -1,21 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { activeHref, NAV_GROUPS } from '../nav';
-
-const screens = NAV_GROUPS.flatMap((group) => group.items);
+import { activeHref, ALL_SCREENS, NAV_GROUPS, SETTINGS_NAV } from '../nav';
 
 describe('the main navigation', () => {
-  it('puts the screens for running gates first and the reference material last', () => {
+  it('puts the screens for running gates first, reference last, and pins Settings separately', () => {
     expect(NAV_GROUPS.map((group) => [group.label, group.items.map((item) => item.title)])).toEqual([
       ['Gates', ['Dashboard', 'Pipeline', 'Portfolio Review']],
       ['Planning', ['Portfolio', 'Capacity', 'Scenarios', 'Strategy', 'Ideas']],
-      ['Reference', ['Case Study', 'Methodology', 'Calculators']],
-      [undefined, ['Migration', 'Enterprise', 'Settings']],
+      ['Reference', ['Methodology']],
     ]);
+    expect(SETTINGS_NAV.href).toBe('/settings');
+    expect(SETTINGS_NAV.title).toBe('Settings');
   });
 
-  it.each(screens)('names $href the same in the sidebar and the browser tab', ({ title, href }) => {
+  it.each(ALL_SCREENS)('names $href the same in nav metadata and the browser tab', ({ title, href }) => {
     const page = readFileSync(join(__dirname, '..', '..', '..', 'app', '(app)', href, 'page.tsx'), 'utf8');
     expect(page).toContain(`title: '${title} | Pippin'`);
   });
@@ -24,6 +23,7 @@ describe('the main navigation', () => {
     expect(activeHref('/portfolio/review')).toBe('/portfolio/review');
     expect(activeHref('/portfolio')).toBe('/portfolio');
     expect(activeHref('/pipeline/proj-1/prism')).toBe('/pipeline');
+    expect(activeHref('/settings')).toBe('/settings');
     expect(activeHref('/pipelines')).toBeUndefined();
   });
 });

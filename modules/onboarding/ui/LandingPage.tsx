@@ -99,7 +99,7 @@ export function LandingPage() {
         <div className="container flex flex-col gap-2 py-6 text-sm text-muted-foreground">
           <p>{NOTICE}</p>
           <p>
-            <a href="https://github.com/LynyrdGrynyrd/prismos" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">
+            <a href="https://github.com/LynyrdGrynyrd/pippin" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">
               Source code (MIT License)
             </a>
           </p>

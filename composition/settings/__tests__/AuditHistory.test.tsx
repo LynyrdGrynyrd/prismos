@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { useStore } from '@/composition/store';
 import { downloadCsv } from '@/shared/lib/download-csv';
-import { AuditHistory } from '../audit-history';
+import { AuditHistory } from '../AuditHistory';
 
 vi.mock('@/shared/lib/download-csv', () => ({ downloadCsv: vi.fn() }));
 

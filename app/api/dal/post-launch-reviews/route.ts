@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { answer } from '@/app/api/dal/_answer';
 import { parseBody } from '@/composition/data/api/parse-body';
-import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
+import { PostLaunchReviewSchema } from '@/modules/gates/model';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { readAnswer, routeDal } from '@/app/api/dal/_route-dal';
 

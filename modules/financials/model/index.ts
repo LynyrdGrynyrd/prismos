@@ -16,3 +16,4 @@ export type { EcvOutcome } from './ecv-outcomes';
 export { LAST_CASH_FLOW_YEAR, ProjectFinancialsSchema } from './project-financials';
 export type { ProjectFinancials } from './project-financials';
 export type { PiBand } from './financial-calculator';
+export { calculateDiscountedPayback, calculateIrr, deriveCfoMetrics, totalProjectInvestment, type CfoMetrics } from './cfo-metrics';

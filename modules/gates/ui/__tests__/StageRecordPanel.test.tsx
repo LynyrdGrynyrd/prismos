@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
 import { useStore } from '@/composition/store';
@@ -86,29 +86,6 @@ describe('StageRecordPanel', () => {
     render(<StageRecordPanel />);
     expect(heading()).toBe('More projects get through Development than estimated: at least 20 of 20, and the estimates allow 12 to 19. 1 more stage is outside');
     expect(cells(/^Development \(Pd\)/)).toEqual(['20 went in: 20 got through', '20 of 20', '12 to 19 of 20']);
-  });
-
-  it('counts the projects with a launch reference in one line, with the range from 5 answers on, and never a percent', () => {
-    const line = () => screen.queryByText(/^Names like this one/)?.textContent;
-    const portfolio = (answered: number) => {
-      const financials = { ...makeProject().financials, launchReference: { answers: {}, launch: 0.8, survival: 0.5, version: '1', at: '2025-07-01T12:00:00.000Z' } };
-      const projects = [
-        ...Array.from({ length: answered }, (_, i) => makeProject({ id: `killed-${i}`, ...KILLED, financials })),
-        makeProject({ id: 'open', financials }),
-      ];
-      useStore.setState({ prismProjects: projects, gateReviews: projects.map(({ id }) => goInto(id)) });
-      return render(<StageRecordPanel />);
-    };
-    show({ killed: 5 });
-    expect(line()).toBeUndefined();
-    cleanup();
-    portfolio(4);
-    expect(line()).toBe('Names like this one, saved beforehand for 5 projects: 4 stopped, 1 still on the way.');
-    cleanup();
-    const { container } = portfolio(5);
-    // The range of six at 80%, as in the table above it.
-    expect(line()).toBe('Names like this one, saved beforehand for 6 projects: 5 stopped, 1 still on the way. If a project launched as often as a name like its own, 3 to 6 would.');
-    expect(container).not.toHaveTextContent('%');
   });
 
   it('shows no percent and no status color or icon, in a table the keyboard can scroll', async () => {

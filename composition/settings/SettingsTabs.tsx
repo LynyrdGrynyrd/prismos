@@ -10,6 +10,7 @@ import { DataManagementTab } from '@/composition/data/ui/DataManagementTab';
 import { DisplayTab } from './DisplayTab';
 import { PrismRecalibrationTab } from '@/modules/prism/ui/PrismRecalibrationTab';
 import { AboutTab } from './AboutTab';
+import { AuditHistory } from './AuditHistory';
 import { ApiTokensTab } from '@/platform/auth/ui/ApiTokensTab';
 import { TeamTab } from '@/platform/auth/ui/TeamTab';
 import { allows } from '@/platform/auth/permissions';
@@ -71,8 +72,9 @@ export function SettingsTabs() {
         )}
 
         {team && (
-          <TabsContent value="team" className="mt-6">
+          <TabsContent value="team" className="mt-6 flex flex-col gap-8">
             <TeamTab />
+            <AuditHistory />
           </TabsContent>
         )}
       </Tabs>

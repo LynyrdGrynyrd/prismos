@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { useStore } from '@/composition/store';
 import { downloadFile } from '@/shared/lib/download-file';
-import { ConnectorPreview } from '../ConnectorPreview';
+import { PortfolioWorkbook } from '../DownloadWorkbook';
 
 vi.mock('@/shared/lib/download-file', () => ({ downloadFile: vi.fn() }));
 
@@ -14,22 +14,29 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it('exports only this portfolio with recomputed figures and the saved reference, without question answers', async () => {
+it('exports only this portfolio with recomputed figures and no trademark columns or question answers', async () => {
   const original = DEMO_SETS.flatMap(set => set.projects).find(p => p.id === 'proj-robo-picker')!;
   const launchReference = { answers: { productType: 'private-answer' }, launch: 0, survival: 0.532, version: '1', at: '2026-12-30T12:00:00.000Z' };
   const project = { ...original, name: '=Example & Co', financials: { ...original.financials, ecv: 7, launchReference } };
   useStore.setState({ isHydrated: true, prismProjects: [project] });
-  render(<ConnectorPreview />);
+  render(<PortfolioWorkbook />);
   fireEvent.click(screen.getByRole('button', { name: 'Download portfolio workbook' }));
   await waitFor(() => expect(downloadFile).toHaveBeenCalledWith('pippin-portfolio.xlsx', expect.any(Blob)));
   const blob = vi.mocked(downloadFile).mock.calls[0]![1];
   const bytes = new Uint8Array(await blob.arrayBuffer());
   const xml = strFromU8(unzipSync(bytes)['xl/worksheets/sheet1.xml']!);
-  for (const text of ['=Example &amp; Co', '<v>1112500</v>', '>0%<', '>53%<', '7.5 years', launchReference.at]) expect(xml).toContain(text);
+  for (const text of ['=Example &amp; Co', '<v>1112500</v>']) expect(xml).toContain(text);
+  for (const removed of [
+    'US trademark names reaching market',
+    'Of those, still registered at 7.5 years',
+    'Launch reference saved',
+    launchReference.at,
+  ]) {
+    expect(xml).not.toContain(removed);
+  }
   expect(xml).not.toMatch(/private-answer|proj-hffr-pa6|<f>/);
   act(() => useStore.setState({ loadFailures: ['projects'] }));
   expect(screen.queryByRole('button', { name: 'Download portfolio workbook' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Download sample workbook' })).toBeEnabled();
 });
 
 it('requires an explicit choice to include import locations, selected values and conflicting excerpts', async () => {
@@ -38,7 +45,7 @@ it('requires an explicit choice to include import locations, selected values and
   const other = { ...source, file: 'Minutes.docx', location: 'Table 1!C3', raw: '=150', value: '150', selected: false };
   const financials = { ...original.financials, importEvidence: [source, other] };
   useStore.setState({ isHydrated: true, prismProjects: [{ ...original, financials }] });
-  render(<ConnectorPreview />);
+  render(<PortfolioWorkbook />);
   async function exportSheets() {
     vi.mocked(downloadFile).mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'Download portfolio workbook' }));
@@ -58,7 +65,7 @@ it('requires an explicit choice to include import locations, selected values and
 
 it('starts one export per double click and accepts a later keyboard activation', async () => {
   useStore.setState({ isHydrated: true, prismProjects: [DEMO_SETS[0]!.projects[0]!] });
-  render(<ConnectorPreview />);
+  render(<PortfolioWorkbook />);
   const button = screen.getByRole('button', { name: 'Download portfolio workbook' });
   // A burst can arrive before React paints the busy state. A cached workbook can
   // also finish before the second click of a physical double click arrives.

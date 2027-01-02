@@ -22,7 +22,7 @@ export function PortfolioWorkbook() {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <p className="font-semibold">Current portfolio · {count} {count === 1 ? 'project' : 'projects'}</p>
-        <p><TermText>Gate dates, ECV, PI, scores, versions and saved launch odds</TermText></p>
+        <p><TermText>Gate dates, ECV, PI, scores and versions</TermText></p>
         {hasSources && (
           <Label className="mt-3 flex items-center gap-2">
             <Checkbox checked={includeSources} onCheckedChange={value => setIncludeSources(value === true)} />

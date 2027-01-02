@@ -49,6 +49,7 @@ export const projectCodec: EntityCodec<PrismProject, typeof projects> = {
     risks: { column: 'risks', encoding: 'json' },
     assumptions: { column: 'assumptions', encoding: 'json' },
     gateDiscussion: { column: 'gateDiscussion', encoding: 'json' },
+    deliverables: { column: 'deliverables', encoding: 'json' },
     mrl: { column: 'mrl', encoding: 'value' },
     scaleUpStage: { column: 'scaleUpStage', encoding: 'value' },
     endMarkets: { column: 'endMarkets', encoding: 'json' },

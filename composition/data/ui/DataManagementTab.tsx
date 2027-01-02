@@ -1,13 +1,15 @@
 'use client';
 
+import Link from 'next/link';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import type { ChangeEvent } from 'react';
-import { Download, Upload, FileSpreadsheet, Database, Trash2, Undo2 } from 'lucide-react';
+import { Download, Upload, FileInput, FileSpreadsheet, Database, Trash2, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
+import { PortfolioWorkbook } from '@/composition/connectors/DownloadWorkbook';
 import { dataProblem } from '@/composition/data/data-problem';
 import { deletePreviousData, getPreviousDataInfo, readPreviousData, subscribePreviousData, type PreviousUpdate } from '@/composition/data/previous-data';
-import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
+import { exportProjectsToCsv } from '@/modules/projects/model';
 import { downloadCsv } from '@/shared/lib/download-csv';
 import { formatDate, todayIso } from '@/shared/lib/format-utils';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
@@ -128,15 +130,18 @@ export function DataManagementTab() {
         <CardHeader>
           <SectionHeader title="Export" className="mb-0" />
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-3">
-          <Button variant="outline" onClick={() => void exportPortfolio()} data-testid="export-json-btn">
-            <Download className="mr-2 h-4 w-4" />
-            Export JSON
-          </Button>
-          <Button variant="outline" onClick={exportCsv} data-testid="export-csv-btn">
-            <FileSpreadsheet className="mr-2 h-4 w-4" />
-            Export CSV
-          </Button>
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-wrap gap-3">
+            <Button variant="outline" onClick={() => void exportPortfolio()} data-testid="export-json-btn">
+              <Download className="mr-2 h-4 w-4" />
+              Export JSON
+            </Button>
+            <Button variant="outline" onClick={exportCsv} data-testid="export-csv-btn">
+              <FileSpreadsheet className="mr-2 h-4 w-4" />
+              Export CSV
+            </Button>
+          </div>
+          <PortfolioWorkbook />
         </CardContent>
       </Card>
 
@@ -194,6 +199,12 @@ export function DataManagementTab() {
                 >
                   <Upload className="mr-2 h-4 w-4" />
                   Replace All with JSON
+                </Button>
+                <Button variant="outline" asChild>
+                  <Link href="/migration">
+                    <FileInput className="mr-2 h-4 w-4" />
+                    Import &amp; Reconcile Documents
+                  </Link>
                 </Button>
                 <Button variant="ghost" size="sm" asChild>
                   <a href="/pippin-import-template.csv" download="pippin-import-template.csv">

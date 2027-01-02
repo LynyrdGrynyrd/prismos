@@ -3,7 +3,7 @@ import { answer } from '@/app/api/dal/_answer';
 import { countIdea } from '@/composition/data/api/idea-limit';
 import { parseBody } from '@/composition/data/api/parse-body';
 import { IDEA_BODY_LIMIT } from '@/composition/data/api/read-body';
-import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
+import { IdeaModelSchema } from '@/modules/ideas/model';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { hasPermission } from '@/platform/auth/permissions';
 import { readAnswer, routeDal } from '@/app/api/dal/_route-dal';

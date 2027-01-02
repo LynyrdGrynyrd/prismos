@@ -14,7 +14,7 @@ import { PortfolioBubbleChart } from '@/modules/portfolio/ui/PortfolioBubbleChar
 import { RiskHeatMap } from '@/modules/portfolio/ui/RiskHeatMap';
 import { useStore } from '@/composition/store';
 import { portfolioAnalytics } from '@/modules/portfolio/model';
-import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
+import { generatePortfolioKpis } from '@/modules/portfolio/model';
 import { InnovationTypeSchema, isProductProject, PROJECT_LANE_LABELS, type InnovationType } from '@/modules/projects/model';
 import { FilterChip } from '@/shared/components/FilterChip';
 import { SectionErrorBoundary } from '@/shared/components/error-boundary';
@@ -137,6 +137,7 @@ export function PortfolioPageContent() {
 
   return (
     <div className="flex flex-col gap-6 wrap-anywhere">
+      {name && <p className="text-sm font-medium text-muted-foreground print:hidden">{name}</p>}
       <p className="hidden text-sm font-medium print:block">{[name, formatDate(todayIso())].filter(Boolean).join(' · ')}</p>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
         <nav aria-label="On this page" className="flex flex-wrap gap-2">

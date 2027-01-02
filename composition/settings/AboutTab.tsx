@@ -44,7 +44,7 @@ export function AboutTab() {
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">Source Code</span>
             <a
-              href="https://github.com/LynyrdGrynyrd/prismos"
+              href="https://github.com/LynyrdGrynyrd/pippin"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-sm font-medium text-primary underline hover:no-underline"

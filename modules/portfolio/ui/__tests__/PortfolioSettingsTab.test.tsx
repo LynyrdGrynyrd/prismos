@@ -8,6 +8,7 @@ const { state, toast } = vi.hoisted(() => {
   return {
     state: {
       viewerRole: null as 'director' | 'evaluator' | 'viewer' | null,
+      prismPortfolio: { name: 'Pippin Portfolio' } as { name: string } | null,
       prismProjects: [],
       portfolioSettings: {
         defaultDiscountRate: 0.05,
@@ -16,8 +17,11 @@ const { state, toast } = vi.hoisted(() => {
         strategicBuckets: [{ id: 'b1', name: 'Incremental', targetAllocationPercent: 100 }],
         portfolioRevenue: 0,
         gridlockThreshold: 10,
+        industryPreset: undefined as 'specialty-materials' | 'industrial-hardware' | 'general-digital' | undefined,
       },
       // Each resolves (or returns) whether its write was stored.
+      updatePortfolioName: vi.fn((_name: string) => Promise.resolve(true)),
+      updateIndustryPreset: vi.fn((_preset: string) => Promise.resolve(true)),
       updateDiscountRate: vi.fn((_rate: number) => Promise.resolve(true)),
       updateNpviLookbackYears: vi.fn((_years: number) => Promise.resolve(true)),
       setPortfolioRevenue: vi.fn((_revenue: number) => Promise.resolve(true)),
@@ -33,6 +37,8 @@ vi.mock('@/composition/store', () => ({
 vi.mock('sonner', () => ({ toast }));
 
 const writers = [
+  state.updatePortfolioName,
+  state.updateIndustryPreset,
   state.updateDiscountRate,
   state.updateNpviLookbackYears,
   state.setPortfolioRevenue,
@@ -74,7 +80,7 @@ describe('PortfolioSettingsTab', () => {
       'Show 3 sources',
       'Save',
     ]);
-    for (const label of [/discount rate/i, /npvi lookback/i, /portfolio revenue/i, /gridlock/i]) {
+    for (const label of [/portfolio name/i, /industry preset/i, /discount rate/i, /npvi lookback/i, /portfolio revenue/i, /gridlock/i]) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
     expect(await axe(container)).toHaveNoViolations();
@@ -86,7 +92,7 @@ describe('PortfolioSettingsTab', () => {
       state.viewerRole = null;
     });
     render(<PortfolioSettingsTab />);
-    for (const label of [/discount rate/i, /npvi lookback/i, /portfolio revenue/i, /gridlock/i]) {
+    for (const label of [/portfolio name/i, /industry preset/i, /discount rate/i, /npvi lookback/i, /portfolio revenue/i, /gridlock/i]) {
       expect(screen.getByLabelText(label)).toBeDisabled();
     }
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
@@ -201,10 +207,27 @@ describe('PortfolioSettingsTab', () => {
   it('titles each section with a section heading', () => {
     render(<PortfolioSettingsTab />);
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Portfolio',
       'Financial Defaults',
       'Portfolio Size',
       'Ps Conversion Model',
     ]);
+  });
+
+  it('saves an edited portfolio name and rejects a blank name', async () => {
+    render(<PortfolioSettingsTab />);
+    const nameInput = screen.getByLabelText(/portfolio name/i);
+    await userEvent.clear(nameInput);
+    await userEvent.type(nameInput, '   ');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(nameInput).toHaveAttribute('aria-invalid', 'true');
+    expect(nameInput).toHaveAccessibleDescription('Enter a portfolio name.');
+    expect(state.updatePortfolioName).not.toHaveBeenCalled();
+
+    await replace(/portfolio name/i, 'North Star R&D');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(state.updatePortfolioName).toHaveBeenCalledWith('North Star R&D');
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
   });
 
   it('has no bucket targets: they are on /strategy', () => {

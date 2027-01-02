@@ -211,6 +211,19 @@ describe('CapacityPlanner', () => {
     expect(fetchRoster).toHaveBeenCalledTimes(2);
   });
 
+  it('prefills a team member without crypto.subtle on plain HTTP origins', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('crypto', { getRandomValues: webcrypto.getRandomValues.bind(webcrypto) });
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json([{ id: 'member-http', name: 'Sam River' }])));
+    useStore.setState({ viewerRole: 'director', viewer: { id: 'director', name: 'Chris' } });
+    render(<CapacityPlanner />);
+    await user.click(screen.getByRole('button', { name: 'Add person' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    const option = await dialog.findByRole('option', { name: 'Sam River' });
+    await user.selectOptions(dialog.getByLabelText('Team member'), option);
+    expect(dialog.getByLabelText('Name')).toHaveValue('Sam River');
+  });
+
   it('keeps manual staffing available when the director cannot load the roster', async () => {
     const user = userEvent.setup();
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })));

@@ -99,4 +99,17 @@ describe('revenue and the gridlock threshold are shared portfolio settings', () 
     await useStore.getState().loadPrismData();
     expect(analytics()).toEqual({ portfolioRevenue: 0, gridlockThreshold: 10 });
   });
+
+  it('saves portfolio name and industry preset, rejecting blank or overlong names', async () => {
+    useDal(null);
+    await expect(useStore.getState().updatePortfolioName('   ')).resolves.toBe(false);
+    await expect(useStore.getState().updatePortfolioName('x'.repeat(121))).resolves.toBe(false);
+    await expect(useStore.getState().updatePortfolioName('  North Star R&D  ')).resolves.toBe(true);
+    expect(useStore.getState().prismPortfolio?.name).toBe('North Star R&D');
+    expect(upsert.mock.calls.at(-1)?.[0].name).toBe('North Star R&D');
+
+    await expect(useStore.getState().updateIndustryPreset('general-digital')).resolves.toBe(true);
+    expect(useStore.getState().portfolioSettings.industryPreset).toBe('general-digital');
+    expect(upsert.mock.calls.at(-1)?.[0].settings.industryPreset).toBe('general-digital');
+  });
 });

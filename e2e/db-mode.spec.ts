@@ -202,7 +202,8 @@ test.describe('DB mode', () => {
     const context = await browser.newContext({ storageState: ownerSession });
     try {
       const page = await context.newPage();
-      await page.goto('/enterprise');
+      await page.goto('/settings');
+      await page.getByRole('tab', { name: 'Team' }).click();
       const history = page.getByRole('region', { name: 'Audit history' });
       const project = history.getByRole('combobox', { name: 'Project' });
       await expect(project).toBeVisible();

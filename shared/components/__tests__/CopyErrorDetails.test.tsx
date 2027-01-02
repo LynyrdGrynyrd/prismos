@@ -24,7 +24,7 @@ describe('CopyErrorDetails', () => {
   it('links to a new GitHub issue, filled in as it is followed', async () => {
     render(<CopyErrorDetails error={new Error('boom')} />);
     const link = screen.getByRole('link', { name: 'Report this problem' });
-    expect(link).toHaveAttribute('href', 'https://github.com/LynyrdGrynyrd/prismos/issues/new');
+    expect(link).toHaveAttribute('href', 'https://github.com/LynyrdGrynyrd/pippin/issues/new');
     link.addEventListener('click', (event) => event.preventDefault());
     await userEvent.click(link);
     expect(new URL(link.getAttribute('href') ?? '').searchParams.get('body')).toContain('Error: Error: boom');

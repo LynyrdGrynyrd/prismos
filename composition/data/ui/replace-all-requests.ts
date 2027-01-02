@@ -10,7 +10,7 @@ import { csvSnapshot, demoSnapshot, emptySnapshot, jsonSnapshot, type ReplaceAll
 import { useStore } from '@/composition/store';
 import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { DEFAULT_PORTFOLIO_ID, DEFAULT_PORTFOLIO_SETTINGS, type PortfolioSettings } from '@/modules/portfolio/model';
-import { heldEditRefusal } from '@/modules/gates/model/hold-policy';
+import { heldEditRefusal } from '@/modules/gates/model';
 import type { PrismProject } from '@/modules/projects/model';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 

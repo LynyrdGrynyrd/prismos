@@ -50,7 +50,7 @@ describe('AppSidebar', () => {
     expect(screen.queryByRole('link', { name: 'Take a Tour' })).toBeNull();
   });
 
-  it('opens the calculators from every page', () => {
+  it('opens Methodology and Settings from every page', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
     onTestFinished(() => {
       vi.unstubAllGlobals();
@@ -60,7 +60,8 @@ describe('AppSidebar', () => {
         <AppSidebar />
       </SidebarProvider>,
     );
-    expect(screen.getByRole('link', { name: 'Calculators' })).toHaveAttribute('href', '/calculators');
+    expect(screen.getByRole('link', { name: 'Methodology' })).toHaveAttribute('href', '/methodology');
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
   });
 
   it('drops the brand link\'s side padding on the collapsed rail, so the tile fits', () => {

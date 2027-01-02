@@ -610,7 +610,7 @@ const MATRIX: RouteCase[] = [
       new Request('http://localhost/api/dal/scorecards/s1', {
         method: 'PATCH',
         body: json(SCORECARD),
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-base-version': SCORECARD.updatedAt },
       }),
     ctx: makeCtx('s1'),
     expected: { director: 200, evaluator: 200, viewer: 403, anon: 401 },

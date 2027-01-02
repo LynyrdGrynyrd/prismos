@@ -259,3 +259,41 @@ it('locates blank inputs once per project and field without creating values or d
   expect(evidence.get('seafoam')?.some((source) => source.field === 'commercialization_cost')).toBe(false);
   expect(evidence.get('dune')).toContainEqual(expect.objectContaining({ field: 'commercialization_cost', value: '0' }));
 });
+
+describe('migration parsing limits', () => {
+  it('parses long whitespace-padded lines in linear time without backtracking hangs', async () => {
+    const text = new File([' '.repeat(5000) + 'a'], 'Spaces.txt');
+    const start = performance.now();
+    await readGateFiles([text]);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
+  it('rejects a workbook that references the same worksheet more than once', async () => {
+    const book = office('Repeated.xlsx', {
+      'xl/workbook.xml': '<workbook xmlns:r="urn:r"><sheets><sheet name="One" r:id="a"/><sheet name="Two" r:id="b"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="a" Target="worksheets/sheet1.xml"/><Relationship Id="b" Target="worksheets/sheet1.xml"/></Relationships>',
+      'xl/worksheets/sheet1.xml': '<worksheet><row r="1"><c r="A1" t="inlineStr"><is><t>Name</t></is></c><c r="B1" t="inlineStr"><is><t>PV</t></is></c></row></worksheet>',
+    });
+    await expect(readGateFiles([book])).rejects.toThrow(/more than once/i);
+  });
+
+  it('rejects shared-string text amplification past the workbook text budget', async () => {
+    const big = 'x'.repeat(200_000);
+    const rows = Array.from({ length: 70 }, (_, i) => `<row r="${i + 2}"><c r="A${i + 2}" t="s"><v>0</v></c></row>`).join('');
+    const book = office('Amplify.xlsx', {
+      'xl/workbook.xml': '<workbook xmlns:r="urn:r"><sheets><sheet name="One" r:id="a"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="a" Target="worksheets/sheet1.xml"/></Relationships>',
+      'xl/sharedStrings.xml': `<sst><si><t>${big}</t></si></sst>`,
+      'xl/worksheets/sheet1.xml': `<worksheet><row r="1"><c r="A1" t="inlineStr"><is><t>Name</t></is></c></row>${rows}</worksheet>`,
+    });
+    await expect(readGateFiles([book])).rejects.toThrow(/12 MB of text/i);
+  });
+
+  it('reports a missing part cleanly when a relationship targets an Object.prototype property', async () => {
+    const book = office('Proto.xlsx', {
+      'xl/workbook.xml': '<workbook xmlns:r="urn:r"><sheets><sheet name="One" r:id="a"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="a" Target="/toString"/></Relationships>',
+    });
+    await expect(readGateFiles([book])).rejects.toThrow('Missing toString.');
+  });
+});

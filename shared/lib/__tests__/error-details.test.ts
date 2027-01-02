@@ -40,7 +40,7 @@ describe('issueUrl', () => {
 
     const { page, title, body } = read(issueUrl(error));
 
-    expect(page).toBe('https://github.com/LynyrdGrynyrd/prismos/issues/new');
+    expect(page).toBe('https://github.com/LynyrdGrynyrd/pippin/issues/new');
     expect(title).toBe('SyntaxError on /pipeline/[id]/prism');
     expect(body).toContain('Page: /pipeline/[id]/prism');
     expect(body).toContain('Error: SyntaxError: Unexpected token, "…" in [id] is not valid JSON');

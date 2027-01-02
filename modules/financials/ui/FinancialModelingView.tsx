@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { FinancialsForm } from './FinancialsForm';
+import { CfoMetricsCard } from './CfoMetricsCard';
 import { EcvDashboard, NoEcv } from './EcvDashboard';
 import { EcvFormulaReference } from './EcvFormulaReference';
 import { EcvOutcomes } from './EcvOutcomes';
@@ -113,6 +114,7 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
               <div className="flex min-w-0 flex-col gap-6">
                 <EcvOutcomes financials={financials} gate={gate} />
                 <EcvSensitivity project={project} />
+                <CfoMetricsCard financials={financials} />
                 <EcvFormulaReference gateNumber={gate} financials={financials} />
               </div>
             )}

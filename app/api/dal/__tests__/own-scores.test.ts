@@ -365,7 +365,7 @@ describe("an evaluator's save of a scorecard", () => {
     await dal.scorecards.create(card(panel, eveRow));
     expect((await call(deleteScorecard, 'DELETE', 'scorecards/c1')).status).toBe(403);
     signIn('dana');
-    expect((await patch(card({ ...panel, scores: { S1: 1 } }, eveRow))).status).toBe(200);
+    expect((await call(patchScorecard, 'PATCH', 'scorecards/c1', { body: card({ ...panel, scores: { S1: 1 } }, eveRow), headers: { [BASE_VERSION_HEADER]: T1 } })).status).toBe(200);
     expect((await rows())?.[0]).toEqual(['g1', 'Ana Ruiz', undefined, { S1: 1 }]);
     expect((await call(deleteScorecard, 'DELETE', 'scorecards/c1')).status).toBe(200);
   });

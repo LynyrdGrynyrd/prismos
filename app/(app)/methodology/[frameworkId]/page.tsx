@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { FrameworkDetail } from '@/modules/methodology/ui/FrameworkDetail';
-import { getFrameworkById, METHODOLOGY_FRAMEWORKS } from '@/modules/methodology/model/methodology-frameworks';
+import { getFrameworkById, METHODOLOGY_FRAMEWORKS } from '@/modules/methodology/model';
 
 interface Props {
   params: Promise<{ frameworkId: string }>;

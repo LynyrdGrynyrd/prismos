@@ -1,5 +1,5 @@
 import type { PrismProject } from '@/modules/projects/model';
-import { csvRow, exportedCell } from '@/modules/projects/model/project-csv';
+import { csvRow, exportedCell } from '@/modules/projects/model';
 import { csvNameKey } from '../csv-import';
 import type { CsvUpdate } from '../ui/replace-all-requests';
 import { fieldOf, type GateFiles, type Input, type Source } from './gate-files';

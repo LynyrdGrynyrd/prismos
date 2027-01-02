@@ -1,6 +1,7 @@
 'use client';
 
 import { useStore } from '@/composition/store';
+import { effectiveIndustryPreset, industryFeatures } from '@/modules/portfolio/model';
 import { hasGateHold } from '@/modules/gates/model';
 import { useGateReviews } from '@/modules/gates/ui/GateConditions';
 import { useRef, type ReactNode } from 'react';
@@ -148,6 +149,8 @@ export function ProjectEditForm({
   const actions = useRef<HTMLDivElement>(null);
   const { errors } = form.formState;
   const { reviews, hydrated } = useGateReviews();
+  const preset = useStore((state) => effectiveIndustryPreset(state.portfolioSettings));
+  const features = industryFeatures(preset);
   const failed = useStore((state) => state.loadFailures.includes('gateReviews'));
   const held = hasGateHold(project, reviews);
   const locked = held || (project.status === 'on-hold' && (!hydrated || failed));
@@ -318,22 +321,26 @@ export function ProjectEditForm({
                 onChange={(value) => set('trl', value === undefined ? undefined : Number(value))}
                 optional
               />
-              <SelectField
-                id="edit-mrl"
-                label="MRL (Manufacturing Readiness Level, 1-10)"
-                value={mrl === undefined ? undefined : String(mrl)}
-                options={MRLS}
-                onChange={(value) => set('mrl', value === undefined ? undefined : Number(value))}
-                optional
-              />
-              <SelectField
-                id="edit-scale-up"
-                label="Scale-up stage"
-                value={scaleUpStage}
-                options={SCALE_UP}
-                onChange={(value) => set('scaleUpStage', value)}
-                optional
-              />
+              {features.mrl && (
+                <SelectField
+                  id="edit-mrl"
+                  label="MRL (Manufacturing Readiness Level, 1-10)"
+                  value={mrl === undefined ? undefined : String(mrl)}
+                  options={MRLS}
+                  onChange={(value) => set('mrl', value === undefined ? undefined : Number(value))}
+                  optional
+                />
+              )}
+              {features.scaleUp && (
+                <SelectField
+                  id="edit-scale-up"
+                  label="Scale-up stage"
+                  value={scaleUpStage}
+                  options={SCALE_UP}
+                  onChange={(value) => set('scaleUpStage', value)}
+                  optional
+                />
+              )}
             </>
           )}
         </div>

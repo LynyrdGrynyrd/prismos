@@ -9,6 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] — 2027-01-01
+
+### Added
+
+- **Editable portfolio name** in Settings → Portfolio, displayed on Portfolio, Portfolio Review and the Board Pack.
+- **Portfolio industry preset** (`specialty-materials`, `industrial-hardware`, `general-digital`) in Settings → Portfolio. Hides polymer-specific UI (`Customer Qualification`, `Scale-up`, `MRL`, `Sustainability`, `LCA status`) without altering stored project data.
+- **Stage and gate deliverable URL links** on projects (data format **1.14.0**, migration **0069** with recreated `audit_projects_update` trigger). Validated for `http://`/`https://` URLs and surfaced in `GateSheet` and `GateReviewForm`.
+- **Unrisked CFO metrics card** (`Unrisked NPV`, `IRR`, `Discounted Payback`) on Financials, derived from total stage costs and cash flows before stage probabilities and labeled separately from Cooper's gate-specific ECV.
+- **Module-graph boundary checks** in `scripts/check-module-graph.mjs` and `eslint.config.mjs` covering `app/` and UI `composition/` folders (requiring `index.ts` imports and blocking client `db/` imports).
+- **Release database snapshot** `0.10.0` in `db/__tests__/releases/`.
+
+### Changed
+
+- **Dissolved `/enterprise` into Settings** (route redirects to `/settings`). Director Audit History moved into **Settings → Team**; real Excel workbook export (`PortfolioWorkbook`) and a link to **Migration** moved into **Settings → Data Management**.
+- **Collapsed the sidebar navigation** from 14 items to 8 workflow items (`Gates`: Dashboard, Pipeline, Portfolio Review; `Planning`: Portfolio, Capacity, Scenarios, Strategy, Ideas), 1 Reference link (`Methodology`, with hub links to Case Study and Calculators), and `Settings` pinned in the sidebar footer. All screens remain searchable via Quick Find.
+- **Tucked US trademark `Names like this one` strictly into `/methodology/launch-odds`**, removing its UI from Financials, Stage Record Panel, and the Excel workbook while keeping optional `launchReference` intact in schemas, JSON export, CSV, `/api/v1`, and MCP for backward compatibility.
+- **Data format and browser format** bumped to **1.14.0**.
+
+### Removed
+
+- Deleted `/enterprise` overview, workspace setup checklist, launch-references panel, `ConnectorPreview` fictional Jira/Teams/SAP tabs, and `docs/workspace-setup.md`.
+
+### Fixed
+
+- Resolved `image-size` high-severity CVEs via npm override (`^2.4.0`), updated stale `prismos` repository URLs to `LynyrdGrynyrd/pippin`.
+- Hardened migration Office/gate-file parsers against ReDoS and decompression abuse, added CSRF same-origin and JSON `Content-Type` checks plus scorecard `BASE_VERSION_HEADER` checks in `/api/dal`, added pure-JS SHA-256 fallback for plain HTTP in `CapacityEditor`, and fixed Excel base-26 column naming in `workbook.ts`.
+
+### Previously Unreleased (carried into 0.11.0)
+
 ### Added
 
 - **Portfolio History** saves a named snapshot of every open project, including Holds. Compare two dates or compare a date with today. See which projects entered or left the pipeline and how approved budgets, estimates, spending and remaining costs changed. The comparable ECV total excludes projects with missing or provisional figures at either date.

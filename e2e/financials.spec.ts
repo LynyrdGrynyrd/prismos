@@ -131,56 +131,6 @@ test.describe('Financials', { tag: '@engines' }, () => {
     await expect(page.getByText(/^Group estimate of/)).toHaveCount(0);
   });
 
-  test('names like this one: the answers stay after a reload, change no result, and go with Remove', async ({ page }) => {
-    const chances = page.getByRole('spinbutton', { name: /^P[fdvc] \(/ });
-    const values = () => chances.evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
-    const ecv = page.getByText('$1,112,500', { exact: true });
-    await expect(ecv).toBeVisible();
-    const before = await values();
-    expect(before).toHaveLength(4);
-
-    const open = page.getByRole('button', { name: 'Names like this one', exact: true });
-    await open.click();
-    const dialog = page.getByRole('dialog', { name: 'Names like this one' });
-    const save = dialog.getByRole('button', { name: 'Save' });
-    const questions = dialog.getByRole('combobox');
-    await expect(questions.first()).toBeVisible();
-    for (const question of await questions.all()) {
-      await expect(save).toBeDisabled();
-      await question.click();
-      await page.getByRole('option').nth(1).click();
-    }
-    const odds = await dialog.getByText(/^\d+% reached the market \(all names: \d+%\)$/).textContent();
-    await save.click();
-    await expect(dialog).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Change answers' })).toBeFocused();
-
-    const holds = async () => {
-      await expect(page.getByText(odds!, { exact: true })).toBeVisible();
-      await expect(page.getByText(/^\d+% of those were still registered 7\.5 years later \(all names: \d+%\)$/)).toBeVisible();
-      await expect(page.getByRole('link', { name: 'How accurate is this?' })).toHaveAttribute('href', '/methodology/launch-odds');
-      await expect(ecv).toBeVisible();
-      expect(await values()).toEqual(before);
-    };
-    await holds();
-    await page.reload();
-    await holds();
-
-    await page.goto('/enterprise');
-    const references = page.getByRole('region', { name: 'Launch odds' });
-    await expect(references.getByLabel('Product name')).toHaveValue('proj-robo-picker');
-    await expect(references).toContainText(odds!.split(' (')[0]!);
-    await references.getByRole('link', { name: 'Open financials' }).click();
-    await holds();
-
-    await page.getByRole('button', { name: 'Remove Names like this one' }).click();
-    await expect(open).toBeFocused();
-    await page.reload();
-    await expect(open).toBeVisible();
-    await expect(page.getByText(odds!, { exact: true })).toHaveCount(0);
-    await expect(ecv).toBeVisible();
-  });
-
   test('an edit puts a saved Monte Carlo run out of date, and it can run again', async ({ page }) => {
     const tab = page.getByRole('tab', { name: 'Monte Carlo' });
     await tab.click();

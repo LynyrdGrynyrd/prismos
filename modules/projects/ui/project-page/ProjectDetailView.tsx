@@ -6,6 +6,7 @@ import { Pencil } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
 import { useStore } from '@/composition/store';
+import { effectiveIndustryPreset, industryFeatures } from '@/modules/portfolio/model';
 import { ProjectCanvas } from '@/modules/prism/ui/ProjectCanvas';
 import { ProjectCharterCard } from '@/modules/prism/ui/ProjectCharterCard';
 import { GateReviewsSection } from '@/modules/gates/ui/GateReviewsSection';
@@ -13,6 +14,7 @@ import { GateMonitorPanel } from '@/modules/gates/ui/GateMonitor';
 import { PostLaunchReviewForm } from '@/modules/gates/ui/PostLaunchReviewForm';
 import { PostLaunchReviews } from '@/modules/gates/ui/PostLaunchReviews';
 import { CustomerQualificationCard } from '@/modules/qualification/ui/CustomerQualificationCard';
+import { DeliverablesCard } from '@/modules/projects/ui/DeliverablesCard';
 import { RiskRegisterCard } from '@/modules/projects/ui/risks/RiskRegisterCard';
 import { BudgetVarianceCard } from '@/modules/projects/ui/BudgetVarianceCard';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
@@ -32,6 +34,8 @@ export function ProjectDetailView({ projectId, agentChanges }: { projectId: stri
     state.prismProjects.find((p) => p.id === projectId),
   );
   const psModel = useStore((state) => state.portfolioSettings.psModel);
+  const preset = useStore((state) => effectiveIndustryPreset(state.portfolioSettings));
+  const features = industryFeatures(preset);
   // Edit and the post-launch review change the project, which the API takes from edit:projects only.
   const canEdit = useStore((state) => allows(state.viewerRole, 'edit:projects'));
 
@@ -85,9 +89,10 @@ export function ProjectDetailView({ projectId, agentChanges }: { projectId: stri
               <GateMonitorPanel project={project} />
               <PostLaunchReviews projectId={project.id} />
               <GateReviewsSection projectId={project.id} gateNumber={project.gateNumber} />
+              <DeliverablesCard project={project} />
               <RiskRegisterCard projectId={project.id} />
               {agentChanges}
-              <CustomerQualificationCard projectId={project.id} />
+              {features.customerQualification && <CustomerQualificationCard projectId={project.id} />}
               <BudgetVarianceCard project={project} />
               {/* Long documents, closed until asked for: open, they are half the page. */}
               <ProjectCanvas projectId={project.id} defaultOpen={false} />

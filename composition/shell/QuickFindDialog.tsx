@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { shortcuts } from './shortcuts';
-import { NAV_GROUPS, type NavItem } from './nav';
+import { ALL_SCREENS, type NavItem } from './nav';
 
 interface Result extends NavItem {
   project?: PrismProject;
@@ -22,7 +22,7 @@ const pages: readonly Result[] = [
   { title: 'Gate meeting', href: '/portfolio/review?meeting=1', icon: Presentation, keywords: 'decisions agenda' },
   { title: 'Gate actions', href: '/portfolio/review?meeting=1&view=actions', icon: ClipboardCheck, keywords: 'follow up overdue conditions hold' },
   ...shortcuts,
-  ...NAV_GROUPS.flatMap((group) => group.items),
+  ...ALL_SCREENS,
 ];
 const normalize = (value: string) => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[-\s]+/g, ' ').trim();
 

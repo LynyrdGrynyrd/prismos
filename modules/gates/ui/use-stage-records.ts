@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
-import { finishedCount, launchReferenceRecord, stageRecords, type StageRecord } from '@/modules/gates/model/stage-record';
+import { finishedCount, stageRecords, type StageRecord } from '@/modules/gates/model/stage-record';
 import { useGateReviews } from './GateConditions';
 import { usePostLaunchReviews } from './use-post-launch-reviews';
 
@@ -17,11 +17,4 @@ export function useStageRecords(): StageRecord[] {
     () => (isLoaded ? stageRecords(projects, gates.reviews, launches.reviews).filter((record) => finishedCount(record) > 0) : []),
     [isLoaded, projects, gates.reviews, launches.reviews],
   );
-}
-
-/** The projects with "Names like this one" beside what became of them. Shown only beside the stage records, which wait for everything to load. */
-export function useLaunchReferenceRecord(): StageRecord['compared'] {
-  const projects = useStore((s) => s.prismProjects);
-  const { reviews } = useGateReviews();
-  return useMemo(() => launchReferenceRecord(projects, reviews), [projects, reviews]);
 }

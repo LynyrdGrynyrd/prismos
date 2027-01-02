@@ -28,10 +28,10 @@ Use **Undo** after saving or **Settings → Data Management → Previous Data �
 
 ## Prepare the supporting evidence
 
-1. Open **Enterprise**. On a new Specialty Materials portfolio choose **Plan capacity**. Kenji Watanabe has a shortfall of eight hours. Open the Laser-Marking assignment from the clash. Change it to eight hours a week, check the projected workload, save and reload. Only assignments to active projects reserve hours. In team mode, a director can choose **Add person → Team member** to copy a display name once, then enter a staffing role and available hours. A stable planning ID prevents picking the same account twice. Account changes leave the plan intact and staffing changes leave access intact. Manual entry works in both modes.
-2. Choose **Enterprise → Review sources → Try fictional files**. Compare the $160,000 spreadsheet entry with the $180,000 meeting note. Select one or skip the field, review changes, then confirm. Open **Imported sources** to see the location and original excerpt, including the alternative. Check the current financials and use the source link to return. A later manual edit can differ from an imported estimate.
-3. The **Gate agenda** on Enterprise shows the same projects and reasons as Portfolio Review. Open a project’s gate sheet or choose **Open review** for the full meeting pack. Check the gate, funding and staffing decisions with the portfolio owner. In **Launch odds** choose a product and open **Financials → Names like this one**. Save answers, then return to **Enterprise** to see the two percentages at the time of saving, the model version and the accuracy page. These refer to US trademark use and registration. They never set Pc or change ECV, PRISM or funding decisions.
-4. Under [Connectors → Excel](connectors.md), download the current portfolio. Include imported sources only if the recipients may read the filenames and excerpts. The separate **Fictional workbook** download always uses the original fictional portfolio.
+1. Open **Capacity**. On a new Specialty Materials portfolio, Kenji Watanabe has a shortfall of eight hours. Open the Laser-Marking assignment from the clash. Change it to eight hours a week, check the projected workload, save and reload. Only assignments to active projects reserve hours. In team mode, a director can choose **Add person → Team member** to copy a display name once, then enter a staffing role and available hours. A stable planning ID prevents picking the same account twice. Account changes leave the plan intact and staffing changes leave access intact. Manual entry works in both modes.
+2. Open **Settings → Data Management → Import & Reconcile Documents** (or `/migration`) and choose **Try fictional files**. Compare the $160,000 spreadsheet entry with the $180,000 meeting note. Select one or skip the field, review changes, then confirm. Open **Imported sources** to see the location and original excerpt, including the alternative. Check the current financials and use the source link to return. A later manual edit can differ from an imported estimate.
+3. **Portfolio Review** shows the gate agenda. Open a project’s gate sheet or choose **Start meeting** for the full meeting pack. Check the gate, funding and staffing decisions with the portfolio owner. Reference US trademark filing accuracy lives under **Methodology → Launch odds**.
+4. Under [Settings → Data Management → Export](connectors.md), download the current portfolio Excel workbook. Include imported sources only if the recipients may read the filenames and excerpts.
 
 ### Compare assignments
 
@@ -76,7 +76,7 @@ Renaming a member preserves the Pippin ID, issuer, subject and role. Changing th
 
 ### Audit and recovery
 
-Directors can open **Enterprise → Audit history → View changes** to see recent activity, including sign-ins and session endings. A session can end for several reasons, including removal by a director.
+Directors can open **Settings → Team → Audit history → View changes** to see recent activity, including sign-ins and session endings. A session can end for several reasons, including removal by a director.
 
 Choose a **Project** by name or enter a **Record ID**, then select **View changes**. The project list shows the current names and includes the ID when names match. Use the ID to find a deleted project's history. Expand an event for the actor and record IDs, the original fields and the exact time in UTC. **Hide changes** closes the list and keeps your filter. **Older changes** moves back 50 events at a time and keeps the filter. **Clear filter** returns to all records.
 

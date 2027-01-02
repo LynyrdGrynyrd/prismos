@@ -190,6 +190,8 @@ export const projects = sqliteTable('projects', {
   /** JSON: ProjectAssumption[] */
   assumptions: text('assumptions'),
   gateDiscussion: text('gateDiscussion'),
+  /** JSON: ProjectDeliverable[] */
+  deliverables: text('deliverables'),
   /** Manufacturing Readiness Level, 1-10 */
   mrl: integer('mrl'),
   /** ScaleUpStage */

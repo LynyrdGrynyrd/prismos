@@ -29,9 +29,6 @@ const columns: Column<Project>[] = [
   ['PRISM score', 17, p => p.prismScore],
   ['Project ID', 40, p => p.id],
   ['Project version', 29, p => p.version],
-  ['US trademark names reaching market', 39, p => p.launchReference?.reachedMarket],
-  ['Of those, still registered at 7.5 years', 42, p => p.launchReference?.stillRegistered],
-  ['Launch reference saved', 29, p => p.launchReference?.savedAt],
 ];
 
 function cell(value: Value, reference: string): string {
@@ -48,20 +45,28 @@ const spec = 'http://schemas.openxmlformats.org';
 const relationships = `${spec}/officeDocument/2006/relationships`;
 const sheetType = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
 
+export function columnName(index: number): string {
+  let name = '';
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    name = String.fromCharCode(65 + ((n - 1) % 26)) + name;
+  }
+  return name;
+}
+
 function sheet<Row>(entries: readonly Row[], columns: Column<Row>[]) {
   if (entries.length >= 1_048_576) throw new Error('This report exceeds the Excel row limit.');
   const widths = columns.map(([, width], i) =>
     `<col min="${i + 1}" max="${i + 1}" width="${width}" customWidth="1"/>`).join('');
   const rows = [undefined, ...entries].map((project, i) => {
     const cells = columns.map(([title, , read], j) =>
-      cell(project === undefined ? title : read(project), `${String.fromCharCode(65 + j)}${i + 1}`)).join('');
+      cell(project === undefined ? title : read(project), `${columnName(j)}${i + 1}`)).join('');
     return `<row r="${i + 1}">${cells}</row>`;
   });
   const spreadsheet = `${spec}/spreadsheetml/2006/main`;
   return strToU8(`<worksheet xmlns="${spreadsheet}">
       <sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
       <cols>${widths}</cols><sheetData>${rows.join('')}</sheetData>
-      <autoFilter ref="A1:${String.fromCharCode(64 + columns.length)}${rows.length}"/>
+      <autoFilter ref="A1:${columnName(columns.length - 1)}${rows.length}"/>
     </worksheet>`);
 }
 

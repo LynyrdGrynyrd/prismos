@@ -16,8 +16,8 @@ import { capturePortfolio, snapshotSummary } from '@/modules/portfolio/model/por
 import { produce } from 'immer';
 import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
-import { DEFAULT_PORTFOLIO_SETTINGS, makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
-import type { PortfolioView, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
+import { DEFAULT_PORTFOLIO_SETTINGS, PORTFOLIO_NAME_MAX, makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
+import type { IndustryPreset, PortfolioView, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 import type { StrategicBucket } from '@/modules/strategy/model';
 import { rederivePrismResults } from '@/modules/prism/model';
 import type { AppStore } from '@/composition/store/index';
@@ -41,6 +41,10 @@ export interface PrismPortfolioSlice {
   readSnapshot: (id: string) => Promise<PortfolioSnapshot | null>;
   saveSnapshot: (label: string) => Promise<boolean>;
   removeSnapshot: (id: string) => Promise<boolean>;
+  /** Update the portfolio's display name on the portfolio record; resolves to whether it was saved. */
+  updatePortfolioName: (name: string) => Promise<boolean>;
+  /** Update the portfolio industry preset controlling polymer-specific UI; resolves to whether it was saved. */
+  updateIndustryPreset: (preset: IndustryPreset) => Promise<boolean>;
   /** Set portfolio revenue on the portfolio settings; resolves to whether the record was saved. */
   setPortfolioRevenue: (n: number) => Promise<boolean>;
   /** Set the gridlock threshold on the portfolio settings; resolves to whether the record was saved. */
@@ -144,6 +148,28 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
       loadShared(set, 'portfolio', (dal) => dal.portfolio.overview?.() ?? dal.portfolio.get(), (portfolio) => {
         portfolios.remember(portfolio ? [portfolio] : []);
         return show(portfolio);
+      }),
+
+    updatePortfolioName: async (name) => {
+      if (get().loadFailures.includes('portfolio')) {
+        toast.error('The portfolio settings could not be loaded, so they cannot be saved. Try again first.');
+        return false;
+      }
+      const trimmed = name.trim();
+      if (!trimmed || trimmed.length > PORTFOLIO_NAME_MAX) return false;
+      const { prismPortfolio, portfolioSettings } = get();
+      const next: PortfolioView = {
+        ...(prismPortfolio ?? makeEmptyPortfolio(portfolioSettings)),
+        name: trimmed,
+        updatedAt: new Date().toISOString(),
+      };
+      set({ prismPortfolio: next });
+      return portfolios.save(next, (dal) => dal.portfolio.upsert(next));
+    },
+
+    updateIndustryPreset: (preset) =>
+      saveSettings((settings) => {
+        settings.industryPreset = preset;
       }),
 
     setPortfolioRevenue: (n) =>

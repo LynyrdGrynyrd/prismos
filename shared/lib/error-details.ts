@@ -1,6 +1,6 @@
 import { APP_BUILD } from './app-version';
 
-export const NEW_ISSUE = 'https://github.com/LynyrdGrynyrd/prismos/issues/new';
+export const NEW_ISSUE = 'https://github.com/LynyrdGrynyrd/pippin/issues/new';
 
 /** GitHub refuses an address past about 8,000 characters, and its sign-in page takes this one encoded twice. */
 const ISSUE_BODY_MAX = 2_500;

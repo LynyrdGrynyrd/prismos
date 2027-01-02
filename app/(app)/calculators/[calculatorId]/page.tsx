@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { CalculatorPage } from '@/modules/methodology/ui/calculators/CalculatorPage';
-import { CALCULATOR_IDS, getFrameworkById } from '@/modules/methodology/model/methodology-frameworks';
+import { CALCULATOR_IDS, getFrameworkById } from '@/modules/methodology/model';
 
 interface Props {
   params: Promise<{ calculatorId: string }>;

@@ -1,6 +1,6 @@
 import { deriveFinancials, ecvGate, missingCosts, noEcvReason, type PrismProject } from '@/modules/projects/model';
 import { unconfirmedEcvInputs } from '@/modules/financials/model';
-import { csvRow } from '@/modules/projects/model/project-csv';
+import { csvRow } from '@/modules/projects/model';
 import { useStore } from '@/composition/store';
 import { CSV_COLUMNS, csvNameKey, type CsvColumn } from '../csv-import';
 import { csvUpdateRequest } from '../ui/replace-all-requests';

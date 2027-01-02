@@ -146,9 +146,10 @@ function readLines(file: string, lines: (string | Grid)[], unit: string, record:
     }
     const location = slide ? `Slide ${slide}` : `${unit} ${i + 1}`;
     for (const term of line.split(';')) {
-      const match = /^\s*([^:=\t]+?)\s*[:=\t]\s*(.*?)\s*$/.exec(term);
-      const label = match?.[1]?.trim() || 'Unlabelled';
-      const raw = match?.[2] ?? term.trim();
+      const trimmed = term.trim();
+      const splitAt = trimmed.search(/[:=\t]/);
+      const label = splitAt > 0 ? trimmed.slice(0, splitAt).trim() || 'Unlabelled' : 'Unlabelled';
+      const raw = splitAt > 0 ? trimmed.slice(splitAt + 1).trim() : trimmed;
       if (fieldOf(label) === 'name') name = raw;
       else if (raw || fieldOf(label)) record(name, { file, location, label, raw });
     }
@@ -194,6 +195,7 @@ export async function readGateFiles(files: File[]): Promise<GateFiles> {
   const skipped: GateFiles['skipped'] = [];
   const blanks: GateFiles['blanks'] = [];
   let count = 0;
+  let visited = 0;
   for (const file of files) {
     const kind = file.name.split('.').at(-1)!.toLowerCase();
     try {
@@ -209,6 +211,7 @@ export async function readGateFiles(files: File[]): Promise<GateFiles> {
           blanks.push({ ...source, project: name });
           return;
         }
+        if (++visited > 50_000) throw new Error('Split the file into smaller batches of cells.');
         if (!field && label === 'Unlabelled' && !/\d/.test(raw)) return;
         if (++count > 5000) throw new Error('Split the import into batches of 5,000 inputs or fewer.');
         if (!validName) {

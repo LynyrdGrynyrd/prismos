@@ -4,6 +4,10 @@ import { RECORD_BODY_LIMIT, readBody } from './read-body';
 
 /** A write route's JSON body, not yet parsed with a schema; a 413 when it is too large, a 400 when it is not JSON. */
 export async function readJson(req: Request, limit = RECORD_BODY_LIMIT): Promise<{ json: unknown } | { error: NextResponse }> {
+  const mediaType = req.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase();
+  if (mediaType !== 'application/json') {
+    return { error: NextResponse.json({ error: 'Expected Content-Type: application/json.' }, { status: 415 }) };
+  }
   const body = await readBody(req, limit);
   if ('error' in body) return body;
   try {

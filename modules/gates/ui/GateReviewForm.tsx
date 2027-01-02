@@ -27,7 +27,7 @@ import {
   type ReviewDraft,
   type ReviewField,
 } from '@/modules/gates/model/review-draft';
-import { getStageLabel, type PrismProject, type StageGateStage } from '@/modules/projects/model';
+import { DELIVERABLE_STATUS_LABELS, deliverablesForStage, getStageLabel, type PrismProject, type StageGateStage } from '@/modules/projects/model';
 import { KillReasonField } from '@/modules/projects/ui/KillReasonField';
 import { FieldError, RequiredMark } from '@/shared/components/FieldError';
 import { STATUS_TONE } from '@/shared/components/status-tone';
@@ -201,6 +201,25 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
         <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-5">
             <GateFacts project={project} gate={gate} />
+            {(() => {
+              const stageDeliverables = deliverablesForStage(project.deliverables, project.stage);
+              if (stageDeliverables.length === 0) return null;
+              return (
+                <div className="flex flex-col gap-1.5 rounded-md border p-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Deliverables</p>
+                  <ul className="flex flex-col gap-1 text-sm">
+                    {stageDeliverables.map((item) => (
+                      <li key={item.id} className="flex flex-wrap items-baseline justify-between gap-2">
+                        <a href={item.url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline underline-offset-2">
+                          {item.title}
+                        </a>
+                        <span className="text-xs text-muted-foreground">{DELIVERABLE_STATUS_LABELS[item.status]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })()}
             <GateCriteriaFields
               criteria={criteria}
               answers={draft}

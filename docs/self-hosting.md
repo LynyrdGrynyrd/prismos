@@ -16,7 +16,7 @@ docker build --build-arg GIT_SHA="$(git rev-parse HEAD)" --build-arg NEXT_PUBLIC
 docker run -d --name pippin --restart unless-stopped -p 3000:3000 -e PIPPIN_HSTS=off pippin-browser
 ```
 
-The public demo can run newer code than the [published releases](https://github.com/LynyrdGrynyrd/prismos/releases). If you choose a prebuilt image, check that the [release workflow](https://github.com/LynyrdGrynyrd/prismos/actions/workflows/release.yml) published it. For a published version `X.Y.Z`, the browser image is `ghcr.io/lynyrdgrynyrd/pippin:X.Y.Z` and the team image ends in `:X.Y.Z-team`. Both support x86-64 and ARM64. A manual workflow run tests the builds only.
+The public demo can run newer code than the [published releases](https://github.com/LynyrdGrynyrd/pippin/releases). If you choose a prebuilt image, check that the [release workflow](https://github.com/LynyrdGrynyrd/pippin/actions/workflows/release.yml) published it. For a published version `X.Y.Z`, the browser image is `ghcr.io/lynyrdgrynyrd/pippin:X.Y.Z` and the team image ends in `:X.Y.Z-team`. Both support x86-64 and ARM64. A manual workflow run tests the builds only.
 
 The server stores nothing, so there is nothing on it to back up: each person's backup is Export JSON in Settings, Data Management. The app works without a network once opened, except over plain http. `PIPPIN_HSTS=off` keeps the machine's other pages on http working: over https the app would ask browsers to use only https for that host, on every port.
 
@@ -40,7 +40,7 @@ The rest of this guide is about team mode.
 You need a Linux machine with Docker, a domain whose DNS points at it, and ports 80 and 443 open to the people who will use it. In a test, one core and 1 GB of memory carried 50 people and 300 projects. Building the image takes 2 GB of free memory.
 
 ```bash
-git clone https://github.com/LynyrdGrynyrd/prismos pippin
+git clone https://github.com/LynyrdGrynyrd/pippin pippin
 cd pippin
 cp .env.example .env
 ```

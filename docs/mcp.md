@@ -10,7 +10,7 @@ What the agent reads goes to the company that runs its model, so point it only a
 ## Set it up, from an exported file
 
 1. Install [Node.js](https://nodejs.org) 22 or later.
-2. From a clone, run `npm ci && npm run build:mcp` to create `dist/pippin-mcp.mjs` and `dist/pippin-mcp-licenses.md`. Alternatively, download both files from a [published release](https://github.com/LynyrdGrynyrd/prismos/releases) that supports your export format. If the live app uses a newer format, build from the matching commit.
+2. From a clone, run `npm ci && npm run build:mcp` to create `dist/pippin-mcp.mjs` and `dist/pippin-mcp-licenses.md`. Alternatively, download both files from a [published release](https://github.com/LynyrdGrynyrd/pippin/releases) that supports your export format. If the live app uses a newer format, build from the matching commit.
 3. In Pippin, open Settings, Data Management, choose Export JSON, and save the file in a folder.
 4. Tell the agent's app where both are. The last argument is the folder, or one file.
 

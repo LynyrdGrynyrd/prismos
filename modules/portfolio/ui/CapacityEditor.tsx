@@ -10,6 +10,7 @@ import { FieldError } from '@/shared/components/FieldError';
 import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
 import { formatDate, todayIso } from '@/shared/lib/format-utils';
 import { newId } from '@/shared/lib/new-id';
+import { sha256Hex } from '@/shared/lib/sha256';
 import * as z from '@/shared/lib/zod';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
@@ -108,8 +109,7 @@ async function planningNames(signal: AbortSignal) {
   return Promise.all(members.map(async ({ id, name }) => {
     // Recognize a renamed member without putting the account ID in a shared plan or export.
     const bytes = new TextEncoder().encode('pippin:capacity:' + id);
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-    return { id: Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join(''), name };
+    return { id: await sha256Hex(bytes), name };
   }));
 }
 

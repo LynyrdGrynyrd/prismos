@@ -10,31 +10,18 @@
  */
 
 import * as z from '@/shared/lib/zod';
+import { DELIVERABLES_MAX, ProjectDeliverableSchema, StageGateStageSchema, type StageGateStage } from './deliverables';
 import { PrismEvaluationModelSchema } from './prism-evaluation';
 import { ProjectAssumptionSchema } from './assumptions';
 import { GateDiscussionSchema } from './gate-discussion';
 import { ProjectRiskSchema } from './risk-register';
 import { ProjectFinancialsSchema } from '@/modules/financials/model';
 
+export { StageGateStageSchema, type StageGateStage };
+
 // ---------------------------------------------------------------------------
 // Enums
 // ---------------------------------------------------------------------------
-
-/**
- * Stage-gate process stage names.
- * Note: "Stage-Gate" is a registered trademark of Stage-Gate International (Robert Cooper's company).
- * Use lowercase "stage-gate process" in descriptive UI text.
- */
-export const StageGateStageSchema = z.enum([
-  'discovery',
-  'scoping',
-  'business-case',
-  'development',
-  'testing',
-  'launch',
-  'post-launch',
-]);
-export type StageGateStage = z.infer<typeof StageGateStageSchema>;
 
 /**
  * Project lifecycle status.
@@ -352,6 +339,8 @@ export const PrismProjectSchema = z.object({
   /** YYYY-MM-DD, when a gate review was requested between gates; the next recorded decision clears it. */
   gateReviewRequestedAt: z.iso.date().exactOptional(),
   gateDiscussion: GateDiscussionSchema.exactOptional(),
+  /** External document links tied to each stage/gate. */
+  deliverables: z.array(ProjectDeliverableSchema).max(DELIVERABLES_MAX).exactOptional(),
   /** ISO date string (YYYY-MM-DD) for the target launch/completion date. */
   targetLaunchDate: z.string().exactOptional(),
   /** ISO date string (YYYY-MM-DD) for the actual launch date. Set after project launches. */

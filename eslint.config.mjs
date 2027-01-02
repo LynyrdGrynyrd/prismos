@@ -122,8 +122,23 @@ const config = defineConfig([
     ]),
   },
   {
+    files: ['app/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**', '**/*.test.{ts,tsx}'],
+    rules: restrictImports([
+      { regex: '^@/modules/[^/]+/(model|state)/', message: "Import a module's model or state through its index.ts (ADR 0001)." },
+    ]),
+  },
+  {
     files: ['composition/**/*.{ts,tsx}'],
     rules: restrictImports([{ regex: '^@/app(/|$)', message: 'composition/ may not import app/ (ADR 0001).' }]),
+  },
+  {
+    files: ['composition/{connectors,settings,shell,agent-changes}/**/*.{ts,tsx}', 'composition/data/{migration,ui}/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**', '**/*.test.{ts,tsx}'],
+    rules: restrictImports([
+      { regex: '^@/app(/|$)', message: 'composition/ may not import app/ (ADR 0001).' },
+      { regex: '^@/modules/[^/]+/(model|state)/', message: "Import a module's model or state through its index.ts (ADR 0001)." },
+    ]),
   },
   {
     // The program over an exported file is bundled from here: what writes to the database must never come along.

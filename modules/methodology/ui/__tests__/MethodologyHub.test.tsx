@@ -56,9 +56,9 @@ describe('MethodologyHub', () => {
 
   it('renders all framework cards', () => {
     render(<MethodologyHub />);
-    // Each card has a "Learn more" link, and Launch odds, no framework, has the last.
+    // Each card has a "Learn more" link: the frameworks plus Case Study, Calculators and Launch odds.
     const learnMoreLinks = screen.getAllByText('Learn more');
-    expect(learnMoreLinks).toHaveLength(METHODOLOGY_FRAMEWORKS.length + 1);
+    expect(learnMoreLinks).toHaveLength(METHODOLOGY_FRAMEWORKS.length + 3);
   });
 
   it('links to Launch odds as reference data, not as a framework', () => {

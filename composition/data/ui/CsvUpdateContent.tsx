@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { hasRoomForCopy } from '@/composition/data/previous-data';
-import { changedCells } from '@/modules/projects/model/project-csv';
+import { changedCells } from '@/modules/projects/model';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { NO_VALUE, formatDate, formatNumberWithCommas } from '@/shared/lib/format-utils';
 import { AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/shared/ui/alert-dialog';

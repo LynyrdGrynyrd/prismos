@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { LAUNCH_ODDS_ACCURACY } from '@/modules/methodology/model/launch-odds-accuracy';
+import { LAUNCH_ODDS_ACCURACY } from '@/modules/methodology/model';
 import { LaunchOddsReport } from '@/modules/methodology/ui/LaunchOddsReport';
 
 export const metadata: Metadata = {

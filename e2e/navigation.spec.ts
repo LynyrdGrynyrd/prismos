@@ -5,20 +5,20 @@ const FLAGSHIP = '/pipeline/proj-hffr-pa6';
 test('every screen has one name: in the sidebar, in its heading and in the browser tab', { tag: '@engines' }, async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/dashboard');
-  const sidebar = page.getByRole('navigation', { name: 'Main navigation' });
-  const links = await sidebar.getByRole('link').evaluateAll((els) => els.map((el) => [el.textContent ?? '', el.getAttribute('href') ?? '']));
-  expect(links.map(([, href]) => href)).toEqual([
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  const navLinks = await nav.getByRole('link').evaluateAll((els) => els.map((el) => [el.textContent ?? '', el.getAttribute('href') ?? '']));
+  expect(navLinks.map(([, href]) => href)).toEqual([
     '/dashboard', '/pipeline', '/portfolio/review',
     '/portfolio', '/capacity', '/scenarios', '/strategy', '/ideas',
-    '/case-study', '/methodology', '/calculators',
-    '/migration', '/enterprise', '/settings',
+    '/methodology',
   ]);
-  for (const [name = '', href = ''] of links) {
+  const settingsLink = page.getByRole('link', { name: 'Settings' });
+  await expect(settingsLink).toHaveAttribute('href', '/settings');
+  for (const [name = '', href = ''] of [...navLinks, ['Settings', '/settings']]) {
     await page.goto(href);
-    // The case study's heading goes on with its project.
-    await expect(page.getByRole('heading', { level: 1 }), href).toHaveText(href === '/case-study' ? new RegExp(`^${name}: `) : name);
+    await expect(page.getByRole('heading', { level: 1 }), href).toHaveText(name);
     await expect(page, href).toHaveTitle(`${name} | Pippin`);
-    await expect(sidebar.locator('[aria-current="page"]'), href).toHaveText(name);
+    await expect(page.locator('[data-sidebar="sidebar"] [aria-current="page"]'), href).toHaveText(name);
   }
 });
 

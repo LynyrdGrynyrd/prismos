@@ -10,7 +10,6 @@ import type { Patch } from '@/shared/lib/patch';
 import { PS_PC_PT_LABEL, probabilityPatch, derivedSuccess, estimateSource, type GroupEstimate, type ProjectFinancials } from '@/modules/financials/model';
 import { isProductProject } from '@/modules/projects/model';
 import type { EstimatedProject } from './GroupEstimateDialog';
-import { LaunchReferenceField } from './LaunchReferenceField';
 import { EstimatePcDialog, EstimatePtDialog } from './ProbabilityEstimators';
 import { PercentField } from './saved-field';
 
@@ -108,9 +107,6 @@ export const ProbabilityInputs = memo(function ProbabilityInputs({ project, onUp
             <dd className="mt-1 text-sm font-medium tabular-nums" data-testid="ps-derived-display">{formatPercent(ps * 100)}</dd>
           </div>
         </dl>
-        {isProductProject(project) && (
-          <LaunchReferenceField reference={financials.launchReference} onUpdate={onUpdate} onUpdateStored={onUpdateStored} />
-        )}
         {estimating === 'pc' && (
           <EstimatePcDialog
             open

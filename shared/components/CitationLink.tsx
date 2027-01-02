@@ -115,7 +115,7 @@ export const CITATIONS = {
     { source: 'Cooper (2025) "Predicting New-Product Success" RTM 68(4) Fig. 2' },
     {
       source: 'Pippin research report 14: how the Ps model was rebuilt',
-      url: 'https://github.com/LynyrdGrynyrd/prismos/blob/main/docs/research/14-ps-reconstruction.md',
+      url: 'https://github.com/LynyrdGrynyrd/pippin/blob/main/docs/research/14-ps-reconstruction.md',
     },
     {
       source: 'Cooper (2026) SmartFlo examples, May and June 2026',

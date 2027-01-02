@@ -118,4 +118,12 @@ describe('module rules (ADR 0001)', () => {
     expect(await fires('@/composition/store', 'platform/auth/example.ts')).toBe(true);
     expect(await fires('@/db/client', 'platform/auth/example.ts')).toBe(false);
   });
+
+  it('requires app/ and feature composition/ folders to import module models and state through index.ts', async () => {
+    expect(await fires('@/modules/projects/model/prism-project', 'app/foo/page.tsx')).toBe(true);
+    expect(await fires('@/modules/projects/model', 'app/foo/page.tsx')).toBe(false);
+    expect(await fires('@/modules/projects/model/prism-project', 'composition/settings/foo.tsx')).toBe(true);
+    expect(await fires('@/modules/projects/model', 'composition/settings/foo.tsx')).toBe(false);
+    expect(await fires('@/modules/projects/model/prism-project', 'composition/data/ui/foo.tsx')).toBe(true);
+  });
 });

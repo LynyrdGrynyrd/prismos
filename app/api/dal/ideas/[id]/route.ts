@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { answer } from '@/app/api/dal/_answer';
 import { parseBody } from '@/composition/data/api/parse-body';
 import { IDEA_BODY_LIMIT } from '@/composition/data/api/read-body';
-import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
+import { IdeaModelSchema } from '@/modules/ideas/model';
 import { baseVersion, missingBase } from '@/app/api/dal/_base-version';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { routeDal } from '@/app/api/dal/_route-dal';

@@ -5,30 +5,44 @@ import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import { allows } from '@/platform/auth/permissions';
 import { spentShareOfRevenue } from '@/modules/portfolio/model/rd-metrics';
-import { portfolioAnalytics } from '@/modules/portfolio/model/prism-portfolio';
+import {
+  DEFAULT_PORTFOLIO_NAME,
+  INDUSTRY_PRESET_LABELS,
+  IndustryPresetSchema,
+  PORTFOLIO_NAME_MAX,
+  effectiveIndustryPreset,
+  portfolioAnalytics,
+  type IndustryPreset,
+} from '@/modules/portfolio/model/prism-portfolio';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { MoneyInput } from '@/shared/components/MoneyInput';
 import { Label } from '@/shared/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { PS_DISCLAIMER, psModelLabel } from '@/modules/prism/model';
 import { CITATIONS, CitationLink } from '@/shared/components/CitationLink';
 import { formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { FieldError } from '@/shared/components/FieldError';
 
-type Field = 'discount-rate' | 'npvi-lookback' | 'portfolio-revenue' | 'pipeline-capacity';
-const FIELDS: readonly Field[] = ['discount-rate', 'npvi-lookback', 'portfolio-revenue', 'pipeline-capacity'];
+type Field = 'portfolio-name' | 'industry-preset' | 'discount-rate' | 'npvi-lookback' | 'portfolio-revenue' | 'pipeline-capacity';
+const FIELDS: readonly Field[] = ['portfolio-name', 'industry-preset', 'discount-rate', 'npvi-lookback', 'portfolio-revenue', 'pipeline-capacity'];
 
 /** An empty field is no number, not 0. */
 const toNumber = (text: string) => (text.trim() === '' ? NaN : Number(text));
 
 /** One form and one Save for every portfolio setting on this tab; bucket targets are on /strategy. */
 export function PortfolioSettingsTab() {
+  const prismPortfolio = useStore((s) => s.prismPortfolio);
   const portfolioSettings = useStore((s) => s.portfolioSettings);
   const { portfolioRevenue, gridlockThreshold } = portfolioAnalytics(portfolioSettings);
+  const storedName = prismPortfolio?.name ?? DEFAULT_PORTFOLIO_NAME;
+  const storedPreset = effectiveIndustryPreset(portfolioSettings);
   const prismProjects = useStore((s) => s.prismProjects);
+  const updatePortfolioName = useStore((s) => s.updatePortfolioName);
+  const updateIndustryPreset = useStore((s) => s.updateIndustryPreset);
   const updateDiscountRate = useStore((s) => s.updateDiscountRate);
   const updateNpviLookbackYears = useStore((s) => s.updateNpviLookbackYears);
   const setPortfolioRevenue = useStore((s) => s.setPortfolioRevenue);
@@ -39,6 +53,8 @@ export function PortfolioSettingsTab() {
   // another tab changes it, and a save does not write it.
   const [typed, setTyped] = useState<Partial<Record<Field, string>>>({});
   const type = (field: Field) => (text: string) => setTyped((current) => ({ ...current, [field]: text }));
+  const portfolioName = typed['portfolio-name'] ?? storedName;
+  const industryPreset = (typed['industry-preset'] as IndustryPreset | undefined) ?? storedPreset;
   const discountRate = typed['discount-rate'] ?? (portfolioSettings.defaultDiscountRate * 100).toFixed(1);
   const lookbackYears = typed['npvi-lookback'] ?? String(portfolioSettings.npviLookbackYears);
   const revenue = typed['portfolio-revenue'] ?? String(portfolioRevenue);
@@ -54,6 +70,7 @@ export function PortfolioSettingsTab() {
 
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const trimmedName = portfolioName.trim();
     const rate = toNumber(discountRate) / 100;
     const years = toNumber(lookbackYears);
     const revenueValue = toNumber(revenue);
@@ -61,6 +78,7 @@ export function PortfolioSettingsTab() {
 
     // Each field says what it needs, under itself; counts are whole, never cut to one.
     const found: Partial<Record<Field, string>> = {};
+    if (!trimmedName) found['portfolio-name'] = 'Enter a portfolio name.';
     if (Number.isNaN(rate) || rate < 0 || rate > 1) found['discount-rate'] = 'Enter a rate from 0 to 100.';
     if (!Number.isInteger(years) || years < 1 || years > 20) found['npvi-lookback'] = 'Enter whole years from 1 to 20.';
     if (Number.isNaN(revenueValue) || revenueValue < 0) found['portfolio-revenue'] = 'Enter an amount of $0 or more.';
@@ -76,6 +94,8 @@ export function PortfolioSettingsTab() {
 
     // Write only what changed, so a repeat Save is a no-op.
     const records: Promise<boolean>[] = [];
+    if (typed['portfolio-name'] !== undefined && trimmedName !== storedName) records.push(updatePortfolioName(trimmedName));
+    if (typed['industry-preset'] !== undefined && industryPreset !== storedPreset) records.push(updateIndustryPreset(industryPreset));
     if (typed['discount-rate'] !== undefined && rate !== portfolioSettings.defaultDiscountRate) records.push(updateDiscountRate(rate));
     if (years !== portfolioSettings.npviLookbackYears) records.push(updateNpviLookbackYears(years));
     if (revenueValue !== portfolioRevenue) records.push(setPortfolioRevenue(revenueValue));
@@ -92,6 +112,48 @@ export function PortfolioSettingsTab() {
     <form onSubmit={save} data-editing={Object.keys(typed).length > 0} className="space-y-6" noValidate>
       {/* Read-only to a role without edit:portfolio-config; the Ps sources stay open. */}
       <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-6">
+        <Card>
+          <CardHeader>
+            <SectionHeader title="Portfolio" className="mb-0" />
+          </CardHeader>
+          <CardContent className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="portfolio-name">Portfolio name</Label>
+              <Input
+                id="portfolio-name"
+                type="text"
+                maxLength={PORTFOLIO_NAME_MAX}
+                value={portfolioName}
+                onChange={(e) => type('portfolio-name')(e.target.value)}
+                {...invalid('portfolio-name')}
+              />
+              {errors['portfolio-name'] && <FieldError id="portfolio-name-error">{errors['portfolio-name']}</FieldError>}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="industry-preset">Industry preset</Label>
+              <Select
+                value={industryPreset}
+                disabled={!canEdit}
+                onValueChange={(value) => {
+                  const parsed = IndustryPresetSchema.safeParse(value);
+                  if (parsed.success) type('industry-preset')(parsed.data);
+                }}
+              >
+                <SelectTrigger id="industry-preset" className="w-full sm:w-72">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {IndustryPresetSchema.options.map((preset) => (
+                    <SelectItem key={preset} value={preset}>
+                      {INDUSTRY_PRESET_LABELS[preset]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <SectionHeader title="Financial Defaults" className="mb-0" />

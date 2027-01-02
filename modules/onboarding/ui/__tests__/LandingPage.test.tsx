@@ -61,7 +61,7 @@ describe('LandingPage', () => {
     expect(footer).toHaveTextContent('Stage-Gate® is a registered trademark of Stage-Gate International.');
     expect(within(footer).getByRole('link', { name: 'Source code (MIT License)' })).toHaveAttribute(
       'href',
-      'https://github.com/LynyrdGrynyrd/prismos',
+      'https://github.com/LynyrdGrynyrd/pippin',
     );
   });
 

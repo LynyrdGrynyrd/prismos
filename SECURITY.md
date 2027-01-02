@@ -2,7 +2,7 @@
 
 ## Report a problem
 
-Please don't open a public issue for a security problem. Use [private vulnerability reporting](https://github.com/LynyrdGrynyrd/prismos/security/advisories/new): only the maintainer sees it. If that page isn't available, open an issue that asks for a private way to report, without any details.
+Please don't open a public issue for a security problem. Use [private vulnerability reporting](https://github.com/LynyrdGrynyrd/pippin/security/advisories/new): only the maintainer sees it. If that page isn't available, open an issue that asks for a private way to report, without any details.
 
 Say which version you run (`/api/health` shows it), browser or team mode, and the steps that show the problem. Leave out real project data and real tokens.
 

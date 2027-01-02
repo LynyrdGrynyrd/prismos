@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test';
 
 test('the sidebar opens the calculators, and each one works on its own page', async ({ page }) => {
   await page.goto('/pipeline');
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Calculators' }).click();
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Methodology' }).click();
+  await page.getByRole('link', { name: /Calculators/ }).first().click();
 
   await expect(page).toHaveURL(/\/calculators$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Calculators');

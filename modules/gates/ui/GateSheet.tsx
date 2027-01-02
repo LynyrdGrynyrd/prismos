@@ -1,6 +1,7 @@
 'use client';
 
 import { useStore } from '@/composition/store';
+import { effectiveIndustryPreset, industryFeatures } from '@/modules/portfolio/model';
 import { SUPPLY_CHECK_ITEMS } from '@/modules/gates/model/supply-check';
 import { ECO_CHECK_ITEMS } from '@/modules/gates/model/eco-design';
 import { formatSpan, gateAsk, gateNumbers, gateValueNote, remainingTerm, type GateAsk } from '@/modules/gates/model/gate-numbers';
@@ -8,7 +9,17 @@ import { GateReviewDecisionSchema } from '@/modules/gates/model/gate-review';
 import { gateSheet } from '@/modules/gates/model/gate-sheet';
 import { hasLessons, standingReview } from '@/modules/gates/model/post-launch-review';
 import { PS_DISCLAIMER, type CriterionImpact } from '@/modules/prism/model';
-import { END_MARKET_LABELS, LCA_STATUS_LABELS, deriveFinancials, getStageLabel, isProductProject, readinessText, remainingText } from '@/modules/projects/model';
+import {
+  DELIVERABLE_STATUS_LABELS,
+  END_MARKET_LABELS,
+  LCA_STATUS_LABELS,
+  deliverablesForStage,
+  deriveFinancials,
+  getStageLabel,
+  isProductProject,
+  readinessText,
+  remainingText,
+} from '@/modules/projects/model';
 import type { CustomerQualification, PrismProject, ProjectRisk } from '@/modules/projects/model';
 import { RiskBandBadge } from '@/modules/projects/ui/risks/RiskBandBadge';
 import { okrLabels } from '@/modules/strategy/model';
@@ -101,6 +112,8 @@ function RiskTable({ risks }: { risks: readonly ProjectRisk[] }) {
  */
 export function GateSheet({ project }: { project: PrismProject }) {
   const templates = useStore((s) => s.portfolioSettings.gateTemplates);
+  const preset = useStore((s) => effectiveIndustryPreset(s.portfolioSettings));
+  const features = industryFeatures(preset);
   const objectives = useStore((s) => s.objectives);
   const scorecards = useStore((s) => s.scorecards);
   const { reviews, hydrated } = useGateReviews();
@@ -114,7 +127,13 @@ export function GateSheet({ project }: { project: PrismProject }) {
   const agenda = useGateMonitor(project)?.agenda ?? [];
   const learned = standingReview(launchReviews.filter(hasLessons), project.id);
   const okrs = okrLabels(project, objectives);
-  const qualifications = project.customerQualifications ?? [];
+  const qualifications = features.customerQualification ? (project.customerQualifications ?? []) : [];
+  const stageDeliverables = deliverablesForStage(project.deliverables, project.stage);
+  const readiness = features.mrl
+    ? readinessText(project)
+    : project.trl !== undefined
+      ? `TRL ${project.trl}`
+      : '';
 
   const numbers = [
     ...gateNumbers(project, gate),
@@ -125,7 +144,7 @@ export function GateSheet({ project }: { project: PrismProject }) {
       ? [
           {
             term: 'Readiness',
-            value: [readinessText(project), project.scaleUpStage && labelize(project.scaleUpStage)].filter(Boolean).join(' · '),
+            value: [readiness, features.scaleUp && project.scaleUpStage && labelize(project.scaleUpStage)].filter(Boolean).join(' · '),
           },
         ]
       : []),
@@ -134,7 +153,7 @@ export function GateSheet({ project }: { project: PrismProject }) {
     { term: 'Biggest strength', value: impact && naming(impact.strengths) },
     { term: 'Biggest weakness', value: impact && naming(impact.weaknesses) },
     { term: 'End markets', value: product && (project.endMarkets ?? []).map((m) => END_MARKET_LABELS[m]).join(' · ') },
-    { term: 'LCA status', value: product && project.lcaStatus && LCA_STATUS_LABELS[project.lcaStatus] },
+    { term: 'LCA status', value: product && features.materialsSustainability && project.lcaStatus && LCA_STATUS_LABELS[project.lcaStatus] },
   ].filter(({ value }) => value);
   const checks = [
     { id: 'one-pager-supply', title: 'Supply and Vulnerability', review: supplyReview, items: SUPPLY_CHECK_ITEMS, entries: supplyReview?.supplyCheck },
@@ -167,6 +186,31 @@ export function GateSheet({ project }: { project: PrismProject }) {
 
       {facts.length > 0 && <SheetFacts facts={facts} className="sm:grid-cols-[auto_1fr_auto_1fr]" />}
       {okrs.length > 0 && <SheetFacts facts={[{ term: 'OKRs', value: okrs.join(' · ') }]} />}
+
+      {stageDeliverables.length > 0 && (
+        <SheetSection id="one-pager-deliverables" title="Deliverables">
+          <ul className="flex flex-col gap-1 print:gap-0.5">
+            {stageDeliverables.map((item) => {
+              let host = '';
+              try {
+                host = new URL(item.url).hostname;
+              } catch {
+                host = item.url;
+              }
+              return (
+                <li key={item.id} className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                  <a href={item.url} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2 print:no-underline">
+                    {item.title}
+                  </a>
+                  <span className="text-xs text-muted-foreground">
+                    {DELIVERABLE_STATUS_LABELS[item.status]} · {host}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </SheetSection>
+      )}
 
       {qualifications.length > 0 && (
         <SheetSection id="one-pager-qualification" title="Customer Qualification">

@@ -78,6 +78,22 @@ function FrameworkCard({ framework }: { framework: MethodologyFramework }) {
 export function MethodologyHub() {
   return (
     <div className="space-y-8">
+      <section aria-labelledby="guides-and-tools">
+        <SectionHeader id="guides-and-tools" title="Guides and Calculators" />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <HubCard
+            href="/case-study"
+            title="Case Study"
+            description="Walk through a worked specialty-materials project from Idea Screen through Gate 5."
+          />
+          <HubCard
+            href="/calculators"
+            title="Calculators"
+            description="Standalone calculators for ECV, PRISM, probabilities, NPVI and strategic screening."
+          />
+        </div>
+      </section>
+
       <section>
         <div className="mb-4 flex items-center gap-2">
           <BookOpen className="h-5 w-5 text-primary" />

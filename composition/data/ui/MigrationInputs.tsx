@@ -2,7 +2,7 @@
 
 import { FileSearch } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { exportedCell } from '@/modules/projects/model/project-csv';
+import { exportedCell } from '@/modules/projects/model';
 import { FilterChip } from '@/shared/components/FilterChip';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { STATUS_TONE } from '@/shared/components/status-tone';

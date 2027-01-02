@@ -116,6 +116,12 @@ describe("a director's save of a scorecard made from an older copy", () => {
     expect((await save([...stored.raters, row('r-dana', 'd1')], stored.updatedAt, new Date().toISOString())).status).toBe(200);
     expect((await dal.scorecards.get('c1'))?.raters.map((rater) => rater.id)).toEqual(['r-eva', 'r-dana']);
   });
+
+  it('answers 428 when it names no version, and 404 when the scorecard is gone', async () => {
+    await dal.scorecards.create(SCORECARD);
+    expect((await call(scorecard.PATCH, 'PATCH', 'scorecards/c1', { body: SCORECARD })).status).toBe(428);
+    expect((await call(scorecard.PATCH, 'PATCH', 'scorecards/gone', { body: { ...SCORECARD, id: 'gone' } })).status).toBe(404);
+  });
 });
 
 // Two directors overwrote each other's settings, objectives and idea reviews without a word.
@@ -296,7 +302,12 @@ describe('a request body over the limit', () => {
         controller.enqueue(new Uint8Array(64 * 1024).fill(0x20));
       },
     });
-    const request = new Request('http://localhost/api/dal/ideas', { method: 'POST', body, duplex: 'half' } as RequestInit);
+    const request = new Request('http://localhost/api/dal/ideas', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body,
+      duplex: 'half',
+    } as RequestInit);
     return { request, read: () => read };
   }
 

@@ -36,12 +36,26 @@ const isTest = (file) => /(^|\/)__tests__\//.test(file) || /\.test\.tsx?$/.test(
 const isIndex = (file) => /^modules\/[^/]+\/(model|state)\/index\.ts$/.test(file);
 const order = (module) => MODULES.indexOf(module);
 
+const isClientFile = (text) => /^(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/|\s)*['"]use client['"]/.test(text);
+const isStrictComposition = (file) => /^composition\/(?:connectors|settings|shell|agent-changes|data\/(?:migration|ui))\//.test(file);
+
 /** Why an import breaks a rule, or null when the rules allow it. */
-function violation(from, to, typeOnly) {
+function violation(from, to, typeOnly, isClient) {
   const a = place(from);
   const b = place(to);
-  if (a.zone === 'app' || a.zone === 'composition' && b.zone !== 'app') return null;
-  if (a.zone === 'composition') return 'composition may not import app/';
+  if (a.zone === 'app') {
+    if (!isTest(from) && isClient && b.zone === 'db' && !typeOnly) return 'client file in app/ may not import db/';
+    if (!isTest(from) && b.zone === 'module' && b.layer !== 'ui' && !isIndex(to)) return `deep import into ${b.module}/${b.layer}: use its index.ts`;
+    return null;
+  }
+  if (a.zone === 'composition') {
+    if (b.zone === 'app') return 'composition may not import app/';
+    if (!isTest(from) && isStrictComposition(from)) {
+      if (isClient && b.zone === 'db' && !typeOnly) return 'client file in composition/ may not import db/';
+      if (b.zone === 'module' && b.layer !== 'ui' && !isIndex(to)) return `deep import into ${b.module}/${b.layer}: use its index.ts`;
+    }
+    return null;
+  }
   if (b.zone === 'shared') return null;
   if (isTest(from) && (b.zone === 'composition' || isIndex(to))) return null;
   if (a.zone === 'shared') return 'shared/ imports shared/ only';
@@ -77,11 +91,12 @@ const violations = [];
 const valueEdges = new Map(files.map((f) => [f, new Set()]));
 for (const file of files) {
   const text = fs.readFileSync(file, 'utf8');
+  const isClient = isClientFile(text);
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const edge = (lit, typeOnly, value) => {
     const to = resolve(lit.text, file);
     if (!to) return;
-    const why = violation(file, to, typeOnly);
+    const why = violation(file, to, typeOnly, isClient);
     if (why) violations.push(`${file}:${sf.getLineAndCharacterOfPosition(lit.getStart(sf)).line + 1}: ${lit.text}: ${why}`);
     if (value) valueEdges.get(file).add(to);
   };
